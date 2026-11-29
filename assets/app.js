@@ -655,7 +655,7 @@ const projectMaturity = {
   Sports: 48,
   Board: 57,
   SYNC: 62,
-  Scribble: 56,
+  Scribble: 65,
   Whiteboard: 59,
   Paint: 74,
   Animation: 65,
