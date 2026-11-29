@@ -723,7 +723,7 @@ const projectMaturity = {
   "Formwheel SNS": 75,
   "BETA LAB": 58,
   "Rapid 2.0": 55,
-  "Game Festival": 68,
+  "Game Festival": 72,
   "Party": 60,
   "Factor Lab": 72,
   "Sudoku": 78,
