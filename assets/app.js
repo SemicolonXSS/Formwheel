@@ -652,7 +652,7 @@ window.FormwheelHubProjects = projects;
    Adjust conservatively where user-reported regressions remain unresolved. */
 const projectMaturity = {
   // 2026-11-29: partial commit-based reassessment; runtime not verified.
-  Sports: 48,
+  Sports: 58,
   Board: 65,
   SYNC: 71,
   Scribble: 70,
