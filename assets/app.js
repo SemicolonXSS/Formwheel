@@ -666,7 +666,7 @@ const projectMaturity = {
   Wheel: 84,
   Quiz: 77,
   Decode: 83,
-  Edit: 65,
+  Edit: 70,
   Tool: 75,
   Vote: 72,
   Check: 75,
