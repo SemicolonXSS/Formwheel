@@ -658,7 +658,7 @@ const projectMaturity = {
   Scribble: 70,
   Whiteboard: 59,
   Paint: 74,
-  Animation: 65,
+  Animation: 70,
   Mix: 72,
   Glitch: 65,
   Maze: 72,
