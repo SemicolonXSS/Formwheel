@@ -711,7 +711,7 @@ const projectMaturity = {
   "PLAY PASSPORT": 70,
   "명예의 전당": 65,
   "AFTERBEAT": 70,
-  "Workshop": 60,
+  "Workshop": 70,
   "Typing Lab": 77,
   "CITY TYCOON": 72,
   "RULETORY": 65,
