@@ -695,7 +695,7 @@ const projectMaturity = {
   Time: 77,
   Music: 56,
   Piano: 65,
-  Balance: 57,
+  Balance: 65,
   Vault: 70,
   Risk: 67,
   EDU: 37,
