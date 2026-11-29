@@ -678,7 +678,7 @@ const projectMaturity = {
   Spotlight: 73,
   Story: 66,
   PVP: 72,
-  Territory: 56,
+  Territory: 61,
   Cook: 79,
   Button: 76,
   Casino: 70,
