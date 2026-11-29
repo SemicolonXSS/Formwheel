@@ -654,7 +654,7 @@ const projectMaturity = {
   // 2026-11-29: partial commit-based reassessment; runtime not verified.
   Sports: 48,
   Board: 60,
-  SYNC: 69,
+  SYNC: 71,
   Scribble: 70,
   Whiteboard: 70,
   Paint: 74,
