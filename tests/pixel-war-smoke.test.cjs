@@ -36,7 +36,12 @@ test('Login restores first, and failed reads disable placement', () => {
   assert.match(html, /auth\.onAuthStateChanged\(resolve,reject\)/);
   assert.match(html, /existing\|\|\(await auth\.signInAnonymously\(\)\)/);
   assert.match(html, /ready=false;status\('읽기 권한 오류:/);
-  assert.match(html, /\$\('place'\)\.disabled=!ready\|\|busy/);
+  const disabledWhen = html.match(/\$\('place'\)\.disabled=([^}\n]+)/)?.[1];
+  assert.ok(disabledWhen, 'Expected a placement guard');
+  const guards = disabledWhen.split('||').map(guard => guard.trim());
+  for (const guard of ['!ready', '!connected', 'busy']) {
+    assert.ok(guards.includes(guard), 'Missing placement guard: ' + guard);
+  }
 });
 
 test('Server rules enforce one move each 30 seconds and immutable history', () => {
