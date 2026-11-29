@@ -508,4 +508,28 @@ addEventListener("resize",requestFrame);
 requestFrame();
 </script>
 
+
+<section id="afterbeat-reaction-training" style="margin:24px auto;max-width:950px;padding:16px;border:1px solid #7661b5;border-radius:16px;background:#1b1729">
+<h2>🎯 반응 타일 훈련</h2><p>기존 PATTERN LAB의 반응 타일 연습을 AFTERBEAT에서 즐겨 보세요. 빛나는 원을 빠르게 터치하세요.</p>
+<label for="ab-training-speed">훈련 속도</label><select id="ab-training-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+<button type="button" id="ab-training-start">훈련 시작 / 재시도</button><button type="button" id="ab-training-stop">훈련 중단</button>
+<canvas id="ab-training-canvas" width="480" height="320" aria-label="반응 타일 훈련장" style="display:block;width:100%;max-width:680px;aspect-ratio:3/2;background:#080b14;border-radius:12px;touch-action:none"></canvas>
+<output id="ab-training-result" aria-live="polite">시작을 눌러 훈련하세요.</output>
+</section>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('ab-training-canvas'),ctx=canvas.getContext('2d'),result=document.getElementById('ab-training-result'),speed=document.getElementById('ab-training-speed');
+let active=false,start=0,hits=0,tx=100,ty=100,raf=0;
+function target(){tx=30+Math.random()*420;ty=30+Math.random()*260}
+function render(now){ctx.clearRect(0,0,480,320);if(!active){raf=0;return}
+ctx.fillStyle='#a78bfa';ctx.beginPath();ctx.arc(tx,ty,25,0,Math.PI*2);ctx.fill();
+result.textContent='성공 '+hits+'회 · '+(((now-start)/1000)*Number(speed.value)).toFixed(1)+'초 (훈련 시간)';
+raf=requestAnimationFrame(render)}
+function stop(){active=false;if(raf){cancelAnimationFrame(raf);raf=0}}
+document.getElementById('ab-training-start').addEventListener('click',()=>{stop();active=true;start=performance.now();hits=0;target();raf=requestAnimationFrame(render)});
+document.getElementById('ab-training-stop').addEventListener('click',()=>{stop();result.textContent='훈련 중단 · 성공 '+hits+'회'});
+canvas.addEventListener('pointerdown',e=>{if(!active)return;const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=(e.clientX-rect.left)*480/rect.width,y=(e.clientY-rect.top)*320/rect.height;if(Math.hypot(x-tx,y-ty)<28){hits++;target()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stop();result.textContent='화면 전환으로 훈련 일시 종료 · 성공 '+hits+'회'}});
+})();
+</script>
 </body></html>
