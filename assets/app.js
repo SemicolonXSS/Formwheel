@@ -689,7 +689,7 @@ const projectMaturity = {
   Spy: 62,
   Clicker: 72,
   "Dice Duel": 63,
-  Marble: 60,
+  Marble: 67,
   GCrown: 67,
   Fate: 73,
   Time: 77,
