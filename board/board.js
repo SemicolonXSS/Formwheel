@@ -265,7 +265,7 @@ function makeGoGroup(b,n,point) {
  return {stones:[...seen],liberties:libs.size};
 }
 function goMove(at){
- if(botBlocked()||state.done||!Number.isInteger(at)||at<0||at>=state.board.length||state.board[at])return;
+ if(onlineBlocked()||state.done||!Number.isInteger(at)||at<0||at>=state.board.length||state.board[at])return;
  const n=state.n,b=state.board.slice(),who=state.t;
  b[at]=who;
  let captured=0,scanned=new Set();
@@ -307,7 +307,7 @@ function goArea(){
  return {black,white:white+6.5,neutral};
 }
 function goPass(){
- if(botBlocked()||game!=="go"||state.done)return;
+ if(onlineBlocked()||game!=="go"||state.done)return;
  if(requestOnline({kind:"pass"}))return;
  save();state.passes++;state.t=-state.t;state.last=-1;
  if(state.passes===2){state.done=true;notice="양쪽이 연속 패스하여 계가했어요. 사석 판정은 포함되지 않습니다.";}
@@ -345,7 +345,7 @@ function win5(b,i,color,n){
  return false;
 }
 function omokMove(i){
- if(botBlocked()||state.done||!Number.isInteger(i)||i<0||i>=state.board.length||state.board[i])return;
+ if(onlineBlocked()||state.done||!Number.isInteger(i)||i<0||i>=state.board.length||state.board[i])return;
  if(requestOnline({kind:"place",index:i}))return;
  save();state.board[i]=state.t;state.last=i;
  if(win5(state.board,i,state.t,15)){state.winner=state.t;state.done=true;}
@@ -380,7 +380,7 @@ function othelloFlips(b,i,who){
 }
 function othelloLegal(who){const out=[];for(let i=0;i<64;i++)if(othelloFlips(state.board,i,who).length)out.push(i);return out;}
 function othelloMove(i){
- if(state.done||!Number.isInteger(i)||i<0||i>=state.board.length)return;
+ if(onlineBlocked()||state.done||!Number.isInteger(i)||i<0||i>=state.board.length)return;
  const flips=othelloFlips(state.board,i,state.t);if(!flips.length)return;
  if(requestOnline({kind:"place",index:i}))return;
  save();state.board[i]=state.t;flips.forEach(p=>state.board[p]=state.t);
@@ -455,7 +455,7 @@ function checkerMove(m){
  state.last=m.to;selected=-1;state.forced=-1;
  if(m.capture>=0&&!promoted){
    state.forced=m.to;
-   if(checkerLegal(state).some(q=>q.capture>=0)){notice="연속 잡기! 같은 말을 다시 움직이세요.";render();return;}
+   if(checkerLegal(state).some(q=>q.capture>=0)){selected=m.to;notice="연속 잡기! 같은 말을 다시 움직이세요.";render();return;}
    // No further capture: clear the forced-piece lock before switching turns.
    state.forced=-1;
  }
@@ -475,6 +475,7 @@ function renderCheckers(){
   if(p){const disk=node("span","disk",Math.abs(p)===2?"★":"");disk.style.cssText="width:77%;height:77%;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:clamp(12px,3vw,27px);font-weight:900;background:"+(p>0?"#d83c55":"#252b39")+";border:3px solid #ffffff70;box-shadow:0 2px 5px #0005";btn.append(disk);}
   btn.disabled=state.done||!!onlineBlocked()||(r+c)%2===0;
   btn.onclick=()=>{
+   if(onlineBlocked()||state.done)return;
    if(b[i]&&Math.sign(b[i])===state.t){if(legal.some(m=>m.from===i)){selected=i;render();}return;}
    const m=legal.find(q=>q.from===selected&&q.to===i);if(m)checkerMove(m);
   };
@@ -647,14 +648,14 @@ $("new-game").addEventListener("click",()=>{if(!online()?.isOnline())reset(game)
 undoBtn.addEventListener("click",()=>{
  if(!history.length||online()?.isOnline())return;
  botCancel();
- if(botEnabled&&history.length>=2&&state.t===1)history.pop();
+ if(botEnabled){while(history.length>1&&history.at(-1).t===-1)history.pop();}
  state=history.pop();selected=-1;promotionMoves=null;modal.hidden=true;notice="직전 수를 되돌렸어요.";render();
 });
 passBtn.addEventListener("click",goPass);
 sizeInput.addEventListener("change",()=>{if(game==="go"&&!online()?.isOnline())reset("go");});
 claimBtn.addEventListener("click",()=>{
  if(game!=="chess")return;
- const st=chessStatus();if(botBlocked()||!st.claim||st.done)return;
+ const st=chessStatus();if(onlineBlocked()||state.draw||!st.claim||st.done)return;
  if(requestOnline({kind:"claim"}))return;
  save();state.draw="무승부 · "+st.claim;render();
 });
