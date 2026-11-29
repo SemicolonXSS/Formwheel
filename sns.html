@@ -35,7 +35,7 @@ textarea:focus,input:focus{border-color:#a68bff;box-shadow:0 0 0 3px #a68bff20}
 .status{padding:12px;border-radius:12px;background:#29233f;font-size:12px;color:#e7d8ff;line-height:1.6}
 aside .stat{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #ffffff15;font-size:13px}
 .footer{font-size:11px;color:#929ab5;margin-top:17px;line-height:1.6}
-.hidden{display:none!important}.delete{margin-left:auto}
+.postactions{flex-wrap:wrap}button:focus-visible,select:focus-visible{outline:3px solid #ba9bff;outline-offset:3px}select{background:#101325;color:#fff;border:1px solid #41435d;border-radius:10px;padding:8px;max-width:100%}.feedtitle{flex-wrap:wrap;gap:8px}.hidden{display:none!important}.delete{margin-left:auto}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 230px}.left{display:none}}
 @media(max-width:650px){main{display:block;margin:16px auto}aside{margin-top:16px}.top{padding:12px}.welcome{padding:18px}.post,.composer{padding:15px}}
 </style>
@@ -46,28 +46,28 @@ aside .stat{display:flex;justify-content:space-between;padding:11px 0;border-bot
 <section class="panel left"><h2>EXPLORE</h2><nav aria-label="SNS 메뉴"><a class="active" href="#feed">⌂ 홈 피드</a><a href="#write">✎ 글 작성</a><a href="#about">◇ SNS 소개</a></nav><p class="note">Formwheel 안에서 소통하는 새로운 공간. 지금은 내 브라우저에서만 동작하는 로컬 미리보기야.</p></section>
 <section id="feed">
 <div class="welcome"><div class="eyebrow">FORMWHEEL / SOCIAL SPACE</div><h1>우리의 이야기가<br>시작되는 곳.</h1><p>게임 이야기부터 새로운 아이디어까지. Formwheel SNS에 오신 것을 환영해요!</p></div>
-<section class="composer" id="write" aria-label="게시글 작성"><p class="heading">✦ 새 게시글</p><label class="muted" for="nickname">표시 이름</label><input id="nickname" maxlength="24" placeholder="닉네임 (최대 24자)" autocomplete="nickname"><label class="muted" for="message">내용</label><textarea id="message" maxlength="500" placeholder="오늘은 어떤 이야기를 나눌까요? (최대 500자)"></textarea><div class="actions"><span class="muted" id="counter">0 / 500</span><button class="primary" id="publish" type="button">게시하기 ↗</button></div><p class="muted" id="feedback" role="status" aria-live="polite"></p></section>
+<section class="composer" id="write" aria-label="게시글 작성"><p class="heading">✦ 새 게시글</p><label class="muted" for="nickname">표시 이름</label><input id="nickname" maxlength="24" placeholder="닉네임 (최대 24자)" autocomplete="nickname"><label class="muted" for="message">내용</label><textarea id="message" maxlength="500" placeholder="오늘은 어떤 이야기를 나눌까요? (최대 500자)"></textarea><div class="actions"><span class="muted" id="counter">0 / 500</span><button class="action" id="cancelEdit" type="button" hidden>수정 취소</button><button class="primary" id="publish" type="button">게시하기 ↗</button></div><p class="muted" id="feedback" role="status" aria-live="polite"></p></section>
 <div class="feedtitle"><h2>✧ 내 피드</h2><input id="search" aria-label="게시글 검색" placeholder="검색..." style="max-width:175px;padding:9px 11px;font-size:13px"></div>
-<div id="posts" aria-live="polite"></div>
+<label class="muted" for="sortPosts">정렬 </label><select id="sortPosts"><option value="new">최신순</option><option value="old">오래된순</option><option value="liked">좋아요순</option></select> <span id="matchCount" class="muted"></span><div id="posts" aria-live="polite"></div>
 </section>
-<aside class="panel" id="about"><h2>SOCIAL LAB · PREVIEW</h2><div class="status">🧪 로컬 미리보기 모드<br>게시글은 서버에 전송되지 않고 이 브라우저에만 저장돼요.</div><div class="stat"><span>내 게시글</span><strong id="postCount">0</strong></div><div class="stat"><span>내가 누른 좋아요</span><strong id="likeCount">0</strong></div><p class="note">이 버전은 로그인, 팔로우, 공개 게시글, 다른 사람과의 실시간 공유를 제공하지 않아요.</p><button class="action" id="clearPosts" type="button">로컬 게시글 전체 삭제</button><div class="footer">기존 Formwheel Firebase 데이터 및 보안 규칙과 분리된 안전한 데모입니다.</div></aside>
+<aside class="panel" id="about"><h2>SOCIAL LAB · PREVIEW</h2><div class="status">🧪 로컬 미리보기 모드<br>게시글은 서버에 전송되지 않고 이 브라우저에만 저장돼요.</div><div class="stat"><span>내 게시글</span><strong id="postCount">0</strong></div><div class="stat"><span>내가 누른 좋아요</span><strong id="likeCount">0</strong></div><p class="note">이 버전은 로그인, 팔로우, 공개 게시글, 다른 사람과의 실시간 공유를 제공하지 않아요.</p><button class="action" id="exportPosts" type="button">백업 내보내기</button> <button class="action" id="importPosts" type="button">백업 불러오기</button><input id="backupFile" type="file" accept=".json,application/json" hidden><button class="action" id="clearPosts" type="button">로컬 게시글 전체 삭제</button><div class="footer">기존 Formwheel Firebase 데이터 및 보안 규칙과 분리된 안전한 데모입니다.</div></aside>
 </main>
 <script>
 (function(){
   'use strict';
   const key='formwheel-sns-local-v1', nameKey='formwheel-sns-name-v1';
   const $=id=>document.getElementById(id);
-  let posts=[];
+  let posts=[],editing=null;const draftKey='formwheel-sns-draft-v1';const valid=p=>p&&typeof p.id==='string'&&p.id.length<=128&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=24&&typeof p.message==='string'&&p.message.trim()&&p.message.length<=500&&Number.isFinite(p.created)&&Math.abs(p.created)<=8640000000000000;const clean=list=>Array.from(new Map(list.filter(valid).map(p=>[p.id,{id:p.id,name:p.name,message:p.message,created:p.created,liked:p.liked===true}])).values()).slice(0,100);
   try {
     const value=JSON.parse(localStorage.getItem(key)||'[]');
-    if(Array.isArray(value)) posts=value.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&typeof p.message==='string').slice(0,100);
-    $('nickname').value=localStorage.getItem(nameKey)||'';
+    if(Array.isArray(value)) posts=clean(value);
+    $('nickname').value=(localStorage.getItem(nameKey)||'').slice(0,24);$('message').value=(localStorage.getItem(draftKey)||'').slice(0,500);
   } catch(e){$('feedback').textContent='저장된 데이터를 읽을 수 없어 빈 피드로 시작해요.'}
-  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(posts));return true}catch(e){$('feedback').textContent='브라우저 저장 공간에 접근할 수 없어 변경 사항이 유지되지 않을 수 있어요.';return false}};
+  const persist=next=>{try{localStorage.setItem(key,JSON.stringify(next));posts=next;return true}catch(e){$('feedback').textContent='브라우저 저장 공간에 접근할 수 없어 변경 사항이 유지되지 않을 수 있어요.';return false}};
   function render(){
     const q=$('search').value.trim().toLocaleLowerCase();
     const container=$('posts');container.replaceChildren();
-    const matches=posts.filter(p=>(p.message+' '+p.name).toLocaleLowerCase().includes(q));
+    const matches=posts.filter(p=>q.split(/\s+/).every(term=>(p.message+' '+p.name).toLocaleLowerCase().includes(term)));const order=$('sortPosts').value;matches.sort((a,b)=>order==='old'?a.created-b.created:order==='liked'?Number(b.liked)-Number(a.liked)||b.created-a.created:b.created-a.created);$('matchCount').textContent=matches.length+'개 표시';
     $('postCount').textContent=String(posts.length);
     $('likeCount').textContent=String(posts.filter(p=>p.liked).length);
     if(!matches.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=q?'검색 결과가 없어요.':'아직 게시글이 없어요. 첫 글을 써보세요!';container.append(empty);return}
@@ -82,24 +82,25 @@ aside .stat{display:flex;justify-content:space-between;padding:11px 0;border-bot
       const body=document.createElement('p');body.className='body';body.textContent=p.message;
       const actions=document.createElement('div');actions.className='postactions';
       const like=document.createElement('button');like.type='button';like.className='action'+(p.liked?' liked':'');like.textContent=p.liked?'♥ 좋아요 1':'♡ 좋아요';
-      like.setAttribute('aria-pressed',String(!!p.liked));like.addEventListener('click',()=>{p.liked=!p.liked;persist();render()});
+      like.setAttribute('aria-pressed',String(!!p.liked));like.addEventListener('click',()=>{if(persist(posts.map(x=>x.id===p.id?{...x,liked:!x.liked}:x)))render()});
       const del=document.createElement('button');del.type='button';del.className='action delete';del.textContent='삭제';del.setAttribute('aria-label',p.name+'님의 게시글 삭제');
-      del.addEventListener('click',()=>{if(!confirm('이 게시글을 삭제할까요?'))return;posts=posts.filter(x=>x.id!==p.id);persist();render()});
-      actions.append(like,del);article.append(meta,body,actions);container.append(article);
+      del.addEventListener('click',()=>{if(!confirm('이 게시글을 삭제할까요?'))return;if(persist(posts.filter(x=>x.id!==p.id)))render()});
+      const edit=document.createElement('button');edit.type='button';edit.className='action';edit.textContent='수정';edit.onclick=()=>{if(editing!==null||$('message').value.trim()){if(!confirm('현재 작성 중인 내용을 수정할 글로 바꿀까요?'))return;}editing=p.id;$('nickname').value=p.name;$('message').value=p.message;$('counter').textContent=p.message.length+' / 500';$('publish').textContent='수정 저장';$('cancelEdit').hidden=false;$('message').focus();};actions.append(like,edit,del);article.append(meta,body,actions);container.append(article);
     }
   }
-  $('message').addEventListener('input',()=>$('counter').textContent=$('message').value.length+' / 500');
+  const count=()=>$('counter').textContent=$('message').value.length+' / 500';count();$('message').addEventListener('input',()=>{count();if(editing===null)try{localStorage.setItem(draftKey,$('message').value)}catch{}});$('sortPosts').addEventListener('change',render);const resetEdit=()=>{editing=null;$('publish').textContent='게시하기 ↗';$('cancelEdit').hidden=true;};$('cancelEdit').onclick=()=>{resetEdit();try{$('message').value=localStorage.getItem(draftKey)||''}catch{$('message').value=''}count();};
   $('search').addEventListener('input',render);
   $('publish').addEventListener('click',()=>{
     const name=$('nickname').value.trim(),message=$('message').value.trim();
     if(!name||!message){$('feedback').textContent='닉네임과 내용을 모두 입력해줘!';return}
     if(name.length>24||message.length>500){$('feedback').textContent='입력할 수 있는 글자 수를 초과했어요.';return}
     const id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2);
-    posts.unshift({id,name,message,created:Date.now(),liked:false});posts=posts.slice(0,100);
+    if(editing!==null&&!posts.some(p=>p.id===editing)){$('feedback').textContent='수정할 글이 없어졌어요. 수정 취소 후 새 글로 작성해 주세요.';return;}if(editing===null&&posts.length>=100){$('feedback').textContent='100개 한도에 도달했어요. 백업하거나 기존 글을 삭제해 주세요.';return;}const next=editing===null?[{id,name,message,created:Date.now(),liked:false},...posts]:posts.map(p=>p.id===editing?{...p,name,message}:p);if(!persist(next))return;resetEdit();try{localStorage.removeItem(draftKey)}catch{}
     try{localStorage.setItem(nameKey,name)}catch(e){}
-    persist();$('message').value='';$('counter').textContent='0 / 500';$('feedback').textContent='내 브라우저에 게시글을 저장했어요.';render();
+    $('message').value='';$('counter').textContent='0 / 500';$('feedback').textContent='내 브라우저에 게시글을 저장했어요.';render();
   });
-  $('clearPosts').addEventListener('click',()=>{if(!confirm('이 브라우저의 SNS 게시글을 모두 삭제할까요?'))return;posts=[];persist();render()});
+  $('clearPosts').addEventListener('click',()=>{if(!confirm('이 브라우저의 SNS 게시글을 모두 삭제할까요?'))return;if(persist([]))render()});
+  $('exportPosts').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(posts,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='formwheel-sns-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};$('importPosts').onclick=()=>$('backupFile').click();$('backupFile').onchange=async()=>{const f=$('backupFile').files[0];$('backupFile').value='';if(!f)return;try{if(f.size>1000000)throw Error();const list=JSON.parse(await f.text());if(!Array.isArray(list)||!list.every(valid))throw Error();const merged=clean([...list,...posts]);if(new Set([...list,...posts].map(p=>p.id)).size>100){$('feedback').textContent='복원하면 100개 한도를 초과해요.';return;}if(confirm('기존 글을 유지하며 백업을 합칠까요?')&&persist(merged)){render();$('feedback').textContent='백업 복원 완료';}}catch{$('feedback').textContent='올바른 SNS 백업 파일을 선택해 주세요.';}};
   render();
 })();
 </script>
