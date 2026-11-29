@@ -704,7 +704,7 @@ const projectMaturity = {
   "Polyrhythm": 68,
   "TIME CAPSULE": 74,
   "FORK LAB": 70,
-  "IMPACT MAP": 60,
+  "IMPACT MAP": 70,
   "PROJECT RUSH": 68,
   "UNITE FINALE": 70,
   "SECOL LAB": 62,
