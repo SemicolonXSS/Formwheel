@@ -701,7 +701,7 @@ const projectMaturity = {
   EDU: 37,
   // Provisional catalogue/source review, 2026-11-24; runtime not verified.
   "LOOP": 72,
-  "Polyrhythm": 68,
+  "Polyrhythm": 72,
   "TIME CAPSULE": 74,
   "FORK LAB": 70,
   "IMPACT MAP": 70,
