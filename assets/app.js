@@ -705,7 +705,7 @@ const projectMaturity = {
   "TIME CAPSULE": 74,
   "FORK LAB": 70,
   "IMPACT MAP": 70,
-  "PROJECT RUSH": 68,
+  "PROJECT RUSH": 72,
   "UNITE FINALE": 70,
   "SECOL LAB": 62,
   "PLAY PASSPORT": 70,
