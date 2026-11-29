@@ -605,17 +605,18 @@ function chessStatus(){
  return {done:false,text:(state.t===1?"백":"흑")+" 차례"+(check?" · 체크!":""),claim:repeats>=3?"같은 위치 3회 반복":state.half>=100?"50수 규칙":"",moves};
 }
 function chessMove(m){
- if(requestOnline({kind:"chess",from:m[0],to:m[1],promotion:m[2]||""}))return;
+ if(!replaying&&(onlineBlocked()||state.draw||chessStatus().done||!chessLegal(state).some(q=>q.every((v,i)=>v===m[i]))))return;
+ if(requestOnline({kind:"chess",from:m[0],to:m[1],promotion:m[2]||""})){promotionMoves=null;modal.hidden=true;return;}
  save();state=applyChess(state,m);selected=-1;promotionMoves=null;modal.hidden=true;render();
 }
 function clickChess(i){
- const st=chessStatus();if(st.done||state.draw||onlineBlocked())return;
+ const st=chessStatus();if(st.done||state.draw||onlineBlocked()||!modal.hidden)return;
  if(side(state.b[i])===state.t){selected=selected===i?-1:i;notice="";render();return;}
  const opts=st.moves.filter(m=>m[0]===selected&&m[1]===i);
  if(opts.length>1){
   promotionMoves=opts;promoOptions.replaceChildren();
   const pieces={q:"퀸",r:"룩",b:"비숍",n:"나이트"};
-  opts.forEach(m=>{const p=state.t===1?m[2].toUpperCase():m[2],btn=node("button","",glyph[p]);btn.type="button";btn.title=pieces[m[2]];btn.setAttribute("aria-label",pieces[m[2]]+" 승격");btn.addEventListener("click",()=>chessMove(m));promoOptions.append(btn);});
+  opts.forEach(m=>{const p=state.t===1?m[2].toUpperCase():m[2],btn=node("button","",glyph[p]);btn.type="button";btn.title=pieces[m[2]];btn.setAttribute("aria-label",pieces[m[2]]+" 승격");btn.addEventListener("click",()=>{if(promotionMoves?.includes(m))chessMove(m)});promoOptions.append(btn);});
   modal.hidden=false;promoOptions.querySelector("button")?.focus();return;
  }
  if(opts.length===1){chessMove(opts[0]);return;}
@@ -657,7 +658,9 @@ claimBtn.addEventListener("click",()=>{
  if(requestOnline({kind:"claim"}))return;
  save();state.draw="무승부 · "+st.claim;render();
 });
-$("cancel-promotion").addEventListener("click",()=>{promotionMoves=null;modal.hidden=true;});
+function cancelPromotion(){promotionMoves=null;modal.hidden=true;boardEl.querySelector(".selected")?.focus();}
+$("cancel-promotion").addEventListener("click",cancelPromotion);
+modal.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();cancelPromotion();}else if(e.key==="Tab"){const buttons=[...modal.querySelectorAll("button")];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 /* Adapter: replay only validated actions, in strict order, through the existing rules. */
 window.FormwheelBoardBridge=Object.freeze({
   load(type,size,actions,hostUid,guestUid){
