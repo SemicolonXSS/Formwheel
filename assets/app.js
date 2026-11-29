@@ -651,6 +651,7 @@ window.FormwheelHubProjects = projects;
    multiplayer/essential flows 10%. Not automated tests or release guarantees.
    Adjust conservatively where user-reported regressions remain unresolved. */
 const projectMaturity = {
+  // 2026-11-29: partial commit-based reassessment; runtime not verified.
   Sports: 48,
   Board: 57,
   SYNC: 62,
@@ -672,11 +673,11 @@ const projectMaturity = {
   Note: 74,
   Chat: 62,
   AI: 50,
-  Wiki: 62,
+  Wiki: 78,
   AQS: 72,
   Spotlight: 69,
   Story: 60,
-  PVP: 45,
+  PVP: 72,
   Territory: 55,
   Cook: 79,
   Button: 76,
@@ -684,7 +685,7 @@ const projectMaturity = {
   Battle: 73,
   Bomb: 75,
   "Wheel Battle": 65,
-  Reflex: 81,
+  Reflex: 84,
   Spy: 62,
   Clicker: 72,
   "Dice Duel": 60,
@@ -725,7 +726,7 @@ const projectMaturity = {
   "Game Festival": 68,
   "Party": 60,
   "Factor Lab": 72,
-  "Sudoku": 76,
+  "Sudoku": 78,
   "Calendar": 74,
 };
 const maturityLabel = score => score == null ? '평가 대기' : score >= 85 ? '안정화' : score >= 70 ? '개발 중' : score >= 50 ? '베타' : '초기 개발';
