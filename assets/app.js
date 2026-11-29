@@ -675,7 +675,7 @@ const projectMaturity = {
   AI: 58,
   Wiki: 78,
   AQS: 72,
-  Spotlight: 69,
+  Spotlight: 73,
   Story: 60,
   PVP: 72,
   Territory: 56,
