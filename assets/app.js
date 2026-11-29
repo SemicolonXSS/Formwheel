@@ -709,7 +709,7 @@ const projectMaturity = {
   "UNITE FINALE": 70,
   "SECOL LAB": 70,
   "PLAY PASSPORT": 70,
-  "명예의 전당": 65,
+  "명예의 전당": 70,
   "AFTERBEAT": 70,
   "Workshop": 70,
   "Typing Lab": 77,
