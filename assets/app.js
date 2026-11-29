@@ -660,7 +660,7 @@ const projectMaturity = {
   Paint: 74,
   Animation: 70,
   Mix: 72,
-  Glitch: 65,
+  Glitch: 70,
   Maze: 72,
   Form: 80,
   Wheel: 84,
