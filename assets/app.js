@@ -698,7 +698,7 @@ const projectMaturity = {
   Balance: 70,
   Vault: 70,
   Risk: 70,
-  EDU: 60,
+  EDU: 66,
   // Provisional catalogue/source review, 2026-11-24; runtime not verified.
   "LOOP": 72,
   "Polyrhythm": 72,
