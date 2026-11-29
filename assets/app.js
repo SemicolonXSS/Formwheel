@@ -714,7 +714,7 @@ const projectMaturity = {
   "Workshop": 70,
   "Typing Lab": 77,
   "CITY TYCOON": 72,
-  "RULETORY": 65,
+  "RULETORY": 70,
   "Duck": 72,
   "Grid": 72,
   "PIXEL WAR": 70,
