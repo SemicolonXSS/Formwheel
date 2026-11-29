@@ -717,7 +717,7 @@ const projectMaturity = {
   "RULETORY": 65,
   "Duck": 72,
   "Grid": 65,
-  "PIXEL WAR": 66,
+  "PIXEL WAR": 70,
   "Atom": 75,
   "Optical Chaos": 70,
   "Formwheel SNS": 75,
