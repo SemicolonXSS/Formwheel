@@ -690,7 +690,7 @@ const projectMaturity = {
   Clicker: 72,
   "Dice Duel": 70,
   Marble: 70,
-  GCrown: 67,
+  GCrown: 70,
   Fate: 73,
   Time: 77,
   Music: 70,
