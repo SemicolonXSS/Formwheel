@@ -672,7 +672,7 @@ const projectMaturity = {
   Check: 75,
   Note: 74,
   Chat: 62,
-  AI: 51,
+  AI: 58,
   Wiki: 78,
   AQS: 72,
   Spotlight: 69,
