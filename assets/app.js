@@ -684,7 +684,7 @@ const projectMaturity = {
   Casino: 70,
   Battle: 73,
   Bomb: 75,
-  "Wheel Battle": 65,
+  "Wheel Battle": 68,
   Reflex: 84,
   Spy: 62,
   Clicker: 72,
