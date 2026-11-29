@@ -722,7 +722,7 @@ const projectMaturity = {
   "Optical Chaos": 70,
   "Formwheel SNS": 75,
   "BETA LAB": 58,
-  "Rapid 2.0": 55,
+  "Rapid 2.0": 62,
   "Game Festival": 72,
   "Party": 60,
   "Factor Lab": 72,
