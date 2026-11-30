@@ -230,14 +230,14 @@ function render(){
  passBtn.disabled=game!=="go"||state.done||!!onlineBlocked();
  claimBtn.hidden=true;
  boardEl.className=game==="go"?"go-board":game==="omok"?"omok-board":"";
- if(game==="chess"){renderChess();return;}
- if(game==="go"){renderGo();return;}
- if(game==="omok"){renderOmok();return;}
- if(game==="checkers"){renderCheckers();return;}
- if(game==="connect4"){renderConnect4();return;}
- if(game==="territory"){renderTerritory();return;}
- if(game==="ttt"){renderTTT();return;}
- renderOthello();
+ const previous=[...boardEl.children].indexOf(document.activeElement);
+ const renderers={chess:renderChess,go:renderGo,omok:renderOmok,checkers:renderCheckers,connect4:renderConnect4,territory:renderTerritory,ttt:renderTTT,othello:renderOthello};
+ renderers[game]();
+ if(previous>=0){
+  const cells=[...boardEl.children];
+  const next=cells[previous]?.disabled?cells.find((c,i)=>i>=previous&&!c.disabled)||cells.find(c=>!c.disabled):cells[previous];
+  (next||$("new-game")).focus({preventScroll:true});
+ }
 }
 function appendGrid(n,cell){
  boardEl.style.gridTemplateColumns="repeat("+n+",minmax(0,1fr))";
@@ -488,7 +488,7 @@ function tttWinner(b){
  }return 0;
 }
 function tttMove(i){
- if(botBlocked()||state.done||state.board[i]!==0)return;
+ if(botBlocked()||state.done||!Number.isInteger(i)||i<0||i>=9||state.board[i]!==0)return;
  save();state.board[i]=state.t;state.last=i;
  state.winner=tttWinner(state.board);
  state.done=!!state.winner||state.board.every(Boolean);
@@ -643,6 +643,14 @@ function renderChess(){
  }
  boardEl.append(frag);
 }
+boardEl.addEventListener("keydown",e=>{
+ const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1};
+ if(!Object.hasOwn(delta,e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+ const cells=[...boardEl.children],i=cells.indexOf(document.activeElement),n=game==="chess"?8:state.n;
+ if(i<0||!n)return;
+ e.preventDefault();const step=delta[e.key]*(e.key==="ArrowUp"||e.key==="ArrowDown"?n:1);
+ for(let j=i+step;j>=0&&j<cells.length;j+=step){if(Math.abs(step)===1&&Math.floor(j/n)!==Math.floor(i/n))break;if(!cells[j].disabled){cells[j].focus();break;}}
+});
 tabs.forEach(b=>b.addEventListener("click",()=>{if(!online()?.isOnline())reset(b.dataset.game);}));
 $("new-game").addEventListener("click",()=>{if(!online()?.isOnline())reset(game);});
 undoBtn.addEventListener("click",()=>{
