@@ -653,7 +653,7 @@ window.FormwheelHubProjects = projects;
 const projectMaturity = {
   // 2026-11-29: partial commit-based reassessment; runtime not verified.
   Sports: 65,
-  Board: 65,
+  Board: 70,
   SYNC: 71,
   Scribble: 70,
   Whiteboard: 70,
