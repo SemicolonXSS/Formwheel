@@ -646,10 +646,12 @@ const projects = [
 
 
 window.FormwheelHubProjects = projects;
-/* Editorial development maturity estimates (legacy: 2026-10-24; new entries: 2026-11-24 provisional catalogue/source review).
-   Weighted judgment: core feature coverage 40%, reliability 30%, UX 20%,
-   multiplayer/essential flows 10%. Not automated tests or release guarantees.
-   Adjust conservatively where user-reported regressions remain unresolved. */
+/* Development maturity: editorial estimates, not test pass rates.
+   2026-11-30: catalogue and score coverage audited (75 entries).
+   Future reassessment rubric: core features 30%, reliability 25%, UI/UX 20%,
+   content completeness 15%, mobile and performance 10%.
+   Existing estimates are retained until evidence supports reassessment.
+   Runtime verification is separate; no full runtime audit is recorded. */
 const projectMaturity = {
   // 2026-11-29: partial commit-based reassessment; runtime not verified.
   Sports: 70,
@@ -728,6 +730,10 @@ const projectMaturity = {
   "Factor Lab": 72,
   "Sudoku": 78,
   "Calendar": 74,
+};
+const maturityScore = name => {
+  const score = Object.hasOwn(projectMaturity, name) ? projectMaturity[name] : null;
+  return Number.isFinite(score) && score >= 0 && score <= 100 ? score : null;
 };
 const maturityLabel = score => score == null ? '평가 대기' : score >= 85 ? '안정화' : score >= 70 ? '개발 중' : score >= 50 ? '베타' : '초기 개발';
 
@@ -1033,7 +1039,7 @@ function render(){
 
 
   if(sortElement.value === "maturity"){
-    list.sort((a,b) => (projectMaturity[b.name] ?? 60) - (projectMaturity[a.name] ?? 60) || a.name.localeCompare(b.name,"ko"));
+    list.sort((a,b) => (maturityScore(b.name) ?? -1) - (maturityScore(a.name) ?? -1) || a.name.localeCompare(b.name,"ko"));
   }
   // Reverse the active order while keeping pinned cards at the top.
   if(sortAscending) list.reverse();
@@ -1177,9 +1183,10 @@ function render(){
           </div>
 
 
-          <div class="fw-maturity" data-band="${maturityBand(projectMaturity[project.name])}" title="기존 점수는 10월 추정치, 신규 점수는 2026-11-24 목록 및 소스 확인 기반 잠정 추정치입니다. 실제 실행 테스트 통과율이 아닙니다.">
-            <div class="fw-maturity-caption"><span>개발 상태 <small>(추정)</small></span><strong>${maturityLabel(projectMaturity[project.name])} · ${projectMaturity[project.name] == null ? '점수 없음' : projectMaturity[project.name] + '%'}</strong></div>
-            <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(project.name)} 개발 진행률 추정" aria-valuemin="0" aria-valuemax="100" ${projectMaturity[project.name] == null ? 'aria-valuetext="평가 대기"' : `aria-valuenow="${projectMaturity[project.name]}"`}><div class="fw-maturity-fill" style="width:${projectMaturity[project.name] ?? 0}%"></div></div>
+          <div class="fw-maturity" data-band="${maturityBand(maturityScore(project.name))}" title="2026-11-30 목록·점수 데이터 검사 완료. 기존 개발 진행률 추정치이며 전체 실행 검증은 완료되지 않았습니다.">
+            <div class="fw-maturity-caption"><span>개발 상태 <small>(추정)</small></span><strong>${maturityLabel(maturityScore(project.name))} · ${maturityScore(project.name) == null ? '점수 없음' : maturityScore(project.name) + '%'}</strong></div>
+            <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(project.name)} 개발 진행률 추정" aria-valuemin="0" aria-valuemax="100" ${maturityScore(project.name) == null ? 'aria-valuetext="평가 대기"' : `aria-valuenow="${maturityScore(project.name)}"`}><div class="fw-maturity-fill" style="width:${maturityScore(project.name) ?? 0}%"></div></div>
+            <div style="font-size:11px;opacity:.8;margin-top:4px">전체 실행 검증 미완료</div>
           </div>
           ${constructionNotice ? `<div role="note" style="margin:8px 10px 0;padding:9px 11px;border-radius:10px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:12px;line-height:1.55"><strong>🚧 일부 기능 공사중</strong><div>${escapeHTML(constructionNotice)}</div></div>` : ""}
           <div class="cardBottom">
