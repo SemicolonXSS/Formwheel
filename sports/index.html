@@ -24,7 +24,7 @@ function place(){clearInput();botStealWait=0;stealCooldown=0;cpuPossessionTime=0
 function giveBasketTurn(side,message){
  basketTurn=side;place();possessor=side===0?player:cpu;cooldown=.7;cpuThink=1;status.textContent=message+' · '+(side===0?'P1':'P2')+' 공격!';
 }
-function score(){const next=(opponent==='local'?'P1':'나')+' '+me+' : '+cpuScore+' '+(opponent==='local'?'P2':'CPU')+' · '+Math.ceil(time)+'초'+(sport==='basketball'?' · 공격: '+(basketTurn===0?'P1':'P2'):'');if(scoreEl.textContent!==next)scoreEl.textContent=next}
+function score(){document.getElementById('pause').disabled=!running;const next=(opponent==='local'?'P1':'나')+' '+me+' : '+cpuScore+' '+(opponent==='local'?'P2':'CPU')+' · '+Math.ceil(time)+'초'+(sport==='basketball'?' · 공격: '+(basketTurn===0?'P1':'P2'):'');if(scoreEl.textContent!==next)scoreEl.textContent=next}
 function setSport(s){frameGeneration++;sport=s;running=false;paused=false;me=cpuScore=0;time=Number(document.getElementById('duration').value);basketTurn=0;place();document.querySelectorAll('[data-sport]').forEach(b=>{const active=b.dataset.sport===s;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});rules.textContent=s==='soccer'?'축구 · X축 이동(← → / A D), Z축 점프(↑ / W), 공을 소유하면 이동하며 드리블! 상대와 접촉한 채 스페이스로 공을 빼앗고, 스페이스를 길게 눌렀다가 놓으면 강하게 슛! 오른쪽 골문을 노리세요.':'농구 · X축 이동(← → / A D), Z축 점프(↑ / W), 공을 가진 상대에게 닿은 상태에서 슛·뺏기 키를 누르면 공을 빼앗아요. 스페이스를 눌렀다 놓아 슛! 길게 누를수록 슛이 훨씬 높아져요 (최대 1.8초 충전). 림 주변에서 내려오며 통과하면 득점! 오른쪽 림을 위에서 아래로 통과해야 득점합니다.';rules.textContent+=' 점프 키를 오래 누른 뒤 놓으면 더 높이 점프합니다 (최대 1.3초).';if(opponent==='local')rules.textContent+='  |  P1: A/D 이동, W 점프, F 슛·킥 / P2: ←/→ 이동, ↑ 점프, Enter 슛·킥.';status.textContent='경기 시작을 눌러주세요.';document.getElementById('pause').textContent='일시정지';score();draw()}
 function start(){const generation=++frameGeneration;time=Number(document.getElementById('duration').value);me=cpuScore=0;running=true;paused=false;last=0;basketTurn=0;place();if(sport==='basketball')giveBasketTurn(0,'경기 시작');else status.textContent='경기 진행 중!';document.getElementById('pause').textContent='일시정지';score();requestAnimationFrame(ts=>frame(ts,generation))}
 function jump(p,power=0){if(p.z<=.01){p.vz=280+clamp(power,0,1)*245}}
@@ -45,6 +45,7 @@ if(sport==='basketball'){
  if(possessor!==p)return;
  const toward=p===player?820:80, rimX=toward;
  const dx=rimX-p.x, originZ=p.z+49, flight=clamp(Math.abs(dx)/440,1.0,1.55);
+ if((p===player&&p.x>=rimX-24)||(p===cpu&&p.x<=rimX+24)){status.textContent='골대 안쪽으로 이동한 뒤 슛하세요.';return;}
  ball.x=p.x+(p===player?18:-18);ball.z=originZ;
  ball.vx=(rimX-ball.x)*.20/(1-Math.exp(-.20*flight));
  // Aim for a descending rim crossing. Holding longer raises the release arc slightly.
@@ -141,10 +142,10 @@ function draw(){
  if(chargeKey&&running&&!paused){const power=clamp((performance.now()-chargeStart)/1800,0,1);ctx.fillStyle='#12233bba';ctx.fillRect(270,19,360,44);ctx.fillStyle='#e7f1ff';ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.fillText((sport==='basketball'?'슛 높이 ':'킥 파워 ')+Math.round(power*100)+'%',282,37);ctx.fillStyle='#4b6688';ctx.fillRect(282,44,335,9);ctx.fillStyle=power>.75?'#ffae58':'#73d9ff';ctx.fillRect(282,44,335*power,9)}
  if(!running||paused){ctx.fillStyle='#07162baa';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText(paused?'일시정지':time<=0?'경기 종료':'SPORTS',450,245)}
 }
-function frame(ts,generation){if(!running||generation!==frameGeneration)return;if(!last)last=ts;const elapsed=Math.max(0,(ts-last)/1000),dt=Math.min(elapsed,.045);last=ts;if(!paused){time=Math.max(0,time-elapsed);move(dt);score();if(time===0){running=false;clearInput();status.textContent='경기 종료! '+(me===cpuScore?'무승부!':opponent==='local'?(me>cpuScore?'P1 승리!':'P2 승리!'):(me>cpuScore?'승리!':'패배!'))}}draw();if(running&&generation===frameGeneration)requestAnimationFrame(next=>frame(next,generation))}
+function frame(ts,generation){if(!running||generation!==frameGeneration)return;if(!last)last=ts;const elapsed=Math.max(0,(ts-last)/1000),dt=Math.min(elapsed,.045);last=ts;if(!paused){const remaining=time;time=Math.max(0,time-elapsed);let simulated=Math.min(dt,remaining);while(simulated>0){const step=Math.min(simulated,1/120);move(step);simulated-=step;}score();if(time===0){running=false;clearInput();score();status.textContent='경기 종료! '+(me===cpuScore?'무승부!':opponent==='local'?(me>cpuScore?'P1 승리!':'P2 승리!'):(me>cpuScore?'승리!':'패배!'))}}draw();if(running&&generation===frameGeneration)requestAnimationFrame(next=>frame(next,generation))}
 document.querySelectorAll('[data-sport]').forEach(b=>b.addEventListener('click',()=>setSport(b.dataset.sport)));
 document.getElementById('start').addEventListener('click',()=>{start();canvas.focus({preventScroll:true})});
-document.getElementById('pause').addEventListener('click',()=>{if(!running)return;paused=!paused;clearInput();last=0;status.textContent=paused?'일시정지 중':'경기 진행 중!';document.getElementById('pause').textContent=paused?'계속하기':'일시정지';draw()});
+document.getElementById('pause').addEventListener('click',()=>{if(!running)return;paused=!paused;clearInput();last=0;status.textContent=paused?'일시정지 중':'경기 진행 중!';document.getElementById('pause').textContent=paused?'계속하기':'일시정지';if(!paused)canvas.focus({preventScroll:true});draw()});
 const norm=k=>k===' '?'Space':k.startsWith('Arrow')?k:k.toLowerCase();
 function chargeFor(key){return (opponent==='cpu'&&key==='Space')||(opponent==='local'&&key==='f')}
 function beginAction(key){
@@ -162,12 +163,12 @@ function endAction(key){
  if(jumpKey(key)){releaseJump(key);return}
  if(shotCharges.has(key)){const held=Math.min(1.8,(performance.now()-shotCharges.get(key))/1000);shotCharges.delete(key);if(chargeKey===key){chargeKey=null;chargeStart=0}shoot(key==='enter'?cpu:player,held)}
 }
-window.addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;const k=norm(e.key);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','enter','f','w','a','s','d'].includes(k)&&!e.target.closest('select,button,input,textarea,a,[contenteditable]')){e.preventDefault();if(!keys.has(k))beginAction(k);keys.add(k)}});
+window.addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;const k=norm(e.key);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','enter','f','w','a','s','d'].includes(k)&&!e.target.closest('select,button,input,textarea,a,[contenteditable]')){e.preventDefault();if(running&&!paused&&!e.repeat){if(!keys.has(k))beginAction(k);keys.add(k)}}});
 window.addEventListener('keyup',e=>{const k=norm(e.key);keys.delete(k);endAction(k)});
-window.addEventListener('blur',clearInput);
+window.addEventListener('blur',()=>{clearInput();if(running&&!paused)document.getElementById('pause').click()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();if(running&&!paused)document.getElementById('pause').click()}});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&running&&!e.repeat)document.getElementById('pause').click()});
-document.querySelectorAll('.touch button').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();if(!keys.has(k))beginAction(k);keys.add(k);b.setPointerCapture?.(e.pointerId)});b.addEventListener('pointerup',()=>{keys.delete(k);endAction(k)});for(const event of ['pointercancel','lostpointercapture'])b.addEventListener(event,()=>{keys.delete(k);jumpCharge.delete(k);shotCharges.delete(k);if(chargeKey===k){chargeKey=null;chargeStart=0}})});
+document.querySelectorAll('.touch button').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||paused||b.disabled)return;if(!keys.has(k))beginAction(k);keys.add(k);b.setPointerCapture?.(e.pointerId)});b.addEventListener('pointerup',()=>{keys.delete(k);endAction(k)});for(const event of ['pointercancel','lostpointercapture'])b.addEventListener(event,()=>{keys.delete(k);jumpCharge.delete(k);shotCharges.delete(k);if(chargeKey===k){chargeKey=null;chargeStart=0}})});
 document.getElementById('opponent').addEventListener('change',e=>{opponent=e.target.value;document.querySelector('.touch').hidden=opponent==='local';document.getElementById('difficultyLabel').hidden=opponent!=='cpu';setSport(sport)});
 setSport('soccer');
 })();</script></body></html>
