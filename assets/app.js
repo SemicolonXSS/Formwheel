@@ -708,7 +708,7 @@ const projectMaturity = {
   "FORK LAB": 70,
   "IMPACT MAP": 70,
   "PROJECT RUSH": 72,
-  "UNITE FINALE": 70,
+  "UNITE FINALE": 75,
   "SECOL LAB": 70,
   "PLAY PASSPORT": 70,
   "명예의 전당": 70,
