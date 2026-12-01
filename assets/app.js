@@ -672,7 +672,7 @@ const projectMaturity = {
   Tool: 75,
   Vote: 72,
   Check: 75,
-  Note: 74,
+  Note: 78,
   Chat: 70,
   AI: 70,
   Wiki: 78,
