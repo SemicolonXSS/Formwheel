@@ -698,7 +698,7 @@ const projectMaturity = {
   Music: 70,
   Piano: 70,
   Balance: 70,
-  Vault: 70,
+  Vault: 75,
   Risk: 70,
   EDU: 70,
   // Provisional catalogue/source review, 2026-11-24; runtime not verified.
