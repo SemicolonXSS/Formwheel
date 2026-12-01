@@ -695,7 +695,7 @@ const projectMaturity = {
   GCrown: 70,
   Fate: 73,
   Time: 77,
-  Music: 70,
+  Music: 75,
   Piano: 70,
   Balance: 70,
   Vault: 75,
