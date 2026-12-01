@@ -51,12 +51,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label>곡<select id="track"></select></label>
 <label>난이도<select id="level"><option>EASY</option><option>NORMAL</option><option>HARD</option><option>EXPERT</option><option selected>OVERDRIVE</option><option>IMPOSSIBLE · LV38</option></select></label>
 <label>판정 보정 (늦게 누르면 +) <span><input id="offset" type="range" min="-150" max="150" value="0" step="5"> <output id="offsetValue" for="offset" style="display:inline;margin:0">0 ms</output></span></label>
-<div class="controls"><button id="start">시작</button><button id="tutorial">튜토리얼</button><button id="stop" disabled>중단</button></div>
+<div class="controls"><button id="start">시작</button><button id="tutorial">튜토리얼</button><button id="stop" disabled>중단</button><button id="retry" disabled>다시 하기</button></div>
 </header>
 <section>
 <div id="stats"><span>라이프 <strong id="life">150</strong></span><span id="score">0점</span><span id="combo">0 콤보</span><span id="progress">0:00</span></div>
 <div class="stage"><canvas id="field" aria-label="4레인 리듬게임 플레이 영역"></canvas><div id="lesson" role="status" hidden></div></div>
-<output id="status" aria-live="polite">곡을 선택하고 시작하세요.</output>
+<p id="record" aria-live="polite"></p><output id="status" aria-live="polite">곡을 선택하고 시작하세요.</output>
 </section>
 </main>
 <script>
@@ -135,7 +135,11 @@ const $=id=>document.getElementById(id);
 const canvas=$("field"), pen=canvas.getContext("2d");
 const pointers=new Map(), keyboard=new Set();
 let audio, run=null, starting=false, startAttempt=0, feedback="", feedbackUntil=0;
-let frameId=0;
+let frameId=0,lastGame=null;
+const recordKey="formwheel.afterbeat.records.v1";
+function records(){try{const v=JSON.parse(localStorage.getItem(recordKey)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return {}}}
+function showRecord(){const v=records()[$("track").value+":"+$("level").selectedIndex];$("record").textContent=Number.isFinite(v?.score)?"최고 점수 "+v.score.toLocaleString()+"점 · 최고 정확도 "+(Number.isFinite(v.accuracy)?v.accuracy.toFixed(2):"0.00")+"%":"아직 완료 기록이 없어요."}
+function saveRecord(game){const all=records(),key=game.index+":"+game.level,old=all[key],accuracy=(game.counts.PERFECT+game.counts.GOOD*.65)/Math.max(1,game.notes.length)*100;all[key]={score:Math.max(Number.isFinite(old?.score)?old.score:0,game.score),accuracy:Math.max(Number.isFinite(old?.accuracy)?old.accuracy:0,accuracy)};try{localStorage.setItem(recordKey,JSON.stringify(all))}catch{}showRecord()}
 const effects=[];
 function burst(lane,hit){
  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -147,10 +151,11 @@ function requestFrame(){
 }
 function setBusy(busy){
  for(const id of ["start","tutorial","track","level","offset"])$(id).disabled=busy;
- $("stop").disabled=!busy;
+ $("stop").disabled=!busy;$("retry").disabled=busy||!lastGame;
 }
 tracks.forEach(([title,bpm],i)=>$("track").add(new Option(title+" · "+bpm+" BPM",i)));
-$("track").onchange=()=>{if(!run){setScene(Number($("track").value));requestFrame();}};
+$("track").onchange=()=>{if(!run){setScene(Number($("track").value));requestFrame();showRecord();}};
+$("level").onchange=showRecord;showRecord();
 setScene(0);
 $("offset").oninput=()=>{$("offsetValue").textContent=$("offset").value+" ms";};
 function random(seed){
@@ -239,7 +244,7 @@ function inputTime(event){
 }
 function advance(game,t){
  for(const note of game.active){
-  if(note&&t>=note.end)points(note,note.hit);
+  if(note&&t>=note.end){points(note,note.hit);if(run!==game)return;}
  }
  for(let lane=0;lane<4;lane++){
   const notes=game.lanes[lane];
@@ -247,7 +252,7 @@ function advance(game,t){
    const note=notes[game.cursor[lane]];
    if(note.state==="waiting"&&t>note.t+game.window){
     points(note,null);
-    if(!run)return;
+    if(run!==game)return;
    }
    if(note.state!=="done")break;
    game.cursor[lane]++;
@@ -274,9 +279,10 @@ function stray(lane){
 }
 function press(lane,flick,owner,event){
  if(!run)return false;
- const t=inputTime(event), window=run.window;
+ if(audio.currentTime<run.start)return false;
+ const game=run,t=inputTime(event), window=run.window;
  advance(run,t);
- if(!run||run.active[lane])return false;
+ if(run!==game||run.active[lane])return false;
  let note=null, delta=Infinity;
  for(let i=run.cursor[lane];i<run.lanes[lane].length;i++){
   const candidate=run.lanes[lane][i];
@@ -299,6 +305,7 @@ function release(lane,owner,event,cancelled=false){
 function finish(completed){
  if(!run&&!starting)return;
  const game=run;
+ if(game){lastGame={practice:game.practice,lessonIndex:game.lessonIndex,index:game.index,level:game.level};if(completed&&!game.practice)saveRecord(game)}
  startAttempt++;
  starting=false;
  run=null;
@@ -348,7 +355,7 @@ async function startGame(practice=false,lessonIndex=0,retry=false){
   const [,bpm,,,bars]=tracks[index];
   const notes=practice?practiceNotes(lessonIndex):chart(index,level),bus=audio.createGain();
   bus.gain.value=.55;bus.connect(audio.destination);
-  run={index,notes,bus,practice,duration:practice?Math.max(...notes.map(note=>note.end))+2:bars*4*60/bpm,lessonIndex,step:0,start:audio.currentTime+1.55,offset:Number($("offset").value)/1000,
+  run={index,level,notes,bus,practice,duration:practice?Math.max(...notes.map(note=>note.end))+2:bars*4*60/bpm,lessonIndex,step:0,start:audio.currentTime+1.55,offset:Number($("offset").value)/1000,
    window:practice ? .24 : windows[level],active:Array(4).fill(null),cursor:[0,0,0,0],firstVisible:0,
    lanes:keys.map((_,lane)=>notes.filter(note=>note.lane===lane)),
    score:0,combo:0,best:0,life:maxLife,counts:{PERFECT:0,GOOD:0,MISS:0}};
@@ -373,9 +380,10 @@ async function startGame(practice=false,lessonIndex=0,retry=false){
 $("start").onclick=()=>startGame();
 $("tutorial").onclick=()=>startGame(true);
 $("stop").onclick=()=>finish(false);
+$("retry").onclick=()=>{if(!lastGame||run||starting)return;const g=lastGame;$("track").value=String(g.index);$("level").selectedIndex=g.level;showRecord();startGame(g.practice,g.lessonIndex)};
 addEventListener("keydown",event=>{
  if(event.code==="Escape"){finish(false);return;}
- if(!run||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+ if(!run||event.target?.closest?.("button,input,select,textarea,a,[contenteditable]")||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
  const lane=keys.indexOf(event.code);
  if(lane<0||event.repeat||keyboard.has(lane))return;
  event.preventDefault();keyboard.add(lane);
@@ -460,8 +468,8 @@ function frame(){
  if(run){
   const t=audio.currentTime-run.start,speed=line/1.15;
   // Give queued input time to arrive before expiring a note.
-  advance(run,t-run.offset-inputGrace);
-  if(!run)return;
+  const game=run;advance(game,t-game.offset-inputGrace);
+  if(run!==game)return;
   while(run.notes[run.firstVisible]?.state==="done")run.firstVisible++;
   for(let i=run.firstVisible;i<run.notes.length;i++){
    const note=run.notes[i];
