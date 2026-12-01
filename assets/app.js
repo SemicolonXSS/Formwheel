@@ -726,7 +726,7 @@ const projectMaturity = {
   "BETA LAB": 70,
   "Rapid 2.0": 70,
   "Game Festival": 72,
-  "Party": 70,
+  "Party": 74,
   "Factor Lab": 72,
   "Sudoku": 78,
   "Calendar": 74,
