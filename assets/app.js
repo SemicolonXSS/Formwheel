@@ -723,7 +723,7 @@ const projectMaturity = {
   "Atom": 75,
   "Optical Chaos": 70,
   "Formwheel SNS": 75,
-  "BETA LAB": 74,
+  "BETA LAB": 78,
   "Rapid 2.0": 70,
   "Game Festival": 72,
   "Party": 74,
