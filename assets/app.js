@@ -710,7 +710,7 @@ const projectMaturity = {
   "PROJECT RUSH": 72,
   "UNITE FINALE": 75,
   "SECOL LAB": 70,
-  "PLAY PASSPORT": 70,
+  "PLAY PASSPORT": 77,
   "명예의 전당": 70,
   "AFTERBEAT": 75,
   "Workshop": 70,
