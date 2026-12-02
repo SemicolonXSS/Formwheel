@@ -7,6 +7,11 @@
 <script>
 /* Capture early JavaScript errors before the deferred FW12 diagnostics tool loads. */
 window.__fwEarlyErrors = [];
+window.addEventListener('unhandledrejection', function(event) {
+  const reason = event.reason;
+  window.__fwEarlyErrors.push({ message: reason && reason.message ? String(reason.message) : String(reason), filename: '', line: 0, column: 0, stack: reason && reason.stack ? String(reason.stack) : '' });
+  if (window.__fwEarlyErrors.length > 30) window.__fwEarlyErrors.shift();
+});
 window.addEventListener('error', function(event) {
   if (window.__fwEarlyErrors && event.message) {
     window.__fwEarlyErrors.push({
