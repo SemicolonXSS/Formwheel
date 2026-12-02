@@ -757,6 +757,12 @@ const emptyElement =
 const sortElement =
   document.getElementById("sort");
 const sortDirectionButton = document.getElementById("sortDirection");
+// FORM RANK: default automatic recommendation; unknown metrics stay neutral.
+const autoOption = document.createElement("option");
+autoOption.value = "formrank";
+autoOption.textContent = "자동 추천순 (FORM RANK)";
+sortElement.prepend(autoOption);
+sortElement.value = "formrank";
 let sortAscending = false;
 function updateSortDirectionButton(){
   if (!sortDirectionButton) return;
@@ -905,7 +911,7 @@ function thumbnailURL(project){
 
 function isRecent(project,now=Date.now()){const age=now-Date.parse(project.addedAt);return Number.isFinite(age)&&age>=0&&age<14*86400000;}
 function maturityBand(score){return score==null?"pending":score>=85?"stable":score>=70?"developing":score>=50?"beta":"early";}
-const hubViewStorageKey = "formwheel-hub-view-v1";
+const hubViewStorageKey = "formwheel-hub-view-v2";
 function saveHubView(){
   try { localStorage.setItem(hubViewStorageKey, JSON.stringify({
     category: currentFilter, search: searchElement.value, mode: modeFilter.value,
@@ -998,6 +1004,29 @@ function render(){
     (connectionFilter.value === "all" || project.connection === connectionFilter.value) &&
     (difficultyFilter.value === "all" || project.difficulty === difficultyFilter.value)
   );
+
+  if (sortElement.value === "formrank") {
+    const now = Date.now();
+    const visits = window.FormwheelHubHome?.read?.().visits || {};
+    const metrics = window.FormwheelRankMetrics || {};
+    const clamp = (n) => Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50;
+    const freshness = (date, days) => {
+      const age = (now - Date.parse(date)) / 86400000;
+      return Number.isFinite(age) && age >= 0 ? Math.max(0, 100 * (1 - age / days)) : 50;
+    };
+    const maxOpens = Math.max(1, ...projects.map(p => Math.max(0, Number(visits[p.name.toLowerCase()]?.count) || 0)));
+    const score = p => {
+      const m = metrics[p.name] || {};
+      const local = visits[p.name.toLowerCase()];
+      const localScore = local ? 100 * Math.log1p(Math.max(0, Number(local.count) || 0)) / Math.log1p(maxOpens) : 50;
+      return .20 * clamp(m.popularity24h) + .10 * clamp(m.popularity7d)
+        + .20 * clamp(m.returnRate) + .15 * clamp(m.engagement ?? localScore)
+        + .10 * clamp(m.trend) + .10 * clamp(m.activeDwell)
+        + .05 * freshness(p.addedAt, 3) + .05 * freshness(m.updatedAt ?? p.updatedAt, 7)
+        + .05 * clamp(maturityScore(p.name));
+    };
+    list.sort((a,b) => score(b) - score(a) || a.name.localeCompare(b.name,"ko"));
+  }
 
   /* SORT: creator-managed list with fallback for new projects. */
   if (sortElement.value === 'creator') {
@@ -1316,7 +1345,7 @@ resetFilters.addEventListener("click", () => {
   searchElement.value = "";
   currentFilter = "all";
   [modeFilter, connectionFilter, difficultyFilter].forEach(select => select.value = "all");
-  sortElement.value = "creator";
+  sortElement.value = "formrank";
   sortAscending = false;
   updateSortDirectionButton();
   filterButtons.forEach(button => {
@@ -1341,6 +1370,19 @@ window.FormwheelHubResetFilters=()=>resetFilters.click();
 restoreHubView();
 
 render();
+// Refresh only while the catalogue is not being interacted with.
+let rankLastInteraction = 0;
+for (const event of ["pointerdown","keydown","scroll","pointermove"]) {
+  window.addEventListener(event, () => { rankLastInteraction = Date.now(); }, {passive:true});
+}
+function refreshFormRank() {
+  if (sortElement.value !== "formrank" || document.hidden ||
+      Date.now() - rankLastInteraction < 15000 ||
+      cardsElement.contains(document.activeElement)) return;
+  render();
+}
+setInterval(refreshFormRank, 60000);
+window.addEventListener("formwheel-rank-metrics-updated", refreshFormRank);
 
 // The compact Hub does not load home.js; filter controls belong to the catalogue.
 (() => {
