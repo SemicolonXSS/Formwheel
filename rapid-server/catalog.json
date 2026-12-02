@@ -273,5 +273,185 @@
     "id": "secol-crown",
     "name": "👑 SECOL CROWN",
     "price": "1000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+    "id": "collection-peach-soda",
+    "name": "PEACH SODA",
+    "price": "3200"
+  },
+  {
+    "id": "collection-lavender-milk",
+    "name": "LAVENDER MILK",
+    "price": "6200"
+  },
+  {
+    "id": "collection-mint-cloud",
+    "name": "MINT CLOUD",
+    "price": "9800"
+  },
+  {
+    "id": "collection-strawberry",
+    "name": "STRAWBERRY",
+    "price": "24000"
+  },
+  {
+    "id": "collection-blue-lemon",
+    "name": "BLUE LEMON",
+    "price": "48000"
+  },
+  {
+    "id": "collection-cotton-candy",
+    "name": "COTTON CANDY",
+    "price": "125000"
+  },
+  {
+    "id": "collection-black-hole",
+    "name": "BLACK HOLE",
+    "price": "350000"
+  },
+  {
+    "id": "collection-supernova",
+    "name": "SUPERNOVA",
+    "price": "750000"
+  },
+  {
+    "id": "collection-nebula",
+    "name": "NEBULA",
+    "price": "1750000"
+  },
+  {
+    "id": "collection-dark-matter",
+    "name": "DARK MATTER",
+    "price": "3750000"
+  },
+  {
+    "id": "collection-moonlight",
+    "name": "MOONLIGHT",
+    "price": "15000000"
+  },
+  {
+    "id": "collection-andromeda",
+    "name": "ANDROMEDA",
+    "price": "45000000"
+  },
+  {
+    "id": "collection-orange-crush",
+    "name": "ORANGE CRUSH",
+    "price": "3200"
+  },
+  {
+    "id": "collection-purple-rain",
+    "name": "PURPLE RAIN",
+    "price": "6200"
+  },
+  {
+    "id": "collection-ruby",
+    "name": "RUBY",
+    "price": "9800"
+  },
+  {
+    "id": "collection-emerald",
+    "name": "EMERALD",
+    "price": "24000"
+  },
+  {
+    "id": "collection-sapphire",
+    "name": "SAPPHIRE",
+    "price": "48000"
+  },
+  {
+    "id": "collection-rose-gold",
+    "name": "ROSE GOLD II",
+    "price": "125000"
+  },
+  {
+    "id": "collection-arctic",
+    "name": "ARCTIC",
+    "price": "350000"
+  },
+  {
+    "id": "collection-matcha",
+    "name": "MATCHA",
+    "price": "750000"
+  },
+  {
+    "id": "collection-coral-reef",
+    "name": "CORAL REEF",
+    "price": "1750000"
+  },
+  {
+    "id": "collection-autumn",
+    "name": "AUTUMN",
+    "price": "3750000"
+  },
+  {
+    "id": "collection-rainy-day",
+    "name": "RAINY DAY",
+    "price": "15000000"
+  },
+  {
+    "id": "collection-cherry-night",
+    "name": "CHERRY NIGHT",
+    "price": "45000000"
+  },
+  {
+    "id": "collection-hologram",
+    "name": "HOLOGRAM",
+    "price": "3200"
+  },
+  {
+    "id": "collection-liquid-metal",
+    "name": "LIQUID METAL",
+    "price": "6200"
+  },
+  {
+    "id": "collection-obsidian",
+    "name": "OBSIDIAN",
+    "price": "9800"
+  },
+  {
+    "id": "collection-diamond",
+    "name": "DIAMOND",
+    "price": "24000"
+  },
+  {
+    "id": "collection-synthwave",
+    "name": "SYNTHWAVE",
+    "price": "48000"
+  },
+  {
+    "id": "collection-vaporwave",
+    "name": "VAPORWAVE",
+    "price": "125000"
+  },
+  {
+    "id": "collection-solaris",
+    "name": "SOLARIS",
+    "price": "350000"
+  },
+  {
+    "id": "collection-paradise",
+    "name": "PARADISE",
+    "price": "750000"
+  },
+  {
+    "id": "collection-secol",
+    "name": "SECOL",
+    "price": "1750000"
+  },
+  {
+    "id": "collection-semicolon",
+    "name": "SEMICOLON",
+    "price": "3750000"
+  },
+  {
+    "id": "collection-formwheel-x",
+    "name": "FORMWHEEL X",
+    "price": "15000000"
+  },
+  {
+    "id": "collection-infinity",
+    "name": "INFINITY X",
+    "price": "45000000"
   }
 ]
