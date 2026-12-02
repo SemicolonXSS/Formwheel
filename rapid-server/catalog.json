@@ -66,62 +66,62 @@
   },
   {
     "id": "sunset",
-    "name": "선셋",
+    "name": "SUNSET",
     "price": "500"
   },
   {
     "id": "forest",
-    "name": "포레스트",
+    "name": "FOREST",
     "price": "800"
   },
   {
     "id": "neon",
-    "name": "네온",
+    "name": "NEON",
     "price": "1200"
   },
   {
     "id": "galaxy",
-    "name": "갤럭시",
+    "name": "GALAXY",
     "price": "1500"
   },
   {
     "id": "ocean",
-    "name": "오션",
+    "name": "OCEAN",
     "price": "1800"
   },
   {
     "id": "sakura",
-    "name": "사쿠라",
+    "name": "SAKURA",
     "price": "2700"
   },
   {
     "id": "midnight",
-    "name": "미드나이트",
+    "name": "MIDNIGHT",
     "price": "4500"
   },
   {
     "id": "aurora",
-    "name": "오로라",
+    "name": "AURORA",
     "price": "7500"
   },
   {
     "id": "ember",
-    "name": "엠버",
+    "name": "EMBER",
     "price": "11300"
   },
   {
     "id": "cyber",
-    "name": "사이버",
+    "name": "CYBER",
     "price": "18000"
   },
   {
     "id": "royal",
-    "name": "로열",
+    "name": "ROYAL",
     "price": "30000"
   },
   {
     "id": "prismatic",
-    "name": "프리즈마",
+    "name": "PRISMATIC",
     "price": "75000"
   },
   {
