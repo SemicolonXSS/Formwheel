@@ -976,6 +976,14 @@ function restoreHubView(){
     updateSortDirectionButton();
   } catch (_) {}
 }
+// DISCOVERY BALANCE: local, rolling seven-day qualified card impressions.
+const discoveryKey="fw-discovery-impressions-v1",discoveryDay=Math.floor(Date.now()/86400000);
+let discoveryHistory={};try{const v=JSON.parse(localStorage.getItem(discoveryKey)||"{}");if(v&&typeof v==="object"&&!Array.isArray(v))discoveryHistory=v}catch{}
+const discoverySeen=new Set(),discoveryTimers=new Map();
+function discoveryCount(name){const day=Math.floor(Date.now()/86400000);return Object.entries(discoveryHistory).filter(([k])=>Number(k)<=day&&Number(k)>day-7).reduce((n,[,v])=>n+Math.max(0,Math.min(100,Number(v?.[name])||0)),0)}
+function discoveryRecord(name){if(discoverySeen.has(name))return;discoverySeen.add(name);const day=Math.floor(Date.now()/86400000);for(const k of Object.keys(discoveryHistory))if(Number(k)<=day-7||Number(k)>day)delete discoveryHistory[k];const bucket=discoveryHistory[day]??={};bucket[name]=Math.min(100,(Number(bucket[name])||0)+1);try{localStorage.setItem(discoveryKey,JSON.stringify(discoveryHistory))}catch{}}
+const discoveryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const e of entries){clearTimeout(discoveryTimers.get(e.target));discoveryTimers.delete(e.target);if(e.isIntersecting&&e.intersectionRatio>=.5&&!document.hidden){const name=e.target.dataset.discoveryName;discoveryTimers.set(e.target,setTimeout(()=>{discoveryTimers.delete(e.target);if(e.target.isConnected&&!document.hidden)discoveryRecord(name)},1000))}}},{threshold:.5}):null;
+function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]"))discoveryObserver?.observe(card)}
 function render(){
   saveHubView();
   const appliedCount = [modeFilter, connectionFilter, difficultyFilter]
@@ -1062,11 +1070,12 @@ function render(){
       const m = metrics[p.name] || {};
       const local = visits[p.name.toLowerCase()];
       const localScore = local ? 100 * Math.log1p(Math.max(0, Number(local.count) || 0)) / Math.log1p(maxOpens) : 50;
-      return .20 * clamp(m.popularity24h) + .10 * clamp(m.popularity7d)
+      const base = .20 * clamp(m.popularity24h) + .10 * clamp(m.popularity7d)
         + .20 * clamp(m.returnRate) + .15 * clamp(m.engagement ?? localScore)
         + .10 * clamp(m.trend) + .10 * clamp(m.activeDwell)
         + .05 * freshness(p.addedAt, 3) + .05 * freshness(m.updatedAt ?? p.updatedAt, 7)
         + .05 * clamp(maturityScore(p.name));
+      return base + (discoveryObserver ? 8/(1+discoveryCount(p.name)) : 0);
     };
     list.sort((a,b) => score(b) - score(a) || a.name.localeCompare(b.name,"ko"));
   }
@@ -1200,7 +1209,7 @@ function render(){
       return `
 
         <article
-          class="card ${project.className} ${pinnedGames.includes(project.name) ? "fw-pinned" : ""}"
+          class="card ${project.className} ${pinnedGames.includes(project.name) ? "fw-pinned" : ""}" data-discovery-name="${escapeHTML(project.name)}"
         >
 
           ${newBadge}
@@ -1279,6 +1288,7 @@ function render(){
       `;
 
     }).join("");
+  discoveryObserve();
 
 }
 
