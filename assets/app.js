@@ -751,6 +751,28 @@ const projectMaturity = {
   "Factor Lab": 72,
   "Sudoku": 78,
   "Calendar": 74,
+  // 2026-12-02: provisional source review of newly indexed cards; runtime unverified.
+  "Pulse": 65,
+  "ALARM": 67,
+  "Text Sorter": 70,
+  "Random Lab": 60,
+  "Random Mission": 60,
+  "CODE": 68,
+  "BOSS WORKSHOP": 45,
+  "GHOST RACE": 65,
+  "DAILY CHALLENGE": 60,
+  "COMFORT MODE": 55,
+  "COMMUNITY PULSE": 50,
+  "FEATURE DNA": 60,
+  "MICRO PATCH": 45,
+  "MOOD ROUTER": 65,
+  "PERFORMANCE DNA": 60,
+  "REPLAY TRACE": 58,
+  "SAVE VAULT": 62,
+  "SEED LINK": 65,
+  "SIGNAL BOARD": 62,
+  "SKILL ATLAS": 50,
+  "TIME TRAVEL": 45,
 };
 const maturityScore = name => {
   const score = Object.hasOwn(projectMaturity, name) ? projectMaturity[name] : null;
