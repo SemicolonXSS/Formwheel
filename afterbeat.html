@@ -139,7 +139,7 @@ let frameId=0,lastGame=null;
 const recordKey="formwheel.afterbeat.records.v1";
 function records(){try{const v=JSON.parse(localStorage.getItem(recordKey)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return {}}}
 function showRecord(){const v=records()[$("track").value+":"+$("level").selectedIndex];$("record").textContent=Number.isFinite(v?.score)?"최고 점수 "+v.score.toLocaleString()+"점 · 최고 정확도 "+(Number.isFinite(v.accuracy)?v.accuracy.toFixed(2):"0.00")+"%":"아직 완료 기록이 없어요."}
-function saveRecord(game){const all=records(),key=game.index+":"+game.level,old=all[key],accuracy=(game.counts.PERFECT+game.counts.GOOD*.65)/Math.max(1,game.notes.length)*100;all[key]={score:Math.max(Number.isFinite(old?.score)?old.score:0,game.score),accuracy:Math.max(Number.isFinite(old?.accuracy)?old.accuracy:0,accuracy)};try{localStorage.setItem(recordKey,JSON.stringify(all))}catch{}showRecord()}
+function saveRecord(game){const all=records(),key=game.index+":"+game.level,old=all[key],accuracy=(game.counts.PERFECT+game.counts.GOOD*.65)/Math.max(1,game.notes.length)*100;all[key]={score:Math.max(Number.isFinite(old?.score)?old.score:0,game.score),accuracy:Math.max(Number.isFinite(old?.accuracy)?old.accuracy:0,accuracy)};try{localStorage.setItem(recordKey,JSON.stringify(all))}catch{showRecord();$("record").textContent+=" · 이번 기록을 저장하지 못했어요.";return}showRecord()}
 const effects=[];
 function burst(lane,hit){
  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
