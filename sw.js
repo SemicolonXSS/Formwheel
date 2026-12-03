@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v10-offline-20261129";
+const CACHE = "formwheel-hub-v11-offline-20261203";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
@@ -18,6 +18,7 @@ const APP_SHELL = [
 ];
 // Fully local, single-file game pages. Optional online features may remain unavailable.
 const OFFLINE_GAMES = [
+  "/Formwheel/dual-orbit.html",
   "/Formwheel/polyrhythm.html",
   "/Formwheel/afterbeat.html",
   "/Formwheel/optical-chaos.html",
@@ -68,7 +69,7 @@ self.addEventListener("fetch", event => {
     return;
   }
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => {
+    event.respondWith(fetch(request, {cache: 'no-cache'}).then(response => {
       if (response.ok) {
         const copy = response.clone();
         event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {}));
