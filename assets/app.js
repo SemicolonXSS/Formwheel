@@ -392,19 +392,6 @@ const projects = [
   },
 
 
-  {
-    name:"Casino",
-    icon:"🎰",
-    className:"orange",
-    category:"game",
-    mode:"solo",
-    connection:"online",
-    difficulty:"보통",
-    description:"가상 코인 미니게임과 UID 지갑·거래 내역·배경/이름 장식 상점을 제공하는 프로젝트.",
-    url:"https://semicolonxss.github.io/Formwheel_Casino/",
-    addedAt:"2026-09-11T03:44:13Z",
-    recent:false
-  },
 
 
   {
@@ -687,7 +674,6 @@ const projectMaturity = {
   Territory: 70,
   Cook: 79,
   Button: 76,
-  Casino: 70,
   Battle: 73,
   Bomb: 75,
   "Wheel Battle": 70,
@@ -1159,7 +1145,6 @@ function render(){
 
       // Maintenance notices are advisory: never block otherwise working offline gameplay.
       const constructionWarnings = {
-        "Casino": "계정 지갑 거래",
         "Clicker": "Rapid 서버 거래",
         "Battle": "온라인 방 만들기·참가와 퀴즈 목록 불러오기",
         "Risk": "온라인 방 만들기·참가",
