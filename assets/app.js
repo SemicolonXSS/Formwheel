@@ -58,7 +58,6 @@ const projects = [
 
   {"name":"Optical Chaos","keywords":"광학 빛 거울 반사 굴절 프리즘 레이저 퍼즐 optical chaos","icon":"🌈","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"최신 버전 V4 Nightmare에서 광학 퍼즐에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html","addedAt":"2026-11-09T00:00:00Z","recent":true},
   {"name":"ALARM","keywords":"알람 시계 시간","icon":"⏰","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"알람 시계 시간 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/alarm.html","indexedAt":"2026-12-02T05:06:13Z"},
-  {"name":"Text Sorter","keywords":"텍스트 문자열 정렬","icon":"🔤","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"텍스트 문자열 정렬 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/text-sorter.html","indexedAt":"2026-12-02T05:06:13Z"},
   {"name":"Random Lab","keywords":"랜덤 무작위 실험","icon":"🎲","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"랜덤 무작위 실험 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/random-lab.html","indexedAt":"2026-12-02T05:06:13Z"},
   {"name":"Random Mission","keywords":"랜덤 탐험 미션","icon":"🧭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"랜덤 탐험 미션 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/random-mission.html","indexedAt":"2026-12-02T05:06:13Z"},
   {"name":"CODE","keywords":"코드 프로그래밍","icon":"💻","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"코드 프로그래밍 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/code.html","indexedAt":"2026-12-02T05:06:13Z"},
@@ -82,7 +81,6 @@ const projects = [
   {"name":"Rapid 2.0","keywords":"래피드 경제 재화 계획 목표 상점 rapid","icon":"🪙","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"보통","description":"Rapid 2.0 경제 목표와 진행 계획을 확인하는 도구.","url":"https://semicolonxss.github.io/Formwheel/rapid-2.html","addedAt":"2026-11-08T00:00:00Z","recent":true},
   {"name":"Game Festival","keywords":"페스티벌 게임 이벤트 축제 festival","icon":"🎮","className":"purple","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"Formwheel 게임 페스티벌과 이벤트 페이지.","url":"https://semicolonxss.github.io/Formwheel/festival.html","addedAt":"2026-11-08T00:00:00Z","recent":true},
   {"name":"Party","keywords":"파티 친구 모임 함께 플레이 party","icon":"👥","className":"purple","category":"app","mode":"multi","connection":"online","difficulty":"쉬움","description":"친구들과 즐기는 Formwheel 파티 페이지.","url":"https://semicolonxss.github.io/Formwheel/party.html","addedAt":"2026-11-08T00:00:00Z","recent":true},
-  {name:"Factor Lab",keywords:"인수분해 수학 다항식 이차식 공통인수 factor algebra",icon:"🧮",className:"purple",category:"tool",mode:"solo",connection:"offline",difficulty:"보통",description:"공통인수와 이차식 인수분해를 연습하고, 단계별 풀이와 검산으로 결과를 확인하는 수학 도구.",url:"https://semicolonxss.github.io/Formwheel/factor-lab.html",addedAt:"2026-11-05T00:00:00Z",recent:true},
   {name:"Sudoku",keywords:"스도쿠 숫자 퍼즐 두뇌 논리 sudoku",icon:"🧩",className:"purple",category:"game",mode:"solo",connection:"offline",difficulty:"보통",description:"9×9 숫자 퍼즐에 도전! 난이도를 고르고 메모·힌트·타이머를 활용해 풀어보세요. 진행 상황은 자동 저장됩니다.",url:"https://semicolonxss.github.io/Formwheel/sudoku.html",addedAt:"2026-11-04T03:50:00Z",recent:true},
   {name:"Calendar",keywords:"캘린더 달력 일정 관리 공유 코드 이벤트",icon:"📅",className:"orange",category:"app",mode:"solo",connection:"offline",difficulty:"쉬움",description:"일정을 기록하고 코드로 공유하는 나만의 캘린더. Formwheel 이벤트도 함께 확인!",url:"https://semicolonxss.github.io/Formwheel/calendar.html",addedAt:"2026-10-31T00:00:00Z",recent:true},
   {name:"EDU",keywords:"공부 학습 고등수학 합성함수 역함수 교육",icon:"🎓",className:"orange",category:"app",mode:"solo",connection:"offline",difficulty:"보통",description:"합성함수와 역함수를 개념부터 응용까지 학습하는 베타 코스. 원하는 단계로 자유롭게 이동할 수 있어요.",url:"https://semicolonxss.github.io/Formwheel/edu.html",addedAt:"2026-10-30T00:00:00Z",recent:true},
@@ -201,7 +199,7 @@ const projects = [
     mode:"solo",
     connection:"offline",
     difficulty:"쉬움",
-    description:"계산기·타이머와 성별 패턴·저장·CSV를 지원하는 자리 배치 등 생활 도구 모음.",
+    description:"계산기·타이머·12차식 인수분해(Factor Lab)·텍스트 정렬(Text Sorter)·자리 배치 등 생활 도구 모음.",
     url:"https://semicolonxss.github.io/Formwheel_Tool/?v=20261008-logo2",
     addedAt:"2026-09-30T00:12:47Z",
     recent:false
