@@ -33,6 +33,7 @@ IMPORTANT:
 
 
 const projects = [
+  {"name":"DUAL ORBIT","keywords":"얼불춤 두 행성 회전 리듬게임 dual orbit","icon":"🪐","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"두 행성을 회전시키며 박자에 맞춰 착지하는 리듬게임. 6개 레벨과 연습 모드.","url":"https://semicolonxss.github.io/Formwheel/dual-orbit.html","addedAt":"2026-12-03T00:00:00Z","recent":true},
   // Newly indexed public projects (existing links and cards remain unchanged).
   {"name":"LOOP","keywords":"순환 음악 32개 리듬 네모 반복 루프 샌드박스","icon":"🔁","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"다양한 리듬 패턴을 켜고 끄며 음악 루프를 조합하는 샌드박스.","url":"https://semicolonxss.github.io/Formwheel/loop.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"Polyrhythm","keywords":"폴리리듬 회전 타일 리듬 역방향 정방향 맵","icon":"🌀","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"회전하는 리듬과 타일을 타이밍에 맞춰 연주하는 리듬게임.","url":"https://semicolonxss.github.io/Formwheel/polyrhythm.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
@@ -722,6 +723,7 @@ const projectMaturity = {
   "Calendar": 74,
   // 2026-12-02: provisional source review of newly indexed cards; runtime unverified.
   "Pulse": 65,
+  "DUAL ORBIT": 55,
   "ALARM": 67,
   "Text Sorter": 70,
   "Random Lab": 60,
