@@ -2,17 +2,17 @@
 (()=>{
 'use strict';
 const KEY='fw.settings.v2';
-const defaults={animation:'normal',sound:true,start:'hub',notifications:{achievement:true,reward:true,update:false,event:false},performance:'auto',reducedMotion:false,highContrast:false,density:'normal',font:'normal',recommend:true};
+const defaults={animation:'normal',sound:true,start:'hub',notifications:{achievement:true,reward:true,update:false,event:false},performance:'auto',reducedMotion:false,highContrast:false,density:'normal',font:'normal',recommend:true,largeControls:false};
 const enums={animation:['off','low','normal','high'],start:['hub','recent','favorites'],performance:['auto','saving','balanced','high'],density:['spacious','normal','compact'],font:['small','normal','large']};
 const record=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
 function normalize(value){
  const raw=record(value),next={...defaults,...raw,notifications:{...defaults.notifications,...record(raw.notifications)}};
  for(const [key,allowed] of Object.entries(enums))if(!allowed.includes(next[key]))next[key]=defaults[key];
- for(const key of ['sound','reducedMotion','highContrast','recommend'])if(typeof next[key]!=='boolean')next[key]=defaults[key];
+ for(const key of ['sound','reducedMotion','highContrast','recommend','largeControls'])if(typeof next[key]!=='boolean')next[key]=defaults[key];
  for(const key of Object.keys(defaults.notifications))if(typeof next.notifications[key]!=='boolean')next.notifications[key]=defaults.notifications[key];
  return next;
 }
-function read(){try{return normalize(JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{return normalize({});}}
+function read(){try{const raw=record(JSON.parse(localStorage.getItem(KEY)||'{}'));const old=record(JSON.parse(localStorage.getItem('fw-comfort-mode-v1')||'{}'));for(const [a,b] of [['motion','reducedMotion'],['contrast','highContrast'],['controls','largeControls']])if(typeof raw[b]!=='boolean'&&typeof old[a]==='boolean')raw[b]=old[a];return normalize(raw);}catch{return normalize({});}}
 function apply(){
  if(!document.body)return;
  const state=read(),reduced=state.reducedMotion||state.animation==='off'||state.performance==='saving';
@@ -25,6 +25,7 @@ function apply(){
  document.body.classList.toggle('highcontrast',state.highContrast);
  document.body.classList.toggle('fw-v2-contrast',state.highContrast);
  document.body.classList.toggle('fw-v2-reduced',reduced);
+ document.body.classList.toggle('fw-v2-large-controls',state.largeControls);
 }
 function write(patch){
  const current=read(),input=record(patch),next=normalize({...current,...input,notifications:{...current.notifications,...record(input.notifications)}});
