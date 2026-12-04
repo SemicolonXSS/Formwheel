@@ -693,6 +693,60 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
 });
 </script>
 <script src="./assets/app.js?v=20261203-merge"></script>
+<script>
+/* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
+(()=>{
+  const input=document.getElementById('search');
+  if(!input || !HTMLDialogElement.prototype.showModal)return;
+  const key='fw-secret-search-v1';
+  const entries=new Map([
+    ['1000',['🎉 1,000','Formwheel의 첫 1,000명 여정을 기념합니다!','#c45b12']],
+    ['LEEHWMROF',['LEEHWMROF','거울 세계의 입구를 발견했다.','#7138ae','https://semicolonxss.github.io/Formwheel_LEEHWMROF/mirror-hub.html']],
+    ['GLITCH',['GLITCH','비밀 신호가 감지되었습니다.','#9b367f']],
+    ['SECOL',['✦ SECOL','보라색 비밀 연구소를 발견했다.','#7138ae','./secol-lab.html']],
+    ['SEMICOLON',['SEMICOLON','Formwheel의 발자취를 발견했다.','#455b95','./about.html']],
+    ['404',['404 · SECRET','가짜 오류입니다. 실제 서비스는 정상입니다.','#475569']],
+    ['ORBIT',['ORBIT','별빛 너머 새로운 궤도.','#243d87']],
+    ['A21',['A21','ADVENTURE 2 10000 · 다음 여정!','#c45b12']],
+    ['100120',['100120','100일에서 120일까지 이어지는 기념 여정.','#a33b62']]
+  ]);
+  let found=new Set();
+  try{const a=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(a))found=new Set(a.filter(x=>entries.has(x)));}catch{}
+  const dialog=document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','fw-secret-search-title');
+  dialog.style.cssText='width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:20px;color:white;background:#36205b;text-align:center;box-shadow:0 12px 60px #0006';
+  const style=document.createElement('style');style.textContent='dialog.fw-secret-search::backdrop{background:#100b25aa}';document.head.append(style);
+  dialog.className='fw-secret-search';
+  const heading=document.createElement('h2');heading.id='fw-secret-search-title';heading.style.color='white';
+  const message=document.createElement('p');message.style.color='white';
+  const progress=document.createElement('p');progress.style.color='white';
+  const link=document.createElement('a');link.textContent='비밀 입장 →';link.style.cssText='display:inline-block;color:white;text-decoration:underline;margin:8px';
+  const close=document.createElement('button');close.type='button';close.textContent='닫기';close.style.cssText='display:block;margin:16px auto 0;padding:10px 24px;border:0;border-radius:10px;background:white;color:#241638;cursor:pointer';
+  close.addEventListener('click',()=>dialog.close());dialog.append(heading,message,progress,link,close);document.body.append(dialog);
+  dialog.addEventListener('close',()=>input.focus({preventScroll:true}));
+  input.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing||event.keyCode===229||event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;
+    const raw=input.value.trim();const prefixed=/^secret:/i.test(raw);const code=(prefixed?raw.slice(7).trim():raw).toUpperCase();
+    if(!entries.has(code)&&code!=='SECRET')return;
+    // Existing exact project names always win; secret:CODE is the explicit alternative.
+    if(!prefixed && (typeof projects==='undefined' || projects.some(p=>String(p.name).trim().toUpperCase()===code)))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(dialog.open)return;
+    input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+    const entry=entries.get(code);
+    if(entry){found.add(code);try{localStorage.setItem(key,JSON.stringify([...found]));}catch{}}
+    heading.textContent=entry?entry[0]:'SECRET COLLECTION';
+    message.textContent=entry?entry[1]:[...entries.keys()].map((x,i)=>found.has(x)?x:'??? '+(i+1)).join(' · ');
+    progress.textContent=found.size+'/'+entries.size+' 발견'+(found.size===entries.size?' · FINAL SECRET 해금 ✦ 모든 비밀을 찾았습니다!':'');
+    dialog.style.background=entry?'linear-gradient(135deg,#21152e,'+entry[2]+')':'#36205b';
+    link.hidden=!entry?.[3];link.style.display=link.hidden?'none':'inline-block';if(entry?.[3])link.href=entry[3];else link.removeAttribute('href');
+    dialog.showModal();close.focus();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches && typeof dialog.animate==='function'){
+      dialog.animate(code==='GLITCH'?[{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}]:[{opacity:.65,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:220});
+    }
+  },true);
+})();
+</script>
 <script defer src="./assets/github-deploy-status.js?v=20261110-pages2"></script>
 <script src="./assets/theme-bulk.js?v=20261022-premium13"></script>
 <script>
