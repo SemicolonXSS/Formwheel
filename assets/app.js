@@ -1234,7 +1234,6 @@ function render(){
           </div>
 
 
-          <div class="fw-card-keywords" style="font-size:11px;line-height:1.5;opacity:.85;overflow-wrap:anywhere;margin:6px 0" title="${escapeHTML(project.keywords || "")}">${escapeHTML((project.keywords || "").split(/\s+/).slice(0,5).map(word => "#"+word).join(" "))}</div>
 
           <div class="fw-maturity" data-band="${maturityBand(maturityScore(project.name))}" title="2026-11-30 목록·점수 데이터 검사 완료. 기존 개발 진행률 추정치이며 전체 실행 검증은 완료되지 않았습니다.">
             <div class="fw-maturity-caption"><span>개발 상태 <small>(추정)</small></span><strong>${maturityLabel(maturityScore(project.name))} · ${maturityScore(project.name) == null ? '점수 없음' : maturityScore(project.name) + '%'}</strong></div>
@@ -1243,16 +1242,9 @@ function render(){
           </div>
           ${constructionNotice ? `<div role="note" style="margin:8px 10px 0;padding:9px 11px;border-radius:10px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:12px;line-height:1.55"><strong>🚧 일부 기능 공사중</strong><div>${escapeHTML(constructionNotice)}</div></div>` : ""}
           <div class="cardBottom">
-
-            <a
-              class="openButton"
-              href="${project.url}"
-              data-fw-project="${escapeHTML(project.name)}"
-              rel="noopener noreferrer"
-            >
-              열기 →
+            <a class="fw-card-keywords" href="${escapeHTML(project.url)}" data-fw-project="${escapeHTML(project.name)}" rel="noopener noreferrer" aria-label="${escapeHTML(project.name)} 열기" title="${escapeHTML(project.keywords || "")}" style="display:flex;flex-wrap:wrap;gap:5px;text-decoration:none;color:inherit;align-items:center">
+              ${(project.keywords || "").split(/\s+/).filter(Boolean).slice(0,5).map(word => `<span style="font-size:11px;line-height:1.4;padding:3px 7px;border:1px solid currentColor;border-radius:999px;opacity:.8;overflow-wrap:anywhere;max-width:100%">#${escapeHTML(word)}</span>`).join("")}
             </a>
-
           </div>
 
         </article>
