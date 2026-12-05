@@ -33,6 +33,7 @@ IMPORTANT:
 
 
 const projects = [
+  {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"app","mode":"multi","connection":"offline","difficulty":"쉬움","description":"두 글자씩 번갈아 대화하는 로컬 체험. 같은 플레이어는 연속 전송할 수 없어요.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
   {"name":"DUAL ORBIT","keywords":"얼불춤 두 행성 회전 리듬게임 dual orbit 듀얼오빗 박자 타이밍","icon":"🪐","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"두 행성을 회전시키며 박자에 맞춰 착지하는 리듬게임. 6개 레벨과 연습 모드.","url":"https://semicolonxss.github.io/Formwheel/dual-orbit.html","addedAt":"2026-12-03T00:00:00Z","recent":true},
   // Newly indexed public projects (existing links and cards remain unchanged).
   {"name":"LOOP","keywords":"순환 음악 32개 리듬 네모 반복 루프 샌드박스 비트 작곡","icon":"🔁","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"다양한 리듬 패턴을 켜고 끄며 음악 루프를 조합하는 샌드박스.","url":"https://semicolonxss.github.io/Formwheel/loop.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
@@ -722,6 +723,7 @@ const projectMaturity = {
   "Sudoku": 78,
   "Calendar": 74,
   // 2026-12-02: provisional source review of newly indexed cards; runtime unverified.
+  "TWO": 40,
   "Pulse": 65,
   "DUAL ORBIT": 55,
   "ALARM": 67,
@@ -1167,6 +1169,7 @@ function render(){
         "Vault": "온라인 금고 조회·저장",
         "Button": "온라인 방 만들기·참가",
         "Marble": "온라인 구슬 대전",
+        "TWO": "Firebase 온라인 방·실시간 채팅 연동 예정 (로컬 체험 가능)",
         "Pulse": "온라인 베타 방 연결·진행도 동기화 (실기기 검증 중)"
       };
       const constructionNotice = constructionWarnings[project.name] || "";
