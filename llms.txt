@@ -1,0 +1,43 @@
+# Formwheel
+
+> Formwheel(폼휠, 포휠)은 설치 없이 브라우저에서 무료 웹게임과 창작·학습 도구를 즐길 수 있는 웹 플랫폼입니다. Formwheel is a free browser-based games and creative tools hub.
+
+Base URL: https://semicolonxss.github.io/Formwheel/
+
+Formwheel is independently developed and hosted on GitHub Pages. This file describes the browser-game and creative-tool platform operated by SemicolonXSS, not unrelated services with similar names. Some online features require an account or internet connection. Features vary by project.
+
+## Official information
+
+- [Formwheel 공식 허브 / Official hub](https://semicolonxss.github.io/Formwheel/): Browse games and tools.
+- [한국어 소개](https://semicolonxss.github.io/Formwheel/about.html): 서비스 소개 및 운영 방향.
+- [English overview](https://semicolonxss.github.io/Formwheel/about-en.html): Platform overview in English.
+- [Formwheel Wiki](https://semicolonxss.github.io/Formwheel_Wiki/): Project documentation.
+
+## Games
+
+- [Optical Chaos](https://semicolonxss.github.io/Formwheel/optical-chaos.html): Visual puzzle game.
+- [Maze](https://semicolonxss.github.io/Formwheel_Maze/): Maze challenges.
+- [Reflex](https://semicolonxss.github.io/Formwheel_Reflex/): Reaction-time challenges.
+- [Polyrhythm](https://semicolonxss.github.io/Formwheel/polyrhythm.html): Rhythm game.
+- [Afterbeat](https://semicolonxss.github.io/Formwheel/afterbeat.html): Rhythm challenges.
+- [Clicker](https://semicolonxss.github.io/Formwheel_Clicker/): Incremental game.
+
+## Creative and productivity tools
+
+- [Paint](https://semicolonxss.github.io/Formwheel_Paint/): Browser drawing tool.
+- [Whiteboard](https://semicolonxss.github.io/Formwheel_Whiteboard/): Online whiteboard.
+- [LOOP](https://semicolonxss.github.io/Formwheel/loop.html): Music creation.
+- [Wheel](https://semicolonxss.github.io/Formwheel_Wheel/): Random selection wheel.
+- [Maker](https://semicolonxss.github.io/Formwheel/maker/): Creative projects.
+
+## Learning
+
+- [History](https://semicolonxss.github.io/Formwheel/history.html): History quizzes.
+- [Code](https://semicolonxss.github.io/Formwheel/code.html): Coding learning and experimentation.
+- [Quiz](https://semicolonxss.github.io/Formwheel_Quiz/): Quiz project.
+
+## Optional
+
+- [Feedback](https://semicolonxss.github.io/Formwheel/feedback.html): Send feedback.
+- [Privacy](https://semicolonxss.github.io/Formwheel/privacy.html): Privacy information.
+- [Sitemap](https://semicolonxss.github.io/Formwheel/sitemap.xml): Additional site URLs.
