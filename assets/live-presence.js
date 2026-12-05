@@ -204,8 +204,10 @@ function getEntryChannel(){
  return {channel:"other_external",method:"referrer"};
 }
 const entryChannel=getEntryChannel();
+// Exclude explicitly tagged ChatGPT arrivals from cumulative visitor records.
+const isChatGPTVisit = /^(chatgpt|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
 async function recordVisitor(user){
- if(!user||recordedVisitorUid===user.uid)return;
+ if(isChatGPTVisit||!user||recordedVisitorUid===user.uid)return;
  const uid=user.uid,now=Date.now();
  try{
   const node=ref(db,visitorBase+"/"+uid);
