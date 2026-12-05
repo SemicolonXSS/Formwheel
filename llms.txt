@@ -13,9 +13,11 @@ Formwheel is independently developed and hosted on GitHub Pages. This file descr
 - [English overview](https://semicolonxss.github.io/Formwheel/about-en.html): Platform overview in English.
 - [Formwheel Wiki](https://semicolonxss.github.io/Formwheel_Wiki/): Project documentation.
 
+- [Project catalogue](https://semicolonxss.github.io/Formwheel/catalogue.html): Static list of selected games, tools and apps.
+
 ## Games
 
-- [Optical Chaos](https://semicolonxss.github.io/Formwheel/optical-chaos.html): Visual puzzle game.
+- [Optical Chaos](https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html): Visual puzzle game.
 - [Maze](https://semicolonxss.github.io/Formwheel_Maze/): Maze challenges.
 - [Reflex](https://semicolonxss.github.io/Formwheel_Reflex/): Reaction-time challenges.
 - [Polyrhythm](https://semicolonxss.github.io/Formwheel/polyrhythm.html): Rhythm game.
