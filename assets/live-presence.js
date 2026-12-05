@@ -548,7 +548,7 @@ function renderVisitorAdmin(){
   tile.append(label,num,explanation);insights.appendChild(tile);
  }
  root.appendChild(insights);
- const engagement=document.createElement("p");engagement.style.cssText="font-size:12px;color:#4c5670";engagement.textContent="1분 이상 체류 "+engaged+"명 · 재방문 "+returning+"명 · 목표 300명까지 "+Math.max(0,300-all.length)+"명";root.appendChild(engagement);
+ const engagement=document.createElement("p");engagement.style.cssText="font-size:12px;color:#4c5670";engagement.textContent="1분 이상 체류 "+engaged+"명 · 재방문 "+returning+"명 · A21 목표까지 "+Math.max(0,10000-all.length).toLocaleString("ko-KR")+"명";root.appendChild(engagement);
  const toolbar=document.createElement("div");toolbar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0";
  function selector(aria,options,current,key){const s=document.createElement("select");s.setAttribute("aria-label",aria);s.style.cssText="font:inherit;font-size:12px;padding:9px;border:1px solid #ccd2e2;border-radius:9px;max-width:100%";options.forEach(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;s.appendChild(o)});s.value=current;s.onchange=()=>{visitorView[key]=s.value;visitorView.page=0;renderVisitorAdmin()};toolbar.appendChild(s);}
  selector("분석 기간",[["all","전체 기간"],["today","오늘"],["7d","최근 7일"],["30d","최근 30일"]],visitorView.period,"period");
@@ -564,12 +564,12 @@ function renderVisitorAdmin(){
   [["총 기록 세션",all.reduce((sum,x)=>sum+x.visits,0).toLocaleString("ko-KR")+"회"],["게스트",all.filter(x=>x.v.accountType==="guest").length+"명"]]
  ];
  rows.forEach((cells,i)=>{const tr=document.createElement("tr");cells.forEach(([name,value])=>{const td=document.createElement("td");td.style.cssText="padding:7px 8px;border-bottom:1px solid #e7eaf1;vertical-align:middle;width:50%";const nameEl=document.createElement("span");nameEl.style.cssText="font-size:11px;color:#687388;display:block";nameEl.textContent=name;const valueEl=document.createElement("strong");valueEl.style.cssText="font-size:14px;display:block;margin-top:2px";valueEl.textContent=value;td.append(nameEl,valueEl);tr.appendChild(td)});statsTable.appendChild(tr)});root.appendChild(statsTable);
- const goalTarget=1000;
+ const goalTarget=10000;
  const goalPct=Math.min(100,all.length/goalTarget*100);
  const goalWrap=document.createElement("div");goalWrap.style.cssText="padding:10px 11px;background:#f4f6fd;border-radius:10px;margin:8px 0 16px";
  const goalHeader=document.createElement("div");goalHeader.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;margin-bottom:7px";
- const goalLabel=document.createElement("strong");goalLabel.textContent="🎯 TRIP 2 · 1000명 방문자 목표";const goalValue=document.createElement("span");goalValue.textContent=all.length.toLocaleString("ko-KR")+" / 1,000명 · "+goalPct.toFixed(1)+"%";goalHeader.append(goalLabel,goalValue);
- const progressTrack=document.createElement("div");progressTrack.setAttribute("role","progressbar");progressTrack.setAttribute("aria-label","TRIP 2 · 1000명 방문자 목표 달성률");progressTrack.setAttribute("aria-valuemin","0");progressTrack.setAttribute("aria-valuemax",String(goalTarget));progressTrack.setAttribute("aria-valuenow",String(Math.min(goalTarget,all.length)));progressTrack.style.cssText="height:12px;background:#dce1f3;border-radius:999px;overflow:hidden";
+ const goalLabel=document.createElement("strong");goalLabel.textContent="🎯 A21 · ADVENTURE 2 10000";const goalValue=document.createElement("span");goalValue.textContent=all.length.toLocaleString("ko-KR")+" / "+goalTarget.toLocaleString("ko-KR")+"명 · "+goalPct.toFixed(1)+"%";goalHeader.append(goalLabel,goalValue);
+ const progressTrack=document.createElement("div");progressTrack.setAttribute("role","progressbar");progressTrack.setAttribute("aria-label","A21 · 10,000명 방문자 목표 달성률");progressTrack.setAttribute("aria-valuemin","0");progressTrack.setAttribute("aria-valuemax",String(goalTarget));progressTrack.setAttribute("aria-valuenow",String(Math.min(goalTarget,all.length)));progressTrack.style.cssText="height:12px;background:#dce1f3;border-radius:999px;overflow:hidden";
  const progressFill=document.createElement("div");progressFill.style.cssText="height:100%;width:"+goalPct+"%;background:linear-gradient(90deg,#6069dc,#8b5cf6);border-radius:999px;transition:width .3s";progressTrack.appendChild(progressFill);const goalHint=document.createElement('small');goalHint.style.cssText='display:block;margin-top:6px;color:#4b5570';goalHint.textContent=all.length>=goalTarget?'목표 달성!':(goalTarget-all.length).toLocaleString('ko-KR')+'명 남음';goalWrap.append(goalHeader,progressTrack,goalHint);root.appendChild(goalWrap);
  const chartTitle=document.createElement("strong");chartTitle.textContent="📈 신규 방문자 추이 (최근 14일)";root.appendChild(chartTitle);
  const buckets=[];for(let i=13;i>=0;i--){const d=new Date(now-i*86400000);buckets.push({day:kstDay(d.getTime()),count:0});}
