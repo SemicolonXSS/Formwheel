@@ -27,6 +27,8 @@ PLAY · CREATE · EXPERIMENT · CONNECT · LEARN · DISCOVER
 
 ## 👋 Formwheel은 어떤 곳인가요?
 
+Formwheel(폼휠)은 설치 없이 브라우저에서 무료 웹게임과 창작·학습 도구를 이용할 수 있는 웹 플랫폼입니다. [프로젝트 카탈로그](https://semicolonxss.github.io/Formwheel/catalogue.html) · [English overview](https://semicolonxss.github.io/Formwheel/about-en.html) · [llms.txt](https://semicolonxss.github.io/Formwheel/llms.txt)
+
 **하나의 Hub, 여러 가지 즐길 거리.** 혼자 즐기는 게임부터 친구와 함께하는 대결, 직접 만드는 콘텐츠까지 자유롭게 탐색하는 웹 프로젝트 모음입니다.
 
 | 🎮 Play | 🛠️ Create | 🧭 Explore |
@@ -73,7 +75,6 @@ PLAY · CREATE · EXPERIMENT · CONNECT · LEARN · DISCOVER
 | Dice Duel | 특수 효과 주사위 대결 | [열기](https://semicolonxss.github.io/Formwheel_DiceDuel/) |
 | Spy | 숨어 있는 스파이를 찾는 추리 게임 | [열기](https://semicolonxss.github.io/Formwheel_Spy/) |
 | Reflex | 반응 속도 도전 | [열기](https://semicolonxss.github.io/Formwheel_Reflex/) |
-| Casino | 여러 미니게임을 즐기는 프로젝트 | [열기](https://semicolonxss.github.io/Formwheel_Casino/) |
 | Marble | 다양한 코스와 구슬을 활용한 게임 | [열기](https://semicolonxss.github.io/Formwheel_Marble/) |
 | Time | 시간과 장애물에 도전하는 게임 | [열기](https://semicolonxss.github.io/Formwheel_Time/) |
 | Piano | 음악 요소를 활용한 보드 게임 | [열기](https://semicolonxss.github.io/Formwheel_Piano/) |
