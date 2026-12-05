@@ -1166,7 +1166,8 @@ function render(){
         "Scribble": "온라인 그림 릴레이 방 연결",
         "Vault": "온라인 금고 조회·저장",
         "Button": "온라인 방 만들기·참가",
-        "Marble": "온라인 구슬 대전"
+        "Marble": "온라인 구슬 대전",
+        "Pulse": "온라인 베타 방 연결·진행도 동기화 (실기기 검증 중)"
       };
       const constructionNotice = constructionWarnings[project.name] || "";
 
