@@ -842,7 +842,39 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
   });
   updateFavoriteControls();
 }
+// Maintenance notices are advisory: never block otherwise working offline gameplay.
+const constructionWarnings = {
+  "Clicker": "Rapid 서버 거래",
+  "Battle": "온라인 방 만들기·참가와 퀴즈 목록 불러오기",
+  "Risk": "온라인 방 만들기·참가",
+  "GCrown": "온라인 방 만들기·참가",
+  "Time": "온라인 방 만들기·참가와 순위표 조회",
+  "Chat": "채팅방·사용자 목록·실시간 메시지",
+  "Dice Duel": "온라인 대결 방 만들기·참가",
+  "Fate": "온라인 대전과 전체 선택 통계",
+  "Piano": "온라인 합주 방 만들기·참가",
+  "Quiz": "일반 퀴즈 기록 저장·공유",
+  "Spy": "온라인 방 만들기·참가",
+  "Balance": "온라인 공유 방과 투표 저장",
+  "Check": "체크리스트 클라우드 동기화",
+  "Form": "폼 저장과 공유 링크에서 불러오기",
+  "Music": "일반 온라인 순위표 점수 등록",
+  "Wheel Battle": "온라인 방 만들기·참가",
+  "Scribble": "온라인 그림 릴레이 방 연결",
+  "Vault": "온라인 금고 조회·저장",
+  "Button": "온라인 방 만들기·참가",
+  "Marble": "온라인 구슬 대전",
+  "TWO": "Firebase 온라인 방·실시간 채팅 연결 검증 중 (로컬 체험 가능)",
+  "Pulse": "온라인 베타 방 연결·진행도 동기화 (실기기 검증 중)"
+};
+
 const modeFilter = document.getElementById("modeFilter");
+const firebaseFilter = document.createElement("select");
+firebaseFilter.id = "firebaseFilter";
+firebaseFilter.setAttribute("aria-label", "Firebase 연동 상태");
+for (const [value,label] of [["all","전체 Firebase 상태"],["review","공사 중·검증 필요"],["clear","공사 중 표시 없음"]]) { const option = document.createElement("option"); option.value = value; option.textContent = label; firebaseFilter.append(option); }
+const firebaseLabel = document.createElement("label"); firebaseLabel.append("Firebase ", firebaseFilter); document.getElementById("difficultyFilter").closest("label").after(firebaseLabel);
+
 const connectionFilter = document.getElementById("connectionFilter");
 const difficultyFilter = document.getElementById("difficultyFilter");
 const resetFilters = document.getElementById("resetFilters");
@@ -931,7 +963,7 @@ const hubViewStorageKey = "formwheel-hub-view-v2";
 function saveHubView(){
   try { localStorage.setItem(hubViewStorageKey, JSON.stringify({
     category: currentFilter, search: searchElement.value, mode: modeFilter.value,
-    connection: connectionFilter.value, difficulty: difficultyFilter.value,
+    connection: connectionFilter.value, difficulty: difficultyFilter.value, firebase: firebaseFilter.value,
     sort: sortElement.value, ascending: sortAscending
   })); } catch (_) {}
 }
@@ -939,7 +971,7 @@ function restoreHubView(){
   try {
     const state = JSON.parse(localStorage.getItem(hubViewStorageKey) || "null");
     if (!state || typeof state !== "object" || Array.isArray(state)) return;
-    for (const [el, value] of [[modeFilter,state.mode],[connectionFilter,state.connection],[difficultyFilter,state.difficulty],[sortElement,state.sort]]) {
+    for (const [el, value] of [[modeFilter,state.mode],[connectionFilter,state.connection],[difficultyFilter,state.difficulty],[firebaseFilter,state.firebase],[sortElement,state.sort]]) {
       if (typeof value === "string" && [...el.options].some(option => option.value === value)) el.value = value;
     }
     if (typeof state.search === "string") searchElement.value = state.search.slice(0,200);
@@ -959,7 +991,7 @@ const discoveryObserver=typeof IntersectionObserver==="function"?new Intersectio
 function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]"))discoveryObserver?.observe(card)}
 function render(){
   saveHubView();
-  const appliedCount = [modeFilter, connectionFilter, difficultyFilter]
+  const appliedCount = [modeFilter, connectionFilter, difficultyFilter, firebaseFilter]
     .filter(select => select.value !== "all").length;
   const filterCount = document.getElementById("fw-filter-count");
   if (filterCount) filterCount.textContent = appliedCount ? appliedCount + "개 적용" : "";
@@ -1026,7 +1058,8 @@ function render(){
   list = list.filter(project =>
     (modeFilter.value === "all" || project.mode === modeFilter.value || (project.mode === "both" && modeFilter.value !== "both")) &&
     (connectionFilter.value === "all" || project.connection === connectionFilter.value) &&
-    (difficultyFilter.value === "all" || project.difficulty === difficultyFilter.value)
+    (difficultyFilter.value === "all" || project.difficulty === difficultyFilter.value) &&
+    (firebaseFilter.value === "all" || (firebaseFilter.value === "review" ? Object.prototype.hasOwnProperty.call(constructionWarnings, project.name) : !Object.prototype.hasOwnProperty.call(constructionWarnings, project.name)))
   );
 
   if (sortElement.value === "formrank") {
@@ -1147,31 +1180,6 @@ function render(){
             : "⭐⭐⭐";
 
 
-      // Maintenance notices are advisory: never block otherwise working offline gameplay.
-      const constructionWarnings = {
-        "Clicker": "Rapid 서버 거래",
-        "Battle": "온라인 방 만들기·참가와 퀴즈 목록 불러오기",
-        "Risk": "온라인 방 만들기·참가",
-        "GCrown": "온라인 방 만들기·참가",
-        "Time": "온라인 방 만들기·참가와 순위표 조회",
-        "Chat": "채팅방·사용자 목록·실시간 메시지",
-        "Dice Duel": "온라인 대결 방 만들기·참가",
-        "Fate": "온라인 대전과 전체 선택 통계",
-        "Piano": "온라인 합주 방 만들기·참가",
-        "Quiz": "일반 퀴즈 기록 저장·공유",
-        "Spy": "온라인 방 만들기·참가",
-        "Balance": "온라인 공유 방과 투표 저장",
-        "Check": "체크리스트 클라우드 동기화",
-        "Form": "폼 저장과 공유 링크에서 불러오기",
-        "Music": "일반 온라인 순위표 점수 등록",
-        "Wheel Battle": "온라인 방 만들기·참가",
-        "Scribble": "온라인 그림 릴레이 방 연결",
-        "Vault": "온라인 금고 조회·저장",
-        "Button": "온라인 방 만들기·참가",
-        "Marble": "온라인 구슬 대전",
-        "TWO": "Firebase 온라인 방·실시간 채팅 연동 예정 (로컬 체험 가능)",
-        "Pulse": "온라인 베타 방 연결·진행도 동기화 (실기기 검증 중)"
-      };
       const constructionNotice = constructionWarnings[project.name] || "";
 
       const newBadge =
@@ -1360,12 +1368,12 @@ sortElement.addEventListener(
    START
 ====================================================== */
 
-[modeFilter, connectionFilter, difficultyFilter].forEach(select => select.addEventListener("change", render));
+[modeFilter, connectionFilter, difficultyFilter, firebaseFilter].forEach(select => select.addEventListener("change", render));
 filterButtons.forEach(button => button.setAttribute("aria-pressed", String(button.classList.contains("active"))));
 resetFilters.addEventListener("click", () => {
   searchElement.value = "";
   currentFilter = "all";
-  [modeFilter, connectionFilter, difficultyFilter].forEach(select => select.value = "all");
+  [modeFilter, connectionFilter, difficultyFilter, firebaseFilter].forEach(select => select.value = "all");
   sortElement.value = "formrank";
   sortAscending = false;
   updateSortDirectionButton();
