@@ -181,7 +181,7 @@ main{
   padding:6px 10px;
 
   background:#eaf1ff;
-  color:#2867e8;
+  color:#235ccf;
 
   border-radius:999px;
 
@@ -358,7 +358,7 @@ main{
 }
 
 .resultText{
-  color:#858992;
+  color:#626a7b;
   font-size:12px;
 }
 
@@ -687,7 +687,7 @@ main{
 }
 
 .feature span{
-  color:#858991;
+  color:#626a7b;
 
   font-size:12px;
   line-height:1.5;
@@ -705,7 +705,7 @@ footer{
 
   text-align:center;
 
-  color:#a0a3aa;
+  color:#626a7b;
 
   font-size:12px;
 }
@@ -713,7 +713,7 @@ footer{
 .footerLogo{
   margin-bottom:3px;
 
-  color:#777b83;
+  color:#646a77;
 
   font-size:10px;
   font-weight:900;

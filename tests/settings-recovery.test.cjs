@@ -59,9 +59,12 @@ for(const page of ['index.html','settings-2.html'])test(page+' settings controls
  assert(code);h.run(code);
  h.data.set('fw.settings.v2',JSON.stringify({font:'large'}));h.dispatch({type:'storage',key:'fw.settings.v2'});
  const prefix=page==='index.html'?'fw21-':'';
- const appearance=h.nodes.get(prefix+'appearance'),advanced=h.nodes.get(prefix+'advanced');
- assert.equal(appearance.children[3].children.at(-1).value,'large');
- const contrast=advanced.children[2].children.at(-1);contrast.checked=true;contrast.listeners.change();
+ const appearance=h.nodes.get(prefix+'appearance');
+ const contrastSection=h.nodes.get(page==='index.html'?'fw21-appearance':'advanced');
+ const labeledControl=(section,name)=>section.children.find(label=>label.children[0].textContent===name)?.children.at(-1);
+ assert.equal(labeledControl(appearance,'글자 크기').value,'large');
+ const contrast=labeledControl(contrastSection,'고대비 모드');
+ contrast.checked=true;contrast.listeners.change();
  assert.equal(JSON.parse(h.data.get('fw.settings.v2')).font,'large');assert.equal(JSON.parse(h.data.get('fw.settings.v2')).highContrast,true);
 });
 test('achievement notifications honor the saved off switch',async()=>{

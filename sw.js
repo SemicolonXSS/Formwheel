@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v11-offline-20261203";
+const CACHE = "formwheel-hub-v12-offline-20261206";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
@@ -14,7 +14,9 @@ const APP_SHELL = [
   "/Formwheel/assets/random-match.js",
   "/Formwheel/assets/id-core.js",
   "/Formwheel/assets/profile.js",
-  "/Formwheel/assets/formwheel-favicon.svg"
+  "/Formwheel/assets/formwheel-favicon.svg",
+  "/Formwheel/shared/game-discovery.js",
+  "/Formwheel/shared/skip-navigation.css"
 ];
 // Fully local, single-file game pages. Optional online features may remain unavailable.
 const OFFLINE_GAMES = [

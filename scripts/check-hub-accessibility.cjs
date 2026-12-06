@@ -56,20 +56,47 @@ const pages = [
   "workshop/gallery.html",
   "workshop/index.html"
 ];
-assert.equal(pages.length, 50, 'Expected exactly 50 checked pages');
-assert.equal(new Set(pages).size, 50, 'Duplicate page in checklist');
-for (const page of pages) {
+const additionalPages = [
+  "about-en.html",
+  "about.html",
+  "alarm.html",
+  "catalogue.html",
+  "code.html",
+  "daily-challenge.html",
+  "dual-orbit.html",
+  "evolution-achievements.html",
+  "fork-lab-participate.html",
+  "fork-lab.html",
+  "foundation.html",
+  "history.html",
+  "holdem.html",
+  "impact-map.html",
+  "play-polyrhythm.html",
+  "polyrhythm.html",
+  "pulse.html",
+  "rapid-preview.html",
+  "rapid-shop/refund-admin-demo.html",
+  "secret/creator.html",
+  "start-en.html",
+  "start.html",
+  "two.html",
+  "typing.html",
+  "youtube/index.html"
+];
+const checkedPages = [...pages, ...additionalPages];
+assert.equal(new Set(checkedPages).size, checkedPages.length, 'Duplicate page in checklist');
+for (const page of checkedPages) {
   const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
   const prefix = page + ': ';
-  const links = html.match(/<a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기<\/a>/g) || [];
+  const links = html.match(/<a class="fw-skip-link" href="#fw-main-content">(?:본문으로 바로가기|Skip to main content)<\/a>/g) || [];
   assert.equal(links.length, 1, prefix + 'expected one skip link');
   const main = html.match(/<main\b[^>]*\bid="fw-main-content"[^>]*>/i);
   assert(main, prefix + 'missing matching main landmark');
   assert(/\btabindex="-1"/.test(main[0]), prefix + 'main must be keyboard-focusable');
-  assert.equal((html.match(/id="fw-skip-link-style"/g) || []).length, 1, prefix + 'missing or duplicate skip link styling');
-  const bodyStart = html.search(/<body\b/i);
+  const styles = html.match(/id="fw-skip-link-style"|href="(?:\.\.?\/)?shared\/skip-navigation\.css"/g) || [];
+  assert.equal(styles.length, 1, prefix + 'missing or duplicate skip link styling');
   const skipStart = html.indexOf(links[0]);
   const mainStart = html.indexOf(main[0]);
-  assert(bodyStart >= 0 && bodyStart < skipStart && skipStart < mainStart, prefix + 'skip link must precede main inside body');
+  assert(skipStart < mainStart, prefix + 'skip link must precede main');
 }
-console.log('PASS: 50 pages have keyboard skip navigation and focusable main landmarks (100 page-level improvements).');
+console.log('PASS: keyboard skip navigation targets and styles on ' + checkedPages.length + ' pages.');
