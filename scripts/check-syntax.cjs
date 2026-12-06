@@ -7,18 +7,29 @@ function check(code,label,module=false){
  assert.equal(result.status,0,label+'\n'+result.stderr);count++;
 }
 function checkLinks(html,file){
- // Only inspect markup: generated URLs inside script strings are not static links.
- const markup=html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script\s*>/gi,'$1</script>');
- const base=new URL(prefix+path.relative(root,file).split(path.sep).join('/'),origin);
- for(const m of markup.matchAll(/\b(?:src|href)\s*=\s*(?:(["'])(.*?)\1|([^\s>"'=\x60]+))/gi)){
-  const href=(m[2]??m[3]).replace(/&amp;/g,'&');
-  if(!href||href.startsWith('#')||/^(?:data|blob|mailto|tel|javascript):/i.test(href))continue;
-  const url=new URL(href,base);
-  if(url.origin!==origin||!url.pathname.startsWith(prefix))continue;
-  let local=path.resolve(root,decodeURIComponent(url.pathname.slice(prefix.length)));
-  assert(local===root||local.startsWith(root+path.sep),file+' unsafe asset '+href);
-  if(url.pathname.endsWith('/'))local=path.join(local,'index.html');
-  assert(fs.existsSync(local),path.relative(root,file)+' missing '+href);
+ // Ignore generated markup in scripts, comments, and strings inside quoted attributes.
+ const markup=html.replace(/<!--[\s\S]*?-->|<(script|style|textarea|title)\b((?:"[^"]*"|'[^']*'|[^'"<>])*)>[\s\S]*?<\/\1\s*>/gi,(_,tag,attrs)=>tag?`<${tag}${attrs}>`:'');
+ const page=new URL(prefix+path.relative(root,file).split(path.sep).join('/'),origin);
+ let base=page;
+ let baseFound=false;
+ for(const tag of markup.matchAll(/<([a-z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'"<>])*)>/gi)){
+  const name=tag[1].toLowerCase();
+  for(const attr of tag[2].matchAll(/([^\s/="'<>]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+)))?/g)){
+   const key=attr[1].toLowerCase();
+   if(key!=='src'&&key!=='href')continue;
+   const href=(attr[2]??attr[3]??attr[4]??'').replace(/&amp;/gi,'&').trim();
+   if(!href||href.startsWith('#')||/^(?:data|blob|mailto|tel|javascript):/i.test(href))continue;
+   if(name==='base'&&key==='href'){
+    if(!baseFound){base=new URL(href,page);baseFound=true;}
+    continue;
+   }
+   const url=new URL(href,base);
+   if(url.origin!==origin||!url.pathname.startsWith(prefix))continue;
+   let local=path.resolve(root,decodeURIComponent(url.pathname.slice(prefix.length)));
+   assert(local===root||local.startsWith(root+path.sep),file+' unsafe asset '+href);
+   if(url.pathname.endsWith('/')||(fs.existsSync(local)&&fs.statSync(local).isDirectory()))local=path.join(local,'index.html');
+   assert(fs.existsSync(local),path.relative(root,file)+' missing '+href);
+  }
  }
 }
 function walk(dir){

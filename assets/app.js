@@ -961,7 +961,8 @@ function thumbnailURL(project){
   return generatedThumbnail(project);
 }
 
-function isRecent(project,now=Date.now()){const age=now-Date.parse(project.indexedAt||project.addedAt);return Number.isFinite(age)&&age>=0&&age<14*86400000;}
+function listingDate(project){return project.indexedAt??project.addedAt;}
+function isRecent(project,now=Date.now()){const age=now-Date.parse(listingDate(project));return Number.isFinite(age)&&age>=0&&age<14*86400000;}
 function maturityBand(score){return score==null?"pending":score>=85?"stable":score>=70?"developing":score>=50?"beta":"early";}
 const hubViewStorageKey = "formwheel-hub-view-v2";
 function saveHubView(){
@@ -1083,7 +1084,7 @@ function render(){
       const base = .20 * clamp(m.popularity24h) + .10 * clamp(m.popularity7d)
         + .20 * clamp(m.returnRate) + .15 * clamp(m.engagement ?? localScore)
         + .10 * clamp(m.trend) + .10 * clamp(m.activeDwell)
-        + .05 * freshness(p.addedAt, 3) + .05 * freshness(m.updatedAt ?? p.updatedAt, 7)
+        + .05 * freshness(listingDate(p), 3) + .05 * freshness(m.updatedAt ?? p.updatedAt, 7)
         + .05 * clamp(maturityScore(p.name));
       return base + (discoveryObserver ? 8/(1+discoveryCount(p.name)) : 0);
     };
@@ -1104,7 +1105,7 @@ function render(){
   if(sortElement.value === "popular"){
     const visits = window.FormwheelHubHome?.read?.().visits || {};
     const count = project => Math.max(0, Number(visits[project.name.toLowerCase()]?.count) || 0);
-    list.sort((a,b) => count(b)-count(a) || Date.parse(b.addedAt||0)-Date.parse(a.addedAt||0) || a.name.localeCompare(b.name,"ko"));
+    list.sort((a,b) => count(b)-count(a) || Date.parse(listingDate(b))-Date.parse(listingDate(a)) || a.name.localeCompare(b.name,"ko"));
   }
 
   if(sortElement.value === "name"){
@@ -1122,8 +1123,8 @@ function render(){
   if(sortElement.value === "recent"){
 
     list.sort((a,b) =>
-      Date.parse(b.addedAt||0) -
-      Date.parse(a.addedAt||0)
+      Date.parse(listingDate(b)) -
+      Date.parse(listingDate(a))
     );
 
   }

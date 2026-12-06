@@ -8,6 +8,7 @@
 /* Capture early JavaScript errors before the deferred FW12 diagnostics tool loads. */
 window.__fwEarlyErrors = [];
 window.addEventListener('unhandledrejection', function(event) {
+  if (!Array.isArray(window.__fwEarlyErrors)) return;
   const reason = event.reason;
   window.__fwEarlyErrors.push({ message: reason && reason.message ? String(reason.message) : String(reason), filename: '', line: 0, column: 0, stack: reason && reason.stack ? String(reason.stack) : '' });
   if (window.__fwEarlyErrors.length > 30) window.__fwEarlyErrors.shift();
@@ -37,8 +38,8 @@ window.addEventListener('error', function(event) {
 <meta name="apple-mobile-web-app-title" content="Formwheel">
 
 
-<link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
-<link rel="preload" href="./assets/app.js?v=20261203-merge" as="script">
+<link rel="stylesheet" href="./assets/styles.css?v=20261206-hub-fixes">
+<link rel="preload" href="./assets/app.js?v=20261206-hub-fixes" as="script">
 <link rel="preload" href="./shared/settings-state.js?v=20261203-merge" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=20261108-settings3"></script>
@@ -240,7 +241,7 @@ body.fw-beta-simple #cards .cardDescription,body.fw-beta-simple #cards .cardDesc
 @media(max-width:540px){#fw-beta-switch{gap:5px;flex-wrap:wrap}#fw-beta-switch strong{width:100%;text-align:center}#fw-beta-switch button{flex:1}body.fw-beta-simple #cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style>
 <style id="fw-beta-simple-20261025">
-body.fw-beta-simple > :not(#fw-beta-switch):not(#fw-beta-simple-view):not(#fw-halloween):not(#fw-hw-ghost-field):not(.fw-hw-ghost):not(.fw-command-backdrop):not(#fw-vk):not([role="dialog"]):not([role="status"]):not([role="alert"]):not(script):not(style){display:none!important}
+body.fw-beta-simple > :not(.fw-skip-link):not(#fw-beta-switch):not(#fw-beta-simple-view):not(#fw-halloween):not(#fw-hw-ghost-field):not(.fw-hw-ghost):not(.fw-command-backdrop):not(#fw-vk):not([role="dialog"]):not([role="status"]):not([role="alert"]):not(script):not(style){display:none!important}
 #fw-beta-simple-view{max-width:1060px;margin:0 auto;padding:20px 16px 95px;font-family:system-ui,-apple-system,sans-serif;color:#263451}
 #fw-beta-simple-view[hidden]{display:none!important}
 #fw-beta-simple-view .fw-b-panel{background:#fff;border:1px solid #e0e7f3;border-radius:19px;padding:19px;margin-bottom:15px;box-shadow:0 5px 22px #233c6610}
@@ -286,8 +287,9 @@ body.fw-beta-simple > :not(#fw-beta-switch):not(#fw-beta-simple-view):not(#fw-ha
 @media(max-width:320px){#fw-beta-simple-view .fw-b-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#fw-beta-simple-view .fw-b-item:active{transform:none}}
 </style>
-<script src="./shared/settings-state.js?v=20261203-merge"></script><!-- HUB policy: do not reintroduce the visible return-to-content button. Keep keyboard navigation intact. -->
-<style id="fw-hub-no-return-link">.fw-skip-link, a.skip-link, a.skip-to-content, #skip-link, #skip-to-content {display:none!important}</style><script id="fw-hub-skip-link-guard">(()=>{const labels=new Set(['본문으로 바로가기','본문으로 바로 가기','본문으로 돌아가기','본문 바로가기','본문 바로 가기','Skip to main content','Skip to content']);function clean(){document.querySelectorAll('a,button,[role="button"]').forEach(el=>{if(el.matches('.fw-skip-link,.skip-link,.skip-to-content,#skip-link,#skip-to-content')||labels.has(el.textContent.trim().replace(/\s+/g,' ')))el.remove()})}const start=()=>{clean();new MutationObserver(records=>{if(records.some(r=>r.addedNodes.length||r.type==='characterData'))clean()}).observe(document.body,{childList:true,subtree:true,characterData:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();</script><style id="fw-campaign-contrast">
+<script src="./shared/settings-state.js?v=20261203-merge"></script>
+<style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style>
+<style id="fw-campaign-contrast">
 body #fw-a21,body #fw-project-rush-entry,
 body #fw-a21 strong,body #fw-a21 p,
 body #fw-project-rush-entry strong,body #fw-project-rush-entry p,
@@ -296,7 +298,7 @@ body[data-fw-global-theme] #fw-project-rush-entry :is(strong,p){color:#fff!impor
 body #fw-project-rush-entry a,body[data-fw-global-theme] #fw-project-rush-entry a{color:#32265c!important;background:#efeaff!important}
 </style>
 </head>
-<body>
+<body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
 
 <!-- =========================
      HEADER
@@ -319,12 +321,13 @@ body #fw-project-rush-entry a,body[data-fw-global-theme] #fw-project-rush-entry 
  <button type="button" id="fw-settings-button" aria-expanded="false" aria-controls="fw-settings-panel" aria-label="설정 열기">⚙️ 설정</button>
  <section id="fw-settings-panel" class="fw-settings-panel" hidden aria-label="Hub 설정">
   <strong>⚙️ 설정</strong>
-  <div class="fw21-tabs" role="tablist"><button type="button" role="tab" data-fw21="general" aria-selected="true">일반</button><button type="button" role="tab" data-fw21="appearance" aria-selected="false">화면</button><button type="button" role="tab" data-fw21="convenience" aria-selected="false">편의</button><button type="button" role="tab" data-fw21="data" aria-selected="false">데이터</button><button type="button" role="tab" data-fw21="advanced" aria-selected="false">고급</button></div><section id="fw21-view-general" class="fw21-view" role="tabpanel" ><div class="fw-settings-item"><span>🌐 언어</span><div id="fw-settings-language"></div></div></section><section id="fw21-view-appearance" class="fw21-view" role="tabpanel" hidden><h2>🎨 화면</h2><div id="fw21-appearance"></div><p id="comfort-mode"><small>COMFORT MODE · 화면 편의 설정은 현재 허브에 적용되며 게임별 지원은 다를 수 있습니다.</small></p></section><section id="fw21-view-convenience" class="fw21-view" role="tabpanel" hidden><h2>🧭 편의 및 알림</h2><div id="fw21-convenience"></div><div id="fw-settings-resume"></div></section><section id="fw21-view-data" class="fw21-view" role="tabpanel" hidden><h2>🔐 계정 및 데이터</h2><p id="fw21-save">기기 설정 저장 상태: 확인 중</p><button id="fw21-export">설정 및 이용 가능한 활동 데이터 내보내기 (JSON)</button> <button id="fw21-logout">로그아웃</button><p><small>내보내기는 이 기기에 저장된 Formwheel 설정과 확인 가능한 활동 정보만 포함합니다. Rapid 및 Firebase 전체 데이터 백업을 의미하지 않습니다.</small></p><details class="fw-merged" id="save-vault"><summary>데이터 백업 및 복원</summary><h3>🔐 SAVE VAULT</h3><section><p>현재 브라우저의 지원 설정만 백업합니다. 로그인 정보, 서버 기록, 최고 점수, 다른 게임 저장소의 데이터는 포함하지 않습니다.</p><div id="save-vault-items"></div><button id="save-vault-export">선택한 설정 백업</button></section><section><h2>복원</h2><label>백업 파일 <input id="save-vault-file" type="file" accept=".fwbackup,.json,application/json"></label><div id="save-vault-preview"></div><button id="save-vault-restore" disabled>선택한 설정 복원</button><p id="save-vault-status" role="status"></p></section></details><h2>📊 내 활동 통계</h2><p id="fw21-activity">이 기기에서 확인 가능한 기록을 조사 중…</p></section><section id="fw21-view-advanced" class="fw21-view" role="tabpanel" hidden><h2>🛠️ 고급</h2><div id="fw21-advanced"></div><section id="fw-deploy-status" hidden aria-label="GitHub 배포 상태"><h2>🚀 GitHub 배포 상태</h2></section><details class="fw-merged" id="performance-dna"><summary>기기 성능 진단</summary><h3>PERFORMANCE DNA</h3><p>약 10초 동안 Canvas 렌더링 성능을 측정합니다. 결과는 기기 내에서만 표시됩니다.</p><button id="performance-dna-go">진단 시작</button><canvas id="performance-dna-c" width="480" height="240"></canvas><output id="performance-dna-out" aria-live="polite">진단 대기</output></details><details class="fw-merged" id="signal-board"><summary>서비스 상태</summary><h3>📡 SIGNAL BOARD</h3><section><p>이 기기에서 직접 확인한 결과입니다. 페이지 응답은 게임 전체 기능의 정상 작동을 보장하지 않습니다.</p><button id="signal-board-check">다시 검사</button><ul id="signal-board-results" aria-live="polite"></ul><p id="signal-board-time"></p><p>로그인·방문자 집계·Rapid 거래: 전용 상태 API가 확인되지 않아 검사하지 않습니다.</p></section></details><details class="fw-merged" id="replay-trace"><summary>입력 기록 실험실</summary><section class="fw-merged-block"><h3>🎬 REPLAY TRACE</h3><p class="fw-merged-block">버그가 발생한 순간을 기록하는 개발자용 입력 타임라인</p></section><section class="fw-merged-block"><strong>프라이버시 우선 체험판</strong><p class="fw-merged-block">이 페이지의 테스트 영역에서 직접 누른 버튼만 기록해. 실제 게임 조작, 키보드 전체 입력, 비밀번호, 채팅, 개인정보는 수집하지 않아. 기록은 서버에 전송되지 않으며 페이지를 닫으면 사라져. 실제 게임 상태 재생은 아직 지원하지 않아.</p></section><section class="fw-merged-block"><h2>입력 기록 실험실</h2><p class="fw-merged-block">기록 시작 후 아래 테스트 버튼을 눌러 입력 순서를 남겨 봐.</p><div class="fw-merged-block"><button id="replay-trace-start">● 기록 시작</button><button id="replay-trace-stop" disabled>■ 기록 종료</button><button id="replay-trace-clear">초기화</button></div><div class="fw-merged-block" style="margin-top:18px"><button data-action="left">← 왼쪽</button><button data-action="jump">↑ 점프</button><button data-action="right">오른쪽 →</button><button data-action="reverse">↔ 방향 전환</button></div><p id="replay-trace-status" role="status" class="fw-merged-block">대기 중</p></section><section class="fw-merged-block"><h2>기록된 이벤트 <span id="replay-trace-count">0</span></h2><pre id="replay-trace-timeline">기록 없음</pre><button id="replay-trace-export" disabled>JSON 내보내기</button></section></details><details class="fw-merged" id="micro-patch"><summary>업데이트 내역</summary><h3>MICRO PATCH</h3><p>게임별 변경 사항을 확인하세요. 확인 상태는 이 기기에만 저장됩니다.</p><section><h2>Polyrhythm · 2026.11.27</h2><details id="micro-patch-patch"><summary>변경 사항 보기</summary><p>FEATURE DNA 추가 · 방향 전환 타일 통합 · 특수 타일 배치 개선</p><a href="./polyrhythm.html">게임 실행</a></details><button id="micro-patch-seen">확인 완료</button><p id="micro-patch-status" role="status"></p></section></details><button id="fw21-diagnostics">오류 진단 보기</button> <button id="fw21-reset">설정 초기화</button><pre id="fw21-errors" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section><p id="fw21-status" role="status"></p>
+  <div class="fw21-tabs" role="tablist" aria-label="설정 메뉴"><button type="button" role="tab" id="fw21-tab-general" data-fw21="general" aria-selected="true" aria-controls="fw21-view-general" tabindex="0">일반</button><button type="button" role="tab" id="fw21-tab-appearance" data-fw21="appearance" aria-selected="false" aria-controls="fw21-view-appearance" tabindex="-1">화면</button><button type="button" role="tab" id="fw21-tab-convenience" data-fw21="convenience" aria-selected="false" aria-controls="fw21-view-convenience" tabindex="-1">편의</button><button type="button" role="tab" id="fw21-tab-data" data-fw21="data" aria-selected="false" aria-controls="fw21-view-data" tabindex="-1">데이터</button><button type="button" role="tab" id="fw21-tab-advanced" data-fw21="advanced" aria-selected="false" aria-controls="fw21-view-advanced" tabindex="-1">고급</button></div><section id="fw21-view-general" class="fw21-view" role="tabpanel" aria-labelledby="fw21-tab-general" tabindex="0" ><div class="fw-settings-item"><span>🌐 언어</span><div id="fw-settings-language"></div></div></section><section id="fw21-view-appearance" class="fw21-view" role="tabpanel" aria-labelledby="fw21-tab-appearance" tabindex="0" hidden><h2>🎨 화면</h2><div id="fw21-appearance"></div><p id="comfort-mode"><small>COMFORT MODE · 화면 편의 설정은 현재 허브에 적용되며 게임별 지원은 다를 수 있습니다.</small></p></section><section id="fw21-view-convenience" class="fw21-view" role="tabpanel" aria-labelledby="fw21-tab-convenience" tabindex="0" hidden><h2>🧭 편의 및 알림</h2><div id="fw21-convenience"></div><div id="fw-settings-resume"></div></section><section id="fw21-view-data" class="fw21-view" role="tabpanel" aria-labelledby="fw21-tab-data" tabindex="0" hidden><h2>🔐 계정 및 데이터</h2><p id="fw21-save">기기 설정 저장 상태: 확인 중</p><button id="fw21-export">설정 및 이용 가능한 활동 데이터 내보내기 (JSON)</button> <button id="fw21-logout">로그아웃</button><p><small>내보내기는 이 기기에 저장된 Formwheel 설정과 확인 가능한 활동 정보만 포함합니다. Rapid 및 Firebase 전체 데이터 백업을 의미하지 않습니다.</small></p><details class="fw-merged" id="save-vault"><summary>데이터 백업 및 복원</summary><h3>🔐 SAVE VAULT</h3><section><p>현재 브라우저의 지원 설정만 백업합니다. 로그인 정보, 서버 기록, 최고 점수, 다른 게임 저장소의 데이터는 포함하지 않습니다.</p><div id="save-vault-items"></div><button id="save-vault-export">선택한 설정 백업</button></section><section><h2>복원</h2><label>백업 파일 <input id="save-vault-file" type="file" accept=".fwbackup,.json,application/json"></label><div id="save-vault-preview"></div><button id="save-vault-restore" disabled>선택한 설정 복원</button><p id="save-vault-status" role="status"></p></section></details><h2>📊 내 활동 통계</h2><p id="fw21-activity">이 기기에서 확인 가능한 기록을 조사 중…</p></section><section id="fw21-view-advanced" class="fw21-view" role="tabpanel" aria-labelledby="fw21-tab-advanced" tabindex="0" hidden><h2>🛠️ 고급</h2><div id="fw21-advanced"></div><section id="fw-deploy-status" hidden aria-label="GitHub 배포 상태"><h2>🚀 GitHub 배포 상태</h2></section><details class="fw-merged" id="performance-dna"><summary>기기 성능 진단</summary><h3>PERFORMANCE DNA</h3><p>약 10초 동안 Canvas 렌더링 성능을 측정합니다. 결과는 기기 내에서만 표시됩니다.</p><button id="performance-dna-go">진단 시작</button><canvas id="performance-dna-c" width="480" height="240"></canvas><output id="performance-dna-out" aria-live="polite">진단 대기</output></details><details class="fw-merged" id="signal-board"><summary>서비스 상태</summary><h3>📡 SIGNAL BOARD</h3><section><p>이 기기에서 직접 확인한 결과입니다. 페이지 응답은 게임 전체 기능의 정상 작동을 보장하지 않습니다.</p><button id="signal-board-check">다시 검사</button><ul id="signal-board-results" aria-live="polite"></ul><p id="signal-board-time"></p><p>로그인·방문자 집계·Rapid 거래: 전용 상태 API가 확인되지 않아 검사하지 않습니다.</p></section></details><details class="fw-merged" id="replay-trace"><summary>입력 기록 실험실</summary><section class="fw-merged-block"><h3>🎬 REPLAY TRACE</h3><p class="fw-merged-block">버그가 발생한 순간을 기록하는 개발자용 입력 타임라인</p></section><section class="fw-merged-block"><strong>프라이버시 우선 체험판</strong><p class="fw-merged-block">이 페이지의 테스트 영역에서 직접 누른 버튼만 기록해. 실제 게임 조작, 키보드 전체 입력, 비밀번호, 채팅, 개인정보는 수집하지 않아. 기록은 서버에 전송되지 않으며 페이지를 닫으면 사라져. 실제 게임 상태 재생은 아직 지원하지 않아.</p></section><section class="fw-merged-block"><h2>입력 기록 실험실</h2><p class="fw-merged-block">기록 시작 후 아래 테스트 버튼을 눌러 입력 순서를 남겨 봐.</p><div class="fw-merged-block"><button id="replay-trace-start">● 기록 시작</button><button id="replay-trace-stop" disabled>■ 기록 종료</button><button id="replay-trace-clear">초기화</button></div><div class="fw-merged-block" style="margin-top:18px"><button data-action="left">← 왼쪽</button><button data-action="jump">↑ 점프</button><button data-action="right">오른쪽 →</button><button data-action="reverse">↔ 방향 전환</button></div><p id="replay-trace-status" role="status" class="fw-merged-block">대기 중</p></section><section class="fw-merged-block"><h2>기록된 이벤트 <span id="replay-trace-count">0</span></h2><pre id="replay-trace-timeline">기록 없음</pre><button id="replay-trace-export" disabled>JSON 내보내기</button></section></details><details class="fw-merged" id="micro-patch"><summary>업데이트 내역</summary><h3>MICRO PATCH</h3><p>게임별 변경 사항을 확인하세요. 확인 상태는 이 기기에만 저장됩니다.</p><section><h2>Polyrhythm · 2026.11.27</h2><details id="micro-patch-patch"><summary>변경 사항 보기</summary><p>FEATURE DNA 추가 · 방향 전환 타일 통합 · 특수 타일 배치 개선</p><a href="./polyrhythm.html">게임 실행</a></details><button id="micro-patch-seen">확인 완료</button><p id="micro-patch-status" role="status"></p></section></details><button id="fw21-diagnostics">오류 진단 보기</button> <button id="fw21-reset">설정 초기화</button><pre id="fw21-errors" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section><p id="fw21-status" role="status"></p>
  </section>
 </div>
 <a href="#fw-account" class="fw-header-login-link" aria-label="Formwheel ID 로그인 영역으로 이동" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border-radius:10px;background:#f0e9ff;color:#49319b;font-weight:750;text-decoration:none;font-size:13px;white-space:nowrap">로그인</a>
 <a href="./profile.html" class="fw-profile-trigger" aria-label="내 프로필 및 커스터마이징 페이지 열기" title="내 프로필"><span id="fw-header-avatar">🎡</span><span id="fw-header-featured" hidden aria-label="대표 업적"></span></a>
 </header>
+<main id="fw-main-content" tabindex="-1">
 <div id="fw-project-rush-entry" hidden style="max-width:940px;margin:18px auto;padding:17px;border:1px solid #8d78df;border-radius:18px;background:linear-gradient(110deg,#27204e,#334c7d);color:#fff;text-align:center"><strong style="font-size:20px">🎉 TRIP 2 1000 달성! · PROJECT RUSH: MEGA CHAOS</strong><p style="margin:9px 0;color:#e4dfff">15개 탐험 미션 · 비밀 퀴즈 · 무료 자유 참여</p><a href="./project-rush.html" style="display:inline-block;background:#efeaff;color:#32265c;padding:11px 18px;border-radius:12px;font-weight:800;text-decoration:none">🎯 이벤트 시작하기</a></div>
 <section id="fw-a21" hidden style="max-width:940px;margin:18px auto;padding:20px;border-radius:18px;background:linear-gradient(120deg,#24163e,#623c83,#a94c17);color:white;text-align:center">
 <strong style="font-size:24px">A21 · ADVENTURE 2 10000</strong>
@@ -430,7 +433,7 @@ header .fw-profile-trigger{margin-left:0}
 
 <!-- Compact game discovery: short, optional choices above the full catalogue -->
 <section id="fw-quick-picks" aria-labelledby="fw-quick-title">
-  <div class="fw-picks-heading"><strong id="fw-quick-title">🎮 지금 뭐 하지?</strong><button id="fw-picks-refresh" type="button" aria-label="다른 게임 추천 보기">🔄 다른 추천</button></div>
+  <div class="fw-picks-heading"><strong id="fw-quick-title">🎮 지금 뭐 하지?</strong><button id="fw-picks-refresh" type="button">🔄 다른 추천</button></div>
   <div id="fw-picks-list" class="fw-picks-list">
     <a href="https://semicolonxss.github.io/Formwheel_Maze/">🌀 Maze <small>미로 탈출</small></a>
     <a href="https://semicolonxss.github.io/Formwheel_Reflex/">⚡ Reflex <small>반응속도 도전</small></a>
@@ -604,7 +607,7 @@ header .fw-profile-trigger{margin-left:0}
     <div class="featureIcon" aria-hidden="true">🔎</div>
     <strong style="font-size:14px;color:#282f46;margin-bottom:7px">숨겨진 비밀...?</strong>
     <span style="display:block;margin-bottom:8px">Formwheel 곳곳에 누군가 남긴 흔적이 있습니다.</span>
-    <a href="https://semicolonxss.github.io/Formwheel_AQS/" style="color:#2563eb;text-decoration:underline;text-underline-offset:3px;font-size:13px;font-weight:650">비밀을 찾아보시겠어요...? →</a><span style="display:block;margin-top:8px;font-size:12px"><a href="https://semicolonxss.github.io/Formwheel_LEEHWMROF/mirror-hub.html" style="color:#6c49a8;text-decoration:underline;text-underline-offset:3px" aria-label="수상한 흔적을 조사하기">희미한 흔적을 조사한다 ···</a></span>
+    <a href="https://semicolonxss.github.io/Formwheel_AQS/" style="color:#2563eb;text-decoration:underline;text-underline-offset:3px;font-size:13px;font-weight:650">비밀을 찾아보시겠어요...? →</a><span style="display:block;margin-top:8px;font-size:12px"><a href="https://semicolonxss.github.io/Formwheel_LEEHWMROF/mirror-hub.html" style="color:#6c49a8;text-decoration:underline;text-underline-offset:3px">희미한 흔적을 조사한다 ···</a></span>
   </div>
 </section>
 
@@ -631,9 +634,9 @@ header .fw-profile-trigger{margin-left:0}
 <section id="fw-road300" aria-label="처음 방문자를 위한 빠른 시작">
   <strong>🚀 처음 왔다면? 10초 안에 시작해요!</strong>
   <div class="fw-road300-links">
-    <a href="https://semicolonxss.github.io/Formwheel_Reflex/" aria-label="Reflex 반응속도 게임 바로 플레이">⚡ 10초 도전 <small>Reflex</small></a>
-    <a href="https://semicolonxss.github.io/Formwheel_Cook/" aria-label="Cook 요리 게임 바로 플레이">🍳 자유롭게 요리 <small>Cook</small></a>
-    <a href="./share.html" aria-label="Formwheel 친구에게 공유하기">💌 친구에게 공유</a>
+    <a href="https://semicolonxss.github.io/Formwheel_Reflex/">⚡ 10초 도전 <small>Reflex</small></a>
+    <a href="https://semicolonxss.github.io/Formwheel_Cook/">🍳 자유롭게 요리 <small>Cook</small></a>
+    <a href="./share.html">💌 친구에게 공유</a>
   </div>
 </section>
 <section id="fw-hub-next" aria-label="HUB NEXT 개인화" style="max-width:900px;margin:6px auto;padding:8px 11px;border:1px solid #deddf0;border-radius:12px;background:#fff;color:#23243b;font-size:12px">
@@ -651,7 +654,7 @@ header .fw-profile-trigger{margin-left:0}
 <div style="max-width:960px;margin:8px auto;padding:10px 13px;border:1px solid #d8d4f4;border-radius:12px;background:#f3f1ff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#292451"><span><strong>🎡 GAME FESTIVAL</strong> <small>게임 5개 연속 도전 · 3개 코스</small></span><a href="./festival.html" style="padding:8px 12px;background:#503cbb;border-radius:9px;color:white;text-decoration:none;font-weight:700">🎮 페스티벌 입장 →</a></div>
 <div id="fw-unite-entry" style="max-width:960px;margin:8px auto;padding:11px 14px;border-radius:13px;border:1px solid #d6cdec;background:#f6f0ff;color:#292451;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><strong>🎆 UNITE FINALE · 시즌 2 피날레</strong><div style="font-size:12px;margin-top:3px">통합 대시보드 · 5개 서비스 탐험 · 완주증</div></div><a href="./unite.html" style="padding:9px 12px;background:#4e3ba6;color:#fff;border-radius:10px;text-decoration:none;font-weight:750">피날레 입장 →</a></div>
 
-<p style="text-align:center;font-size:12px">최근 추가·NEW: 저장소 생성일 기준 14일 · 실제 서비스 공개일과 다를 수 있습니다.</p><details name="fw-hub-extra" class="fw-hub-fold"><summary>🧪 추가 실험 및 홍보 도구</summary><div class="fw-hub-fold-body"><section aria-label="새 기능 TIME CAPSULE" class="fw-hub-mini-panel" style="max-width:1050px;margin:20px auto;padding:18px 20px;border:1px solid #cbb9ee;border-radius:16px;background:#f6efff;color:#2c2046;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>⏳ NEW · TIME CAPSULE</strong><p style="margin:5px 0 0;font-size:13px;color:#55416e">미래의 나에게 메시지를 남기고, 정해진 날짜에 열어보세요. 이 브라우저에 저장됩니다.</p></div><a href="./time-capsule.html" style="padding:10px 14px;border-radius:10px;background:#6843b5;color:#fff;text-decoration:none;font-weight:700">캡슐 만들기 →</a></section>
+<p style="text-align:center;font-size:12px">최근 추가·NEW: 생성일 또는 허브 등록일부터 14일간 표시됩니다.</p><details name="fw-hub-extra" class="fw-hub-fold"><summary>🧪 추가 실험 및 홍보 도구</summary><div class="fw-hub-fold-body"><section aria-label="새 기능 TIME CAPSULE" class="fw-hub-mini-panel" style="max-width:1050px;margin:20px auto;padding:18px 20px;border:1px solid #cbb9ee;border-radius:16px;background:#f6efff;color:#2c2046;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>⏳ NEW · TIME CAPSULE</strong><p style="margin:5px 0 0;font-size:13px;color:#55416e">미래의 나에게 메시지를 남기고, 정해진 날짜에 열어보세요. 이 브라우저에 저장됩니다.</p></div><a href="./time-capsule.html" style="padding:10px 14px;border-radius:10px;background:#6843b5;color:#fff;text-decoration:none;font-weight:700">캡슐 만들기 →</a></section>
 <section aria-label="FORK LAB A/B 테스트" class="fw-hub-mini-panel" style="max-width:1050px;margin:20px auto;padding:18px 20px;border:1px solid #b9cee9;border-radius:16px;background:#f0f6ff;color:#1d3051;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>🧪 NEW · FORK LAB</strong><p style="margin:5px 0 0;font-size:13px;color:#435977">A/B 버튼 실험을 만들고 클릭률을 비교해 보세요. 이 브라우저에서만 실험합니다.</p></div><a href="./fork-lab.html" style="padding:10px 14px;border-radius:10px;background:#355f9e;color:#fff;text-decoration:none;font-weight:700">실험실 입장 →</a></section>
 <section aria-label="Formwheel 홍보 엔진" class="fw-hub-mini-panel" style="margin:20px auto;max-width:1100px;padding:18px 20px;border:1px solid #b3a1ed;border-radius:16px;background:linear-gradient(115deg,#ede7ff,#fff2da);color:#21183a;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
 <div><strong style="font-size:1.1rem">🚀 NEW · PROMOTION ENGINE 1.0</strong><p style="margin:5px 0 0;color:#48375e;font-size:14px">게임 도전 링크, 점수 공유 카드, QR코드를 직접 만들어 친구에게 보내 보세요.</p></div>
@@ -685,10 +688,10 @@ header .fw-profile-trigger{margin-left:0}
 <h3 style="margin:0 0 7px">💡 Formwheel 개선점 제출</h3>
 <p style="font-size:13px;color:#60677c;margin:0 0 12px">불편했던 점이나 새로운 아이디어를 알려주세요.</p>
 <a href="./feedback.html" style="display:inline-block;padding:10px 14px;background:#3439bd;color:white;border-radius:10px;text-decoration:none;font-weight:700">개선점 제출하기 →</a>
-<p style="font-size:12px;text-align:center;margin:14px 0 0"><a href="./feedback.html#admin" style="color:#777f93;text-decoration:underline">개선점 확인</a></p>
+<p style="font-size:12px;text-align:center;margin:14px 0 0"><a href="./feedback.html#admin" style="color:#5c6579;text-decoration:underline">개선점 확인</a></p>
 </section>
 <p style="text-align:center"><a href="./more.html">Wiki · ID 센터 · 기타 안내 →</a></p>
-<details style="margin:8px auto;max-width:240px;font-size:10px;opacity:.55"><summary style="cursor:pointer">· · ·</summary><span style="letter-spacing:.07em">FORM-TRACE</span></details>
+<details style="margin:8px auto;max-width:240px;font-size:10px;color:#626a7b"><summary style="cursor:pointer">· · ·</summary><span style="letter-spacing:.07em">FORM-TRACE</span></details>
 <p style="text-align:center;margin:16px 0 10px"><a href="./badge-admin.html" style="font-size:12px;color:#6054ab;text-decoration:underline;text-underline-offset:3px">🏅 배지 통계 · 관리자</a></p>
 <section aria-label="제작자" style="max-width:510px;margin:16px auto;padding:14px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;color:#14213d;text-align:center"><h3 style="margin:0 0 6px;font-size:15px">제작자 · Sem;colon</h3><a href="https://semicolonxss.github.io/semicolon/" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#eff6ff;color:#1d4ed8;font-weight:700;text-decoration:none">제작자 더 자세히 알아보기 ↗</a></section>
 <div class="footerLogo">
@@ -730,7 +733,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
   });
 });
 </script>
-<script src="./assets/app.js?v=20261203-merge"></script>
+<script src="./assets/app.js?v=20261206-hub-fixes"></script>
 <script>
 /* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
 (()=>{
@@ -1168,7 +1171,7 @@ document.querySelectorAll('#projects .card').forEach(card=>{
 'use strict';
 var key='formwheel-hub-display-version',mode='card',category='all',tab='home';
 function getSaved(){try{var stored=localStorage.getItem(key);return stored==='card'||stored==='simple'?stored:'card'}catch(e){return 'card'}}
-function apply(next){mode=next==='simple'?'simple':'card';document.body.classList.toggle('fw-beta-simple',mode==='simple');document.body.classList.toggle('fw-beta-card',mode==='card');document.getElementById('fw-beta-simple-view').hidden=mode!=='simple';document.querySelectorAll('#fw-beta-switch button[data-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});try{localStorage.setItem(key,mode)}catch(e){}if(mode==='simple')render();window.dispatchEvent(new CustomEvent('fw-hub-display-changed',{detail:{mode}}))}
+function apply(next){mode=next==='simple'?'simple':'card';document.body.classList.toggle('fw-beta-simple',mode==='simple');document.body.classList.toggle('fw-beta-card',mode==='card');document.getElementById('fw-beta-simple-view').hidden=mode!=='simple';document.querySelector('.fw-skip-link').href=mode==='simple'?'#fw-beta-simple-view':'#fw-main-content';document.querySelectorAll('#fw-beta-switch button[data-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});try{localStorage.setItem(key,mode)}catch(e){}if(mode==='simple')render();window.dispatchEvent(new CustomEvent('fw-hub-display-changed',{detail:{mode}}))}
 function extract(){
 return (window.FormwheelHubProjects||[]).map(function(p){return {name:p.name,url:p.url,type:p.category,description:p.description||'',keywords:p.keywords||''};});
 }
@@ -1186,8 +1189,8 @@ document.getElementById('fw-b-home').hidden=tab!=='home';document.getElementById
 function init(){
 var bar=document.createElement('nav');bar.id='fw-beta-switch';bar.setAttribute('aria-label','Hub 표시 버전');bar.innerHTML='<strong>🌌 ORBIT FLOW · BETA</strong><button type="button" data-mode="card" aria-pressed="false">🃏 카드 Ver.</button><button type="button" data-mode="simple" aria-pressed="false">⚡ 간편 Ver.</button>';
 bar.addEventListener('click',function(e){var b=e.target.closest('button[data-mode]');if(b)apply(b.dataset.mode)});
-document.body.insertBefore(bar,document.body.firstChild);
-var view=document.createElement('section');view.id='fw-beta-simple-view';view.hidden=true;
+document.querySelector('.fw-skip-link').after(bar);
+var view=document.createElement('main');view.id='fw-beta-simple-view';view.tabIndex=-1;view.hidden=true;
 view.innerHTML='<div id="fw-b-home"><div class="fw-b-panel fw-b-hero"><h1>설치 없이, 무료 게임과 창작을 바로 즐겨보세요!</h1><p style="font-size:12px;line-height:1.5">재미의 형태는 무한하다. 혼자 또는 친구와 게임하고, 다양한 도구로 만들어 보세요.</p><a class="fw-b-action" href="./about.html">PLAY · CREATE · EXPERIMENT · CONNECT · LEARN · DISCOVER →</a></div><div class="fw-b-panel"><h2>🔎 바로 찾기</h2><input id="fw-b-home-search" placeholder="원하는 프로젝트 검색" aria-label="프로젝트 검색"><div class="fw-b-actions"><button data-tab="explore">🪐 프로젝트 탐색</button><a class="fw-b-action" href="./playtest.html">🧪 플레이테스터</a><a class="fw-b-action" href="./playtest.html">⏱️ 10초 챌린지</a><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_AQS/">🏆 AQS</a></div></div><div class="fw-b-panel"><h2>🪐 빠른 탐색</h2><div class="fw-b-categories"><button data-category="game" class="fw-b-category-choice"><span>🎮 게임</span><small>Reflex · 반응속도</small></button><button data-category="tool" class="fw-b-category-choice"><span>🛠️ 도구</span><small>Wheel · 돌림판 행운</small></button><button data-category="app" class="fw-b-category-choice"><span>📱 앱</span><small>Wiki · 문서 편집</small></button><button data-category="all" class="fw-b-category-choice"><span>🌟 전체</span><small>게임 · 도구 · 앱</small></button></div></div><div class="fw-b-panel"><h2>👥 친구와 플레이</h2><div class="fw-b-actions"><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_Battle/">⚔️ Battle</a><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_Spy/">🕵️ Spy</a><button data-tab="explore">📚 전체 목록</button><button data-mode-go="card">🃏 원래 Hub</button></div></div></div><div id="fw-b-explore" hidden><div class="fw-b-panel"><h1>🪐 프로젝트 탐색</h1><p class="fw-b-muted">게임·도구·앱을 검색하고 원하는 프로젝트를 열어보세요.</p><input id="fw-b-search" placeholder="프로젝트 이름 검색" aria-label="프로젝트 이름 검색"><div class="fw-b-categories"><button data-category="game" class="fw-b-category-choice"><span>🎮 게임</span><small>Reflex · 반응속도</small></button><button data-category="tool" class="fw-b-category-choice"><span>🛠️ 도구</span><small>Wheel · 돌림판 행운</small></button><button data-category="app" class="fw-b-category-choice"><span>📱 앱</span><small>Wiki · 문서 편집</small></button><button data-category="all" class="fw-b-category-choice"><span>🌟 전체</span><small>게임 · 도구 · 앱</small></button></div><p class="fw-b-muted" id="fw-b-count"></p><div id="fw-b-grid" class="fw-b-grid"></div></div></div><div class="fw-b-panel"><div class="fw-b-actions"><button data-tab="home">🏠 홈</button><button data-tab="explore">🪐 탐색</button><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_AQS/">🏆 AQS</a><button data-mode-go="card">🃏 카드 Ver.</button></div></div>';
 document.body.insertBefore(view,bar.nextSibling);
 view.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.modeGo){apply(b.dataset.modeGo);return}if(b.dataset.category){category=b.dataset.category;tab='explore';render();return}if(b.dataset.tab){tab=b.dataset.tab;render()}});
@@ -1272,10 +1275,26 @@ header:has(#fw-settings-panel:not([hidden])){z-index:2147483000!important;overfl
 @media(max-width:650px){.fw21-view label{flex-wrap:wrap}}
 </style><script>
 (function(){
-document.querySelectorAll('[data-fw21]').forEach(t=>t.addEventListener('click',()=>{
-document.querySelectorAll('[data-fw21]').forEach(b=>b.setAttribute('aria-selected',String(b===t)));
-document.querySelectorAll('.fw21-view').forEach(p=>p.hidden=p.id!=='fw21-view-'+t.dataset.fw21);
-}));
+const settingsTabs=[...document.querySelectorAll('[data-fw21]')];
+const settingsPanels=[...document.querySelectorAll('.fw21-view')];
+function selectSettingsTab(tab){
+ for(const button of settingsTabs){
+  button.setAttribute('aria-selected',String(button===tab));
+  button.tabIndex=button===tab?0:-1;
+ }
+ for(const panel of settingsPanels)panel.hidden=panel.id!=='fw21-view-'+tab.dataset.fw21;
+}
+settingsTabs.forEach((tab,index)=>{
+ tab.addEventListener('click',()=>selectSettingsTab(tab));
+ tab.addEventListener('keydown',event=>{
+  const count=settingsTabs.length;
+  const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[event.key];
+  if(next===undefined)return;
+  event.preventDefault();
+  selectSettingsTab(settingsTabs[next]);
+  settingsTabs[next].focus();
+ });
+});
 
 const KEY='fw.settings.v2',SMART='fw.smartReturn.enabled.v1';
 const defaults={animation:'normal',sound:true,start:'hub',notifications:{achievement:true,reward:true,update:false,event:false},performance:'auto',reducedMotion:false,highContrast:false,density:'normal',font:'normal',recommend:true};
@@ -1384,11 +1403,10 @@ document.getElementById('fw21-logout').onclick=async()=>{if(!confirm('Formwheel�
   updateVisibility();
 })();
 </script>
-<script defer src="./shared/game-discovery.js?v=20261124"></script>
+<script defer src="./shared/game-discovery.js?v=20261206"></script>
 <div id="fw-secret-square" style="display:flex;justify-content:center;padding:12px 0 calc(90px + env(safe-area-inset-bottom, 0px))">
   <a href="https://semicolonxss.github.io/IWannaGetTheFlag/" aria-label="IWannaGetTheFlag" style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:16px;text-decoration:none;background:transparent;border:0">⬜</a>
 </div>
-<script defer src="./shared/game-discovery.js?v=20261124"></script>
 <div id="fw-secret-thunder" style="display:flex;justify-content:center;padding:12px 0 calc(90px + env(safe-area-inset-bottom, 0px))">
   <a href="https://semicolonxss.github.io/Blitz/" aria-label="Blitz" style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:16px;text-decoration:none;background:transparent;border:0">⚡</a>
 </div>

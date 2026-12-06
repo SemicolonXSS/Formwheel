@@ -40,8 +40,9 @@ for (const [index, project] of projects.entries()) {
   assert(validConnections.has(project.connection), prefix + 'invalid connection');
   assert(validDifficulties.has(project.difficulty), prefix + 'invalid difficulty');
   assert(typeof project.description === 'string' && project.description.trim(), prefix + 'missing description');
-  assert(typeof project.addedAt === 'string' && Number.isFinite(Date.parse(project.addedAt)), prefix + 'invalid addedAt');
-  assert(typeof project.recent === 'boolean', prefix + 'recent must be boolean');
+  const listingDate = project.indexedAt ?? project.addedAt;
+  assert(typeof listingDate === 'string' && Number.isFinite(Date.parse(listingDate)), prefix + 'invalid listing date');
+  if (project.recent !== undefined) assert(typeof project.recent === 'boolean', prefix + 'recent must be boolean');
   let url;
   try { url = new URL(project.url); }
   catch { assert.fail(prefix + 'invalid URL'); }
