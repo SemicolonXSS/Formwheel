@@ -864,8 +864,12 @@ const constructionWarnings = {
   "Vault": "온라인 금고 조회·저장",
   "Button": "온라인 방 만들기·참가",
   "Marble": "온라인 구슬 대전",
-  "TWO": "Firebase 온라인 방·실시간 채팅 연결 검증 중 (로컬 체험 가능)",
-  "Pulse": "온라인 베타 방 연결·진행도 동기화 (실기기 검증 중)"
+  "TWO": "Firebase 재접속 규칙 수정 · 실제 온라인 연결 검증 중 (로컬 체험 가능)",
+  "PVP": "온라인 방 종료·준비 상태 및 조이스틱 동기화 검증 중",
+  "Whiteboard": "온라인 접속 등록·퇴장 규칙 검증 중",
+  "Reflex": "온라인 방장 승계 검증 중",
+  "Bomb": "온라인 방장 승계 검증 중",
+  "Pulse": "온라인 베타 방 연결·진행도 동기화 검증 중"
 };
 
 const modeFilter = document.getElementById("modeFilter");
