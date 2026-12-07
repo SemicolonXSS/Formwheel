@@ -23,11 +23,19 @@ function rhythmMotif(pattern){
  return deltas.slice(Math.max(0,first-1),Math.max(0,first-1)+5);
 }
 function inheritedRhythm(level,heading){
- const seen=new Set(),result=[];
- for(const id of levelOrder.slice(0,levelOrder.indexOf(level))){
+ const position=levelOrder.indexOf(level),seen=new Set(),pool=[];
+ for(const id of levelOrder.slice(0,position).reverse()){
   const motif=rhythmMotif(maps[id][2]),key=motif.join(',');
   if(seen.has(key))continue;
-  seen.add(key);
+  seen.add(key);pool.push(motif);
+ }
+ // Deterministic selection: all clients receive the same rhythm in multiplayer.
+ const count=Math.min(pool.length,2+(position%4)),selected=[];
+ if(count){selected.push(pool.shift());}
+ let seed=(position+1)*7919;
+ while(selected.length<count){seed=(seed*48271)%2147483647;selected.push(pool.splice(seed%pool.length,1)[0]);}
+ const result=[];
+ for(const motif of selected){
   for(const delta of motif){heading=((heading+delta+540)%360)-180;result.push(heading);}
   result.push(heading,heading);
  }
