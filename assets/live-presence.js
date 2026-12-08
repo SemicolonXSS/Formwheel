@@ -555,6 +555,43 @@ function renderVisitorAdmin(){
  selector("방문자 구분",[["all","전체 유형"],["guest","게스트"],["account","로그인/기타"],["repeat","재방문 기록 있음"]],visitorView.type,"type");
  selector("정렬",[["newest","최근 최초 방문"],["recent","마지막 방문"],["duration","체류 시간"],["visits","방문 횟수"]],visitorView.sort,"sort");
  root.appendChild(toolbar);
+ // Country data must come from a verified country-level collection pipeline.
+ // Do not infer geography from browser language, time zone or referrer.
+ const countryPanel=document.createElement("details");
+ countryPanel.style.cssText="padding:12px;margin:10px 0;border:1px solid #dce1f3;border-radius:12px";
+ countryPanel.open=visitorView.countryOpen!==false;
+ countryPanel.ontoggle=()=>{visitorView.countryOpen=countryPanel.open};
+ const countryHeading=document.createElement("summary");
+ countryHeading.textContent="🌍 국가별 방문자 통계";
+ countryHeading.style.cssText="font-weight:700;cursor:pointer";
+ countryPanel.appendChild(countryHeading);
+ const countryCounts=new Map();
+ const regionNames=new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"});
+ const countryRecords=newPeriod;
+ let unknownCountry=0;
+ for(const x of countryRecords){
+  const code=typeof x.v.firstCountryCode==="string"?x.v.firstCountryCode.toUpperCase():"";
+  if(!/^[A-Z]{2}$/.test(code)||!regionNames.of(code)||["ZZ","XX","EU","UN","QO"].includes(code)){unknownCountry++;continue}
+  countryCounts.set(code,(countryCounts.get(code)||0)+1);
+ }
+ const countrySummary=document.createElement("p");
+ countrySummary.textContent=countryCounts.size+"개 국가 · 국가 확인 "+(countryRecords.length-unknownCountry)+" / "+countryRecords.length+"명";
+ countryPanel.appendChild(countrySummary);
+ const countryRows=[...countryCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ if(unknownCountry)countryRows.push(["ZZ",unknownCountry]);
+ for(const [code,count] of countryRows){
+  const line=document.createElement("div");line.style.cssText="margin:8px 0;font-size:12px";
+  const caption=document.createElement("div");
+  const flag=code==="ZZ"?"🌐":String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0)));
+  const pct=countryRecords.length?count/countryRecords.length*100:0;
+  caption.textContent=flag+" "+(code==="ZZ"?"알 수 없음":regionNames.of(code))+" · "+count+"명 ("+pct.toFixed(1)+"%)";
+  const meter=document.createElement("progress");meter.max=100;meter.value=pct;meter.style.cssText="width:100%;height:8px";meter.setAttribute("aria-label",caption.textContent);
+  line.append(caption,meter);countryPanel.appendChild(line);
+ }
+ const countryNote=document.createElement("p");countryNote.style.cssText="font-size:11px;color:#687388";
+ countryNote.textContent="선택 기간의 신규 UID 기준 · 최초 방문 국가만 집계. 국가 수집 연동 전 기록은 알 수 없음으로 표시됩니다. IP나 정밀 위치를 이 화면에서 수집하지 않습니다.";
+ countryPanel.appendChild(countryNote);root.appendChild(countryPanel);
+
  const selectedPeriod=visitorView.period==="all"?"전체 기록":visitorView.period==="today"?"오늘":visitorView.period==="7d"?"7일":"30일";
  const statsTable=document.createElement("table");statsTable.style.cssText="width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 10px;table-layout:fixed";
  const rows=[
