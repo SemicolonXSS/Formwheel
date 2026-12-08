@@ -1,37 +1,253 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "mode": "static",
-  "complete": false,
+  "complete": true,
+  "source": "assets/app.js projects array",
   "projects": [
     {
-      "name": "Reflex",
-      "url": "https://semicolonxss.github.io/Formwheel_Reflex/",
-      "category": "game"
+      "name": "Workshop",
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel/workshop/"
     },
     {
-      "name": "PVP",
-      "url": "https://semicolonxss.github.io/Formwheel_PVP/",
-      "category": "game"
-    },
-    {
-      "name": "Wheel",
-      "url": "https://semicolonxss.github.io/Formwheel_Wheel/",
-      "category": "tool"
-    },
-    {
-      "name": "Paint",
-      "url": "https://semicolonxss.github.io/Formwheel_Paint/",
-      "category": "tool"
-    },
-    {
-      "name": "Whiteboard",
-      "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/",
-      "category": "tool"
+      "name": "Sudoku",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/sudoku.html"
     },
     {
       "name": "Calendar",
-      "url": "https://semicolonxss.github.io/Formwheel/calendar.html",
-      "category": "app"
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel/calendar.html"
+    },
+    {
+      "name": "EDU",
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel/edu.html"
+    },
+    {
+      "name": "Sports",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/sports/"
+    },
+    {
+      "name": "Board",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/board/"
+    },
+    {
+      "name": "SYNC",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Sync/"
+    },
+    {
+      "name": "Scribble",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Scribble/"
+    },
+    {
+      "name": "Whiteboard",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/"
+    },
+    {
+      "name": "Paint",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Paint/"
+    },
+    {
+      "name": "Animation",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Animation/"
+    },
+    {
+      "name": "Mix",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Mix/"
+    },
+    {
+      "name": "Glitch",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Glitch/"
+    },
+    {
+      "name": "Maze",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Maze/"
+    },
+    {
+      "name": "Form",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Form/"
+    },
+    {
+      "name": "Wheel",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Wheel/?v=20261008-logo2"
+    },
+    {
+      "name": "Quiz",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Quiz/"
+    },
+    {
+      "name": "Decode",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Decode/"
+    },
+    {
+      "name": "Edit",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Edit/"
+    },
+    {
+      "name": "Tool",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Tool/?v=20261008-logo2"
+    },
+    {
+      "name": "Vote",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Vote/"
+    },
+    {
+      "name": "Check",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Check/"
+    },
+    {
+      "name": "Note",
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel_Note/"
+    },
+    {
+      "name": "Chat",
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel_Chat/"
+    },
+    {
+      "name": "AI",
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel_AI/"
+    },
+    {
+      "name": "Wiki",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel_Wiki/"
+    },
+    {
+      "name": "AQS",
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel_AQS/"
+    },
+    {
+      "name": "Spotlight",
+      "category": "app",
+      "url": "https://semicolonxss.github.io/Formwheel_Spotlight/"
+    },
+    {
+      "name": "Story",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Story/"
+    },
+    {
+      "name": "PVP",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_PVP/"
+    },
+    {
+      "name": "Territory",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Territory/"
+    },
+    {
+      "name": "Cook",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Cook/"
+    },
+    {
+      "name": "Button",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Button/"
+    },
+    {
+      "name": "Battle",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Battle/"
+    },
+    {
+      "name": "Bomb",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Bomb/"
+    },
+    {
+      "name": "Wheel Battle",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_WheelB/"
+    },
+    {
+      "name": "Reflex",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Reflex/"
+    },
+    {
+      "name": "Spy",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Spy/"
+    },
+    {
+      "name": "Clicker",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Clicker/"
+    },
+    {
+      "name": "Dice Duel",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_DiceDuel/"
+    },
+    {
+      "name": "Marble",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Marble/"
+    },
+    {
+      "name": "GCrown",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_GCrown/"
+    },
+    {
+      "name": "Fate",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Fate/"
+    },
+    {
+      "name": "Time",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Time/?v=20261008-logo2"
+    },
+    {
+      "name": "Music",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Music/"
+    },
+    {
+      "name": "Piano",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Piano/"
+    },
+    {
+      "name": "Balance",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Balance/"
+    },
+    {
+      "name": "Vault",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Vault/"
+    },
+    {
+      "name": "Risk",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Risk/"
     }
   ]
 }
