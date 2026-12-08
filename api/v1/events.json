@@ -1,0 +1,205 @@
+{
+  "version": "1.1",
+  "mode": "static",
+  "source": "calendar.html official events",
+  "events": [
+    {
+      "id": "fw-official-v2-0",
+      "date": "2026-10-31",
+      "until": "2026-11-02",
+      "repeat": "daily",
+      "title": "할로윈: 헌티드 휠",
+      "category": "formwheel",
+      "note": "글로벌 대형 · Maze 유령 모드와 Secret 암호"
+    },
+    {
+      "id": "fw-official-v2-1",
+      "date": "2026-12-24",
+      "until": "2026-12-27",
+      "repeat": "daily",
+      "title": "윈터 페스티벌 2026",
+      "category": "formwheel",
+      "note": "글로벌 대형 · 겨울 테마와 선물 미션"
+    },
+    {
+      "id": "fw-official-v2-2",
+      "date": "2027-01-01",
+      "until": "2027-01-03",
+      "repeat": "daily",
+      "title": "새해 축제",
+      "category": "formwheel",
+      "note": "글로벌 대형 · 신년 목표 카드와 업적"
+    },
+    {
+      "id": "fw-official-v2-3",
+      "date": "2027-03-27",
+      "until": "2027-03-29",
+      "repeat": "daily",
+      "title": "봄 달걀 찾기",
+      "category": "formwheel",
+      "note": "글로벌 대형 · 숨겨진 달걀 찾기"
+    },
+    {
+      "id": "fw-official-v2-4",
+      "date": "2027-05-05",
+      "until": "2027-05-09",
+      "repeat": "daily",
+      "title": "글로벌 게임 축제",
+      "category": "formwheel",
+      "note": "글로벌 대형 · 스피드런과 게임 도전"
+    },
+    {
+      "id": "fw-official-v2-5",
+      "date": "2027-10-29",
+      "until": "2027-10-31",
+      "repeat": "daily",
+      "title": "헌티드 휠",
+      "category": "formwheel",
+      "note": "글로벌 대형 · Maze와 Secret 특별 이벤트"
+    },
+    {
+      "id": "fw-official-v2-6",
+      "date": "2027-12-24",
+      "until": "2027-12-27",
+      "repeat": "daily",
+      "title": "윈터 페스티벌",
+      "category": "formwheel",
+      "note": "글로벌 대형 · 겨울 테마와 미션"
+    },
+    {
+      "id": "fw-official-v2-7",
+      "date": "2027-02-06",
+      "until": "2027-02-09",
+      "repeat": "daily",
+      "title": "음력 설",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 행운 돌림판"
+    },
+    {
+      "id": "fw-official-v2-8",
+      "date": "2027-03-01",
+      "until": "2027-03-01",
+      "repeat": "none",
+      "title": "삼일절",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 역사 퀴즈"
+    },
+    {
+      "id": "fw-official-v2-9",
+      "date": "2027-03-17",
+      "until": "2027-03-17",
+      "repeat": "none",
+      "title": "성 패트릭의 날",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 초록 테마"
+    },
+    {
+      "id": "fw-official-v2-10",
+      "date": "2027-04-22",
+      "until": "2027-04-22",
+      "repeat": "none",
+      "title": "지구의 날",
+      "category": "formwheel",
+      "note": "글로벌 소형 · 환경 미션"
+    },
+    {
+      "id": "fw-official-v2-11",
+      "date": "2027-05-13",
+      "until": "2027-05-13",
+      "repeat": "none",
+      "title": "부처님오신날",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 평화 테마"
+    },
+    {
+      "id": "fw-official-v2-12",
+      "date": "2027-07-04",
+      "until": "2027-07-04",
+      "repeat": "none",
+      "title": "미국 독립기념일",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 기념 퀴즈"
+    },
+    {
+      "id": "fw-official-v2-13",
+      "date": "2027-07-14",
+      "until": "2027-07-14",
+      "repeat": "none",
+      "title": "프랑스 혁명 기념일",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 역사 퀴즈"
+    },
+    {
+      "id": "fw-official-v2-14",
+      "date": "2027-08-15",
+      "until": "2027-08-15",
+      "repeat": "none",
+      "title": "광복절",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 역사 퍼즐"
+    },
+    {
+      "id": "fw-official-v2-15",
+      "date": "2027-09-14",
+      "until": "2027-09-16",
+      "repeat": "daily",
+      "title": "추석",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 달맞이 미션"
+    },
+    {
+      "id": "fw-official-v2-16",
+      "date": "2027-10-09",
+      "until": "2027-10-09",
+      "repeat": "none",
+      "title": "한글날",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 한글 퍼즐"
+    },
+    {
+      "id": "fw-official-v2-17",
+      "date": "2027-10-29",
+      "until": "2027-10-29",
+      "repeat": "none",
+      "title": "디왈리",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 빛 축제 테마"
+    },
+    {
+      "id": "fw-official-v2-18",
+      "date": "2027-11-25",
+      "until": "2027-11-25",
+      "repeat": "none",
+      "title": "추수감사절",
+      "category": "formwheel",
+      "note": "지역 이벤트 · 감사 카드"
+    },
+    {
+      "id": "fw-original-0",
+      "date": "2026-12-04",
+      "until": "2026-12-04",
+      "repeat": "none",
+      "title": "T21 → A21",
+      "category": "formwheel",
+      "note": "Formwheel 오리지널 · 1,000명 달성 및 10,000명 도전 시작"
+    },
+    {
+      "id": "fw-original-1",
+      "date": "2026-12-09",
+      "until": "2026-12-29",
+      "repeat": "daily",
+      "title": "100120",
+      "category": "formwheel",
+      "note": "Formwheel 오리지널 · 100~120일 기념 이벤트 · 100/110/120 배지 미션 예정"
+    },
+    {
+      "id": "fw-original-2",
+      "date": "2027-09-01",
+      "until": "",
+      "repeat": "yearly",
+      "title": "Formwheel Anniversary",
+      "category": "formwheel",
+      "note": "Formwheel 오리지널 · Formwheel 탄생 기념일"
+    }
+  ]
+}
