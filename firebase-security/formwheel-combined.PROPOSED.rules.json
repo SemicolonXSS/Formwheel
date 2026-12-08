@@ -289,6 +289,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "firstCountryCode": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{2}$/) && (!data.exists() || newData.val() === data.val())"
             }
           }
         }
