@@ -206,32 +206,39 @@ function getEntryChannel(){
 const entryChannel=getEntryChannel();
 // Exclude explicitly tagged ChatGPT arrivals from cumulative visitor records.
 const isChatGPTVisit = /^(chatgpt|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
-// Optional, country-only lookup. Never block visitor registration.
+// Automatic country-only lookup with notice and opt-out. Never block visitor registration.
+const countryAttempts=new Set();
 function offerCountryLookup(uid,record){
- if(isChatGPTVisit||record?.firstCountryCode||document.getElementById("fw-country-consent"))return;
+ if(isChatGPTVisit||record?.firstCountryCode||countryAttempts.has(uid))return;
+ const optedOut=()=>{try{return localStorage.getItem("fw-country-optout")==="1"||navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"}catch{return true}};
+ if(optedOut())return;
  const host=document.getElementById("fw-live-presence");if(!host)return;
- const button=document.createElement("button");button.id="fw-country-consent";button.type="button";
- button.textContent="🌍 국가 통계 참여";button.style.cssText="font:inherit;cursor:pointer;border:1px solid #dce1f3;border-radius:8px;background:white;color:#3439bd;padding:4px 6px";
- button.onclick=async()=>{
-  if(auth.currentUser?.uid!==uid)return;
-  if(!window.confirm("국가별 방문 통계에 참여할까요? IP 기반 국가 확인을 위해 외부 서비스 ipapi.co에 접속합니다. Formwheel에는 국가 코드만 저장하며, 참여하지 않아도 모든 기능을 이용할 수 있습니다."))return;
-  button.disabled=true;
+ countryAttempts.add(uid);
+ let notice=document.getElementById("fw-country-notice");
+ if(!notice){
+  notice=document.createElement("div");notice.id="fw-country-notice";notice.style.cssText="font:12px/1.5 system-ui;color:#303038;background:#fffaf5;padding:8px;border-radius:8px;margin:6px 0";
+  const info=document.createElement("span");info.textContent="국가 통계 자동 집계: ipapi.co에서 IP 기반 국가만 확인합니다. ";
+  const link=document.createElement("a");link.href="./privacy.html";link.textContent="개인정보 안내";
+  const stop=document.createElement("button");stop.type="button";stop.textContent="자동 집계 끄기";stop.style.cssText="font:inherit;margin-left:6px;cursor:pointer";
+  stop.onclick=()=>{try{localStorage.setItem("fw-country-optout","1")}catch{}stop.disabled=true;stop.textContent="자동 집계 꺼짐";notice.dataset.disabled="true"};
+  notice.append(info,link,stop);host.insertAdjacentElement("afterend",notice);
+ }
+ // Allow the notice to render and give visitors an opportunity to opt out.
+ setTimeout(async()=>{
+  if(optedOut()||notice.dataset.disabled==="true"||auth.currentUser?.uid!==uid)return;
   try{
    const response=await fetch("https://ipapi.co/country/",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:AbortSignal.timeout(5000)});
    if(!response.ok)throw Error("country lookup failed");
    const code=(await response.text()).trim().toUpperCase();
    if(!/^[A-Z]{2}$/.test(code)||["ZZ","XX","EU","UN","QO"].includes(code)||!new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"}).of(code))throw Error("invalid country");
-   if(auth.currentUser?.uid!==uid)return;
+   if(optedOut()||notice.dataset.disabled==="true"||auth.currentUser?.uid!==uid)return;
    const result=await runTransaction(ref(db,visitorBase+"/"+uid),current=>{
     if(!current||current.firstCountryCode)return;
     return {...current,firstCountryCode:code};
    },{applyLocally:false});
    if(!result.committed&&!result.snapshot.val()?.firstCountryCode)throw Error("country not saved");
-   button.textContent="🌍 국가 통계 참여 완료";
-  }catch(error){button.textContent="🌍 국가 확인 재시도";console.warn("Country statistics unavailable",error.code||error.message)}
-  finally{button.disabled=button.textContent.includes("완료")}
- };
- host.appendChild(button);
+  }catch(error){console.warn("Country statistics unavailable",error.code||error.message)}
+ },5000);
 }
 async function recordVisitor(user){
  if(isChatGPTVisit||!user||recordedVisitorUid===user.uid)return;
@@ -617,7 +624,7 @@ function renderVisitorAdmin(){
   line.append(caption,meter);countryPanel.appendChild(line);
  }
  const countryNote=document.createElement("p");countryNote.style.cssText="font-size:11px;color:#687388";
- countryNote.textContent="선택 기간의 신규 UID 기준 · 최초 확인된 IP 기반 국가(추정)만 집계. 미참여·이전 기록은 알 수 없음입니다. 국가 확인은 선택 사항이며 Formwheel에는 IP나 정밀 위치를 저장하지 않습니다.";
+ countryNote.textContent="선택 기간의 신규 UID 기준 · 최초 확인된 IP 기반 국가(추정)만 집계. 수집 실패·거부·이전 기록은 알 수 없음입니다. 자동 집계는 끌 수 있으며 Formwheel에는 IP나 정밀 위치를 저장하지 않습니다.";
  countryPanel.appendChild(countryNote);root.appendChild(countryPanel);
 
  const selectedPeriod=visitorView.period==="all"?"전체 기록":visitorView.period==="today"?"오늘":visitorView.period==="7d"?"7일":"30일";
