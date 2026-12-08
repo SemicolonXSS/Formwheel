@@ -1,0 +1,37 @@
+name: FORMAPI sync
+on:
+  push:
+    branches: [main]
+    paths:
+      - assets/app.js
+      - calendar.html
+      - scripts/formapi-sync.mjs
+      - .github/workflows/formapi-sync.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '23 2 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: formapi-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/formapi-sync.mjs
+      - run: node scripts/formapi-sync.mjs --check
+      - name: Commit changed snapshots
+        run: |
+          git add api/v1/projects.json api/v1/events.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Sync FORMAPI public snapshots'
+          git push origin HEAD:main
