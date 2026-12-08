@@ -1412,7 +1412,28 @@ document.addEventListener('input', function (event) {
 (()=>{const k='fw-micro-patch-polyrhythm-20261127';function render(){let seen=false;try{seen=localStorage.getItem(k)==='1'}catch{}document.getElementById('micro-patch-status').textContent=seen?'확인한 업데이트':'새 업데이트';document.getElementById('micro-patch-patch').open=!seen}document.getElementById('micro-patch-seen').onclick=()=>{try{localStorage.setItem(k,'1');render()}catch{document.getElementById('micro-patch-status').textContent='확인 상태를 저장할 수 없습니다'}};render();
 })();
 
-window.addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('settings');if(!q)return;const el=document.getElementById(q);const tab=el?.closest('.fw21-view');if(!tab)return;const panel=document.getElementById('fw-settings-panel');if(panel.hidden)document.getElementById('fw-settings-button').click();document.querySelector('[data-fw21="'+tab.id.replace('fw21-view-','')+'"]')?.click();if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'nearest'});});</script></body>
+window.addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('settings');if(!q)return;const el=document.getElementById(q);const tab=el?.closest('.fw21-view');if(!tab)return;const panel=document.getElementById('fw-settings-panel');if(panel.hidden)document.getElementById('fw-settings-button').click();document.querySelector('[data-fw21="'+tab.id.replace('fw21-view-','')+'"]')?.click();if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'nearest'});});</script><script id="fw-winter-2026">
+(()=>{'use strict';
+const start=Date.parse('2026-12-09T00:00:00+09:00'),main=Date.parse('2026-12-24T00:00:00+09:00'),end=Date.parse('2026-12-28T00:00:00+09:00');
+const now=Date.now();if(now<start||now>=end)return;
+const day=Math.floor((now-start)/86400000)+1;
+const panel=document.createElement('section');panel.id='fw-winter-panel';panel.style.cssText='position:relative;overflow:hidden;max-width:940px;margin:16px auto;padding:20px;border-radius:18px;background:linear-gradient(135deg,#102b49,#245c72);color:#fff;text-align:center';
+const title=document.createElement('h2');title.textContent='🎄 WINTER FESTIVAL 2026';title.style.color='#fff';panel.append(title);
+const info=document.createElement('p');info.style.color='#fff';info.textContent=now<main?'사전 축제 · 12월 24일 본 축제 시작':'본 축제 · 12월 27일까지';panel.append(info);
+const days=['겨울 허브 공개','눈꽃 테마 소개','Wheel 테마 예고','Reflex 미션 예고','선물 찾기 소개','DUAL ORBIT 예고','PVP 얼음 보스 예고','한정 배지 소개','공동 미션 소개','겨울 게임 추천','선물 힌트 공개 예정','축제 준비 안내','크리스마스 게임 추천','축제 카운트다운','내일 본 축제 시작'];
+const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='📅 ADVENT CALENDAR · '+Math.min(day,15)+'/15';details.append(summary);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;margin-top:12px';
+days.forEach((label,i)=>{const cell=document.createElement('div');cell.style.cssText='border:1px solid #9bc4d2;border-radius:8px;padding:8px;color:white';cell.textContent=(i+9)+'일 · '+(day>i?label:'🔒');grid.append(cell)});details.append(grid);panel.append(details);
+const note=document.createElement('p');note.style.color='#fff';note.textContent='게임별 한정 모드 및 공동 미션은 준비 중입니다.';panel.append(note);
+const toggle=document.createElement('button');toggle.type='button';toggle.textContent='❄️ 눈 효과 끄기';toggle.style.cssText='background:#fff;color:#173c56;border:0;border-radius:8px;padding:8px';panel.append(toggle);
+const snow=document.createElement('div');snow.setAttribute('aria-hidden','true');snow.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';panel.append(snow);
+const style=document.createElement('style');style.textContent='@keyframes fwWinterFall2026{from{transform:translateY(-25px)}to{transform:translateY(480px)}}';document.head.append(style);
+for(let i=0;i<22;i++){const flake=document.createElement('span');flake.textContent='❄';flake.style.cssText='position:absolute;top:0;left:'+(i*37%100)+'%;color:white;opacity:.35;font-size:'+(9+i%4*4)+'px;animation:fwWinterFall2026 '+(7+i%5)+'s linear '+(-i%7)+'s infinite';snow.append(flake)}
+snow.hidden=matchMedia('(prefers-reduced-motion: reduce)').matches;function sync(){toggle.textContent=snow.hidden?'❄️ 눈 효과 켜기':'❄️ 눈 효과 끄기'}sync();toggle.onclick=()=>{snow.hidden=!snow.hidden;sync()};
+const anchor=document.getElementById('fw-a21');if(anchor)anchor.before(panel);else document.body.prepend(panel);
+setTimeout(()=>{panel.remove();style.remove()},Math.min(end-now,2147483647));
+})();
+</script>
+</body>
 </html>
 
 
