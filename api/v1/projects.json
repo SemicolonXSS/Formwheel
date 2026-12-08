@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "mode": "static",
+  "complete": false,
+  "projects": [
+    {
+      "name": "Reflex",
+      "url": "https://semicolonxss.github.io/Formwheel_Reflex/",
+      "category": "game"
+    },
+    {
+      "name": "PVP",
+      "url": "https://semicolonxss.github.io/Formwheel_PVP/",
+      "category": "game"
+    },
+    {
+      "name": "Wheel",
+      "url": "https://semicolonxss.github.io/Formwheel_Wheel/",
+      "category": "tool"
+    },
+    {
+      "name": "Paint",
+      "url": "https://semicolonxss.github.io/Formwheel_Paint/",
+      "category": "tool"
+    },
+    {
+      "name": "Whiteboard",
+      "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/",
+      "category": "tool"
+    },
+    {
+      "name": "Calendar",
+      "url": "https://semicolonxss.github.io/Formwheel/calendar.html",
+      "category": "app"
+    }
+  ]
+}
