@@ -1,32 +1,52 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prompt | Formwheel</title><meta name="description" content="무료 프롬프트 최적화 명령어 생성 도구"><link rel="icon" href="./assets/formwheel-favicon.svg"><link rel="stylesheet" href="./assets/formwheel-brand.css"><style>
 :root{color-scheme:light dark;--bg:#f6f5fc;--panel:#fff;--ink:#222238;--muted:#626279;--line:#dcdbea;--accent:#6742c7}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}header{background:#fff;padding:16px 24px;border-bottom:1px solid #ddd}main{max-width:760px;margin:auto;padding:24px 16px}section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0}h1{line-height:1.2;margin:8px 0}p,small{color:var(--muted)}label{display:block;font-weight:700;margin:12px 0 6px}textarea,select,button,a.action{font:inherit;border-radius:10px;padding:12px;border:1px solid var(--line)}textarea,select{width:100%;background:var(--panel);color:var(--ink)}textarea{resize:vertical}button,a.action{cursor:pointer;background:var(--accent);color:white;text-decoration:none;text-align:center;border:0}button.secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.actions>*{flex:1}button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #a58aff;outline-offset:3px}[hidden]{display:none!important}@media(max-width:480px){.grid{grid-template-columns:1fr}}@media(prefers-color-scheme:dark){:root{--bg:#171522;--panel:#242131;--ink:#f4f1ff;--muted:#c3bed4;--line:#494359;--accent:#7952db}}
-</style></head><body><header><a class="fw-hub-logo" href="./" aria-label="Formwheel 허브"><span class="fw-hub-icon" aria-hidden="true"></span><span class="fw-hub-form">Form</span><span class="fw-hub-wheel">wheel</span></a></header><main><small>FORMWHEEL TOOLS · v2.0 · LOCAL / AI / HYBRID</small><h1>Recursive Prompt Optimizer</h1><p>LOCAL은 브라우저에서 직접 문장을 개선합니다. AI와 HYBRID는 외부 AI에 붙여넣을 요청을 생성합니다.</p><section><form id="form"><label for="source">최적화 대상</label><textarea id="source" rows="6" required placeholder="뭐든 바로 마니마니 깃반해줘"></textarea><label for="engine">엔진</label><select id="engine"><option value="local">LOCAL ENGINE</option><option value="ai">AI ENGINE</option><option value="hybrid">HYBRID ENGINE</option></select><div class="grid"><div><label for="mode">최적화 방향</label><select id="mode"><option>균형형</option><option>창의성 중심</option><option>실용성 중심</option><option>간결성 중심</option></select></div><div><label for="rounds">최대 반복 횟수</label><select id="rounds"><option>3</option><option>5</option><option selected>10</option></select></div></div><div class="actions"><button type="submit">최적화 시작</button><button type="reset" class="secondary">초기화</button></div></form></section><section id="result" hidden><label for="output">최적화 결과</label><textarea id="output" rows="12" readonly></textarea><div class="actions"><button id="copy" type="button">복사</button><a class="action" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기</a></div><p id="report" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><p>LOCAL 결과는 직접 사용 가능합니다. AI/HYBRID 결과는 ChatGPT에 붙여넣으세요. 규칙 기반 분석은 의미 이해나 실제 성능 검증이 아닙니다.</p></section><p id="status" role="status" aria-live="polite"></p><small>입력 내용은 이 페이지에서 서버로 전송하거나 저장하지 않습니다. 외부 AI에 붙여넣기 전 개인정보와 비밀 키를 제거하세요.</small></main><script>
+</style></head><body><header><a class="fw-hub-logo" href="./" aria-label="Formwheel 허브"><span class="fw-hub-icon" aria-hidden="true"></span><span class="fw-hub-form">Form</span><span class="fw-hub-wheel">wheel</span></a></header><main><small>FORMWHEEL TOOLS · v2.1 · LOCAL / AI / HYBRID</small><h1>Recursive Prompt Optimizer</h1><p>LOCAL은 브라우저에서 직접 문장을 개선합니다. AI와 HYBRID는 외부 AI에 붙여넣을 요청을 생성합니다.</p><section><form id="form"><label for="source">최적화 대상</label><textarea id="source" rows="6" required placeholder="뭐든 바로 마니마니 깃반해줘"></textarea><label for="engine">엔진</label><select id="engine"><option value="local">LOCAL ENGINE</option><option value="ai">AI ENGINE</option><option value="hybrid">HYBRID ENGINE</option></select><div class="grid"><div><label for="mode">최적화 방향</label><select id="mode"><option>균형형</option><option>창의성 중심</option><option>실용성 중심</option><option>간결성 중심</option></select></div><div><label for="rounds">최대 반복 횟수</label><select id="rounds"><option>3</option><option>5</option><option selected>10</option></select></div></div><div class="actions"><button type="submit">최적화 시작</button><button type="reset" class="secondary">초기화</button></div></form></section><section id="result" hidden><label for="output">최적화 결과</label><textarea id="output" rows="12" readonly></textarea><div class="actions"><button id="copy" type="button">복사</button><a class="action" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기</a></div><p id="report" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><p>LOCAL 결과는 직접 사용 가능합니다. AI/HYBRID 결과는 ChatGPT에 붙여넣으세요. 규칙 기반 분석은 의미 이해나 실제 성능 검증이 아닙니다.</p></section><p id="status" role="status" aria-live="polite"></p><small>입력 내용은 이 페이지에서 서버로 전송하거나 저장하지 않습니다. 외부 AI에 붙여넣기 전 개인정보와 비밀 키를 제거하세요.</small></main><script>
 'use strict';
 const byId=id=>document.getElementById(id);
 const form=byId('form'),source=byId('source'),output=byId('output'),result=byId('result'),status=byId('status');
 function analyze(input){
  const lines=input.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
- const condition=/^(?:[-*]\s*)?(?:조건|제약|필수|금지|반드시|유지|제외|constraints?|requirements?|must\b|never\b|do not\b)|(?:하지 마|금지|이내|유지해|제외해|없이)/i;
- return {goal:lines.find(s=>!condition.test(s))||lines[0]||'',conditions:lines.filter(s=>condition.test(s)),lines};
+ const condition=/(?:조건|제약|필수|금지|반드시|유지|제외|하지\s*마|안\s*돼|않|이내|없이|만\s*(?:해|사용)|constraints?|requirements?|\bmust\b|\bnever\b|\bnot\b|\bonly\b)/i;
+ const conditions=lines.filter(s=>condition.test(s));
+ const goal=lines.find(s=>!condition.test(s))||lines[0]||'';
+ const types=[['github',/깃반|깃허브|github|커밋/i],['fix',/고쳐|수정|버그|오류|개선/],['design',/예쁘|디자인|꾸며|가독성/],['explain',/설명|알려|해설/],['create',/만들|제작|구현/],['review',/검토|분석|확인/],['write',/작성|써\s*줘|글쓰기/]];
+ return {goal,conditions,lines,intent:(types.find(t=>t[1].test(goal))||['unknown'])[0]};
 }
-function score(input){const a=analyze(input);return {unique:a.lines.length===new Set(a.lines).size,spacing:input===input.trim()&&!/\n{3,}/.test(input),structured:a.lines.length<=1||a.lines.every(s=>s.length>0)};}
+function score(input){const a=analyze(input);return {unique:a.lines.length===new Set(a.lines).size,spacing:input===input.trim()&&!/\n{3,}/.test(input),structured:/^목표:/m.test(input),intent:a.intent};}
+function normalizeGoal(s){
+ return s.replace(/고텨(?=줘|\s|$)/g,'고쳐').replace(/해쥬ㅓ|해주ㅓ|해줘요요+/g,'해 줘').replace(/마니(?:마니)+/g,'많이').replace(/바로(?:\s*바로)+/g,'바로').replace(/(해|고쳐|만들어|설명해|수정해|깃반해)줘/g,'$1 줘');
+}
+function expandGoal(s,mode){
+ const a=analyze(s), vague=/뭐든|아무거나|알아서|가능한\s*거|전부|다\s*(?:고쳐|수정)|최대한/.test(s);
+ const short=s.length<=65;
+ if(!short||a.conditions.length||/[?？]/.test(s)||/^(?:목표|요청):/.test(s))return s;
+ const urgent=/바로|즉시|빨리/.test(s);
+ if(a.intent==='fix'&&vague&&/^(?:바로|즉시|빨리|뭐든|아무거나|알아서|가능한\s*거|전부|다|최대한|많이|\s|고쳐|수정해|개선해|줘|[.!])+$/u.test(s))
+  return '현재 문제점을 분석하고 개선 가능한 항목을 선정해 '+(urgent?'즉시 ':'')+'수정해 줘. 수정 결과를 검증해 줘.';
+ if(a.intent==='github'&&vague&&/^(?:바로|즉시|빨리|뭐든|아무거나|알아서|전부|다|최대한|많이|\s|깃반해|줘|[.!])+$/u.test(s))
+  return '개선 가능한 작업을 선정해 '+(urgent?'즉시 ':'')+'GitHub에 반영해 줘. '+(/많이|최대한|전부/.test(s)?'가능한 작업을 최대한 많이 처리해 줘. ':'')+'변경 사항을 검증하고 커밋해 줘.';
+ const suffix={fix:'문제의 원인과 수정 결과를 확인해 줘.',design:'기존 목적에 맞게 시각적 구성과 가독성을 개선해 줘.',explain:'핵심 개념을 이해하기 쉽게 설명하고 필요한 경우 예시를 들어 줘.',create:'핵심 요구사항을 반영하고 결과물을 확인해 줘.',review:'확인한 사실과 불확실한 부분을 구분해 줘.',write:'요청한 목적과 형식에 맞게 작성해 줘.',github:'변경 사항을 검증하고 커밋해 줘.'}[a.intent];
+ if(!suffix||mode==='간결성 중심'||s.includes(suffix)||/검증|확인해 줘\.|예시를 들어|가독성을 개선|형식에 맞게|커밋해 줘\./.test(s))return s;
+ return s.replace(/[.!]+$/,'')+'. '+suffix;
+}
 function local(input,mode,limit){
- let current=input, idle=0, history=[];
- const original=analyze(input);
- for(let i=0;i<limit&&idle<2;i++){
-  let next=current, changes=[];
-  // Preserve code, quoted examples and numbered sequences; only edit plain prose.
-  const protectedText=/[\x60"'“”‘’]|^\s*(?:\d+[.)]| {4}|\t)/m.test(current);
+ let current=input,idle=0,history=[];const original=analyze(input);
+ for(let i=0;i<Math.min(10,Math.max(1,Number(limit)||10))&&idle<2;i++){
+  let next=current,changes=[];
+  const protectedText=/[\x60"'“”‘’]|^\s*(?:\d+[.)]| {4}|\t)|https?:\/\/|[{}<>]/m.test(current);
   if(!protectedText){
    const trimmed=next.trim().replace(/\r\n/g,'\n').replace(/\n{3,}/g,'\n\n');
-   if(trimmed!==next){next=trimmed;changes.push('바깥 공백 및 빈 줄 정리');}
-   if(mode==='간결성 중심'||mode==='균형형'){
+   if(trimmed!==next){next=trimmed;changes.push('공백 정리');}
+   if(changes.length<2&&(mode==='간결성 중심'||mode==='균형형')){
     const seen=new Set();const dedup=next.split('\n').filter(line=>{const key=line.trim();if(!key||!/^\s*[-*]\s+/.test(line))return true;if(seen.has(key))return false;seen.add(key);return true;}).join('\n');
-    if(dedup!==next){next=dedup;changes.push('동일한 목록 항목 제거');}
+    if(dedup!==next){next=dedup;changes.push('중복 목록 제거');}
    }
-   if(!changes.length&&mode!=='간결성 중심'&&original.goal&&/^(?:뭐든\s+)?바로\s+마니마니\s+깃반해\s*줘[.!]?$/.test(next)){
-    next='가능한 작업을 최대한 많이 선정하고 즉시 GitHub에 반영해 줘.';changes.push('깃반 표현을 명확한 작업 지시로 변환');
+   if(changes.length<2&&!original.conditions.length&&!next.includes('\n')){
+    const normalized=normalizeGoal(next);if(normalized!==next){next=normalized;changes.push('오타·반복 표현 정리');}
+   }
+   if(!changes.length&&mode!=='간결성 중심'&&!original.conditions.length&&!next.includes('\n')&&history.every(h=>!h.changes.includes('작업 유형별 구체화'))){
+    const expanded=expandGoal(next,mode);if(expanded!==next){next=expanded;changes.push('작업 유형별 구체화');}
    }
    if(!changes.length&&mode!=='간결성 중심'&&original.conditions.length&&original.goal===original.lines[0]&&original.lines.length>1&&original.lines.slice(1).every(s=>original.conditions.includes(s))&&!/^목표:/.test(next)){
     next='목표: '+original.goal+'\n조건:\n'+original.lines.slice(1).map(s=>/^\s*[-*]\s/.test(s)?s:'- '+s).join('\n');changes.push('목표와 조건 구조화');
