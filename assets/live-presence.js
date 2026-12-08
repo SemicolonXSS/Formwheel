@@ -216,12 +216,12 @@ function offerCountryLookup(uid,record){
  countryAttempts.add(uid);
  let notice=document.getElementById("fw-country-notice");
  if(!notice){
-  notice=document.createElement("div");notice.id="fw-country-notice";notice.style.cssText="font:12px/1.5 system-ui;color:#303038;background:#fffaf5;padding:8px;border-radius:8px;margin:6px 0";
-  const info=document.createElement("span");info.textContent="국가 통계 자동 집계: ipapi.co에서 IP 기반 국가만 확인합니다. ";
-  const link=document.createElement("a");link.href="./privacy.html";link.textContent="개인정보 안내";
-  const stop=document.createElement("button");stop.type="button";stop.textContent="자동 집계 끄기";stop.style.cssText="font:inherit;margin-left:6px;cursor:pointer";
+  notice=document.createElement("div");notice.id="fw-country-notice";notice.style.cssText="font:10px/1.4 system-ui;color:inherit;background:transparent;padding:0;margin:2px 0 6px;max-width:100%;text-align:center;overflow-wrap:anywhere";
+  const info=document.createElement("span");info.textContent="국가 통계 자동 집계 · ipapi.co IP 기반 국가 확인 · ";
+  const link=document.createElement("a");link.href="./privacy.html";link.textContent="개인정보 안내";link.style.cssText="color:inherit;text-decoration:underline";
+  const stop=document.createElement("button");stop.type="button";stop.textContent="자동 집계 끄기";stop.style.cssText="font:inherit;color:inherit;background:transparent;border:0;padding:3px 4px;margin-left:3px;text-decoration:underline;cursor:pointer";
   stop.onclick=()=>{try{localStorage.setItem("fw-country-optout","1")}catch{}stop.disabled=true;stop.textContent="자동 집계 꺼짐";notice.dataset.disabled="true"};
-  notice.append(info,link,stop);host.insertAdjacentElement("afterend",notice);
+  notice.append(info,link,stop);host.insertAdjacentElement("afterend",notice);notice.style.display="block";
  }
  // Allow the notice to render and give visitors an opportunity to opt out.
  setTimeout(async()=>{
