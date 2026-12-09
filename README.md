@@ -37,6 +37,31 @@ Formwheel(폼휠)은 설치 없이 브라우저에서 무료 웹게임과 창작
 
 > **처음 방문했나요?** [Hub 열기](https://semicolonxss.github.io/Formwheel/) → 관심 있는 프로젝트 선택 → 바로 시작! 계정이나 온라인 연결이 필요한 기능은 프로젝트별 안내를 확인해 주세요.
 
+## 🌍 Play and share Formwheel
+
+Formwheel is a free browser-based hub for games, creative tools and learning activities. No download is required; some online features require an account.
+
+[Play now](https://semicolonxss.github.io/Formwheel/) · [Browse projects](https://semicolonxss.github.io/Formwheel/catalogue.html) · [English overview](https://semicolonxss.github.io/Formwheel/about-en.html)
+
+### Share on your GitHub README
+
+Copy this optional Markdown badge to introduce Formwheel in your own repository:
+
+```markdown
+[![Play Formwheel](https://img.shields.io/badge/Play-Formwheel-7C3AED)](https://semicolonxss.github.io/Formwheel/)
+```
+
+### Build with FORMAPI
+
+Explore the public read-only project catalogue and event data in the [developer documentation](https://semicolonxss.github.io/Formwheel/FORMAPI.html).
+
+```js
+const response = await fetch('https://semicolonxss.github.io/Formwheel/api/v1/projects.json');
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const { projects } = await response.json();
+console.log(projects.map(project => project.name));
+```
+
 ## 📚 빠른 이동
 
 [주요 기능](#-formwheel에서-할-수-있는-일) ·
@@ -268,4 +293,10 @@ PC와 모바일 브라우저를 지원하도록 개발하고 있습니다. 다�
 **🎡 Formwheel — Make · Join · Play · Explore**
 
 [**Hub로 돌아가기 →**](https://semicolonxss.github.io/Formwheel/)
-\n## 🌍 Play & Share Polyrhythm\n\n- [🎵 Play Polyrhythm — English landing page](https://semicolonxss.github.io/Formwheel/play-polyrhythm.html)\n- [🌀 Polyrhythm — full rhythm game](https://semicolonxss.github.io/Formwheel/polyrhythm.html)\n- [🚀 Promotion Engine — challenge links, image cards & QR](https://semicolonxss.github.io/Formwheel/promotion.html)\n\n
+
+## 🌍 Play & Share Polyrhythm
+
+- [🎵 Play Polyrhythm — English landing page](https://semicolonxss.github.io/Formwheel/play-polyrhythm.html)
+- [🌀 Polyrhythm — full rhythm game](https://semicolonxss.github.io/Formwheel/polyrhythm.html)
+- [🚀 Promotion Engine — challenge links, image cards & QR](https://semicolonxss.github.io/Formwheel/promotion.html)
+
