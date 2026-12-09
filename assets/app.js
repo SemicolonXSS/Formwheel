@@ -34,7 +34,7 @@ IMPORTANT:
 
 const projects = [
   {"name":"PROMPT","keywords":"프롬프트 최적화 명령어 AI GPT prompt optimizer","icon":"✨","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"브라우저 자체 규칙 기반 프롬프트 개선 및 AI·하이브리드 요청 생성.","url":"https://semicolonxss.github.io/Formwheel/Prompt.html","addedAt":"2026-12-09T00:00:00Z","recent":true},
-  {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"app","mode":"multi","connection":"online","difficulty":"쉬움","description":"두 글자씩 번갈아 대화하는 로컬·온라인 체험. 온라인 연결 검증 중이며 같은 플레이어는 연속 전송할 수 없어요.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
+  {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"app","mode":"multi","connection":"online","difficulty":"쉬움","description":"두 글자씩 번갈아 대화하는 로컬·온라인 체험. 같은 플레이어는 연속 전송할 수 없어요.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
   {"name":"DUAL ORBIT","keywords":"얼불춤 두 행성 회전 리듬게임 dual orbit 듀얼오빗 박자 타이밍","icon":"🪐","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"두 행성을 회전시키며 박자에 맞춰 착지하는 리듬게임. 6개 레벨과 연습 모드.","url":"https://semicolonxss.github.io/Formwheel/dual-orbit.html","addedAt":"2026-12-03T00:00:00Z","recent":true},
   // Newly indexed public projects (existing links and cards remain unchanged).
   {"name":"LOOP","keywords":"순환 음악 32개 리듬 네모 반복 루프 샌드박스 비트 작곡","icon":"🔁","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"다양한 리듬 패턴을 켜고 끄며 음악 루프를 조합하는 샌드박스.","url":"https://semicolonxss.github.io/Formwheel/loop.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
@@ -864,7 +864,6 @@ const constructionWarnings = {
   "Vault": "온라인 금고 조회·저장",
   "Button": "온라인 방 만들기·참가",
   "Marble": "온라인 구슬 대전",
-  "TWO": "Firebase 온라인 방 생성·참가 및 재접속 검증 중 (로컬 체험 가능)",
   "PVP": "온라인 방 종료·준비 상태 및 조이스틱 동기화 검증 중",
   "Whiteboard": "온라인 접속 등록·퇴장 규칙 검증 중",
   "Reflex": "온라인 방장 승계 검증 중",
