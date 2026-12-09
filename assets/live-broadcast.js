@@ -1,0 +1,46 @@
+/* Hub-only live broadcast. Firebase Rules enforce operator authorization. */
+import {getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onIdTokenChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getDatabase,ref,onValue,update,remove,push,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+const app=getApps().find(a=>a.name==="[DEFAULT]");
+if(app) start(app);
+function start(app){
+ const auth=getAuth(app),db=getDatabase(app),base="formwheelV2/liveBroadcast";
+ let offset=0,ready=false,latest=null,timer,gen=0;
+ const joined=Date.now(),seen=new Set();
+ const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
+ const clear=()=>{clearTimeout(timer);document.getElementById("fw-broadcast-toast")?.remove()};
+ function render(){
+  if(!ready)return;
+  const m=latest,now=Date.now()+offset;
+  if(!m||!m.active||typeof m.id!=="string"||typeof m.message!=="string"||!["notice","urgent","event"].includes(m.type)||![5000,10000,30000].includes(m.duration)||!Number.isFinite(m.createdAt)||m.createdAt<joined+offset||m.createdAt+m.duration<=now){clear();return}
+  if(document.hidden||seen.has(m.id))return;
+  try{if(sessionStorage.getItem("fw-broadcast:"+m.id))return;sessionStorage.setItem("fw-broadcast:"+m.id,"1")}catch{}
+  seen.add(m.id);clear();
+  const box=el("aside");box.id="fw-broadcast-toast";box.setAttribute("role","status");
+  box.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10030;width:min(480px,92vw);box-sizing:border-box;background:#292153;color:white;padding:14px;border-radius:14px;box-shadow:0 6px 24px #0004;overflow-wrap:anywhere";
+  const close=el("button","닫기");close.type="button";close.style.cssText="float:right";close.onclick=clear;
+  box.append(close,el("strong",({notice:"📢 공지",urgent:"⚠ 긴급 공지",event:"🎉 이벤트"})[m.type]),el("p",m.message));document.body.append(box);
+  timer=setTimeout(clear,Math.max(0,m.createdAt+m.duration-now));
+ }
+ onValue(ref(db,".info/serverTimeOffset"),s=>{offset=Number(s.val())||0;ready=true;render()});
+ onValue(ref(db,base+"/current"),s=>{const next=s.val();if(next?.id!==latest?.id||!next?.active)clear();latest=next;render()},e=>console.debug("Broadcast unavailable",e.code));
+ document.addEventListener("visibilitychange",render);
+ onIdTokenChanged(auth,async user=>{
+  const id=++gen;document.getElementById("fw-broadcast-admin")?.remove();if(!user||user.isAnonymous)return;
+  try{
+   const c=(await user.getIdTokenResult()).claims;
+   if(id!==gen||!(c.admin===true||c.producer===true||(c.email==="not404spam@gmail.com"&&c.email_verified===true)))return;
+   const panel=el("details");panel.id="fw-broadcast-admin";panel.style.cssText="position:fixed;bottom:12px;left:12px;z-index:10025;max-width:min(340px,90vw);background:#fff;color:#292153;padding:12px;border:1px solid #b9a9f4;border-radius:12px";
+   const input=el("textarea");input.maxLength=500;input.rows=3;input.placeholder="전체 허브 공지";input.setAttribute("aria-label","방송 메시지");input.style.width="100%";
+   const type=el("select"),duration=el("select");type.setAttribute("aria-label","공지 유형");duration.setAttribute("aria-label","표시 시간");
+   for(const [v,t] of [["notice","일반"],["urgent","긴급"],["event","이벤트"]]){const o=el("option",t);o.value=v;type.append(o)}
+   for(const n of [5000,10000,30000]){const o=el("option",n/1000+"초");o.value=n;duration.append(o)}duration.value="10000";
+   const send=el("button","전체 방송"),cancel=el("button","방송 취소"),status=el("p");send.type=cancel.type="button";status.setAttribute("role","status");
+   async function action(fn){send.disabled=cancel.disabled=true;try{await fn();status.textContent="완료"}catch(e){status.textContent="실패: "+(e.code||"오류")}finally{send.disabled=cancel.disabled=false}}
+   send.onclick=()=>{const message=input.value.trim();if(!message||!confirm("현재 허브 접속자에게 방송할까요?"))return;action(async()=>{const key=push(ref(db,base+"/history")).key;const record={message,type:type.value,duration:Number(duration.value),createdAt:serverTimestamp()};await update(ref(db,base),{current:{...record,id:key,active:true},["history/"+key]:record});input.value=""})};
+   cancel.onclick=()=>action(()=>remove(ref(db,base+"/current")));
+   panel.append(el("summary","📢 LIVE BROADCAST"),input,type,duration,send,cancel,status);document.body.append(panel);
+  }catch(e){console.debug("Broadcast admin unavailable",e.code)}
+ });
+}
