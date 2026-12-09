@@ -31,8 +31,8 @@ function start(app){
   try{
    const c=(await user.getIdTokenResult()).claims;
    if(id!==gen||!(c.admin===true||c.producer===true||(c.email==="not404spam@gmail.com"&&c.email_verified===true)))return;
-   const panel=el("details");panel.id="fw-broadcast-admin";panel.style.cssText="position:fixed;bottom:12px;left:12px;z-index:10025;max-width:min(340px,90vw);background:#fff;color:#292153;padding:12px;border:1px solid #b9a9f4;border-radius:12px";
-   const input=el("textarea");input.maxLength=500;input.rows=3;input.placeholder="전체 허브 공지";input.setAttribute("aria-label","방송 메시지");input.style.width="100%";
+   const panel=el("details");panel.id="fw-broadcast-admin";panel.style.cssText="box-sizing:border-box;width:calc(100% - 24px);max-width:940px;margin:8px auto;padding:12px;background:#fff;color:#292153;border:1px solid #b9a9f4;border-radius:12px";
+   const input=el("textarea");input.maxLength=500;input.rows=3;input.placeholder="전체 허브 공지";input.setAttribute("aria-label","방송 메시지");input.style.cssText="display:block;width:100%;box-sizing:border-box;margin:10px 0";
    const type=el("select"),duration=el("select");type.setAttribute("aria-label","공지 유형");duration.setAttribute("aria-label","표시 시간");
    for(const [v,t] of [["notice","일반"],["urgent","긴급"],["event","이벤트"]]){const o=el("option",t);o.value=v;type.append(o)}
    for(const n of [5000,10000,30000]){const o=el("option",n/1000+"초");o.value=n;duration.append(o)}duration.value="10000";
@@ -40,7 +40,7 @@ function start(app){
    async function action(fn){send.disabled=cancel.disabled=true;try{await fn();status.textContent="완료"}catch(e){status.textContent="실패: "+(e.code||"오류")}finally{send.disabled=cancel.disabled=false}}
    send.onclick=()=>{const message=input.value.trim();if(!message||!confirm("현재 허브 접속자에게 방송할까요?"))return;action(async()=>{const key=push(ref(db,base+"/history")).key;const record={message,type:type.value,duration:Number(duration.value),createdAt:serverTimestamp()};await update(ref(db,base),{current:{...record,id:key,active:true},["history/"+key]:record});input.value=""})};
    cancel.onclick=()=>action(()=>remove(ref(db,base+"/current")));
-   panel.append(el("summary","📢 LIVE BROADCAST"),input,type,duration,send,cancel,status);document.body.append(panel);
+   const summary=el("summary","📢 LIVE BROADCAST · 전체 공지 보내기");summary.style.cssText="cursor:pointer;font-weight:700";panel.append(summary,input,type,duration,send,cancel,status);const header=document.querySelector("body > header");if(header)header.after(panel);else document.body.prepend(panel);
   }catch(e){console.debug("Broadcast admin unavailable",e.code)}
  });
 }
