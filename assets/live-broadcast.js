@@ -20,7 +20,7 @@ function start(app){
   const box=el("aside");box.id="fw-broadcast-toast";box.setAttribute("role","status");
   box.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10030;width:min(480px,92vw);box-sizing:border-box;background:#292153;color:white;padding:14px;border-radius:14px;box-shadow:0 6px 24px #0004;overflow-wrap:anywhere";
   const close=el("button","닫기");close.type="button";close.style.cssText="float:right";close.onclick=clear;
-  box.append(close,el("strong",({notice:"📢 공지",urgent:"⚠ 긴급 공지",event:"🎉 이벤트"})[m.type]),el("p",m.message));document.body.append(box);
+  box.append(close,el("strong",({notice:"📢 공지",urgent:"⚠ 긴급 공지",event:"🎉 이벤트"})[m.type]),el("p",m.message));for(const node of box.children)node.style.setProperty("color","#fff","important");close.style.setProperty("background-color","#403369","important");document.body.append(box);
   timer=setTimeout(clear,Math.max(0,m.createdAt+m.duration-now));
  }
  onValue(ref(db,".info/serverTimeOffset"),s=>{offset=Number(s.val())||0;ready=true;render()});
@@ -31,7 +31,7 @@ function start(app){
   try{
    const c=(await user.getIdTokenResult()).claims;
    if(id!==gen||!(c.admin===true||c.producer===true||(c.email==="not404spam@gmail.com"&&c.email_verified===true)))return;
-   const panel=el("details");panel.id="fw-broadcast-admin";panel.style.cssText="box-sizing:border-box;width:calc(100% - 24px);max-width:940px;margin:8px auto;padding:12px;background:#fff;color:#292153;border:1px solid #b9a9f4;border-radius:12px";
+   const panel=el("details");panel.id="fw-broadcast-admin";panel.style.cssText="box-sizing:border-box;width:calc(100% - 24px);max-width:940px;margin:8px auto;padding:12px;background:#292153;color:#fff;border:1px solid #b9a9f4;border-radius:12px";
    const input=el("textarea");input.maxLength=500;input.rows=3;input.placeholder="전체 허브 공지";input.setAttribute("aria-label","방송 메시지");input.style.cssText="display:block;width:100%;box-sizing:border-box;margin:10px 0";
    const type=el("select"),duration=el("select");type.setAttribute("aria-label","공지 유형");duration.setAttribute("aria-label","표시 시간");
    for(const [v,t] of [["notice","일반"],["urgent","긴급"],["event","이벤트"]]){const o=el("option",t);o.value=v;type.append(o)}
@@ -40,7 +40,7 @@ function start(app){
    async function action(fn){send.disabled=cancel.disabled=true;try{await fn();status.textContent="완료"}catch(e){status.textContent="실패: "+(e.code||"오류")}finally{send.disabled=cancel.disabled=false}}
    send.onclick=()=>{const message=input.value.trim();if(!message||!confirm("현재 허브 접속자에게 방송할까요?"))return;action(async()=>{const key=push(ref(db,base+"/history")).key;const record={message,type:type.value,duration:Number(duration.value),createdAt:serverTimestamp()};await update(ref(db,base),{current:{...record,id:key,active:true},["history/"+key]:record});input.value=""})};
    cancel.onclick=()=>action(()=>remove(ref(db,base+"/current")));
-   const summary=el("summary","📢 LIVE BROADCAST · 전체 공지 보내기");summary.style.cssText="cursor:pointer;font-weight:700";panel.append(summary,input,type,duration,send,cancel,status);const header=document.querySelector("body > header");if(header)header.after(panel);else document.body.prepend(panel);
+   const summary=el("summary","📢 LIVE BROADCAST · 전체 공지 보내기");summary.style.cssText="cursor:pointer;font-weight:700";for(const node of [panel,summary,status])node.style.setProperty("color","#fff","important");for(const node of [input,type,duration,send,cancel]){node.style.setProperty("color","#fff","important");node.style.setProperty("background-color","#403369","important");}panel.append(summary,input,type,duration,send,cancel,status);const header=document.querySelector("body > header");if(header)header.after(panel);else document.body.prepend(panel);
   }catch(e){console.debug("Broadcast admin unavailable",e.code)}
  });
 }
