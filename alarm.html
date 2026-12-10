@@ -1,4 +1,20 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Formwheel ALARM</title><style>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ALARM | 미션 알람 · Formwheel</title>
+<meta name="description" content="브라우저에서 알람을 설정하고 다양한 미션에 도전하세요. 페이지가 열린 상태에서 작동합니다.">
+<meta name="author" content="Sem;colon">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Formwheel">
+<meta property="og:title" content="ALARM | 미션 알람 · Formwheel">
+<meta property="og:description" content="브라우저에서 알람을 설정하고 다양한 미션에 도전하세요. 페이지가 열린 상태에서 작동합니다.">
+<meta property="og:url" content="https://semicolonxss.github.io/Formwheel/alarm.html">
+<meta property="og:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
+<meta property="og:image:width" content="1731">
+<meta property="og:image:height" content="909">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ALARM | 미션 알람 · Formwheel">
+<meta name="twitter:description" content="브라우저에서 알람을 설정하고 다양한 미션에 도전하세요. 페이지가 열린 상태에서 작동합니다.">
+<meta name="twitter:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
+<link rel="canonical" href="https://semicolonxss.github.io/Formwheel/alarm.html"><link rel="icon" href="https://semicolonxss.github.io/Formwheel/assets/formwheel-favicon.svg"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"ALARM | 미션 알람 · Formwheel","description":"브라우저에서 알람을 설정하고 다양한 미션에 도전하세요. 페이지가 열린 상태에서 작동합니다.","url":"https://semicolonxss.github.io/Formwheel/alarm.html","inLanguage":"ko-KR"}</script>
+<style>
 *{box-sizing:border-box}body{font:16px system-ui;background:#151827;color:#fff;margin:0}main{max-width:540px;margin:auto;padding:24px}section{background:#24293d;padding:20px;border-radius:20px;margin:16px 0}button,input,select{font:inherit;padding:12px;border-radius:10px;border:1px solid #667085;background:#30364b;color:white;margin:4px}button{cursor:pointer}button:focus-visible{outline:3px solid orange}h1{color:#ffad54}#board{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#board button{min-height:48px;margin:0}#status{min-height:2em}a{color:#ffad54}small{color:#cbd5e1}label{display:block;margin:8px 0}#game, #game button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 </style><main><a href="./">Formwheel HUB</a><h1>⏰ ALARM</h1><p>Wake up. Play. Start.</p><section><label>알람 시간 <input id="time" type="time" value="07:00"></label><label>미션 <select id="mode"></select></label><label>난이도 <select id="difficulty"><option value="1">EASY</option><option value="2" selected>NORMAL</option><option value="3">HARD</option></select></label><div id="days"></div><button id="arm">알람 설정</button><button id="test">미션 체험</button><button id="cancel">예약 취소</button><p id="status" role="status"></p><small>페이지가 열린 상태에서만 작동합니다. 잠금 화면 및 백그라운드 알람은 보장되지 않습니다. 중요한 알람은 기기 기본 앱을 사용하세요.</small></section><section id="game" hidden><h2 id="name"></h2><p id="prompt" aria-live="polite"></p><div id="board"></div><button id="snooze">5분 뒤 다시 알림</button><button id="stop">즉시 종료</button></section></main><script>
 'use strict';
