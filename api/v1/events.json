@@ -10,7 +10,10 @@
       "repeat": "daily",
       "title": "할로윈: 헌티드 휠",
       "category": "formwheel",
-      "note": "글로벌 대형 · Maze 유령 모드와 Secret 암호"
+      "note": "글로벌 대형 · Maze 유령 모드와 Secret 암호",
+      "region": "global",
+      "enTitle": "Halloween: Haunted Wheel",
+      "enNote": "Ghost maze and Secret puzzles"
     },
     {
       "id": "fw-official-v2-1",
@@ -19,7 +22,10 @@
       "repeat": "daily",
       "title": "윈터 페스티벌 2026",
       "category": "formwheel",
-      "note": "글로벌 대형 · 겨울 테마와 선물 미션"
+      "note": "글로벌 대형 · 겨울 테마와 선물 미션",
+      "region": "global",
+      "enTitle": "Winter Festival 2026",
+      "enNote": "Winter theme and gift missions"
     },
     {
       "id": "fw-official-v2-2",
@@ -28,7 +34,10 @@
       "repeat": "daily",
       "title": "새해 축제",
       "category": "formwheel",
-      "note": "글로벌 대형 · 신년 목표 카드와 업적"
+      "note": "글로벌 대형 · 신년 목표 카드와 업적",
+      "region": "global",
+      "enTitle": "New Year Festival",
+      "enNote": "New year goals and achievements"
     },
     {
       "id": "fw-official-v2-3",
@@ -37,7 +46,10 @@
       "repeat": "daily",
       "title": "봄 달걀 찾기",
       "category": "formwheel",
-      "note": "글로벌 대형 · 숨겨진 달걀 찾기"
+      "note": "글로벌 대형 · 숨겨진 달걀 찾기",
+      "region": "global",
+      "enTitle": "Spring Egg Hunt",
+      "enNote": "Find hidden eggs"
     },
     {
       "id": "fw-official-v2-4",
@@ -46,7 +58,10 @@
       "repeat": "daily",
       "title": "글로벌 게임 축제",
       "category": "formwheel",
-      "note": "글로벌 대형 · 스피드런과 게임 도전"
+      "note": "글로벌 대형 · 스피드런과 게임 도전",
+      "region": "global",
+      "enTitle": "Global Game Festival",
+      "enNote": "Speedruns and game challenges"
     },
     {
       "id": "fw-official-v2-5",
@@ -55,7 +70,10 @@
       "repeat": "daily",
       "title": "헌티드 휠",
       "category": "formwheel",
-      "note": "글로벌 대형 · Maze와 Secret 특별 이벤트"
+      "note": "글로벌 대형 · Maze와 Secret 특별 이벤트",
+      "region": "global",
+      "enTitle": "Haunted Wheel",
+      "enNote": "Maze and Secret challenges"
     },
     {
       "id": "fw-official-v2-6",
@@ -64,7 +82,10 @@
       "repeat": "daily",
       "title": "윈터 페스티벌",
       "category": "formwheel",
-      "note": "글로벌 대형 · 겨울 테마와 미션"
+      "note": "글로벌 대형 · 겨울 테마와 미션",
+      "region": "global",
+      "enTitle": "Winter Festival",
+      "enNote": "Winter themes and missions"
     },
     {
       "id": "fw-official-v2-7",
@@ -73,7 +94,10 @@
       "repeat": "daily",
       "title": "음력 설",
       "category": "formwheel",
-      "note": "지역 이벤트 · 행운 돌림판"
+      "note": "지역 이벤트 · 행운 돌림판",
+      "region": "asia",
+      "enTitle": "Lunar New Year",
+      "enNote": "Lucky wheel"
     },
     {
       "id": "fw-official-v2-8",
@@ -82,7 +106,10 @@
       "repeat": "none",
       "title": "삼일절",
       "category": "formwheel",
-      "note": "지역 이벤트 · 역사 퀴즈"
+      "note": "지역 이벤트 · 역사 퀴즈",
+      "region": "KR",
+      "enTitle": "Independence Movement Day",
+      "enNote": "History quiz"
     },
     {
       "id": "fw-official-v2-9",
@@ -91,7 +118,10 @@
       "repeat": "none",
       "title": "성 패트릭의 날",
       "category": "formwheel",
-      "note": "지역 이벤트 · 초록 테마"
+      "note": "지역 이벤트 · 초록 테마",
+      "region": "IE",
+      "enTitle": "St. Patrick's Day",
+      "enNote": "Green theme"
     },
     {
       "id": "fw-official-v2-10",
@@ -100,7 +130,10 @@
       "repeat": "none",
       "title": "지구의 날",
       "category": "formwheel",
-      "note": "글로벌 소형 · 환경 미션"
+      "note": "글로벌 소형 · 환경 미션",
+      "region": "global-small",
+      "enTitle": "Earth Day",
+      "enNote": "Eco challenge"
     },
     {
       "id": "fw-official-v2-11",
@@ -109,7 +142,10 @@
       "repeat": "none",
       "title": "부처님오신날",
       "category": "formwheel",
-      "note": "지역 이벤트 · 평화 테마"
+      "note": "지역 이벤트 · 평화 테마",
+      "region": "KR",
+      "enTitle": "Buddha's Birthday",
+      "enNote": "Peace theme"
     },
     {
       "id": "fw-official-v2-12",
@@ -118,7 +154,10 @@
       "repeat": "none",
       "title": "미국 독립기념일",
       "category": "formwheel",
-      "note": "지역 이벤트 · 기념 퀴즈"
+      "note": "지역 이벤트 · 기념 퀴즈",
+      "region": "US",
+      "enTitle": "Independence Day",
+      "enNote": "Commemorative quiz"
     },
     {
       "id": "fw-official-v2-13",
@@ -127,7 +166,10 @@
       "repeat": "none",
       "title": "프랑스 혁명 기념일",
       "category": "formwheel",
-      "note": "지역 이벤트 · 역사 퀴즈"
+      "note": "지역 이벤트 · 역사 퀴즈",
+      "region": "FR",
+      "enTitle": "Bastille Day",
+      "enNote": "History quiz"
     },
     {
       "id": "fw-official-v2-14",
@@ -136,7 +178,10 @@
       "repeat": "none",
       "title": "광복절",
       "category": "formwheel",
-      "note": "지역 이벤트 · 역사 퍼즐"
+      "note": "지역 이벤트 · 역사 퍼즐",
+      "region": "KR",
+      "enTitle": "Liberation Day",
+      "enNote": "History puzzle"
     },
     {
       "id": "fw-official-v2-15",
@@ -145,7 +190,10 @@
       "repeat": "daily",
       "title": "추석",
       "category": "formwheel",
-      "note": "지역 이벤트 · 달맞이 미션"
+      "note": "지역 이벤트 · 달맞이 미션",
+      "region": "KR",
+      "enTitle": "Chuseok",
+      "enNote": "Moon mission"
     },
     {
       "id": "fw-official-v2-16",
@@ -154,7 +202,10 @@
       "repeat": "none",
       "title": "한글날",
       "category": "formwheel",
-      "note": "지역 이벤트 · 한글 퍼즐"
+      "note": "지역 이벤트 · 한글 퍼즐",
+      "region": "KR",
+      "enTitle": "Hangeul Day",
+      "enNote": "Korean word puzzle"
     },
     {
       "id": "fw-official-v2-17",
@@ -163,7 +214,10 @@
       "repeat": "none",
       "title": "디왈리",
       "category": "formwheel",
-      "note": "지역 이벤트 · 빛 축제 테마"
+      "note": "지역 이벤트 · 빛 축제 테마",
+      "region": "IN",
+      "enTitle": "Diwali",
+      "enNote": "Festival of lights"
     },
     {
       "id": "fw-official-v2-18",
@@ -172,7 +226,10 @@
       "repeat": "none",
       "title": "추수감사절",
       "category": "formwheel",
-      "note": "지역 이벤트 · 감사 카드"
+      "note": "지역 이벤트 · 감사 카드",
+      "region": "US",
+      "enTitle": "Thanksgiving",
+      "enNote": "Gratitude cards"
     },
     {
       "id": "fw-original-0",
@@ -181,7 +238,10 @@
       "repeat": "none",
       "title": "T21 → A21",
       "category": "formwheel",
-      "note": "Formwheel 오리지널 · 1,000명 달성 및 10,000명 도전 시작"
+      "note": "Formwheel 오리지널 · 1,000명 달성 및 10,000명 도전 시작",
+      "region": "original",
+      "enTitle": "T21 → A21",
+      "enNote": "1,000 visitors reached; road to 10,000"
     },
     {
       "id": "fw-original-1",
@@ -190,7 +250,10 @@
       "repeat": "daily",
       "title": "100120",
       "category": "formwheel",
-      "note": "Formwheel 오리지널 · 100~120일 기념 이벤트 · 100/110/120 배지 미션 예정"
+      "note": "Formwheel 오리지널 · 100~120일 기념 이벤트 · 100/110/120 배지 미션 예정",
+      "region": "original",
+      "enTitle": "100120",
+      "enNote": "100–120 day anniversary; planned badge missions"
     },
     {
       "id": "fw-original-2",
@@ -199,7 +262,10 @@
       "repeat": "yearly",
       "title": "Formwheel Anniversary",
       "category": "formwheel",
-      "note": "Formwheel 오리지널 · Formwheel 탄생 기념일"
+      "note": "Formwheel 오리지널 · Formwheel 탄생 기념일",
+      "region": "original",
+      "enTitle": "Formwheel Anniversary",
+      "enNote": "Formwheel anniversary"
     }
   ]
 }
