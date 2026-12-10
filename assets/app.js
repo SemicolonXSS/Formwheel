@@ -1435,3 +1435,31 @@ window.addEventListener("formwheel-rank-metrics-updated", refreshFormRank);
 })();
 
 window.addEventListener('storage',event=>{if(event.key===favoriteStorageKey||event.key===null){pinnedGames=readPinnedGames();updateFavoriteControls();render();}});
+
+/* DAILY PICK: deterministic KST rotation, no network or Firebase. */
+function dailyPick(projects,warnings,day){
+ const seen=new Set(),eligible=[];
+ for(const p of [...projects].sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0)){
+  if(!p.url||seen.has(p.url)||Object.prototype.hasOwnProperty.call(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
+  if(!["game","tool","app"].includes(p.category))continue;
+  seen.add(p.url);eligible.push(p);
+ }
+ const games=eligible.filter(p=>p.category==="game"),tools=eligible.filter(p=>p.category==="tool"),apps=eligible.filter(p=>p.category==="app");
+ const take=(pool,n,offset)=>Array.from({length:Math.min(n,pool.length)},(_,i)=>pool[((day*n+offset+i)%pool.length+pool.length)%pool.length]);
+ return [...take(games,2,0),...take(tools,1,7),...take(apps,1,11)];
+}
+function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
+(()=>{
+ const root=document.getElementById("fw-daily-pick");if(!root)return;
+ const list=root.querySelector("[data-daily-list]"),date=root.querySelector("[data-daily-date]");let last=null,timer;
+ function refresh(){
+  clearTimeout(timer);const now=Date.now(),day=kstDay(now);
+  if(day!==last){
+   last=day;const picks=dailyPick(projects,constructionWarnings,day);list.replaceChildren();
+   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");name.textContent=p.name;a.append(icon,name);list.append(a);}
+   date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST";
+  }
+  timer=setTimeout(refresh,Math.max(50,(day+1)*86400000-9*3600000-Date.now()+50));
+ }
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});window.addEventListener("pageshow",refresh);refresh();
+})();
