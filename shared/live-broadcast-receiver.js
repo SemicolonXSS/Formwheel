@@ -12,6 +12,9 @@ if(location.hostname==="semicolonxss.github.io"&&!/^\/(Blitz|IWannaGetTheFlag)(\
  function render(){
   if(!ready)return;
   const m=current,now=Date.now()+offset;
+  const page=location.pathname.replace(/index\.html$/i,"").replace(/\/$/,"")||"/";
+  if(m?.target&&m.target!=="*"&&!(page===m.target||(!m.target.endsWith(".html")&&m.target!=="/Formwheel"&&m.target!=="/"&&page.startsWith(m.target+"/")))){clear();return}
+
   if(!m||m.active!==true||typeof m.id!=="string"||typeof m.message!=="string"||!["notice","urgent","event"].includes(m.type)||![5000,10000,30000].includes(m.duration)||!Number.isFinite(m.createdAt)||m.createdAt<joined+offset||m.createdAt+m.duration<=now){clear();return}
   if(document.hidden||seen.has(m.id)||!document.body)return;
   try{if(sessionStorage.getItem("fw-broadcast:"+m.id))return;sessionStorage.setItem("fw-broadcast:"+m.id,"1")}catch{}
