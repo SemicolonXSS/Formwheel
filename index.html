@@ -1380,11 +1380,14 @@ window.addEventListener('load',()=>{const q=new URLSearchParams(location.search)
 <script id="fw-hub-tutorial-shortcut">
 (function(){
   "use strict";
+  let shortcutActive=false;
+  window.addEventListener("fw-open-tutorial",function(e){if(!shortcutActive)e.stopImmediatePropagation();},true);
   document.addEventListener("keydown",function(e){
     if(e.isComposing||e.repeat||e.altKey||e.metaKey||e.shiftKey)return;
     if((e.key.toLowerCase()==="t"||e.code==="KeyT")&&e.ctrlKey){
       e.preventDefault();e.stopImmediatePropagation();
-      window.dispatchEvent(new Event("fw-open-tutorial"));
+      shortcutActive=true;
+      try{window.dispatchEvent(new Event("fw-open-tutorial"));}finally{shortcutActive=false;}
     }else if(!e.ctrlKey&&e.key.toLowerCase()==="t"){
       const active=document.activeElement;
       if(!active?.isContentEditable&&!/^(INPUT|TEXTAREA|SELECT)$/.test(active?.tagName||""))e.stopImmediatePropagation();
