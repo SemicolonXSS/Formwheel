@@ -1381,14 +1381,28 @@ window.addEventListener('load',()=>{const q=new URLSearchParams(location.search)
 (function(){
   "use strict";
   let shortcutActive=false;
+  function updateShortcutHelp(){
+    const help=document.getElementById("fw-shortcut-help");
+    if(!help)return;
+    for(const kbd of help.querySelectorAll("kbd")){
+      if(kbd.textContent==="T"&&kbd.nextElementSibling?.textContent==="튜토리얼")kbd.textContent="Ctrl + Alt + T";
+    }
+    const panel=document.getElementById("fw-tutorial");
+    if(panel){const p=panel.querySelector("p");if(p&&p.textContent.includes("T 튜토리얼")&&!p.textContent.includes("Alt + T 튜토리얼"))p.textContent=p.textContent.replace("T 튜토리얼","Ctrl + Alt + T 튜토리얼");}
+  }
+  document.addEventListener("DOMContentLoaded",()=>{
+    updateShortcutHelp();
+    const panel=document.getElementById("fw-tutorial");
+    if(panel)new MutationObserver(updateShortcutHelp).observe(panel,{childList:true,subtree:true,characterData:true});
+  },{once:true});
   window.addEventListener("fw-open-tutorial",function(e){if(!shortcutActive)e.stopImmediatePropagation();},true);
   document.addEventListener("keydown",function(e){
-    if(e.isComposing||e.repeat||e.altKey||e.metaKey||e.shiftKey)return;
-    if((e.key.toLowerCase()==="t"||e.code==="KeyT")&&e.ctrlKey){
+    if(e.isComposing||e.repeat||e.metaKey||e.shiftKey)return;
+    if((e.key.toLowerCase()==="t"||e.code==="KeyT")&&e.ctrlKey&&e.altKey){
       e.preventDefault();e.stopImmediatePropagation();
       shortcutActive=true;
       try{window.dispatchEvent(new Event("fw-open-tutorial"));}finally{shortcutActive=false;}
-    }else if(!e.ctrlKey&&e.key.toLowerCase()==="t"){
+    }else if(!e.ctrlKey&&!e.altKey&&e.key.toLowerCase()==="t"){
       const active=document.activeElement;
       if(!active?.isContentEditable&&!/^(INPUT|TEXTAREA|SELECT)$/.test(active?.tagName||""))e.stopImmediatePropagation();
     }
