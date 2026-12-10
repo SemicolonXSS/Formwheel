@@ -761,7 +761,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
 })();
 </script>
 <script type="module" src="./assets/creator-sort.js?v=20261022-1"></script>
-<script defer src="./assets/hub-tour.js?v=20261026-refresh1"></script>
+
 <script defer src="./assets/spotlight.js?v=20261016-2"></script>
 <script src="./assets/hub-visit-bridge.js?v=20261108-healthcheck1"></script>
 <script type="module" src="./assets/id-core.js?v=20261108-racefix2"></script>
@@ -1274,7 +1274,7 @@ function refreshActivity(){const data=window.FormwheelSettings.activity();docume
 document.getElementById('fw21-logout').onclick=async()=>{if(!confirm('Formwheel에서 로그아웃할까요?'))return;try{if(typeof window.FormwheelCore?.logout!=='function')throw Error('auth-not-ready');await window.FormwheelCore.logout();alert('로그아웃 완료');location.href='./index.html';}catch(e){alert('로그아웃을 확인할 수 없습니다. 로그인 연결을 확인한 뒤 다시 시도해 주세요.');}};
 
 })();
-</script><!-- Haunted Night 2026 archived: source kept for next season; no runtime activation. --><script defer src="./assets/edu-hub-beta.js?v=20261030"></script><script defer src="./assets/null-hub-entry.js?v=20261030"></script><script defer src="./assets/secol-hub-tools.js?v=20261030"></script><script defer src="./assets/formwheel-devtools.js?v=20261111-glitch-detector"></script><script defer src="./assets/formwheel-virtual-keyboard.js?v=20261110-fw12"></script><div style="text-align:center;padding:14px"><a href="./hall-of-fame.html" style="display:inline-block;margin:8px;padding:9px 14px;border-radius:12px;background:#36205b;color:#fff;text-decoration:none;font-weight:700">🏆 명예의 전당</a></div><script defer src="./assets/hub-command-palette.js?v=20261108-racefix2"></script>
+</script><!-- Haunted Night 2026 archived: source kept for next season; no runtime activation. --><script defer src="./assets/edu-hub-beta.js?v=20261030"></script><script defer src="./assets/null-hub-entry.js?v=20261030"></script><script defer src="./assets/formwheel-devtools.js?v=20261111-glitch-detector"></script><script defer src="./assets/formwheel-virtual-keyboard.js?v=20261110-fw12"></script><div style="text-align:center;padding:14px"><a href="./hall-of-fame.html" style="display:inline-block;margin:8px;padding:9px 14px;border-radius:12px;background:#36205b;color:#fff;text-decoration:none;font-weight:700">🏆 명예의 전당</a></div><script defer src="./assets/hub-command-palette.js?v=20261108-racefix2"></script>
 <a href="./request.html" style="display:flex;align-items:center;gap:14px;max-width:920px;margin:16px auto;padding:18px;border:1px solid #c8b5ef;border-radius:18px;background:#f4efff;color:#39216b;text-decoration:none"><span aria-hidden="true" style="font-size:30px">✨</span><span><strong style="display:block;font-size:18px">MAKE A WISH · 이런 거 만들어 주세요!</strong><span>무료 게임·도구 제작 요청 및 아이디어 공감</span></span></a>
 
 
@@ -1376,7 +1376,23 @@ window.addEventListener('load',()=>{const q=new URLSearchParams(location.search)
  }
  new MutationObserver(render).observe(source,{childList:true,characterData:true,subtree:true});render();
 })();
-</script></body>
+</script><style id="fw-hub-tutorial-shortcut-style">.fw-tutorial-launch{display:none!important}</style>
+<script id="fw-hub-tutorial-shortcut">
+(function(){
+  "use strict";
+  document.addEventListener("keydown",function(e){
+    if(e.isComposing||e.repeat||e.altKey||e.metaKey||e.shiftKey)return;
+    if((e.key.toLowerCase()==="t"||e.code==="KeyT")&&e.ctrlKey){
+      e.preventDefault();e.stopImmediatePropagation();
+      window.dispatchEvent(new Event("fw-open-tutorial"));
+    }else if(!e.ctrlKey&&e.key.toLowerCase()==="t"){
+      const active=document.activeElement;
+      if(!active?.isContentEditable&&!/^(INPUT|TEXTAREA|SELECT)$/.test(active?.tagName||""))e.stopImmediatePropagation();
+    }
+  },true);
+})();
+</script>
+</body>
 </html>
 
 
