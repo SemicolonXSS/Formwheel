@@ -1456,7 +1456,7 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
   clearTimeout(timer);const now=Date.now(),day=kstDay(now);
   if(day!==last){
    last=day;const picks=dailyPick(projects,constructionWarnings,day);list.replaceChildren();
-   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");name.textContent=p.name;a.append(icon,name);list.append(a);}
+   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");name.textContent=p.name;icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
    date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST";
   }
   timer=setTimeout(refresh,Math.max(50,(day+1)*86400000-9*3600000-Date.now()+50));
