@@ -945,3 +945,6 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 
+
+/* Global live broadcast: read-only, independent of game authentication. */
+if(location.hostname==="semicolonxss.github.io"&&!/^\/(Blitz|IWannaGetTheFlag)(\/|$)/i.test(location.pathname)){import("https://semicolonxss.github.io/Formwheel/shared/live-broadcast-receiver.js?v=20261210-1").catch(e=>console.debug("Global broadcast unavailable",e));}
