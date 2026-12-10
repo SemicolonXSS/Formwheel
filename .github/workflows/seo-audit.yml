@@ -1,0 +1,83 @@
+name: SEO audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**/*.html'
+      - 'sitemap.xml'
+      - 'og-image.*'
+      - '.github/workflows/seo-audit.yml'
+  pull_request:
+    paths:
+      - '**/*.html'
+      - 'sitemap.xml'
+      - 'og-image.*'
+      - '.github/workflows/seo-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit public pages
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import collections, pathlib, json, urllib.parse, xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          root = pathlib.Path.cwd()
+          base = 'https://semicolonxss.github.io/Formwheel/'
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.values=collections.defaultdict(list); self.mode=None; self.buf=''
+              def handle_starttag(self, tag, attrs):
+                  a=dict(attrs)
+                  if tag=='title' or (tag=='script' and a.get('type')=='application/ld+json'):
+                      self.mode=tag; self.buf=''
+                  if tag=='meta':
+                      k=a.get('name') or a.get('property')
+                      if k: self.values[k.lower()].append(a.get('content',''))
+                      if a.get('http-equiv','').lower()=='refresh': self.values['redirect'].append('yes')
+                  if tag=='link':
+                      for k in a.get('rel','').lower().split():
+                          if k in ('canonical','icon'): self.values[k].append(a.get('href',''))
+              def handle_data(self, data):
+                  if self.mode: self.buf+=data
+              def handle_endtag(self, tag):
+                  if tag==self.mode:
+                      self.values[tag].append(self.buf.strip()); self.mode=None
+          def warn(path,msg):
+              print(f'::warning file={path}::{msg}')
+          seen=collections.defaultdict(list)
+          required=('title','description','canonical','og:title','og:description','og:url','og:image','twitter:card','twitter:title','twitter:description','twitter:image','author','icon','script')
+          for node in ET.parse('sitemap.xml').getroot().iter():
+              if not node.tag.endswith('}loc') or not node.text: continue
+              url=node.text.strip()
+              if not url.startswith(base): continue
+              rel=urllib.parse.unquote(urllib.parse.urlsplit(url).path[len('/Formwheel/'):])
+              path=root / (rel+'index.html' if not rel or rel.endswith('/') else rel)
+              if not path.is_file(): warn('sitemap.xml',f'Missing local page: {rel}'); continue
+              p=Page(); p.feed(path.read_text(encoding='utf-8-sig')); v=p.values
+              if v['redirect'] or any('noindex' in x.lower() for x in v['robots']): continue
+              for k in required:
+                  if not any(v[k]): warn(rel or 'index.html',f'Missing {k}')
+                  if k not in ('script','icon') and len(v[k])>1: warn(rel or 'index.html',f'Duplicate {k}')
+              for k in ('title','description','canonical'):
+                  for x in v[k]:
+                      if x.strip(): seen[(k,x.strip().casefold())].append(rel or 'index.html')
+              for x in v['script']:
+                  try: json.loads(x)
+                  except ValueError: warn(rel or 'index.html','Invalid JSON-LD')
+              for k in ('og:image','twitter:image'):
+                  for x in v[k]:
+                      if x.startswith(base):
+                          f=root / urllib.parse.unquote(urllib.parse.urlsplit(x).path[len('/Formwheel/'):])
+                          if not f.is_file(): warn(rel or 'index.html',f'Missing image: {x}'); continue
+                          magic=f.read_bytes()[:8]
+                          if f.suffix.lower()=='.png' and magic!=bytes.fromhex('89504e470d0a1a0a'): warn(rel or 'index.html','PNG signature mismatch')
+                          if f.suffix.lower() in ('.jpg','.jpeg') and not magic.startswith(bytes.fromhex('ffd8ff')): warn(rel or 'index.html','JPEG signature mismatch')
+          for (k,x),paths in seen.items():
+              if len(set(paths))>1: warn('sitemap.xml',f'Duplicate {k}: '+', '.join(paths))
+          print('SEO audit complete (warnings are advisory).')
+          PY
