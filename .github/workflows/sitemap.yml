@@ -1,0 +1,138 @@
+name: Refresh public sitemap
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 19 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: public-sitemap
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Discover and validate public pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures as cf
+          import json, os, re, time, urllib.request, urllib.parse, urllib.error
+          import xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from pathlib import Path
+          owner = 'semicolonxss'
+          origin = 'https://semicolonxss.github.io'
+          ns = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+          ET.register_namespace('', ns)
+          def api(path):
+              req = urllib.request.Request('https://api.github.com'+path, headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'], 'Accept':'application/vnd.github+json', 'User-Agent':'Formwheel-sitemap'})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+          class Meta(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.noindex = False
+                  self.canonical = None
+                  self.redirect = False
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'meta':
+                      if (a.get('name') or '').lower() in ('robots','googlebot') and re.search(r'\b(noindex|none)\b', a.get('content') or '', re.I):
+                          self.noindex = True
+                      if (a.get('http-equiv') or '').lower() == 'refresh':
+                          self.redirect = True
+                  if tag == 'link' and 'canonical' in (a.get('rel') or '').lower().split():
+                      self.canonical = a.get('href')
+          def eligible(path):
+              return path.lower().endswith(('.html','.htm')) and not any(re.search(r'(^[._]|^(admin|private|internal|test|tests|debug|404|login|casino|pattern[-_ ]?lab)([._-]|$))', p, re.I) for p in path.split('/'))
+          def normalize(url):
+              p = urllib.parse.urlsplit(url)
+              if p.scheme != 'https' or p.netloc.lower() != owner+'.github.io' or p.query or p.fragment:
+                  return None
+              path = re.sub(r'/index\.html?$', '/', p.path, flags=re.I)
+              return origin+path
+          def check(url):
+              for attempt in range(3):
+                  try:
+                      req = urllib.request.Request(url, headers={'User-Agent':'Formwheel-sitemap-validator/1.0'})
+                      with urllib.request.urlopen(req, timeout=15) as r:
+                          if r.status != 200 or 'text/html' not in r.headers.get('Content-Type','').lower():
+                              return None
+                          if re.search(r'\b(noindex|none)\b', r.headers.get('X-Robots-Tag',''), re.I):
+                              return None
+                          final = normalize(r.geturl())
+                          parser = Meta()
+                          parser.feed(r.read(2000000).decode('utf-8','replace'))
+                          if parser.noindex or parser.redirect or not final:
+                              return None
+                          if parser.canonical:
+                              canonical = normalize(urllib.parse.urljoin(final, parser.canonical))
+                              if canonical != final:
+                                  return None
+                          return final
+                  except urllib.error.HTTPError as e:
+                      if e.code in (404,410,401,403):
+                          return None
+                      if e.code < 500 and e.code != 429:
+                          raise
+                  except (TimeoutError, urllib.error.URLError):
+                      pass
+                  time.sleep(2**attempt)
+              raise RuntimeError('Transient URL failure: '+url)
+          candidates = set()
+          page = 1
+          while True:
+              repos = api(f'/users/{owner}/repos?type=owner&per_page=100&page={page}')
+              for repo in repos:
+                  name = repo['name']
+                  low = name.lower()
+                  if repo.get('private') or repo.get('archived') or low in ('formwheel_casino','formwheel_leehwmrof') or not (low.startswith('formwheel') or low in ('formlab','blitz','iwannagettheflag',owner+'.github.io')):
+                      continue
+                  branch = urllib.parse.quote(repo['default_branch'], safe='')
+                  tree = api(f'/repos/{owner}/{name}/git/trees/{branch}?recursive=1')
+                  if tree.get('truncated'):
+                      raise RuntimeError('Incomplete tree: '+name)
+                  prefix = origin+'/' + ('' if low == owner+'.github.io' else name+'/')
+                  for item in tree['tree']:
+                      path = item['path']
+                      if item['type']=='blob' and eligible(path):
+                          candidates.add(normalize(prefix+urllib.parse.quote(path, safe='/')))
+              if len(repos)<100:
+                  break
+              page += 1
+          old = ET.parse('sitemap.xml')
+          for loc in old.findall('.//{'+ns+'}loc'):
+              url = normalize(loc.text or '')
+              if url and eligible(urllib.parse.urlsplit(url).path.lstrip('/')+'index.html' if url.endswith('/') else urllib.parse.urlsplit(url).path.lstrip('/')):
+                  candidates.add(url)
+          candidates.discard(None)
+          with cf.ThreadPoolExecutor(max_workers=6) as pool:
+              urls = sorted(set(filter(None, pool.map(check, sorted(candidates)))))
+          if origin+'/Formwheel/' not in urls or len(urls)<20:
+              raise RuntimeError('Unexpectedly small sitemap; preserving existing file')
+          if len(urls)>50000:
+              raise RuntimeError('Sitemap limit exceeded')
+          root = ET.Element('{'+ns+'}urlset')
+          for url in urls:
+              ET.SubElement(ET.SubElement(root,'{'+ns+'}url'),'{'+ns+'}loc').text=url
+          ET.indent(root)
+          output = ET.tostring(root, encoding='utf-8', xml_declaration=True)+b'\n'
+          if len(output)>52428800:
+              raise RuntimeError('Sitemap size limit exceeded')
+          ET.fromstring(output)
+          Path('sitemap.xml').write_bytes(output)
+          print(f'Validated {len(urls)} unique URLs from {len(candidates)} candidates')
+          PY
+      - name: Commit sitemap changes
+        run: |
+          git diff --quiet -- sitemap.xml && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml
+          git commit -m "chore(seo): refresh validated public sitemap"
+          git push
