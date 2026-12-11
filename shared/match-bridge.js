@@ -71,7 +71,7 @@ async function automaticStart(roomCode){
   }catch(e){console.warn("자동 시작 검사 실패",e)}
  },900);
 }
-async function waitUntil(check,timeout=16000){const start=Date.now();while(Date.now()-start<timeout){const v=check();if(v)return v;await pause(300)}throw Error("게임 화면 준비 시간 초과")}
+async function waitUntil(check,timeout=16000){const start=Date.now();while(Date.now()-start<timeout){const v=await check();if(v)return v;await pause(300)}throw Error("게임 화면 준비 시간 초과")}
 function clickButton(id){const b=$(id);if(!b)throw Error("버튼을 찾지 못했습니다: "+id);b.click()}
 function start(){a.start();nick()}
 async function create(){
@@ -79,12 +79,10 @@ async function create(){
  if(game==="gcrown"){await waitUntil(()=>typeof window.createRoom==="function");await window.createRoom()}
  else if(game==="battle"){await waitUntil(()=> $("createBattle"));clickButton("createBattle");await waitUntil(()=> $("hostName")&&$("createBtn"));$("hostName").value="랜덤-"+Math.floor(Math.random()*9000);await waitUntil(()=>$("quizSelect")?.options?.length>0);const quizOptions=Array.from($("quizSelect").options).filter(o=>o.value);const choice=quizOptions.length?quizOptions[Math.floor(Math.random()*quizOptions.length)]:$("quizSelect").options[0];if(choice){$("quizSelect").value=choice.value;$("quizSelect").dispatchEvent(new Event("change",{bubbles:true}));}await pause(350);clickButton("createBtn")}
  else{await waitUntil(()=>$(a.create));clickButton(a.create)}
- const room=await waitUntil(()=>{
-   if(game==="battle"){return document.querySelector(".pin-box .pin")?.textContent?.trim()?.match(/^\d{4}$/)?.[0]}
-   if(game==="territory"){return location.hash.match(/room=([A-Z2-9]{6})/)?.[1]}
-   return ($(a.display)?.value||$(a.display)?.textContent||"").trim().match(/^[A-Z0-9]{4,6}$/)?.[0]
+ const room=await waitUntil(async()=>{
+   const candidate=game==="battle"?document.querySelector(".pin-box .pin")?.textContent?.trim()?.match(/^\d{4}$/)?.[0]:game==="territory"?location.hash.match(/room=([A-Z2-9]{6})/)?.[1]:($(a.display)?.value||$(a.display)?.textContent||"").trim().match(/^[A-Z0-9]{4,6}$/)?.[0];
+   return candidate&&(await checkRoom(candidate))?candidate:null;
  },20000);
- if(!(await checkRoom(room)))throw Error("방이 Firebase에 생성되지 않았거나 이미 시작되었습니다.");
  const tx=await runTransaction(path,v=>{if(!v||v.status!=="matched"||v.gameRoom)return;v.gameRoom=room;v.gameReadyAt=Date.now();return v},{applyLocally:false});
  if(!tx.committed)throw Error("매칭 방 번호 저장에 실패했어요");
  say("같은 게임방 생성 완료 · 코드 "+room+" · 상대 입장 대기");
