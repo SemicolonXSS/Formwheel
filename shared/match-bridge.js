@@ -108,7 +108,7 @@ auth.authStateReady().then(()=>{
   say("이 계정의 매칭 정보가 아니에요. Hub에서 다시 매칭해 주세요.");return;
  }
  try{
- if(side==="owner"&&!initiated&&!creating){creating=true;initiated=true;await pause(900);await create();creating=false}
+ if(side==="owner"&&!initiated&&!creating){creating=true;initiated=true;if(v.gameRoom){observeGameStart(v.gameRoom);automaticStart(v.gameRoom);say("기존 매칭 방 "+v.gameRoom+" · 게임 화면에서 재접속을 확인해 주세요.");}else{await pause(900);await create();}creating=false}
  if(side==="guest"&&v.gameRoom&&!joined&&!joining){joining=true;joined=true;await pause(900);await join(v.gameRoom);joining=false}
  if(side==="guest"&&!v.gameRoom)say("상대가 게임방을 만들고 있어요…");
  }catch(e){creating=false;joining=false;say("자동 참가에 실패했어요: "+e.message+" · 새 게임방을 무한 생성하지 않도록 중지했어요. Hub에서 다시 매칭하거나 게임방 코드를 확인해 주세요.");console.error("Formwheel match bridge",e)}
