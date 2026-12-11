@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const original=read('index.html'),scripts=[...original.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
 const inline=code=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>';
 const settings=scripts.find(s=>s.includes("const KEY='fw.settings.v2'")&&s.includes('window.FormwheelSettings.read()'));
-const display=scripts.find(s=>s.includes("key='formwheel-hub-display-version'"));
+const display=scripts.find(s=>s.includes("key='formwheel-hub-display-version-v2'"));
 const panel=scripts.find(s=>s.includes('/* Keep existing language and opt-in Smart Return controls'));
 assert(settings&&display&&panel,'Production UI scripts must be found');
 const shared=read('shared/formwheel-ui.js'),keyboard=shared.slice(shared.indexOf('/* Hub keyboard shortcuts'));
@@ -30,12 +30,12 @@ const server=http.createServer((req,res)=>{
   async function page(options={},blocked=false){
    const context=await browser.newContext(options),errors=[];
    await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-   await context.addInitScript(blocked?()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError');}});}:()=>localStorage.setItem('formwheel-hub-display-version','simple'));
+   await context.addInitScript(blocked?()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError');}});}:()=>localStorage.setItem('formwheel-hub-display-version-v2','simple'));
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(url,{waitUntil:'networkidle'});return {page,context,errors};
   }
   const desktop=await page();
   await desktop.page.click('#fw-settings-button');await desktop.page.click('[data-fw21="appearance"]');
-  await desktop.page.locator('#fw21-appearance select').nth(2).selectOption('large');
+  await desktop.page.getByLabel('글자 크기',{exact:true}).selectOption('large');
   assert.equal(await desktop.page.evaluate(()=>document.documentElement.style.fontSize),'18px');
   await desktop.page.keyboard.press('Escape');await desktop.page.keyboard.press('Control+/');await desktop.page.keyboard.press('Tab');
   assert.equal(await desktop.page.getByLabel('세미콜론 단축키 동작').evaluate(el=>el===document.activeElement),true);
@@ -52,7 +52,7 @@ const server=http.createServer((req,res)=>{
   const denied=await page({},true);
   assert.equal(await denied.page.locator('#fw-resume-enabled').isChecked(),false);
   await denied.page.click('#fw-settings-button');await denied.page.click('[data-fw21="appearance"]');
-  await denied.page.locator('#fw21-appearance select').nth(2).selectOption('large');
+  await denied.page.getByLabel('글자 크기',{exact:true}).selectOption('large');
   assert.match(await denied.page.locator('#fw21-status').textContent(),/저장하지 못/);
   assert.deepEqual(denied.errors,[]);await denied.context.close();
   console.log('PASS browser: blocked storage keeps Hub controls working and reports save failure');
