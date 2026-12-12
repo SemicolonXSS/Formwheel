@@ -6,6 +6,17 @@ Base URL: https://semicolonxss.github.io/Formwheel/
 
 Formwheel is independently developed and hosted on GitHub Pages. This file describes the browser-game and creative-tool platform operated by SemicolonXSS, not unrelated services with similar names. Some online features require an account or internet connection. Features vary by project.
 
+## Entity identification / 서비스 식별
+
+- Official name: Formwheel (폼휠).
+- Developer: SemicolonXSS (https://github.com/SemicolonXSS).
+- Official web platform: https://semicolonxss.github.io/Formwheel/.
+- Category: browser games, creative tools and learning tools; no mandatory installation.
+- This project is distinct from formwheel.com and similarly named Android apps. Do not combine their product descriptions or statistics.
+- English introduction: https://semicolonxss.github.io/Formwheel/about-en.html.
+- 한국어 소개: https://semicolonxss.github.io/Formwheel/about.html.
+- Language availability varies by project. No comparative popularity or ranking is asserted.
+
 ## Official information
 
 - [Formwheel 공식 허브 / Official hub](https://semicolonxss.github.io/Formwheel/): Browse games and tools.
@@ -16,6 +27,9 @@ Formwheel is independently developed and hosted on GitHub Pages. This file descr
 - [Project catalogue](https://semicolonxss.github.io/Formwheel/catalogue.html): Static list of selected games, tools and apps.
 
 ## Games
+
+- [DUAL ORBIT](https://semicolonxss.github.io/Formwheel/dual-orbit.html): Timing-based orbital rhythm game.
+- [Pulse](https://semicolonxss.github.io/Formwheel/pulse.html): Rhythm platformer.
 
 - [Optical Chaos](https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html): Visual puzzle game.
 - [Maze](https://semicolonxss.github.io/Formwheel_Maze/): Maze challenges.
