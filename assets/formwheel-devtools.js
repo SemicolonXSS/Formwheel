@@ -2,7 +2,7 @@
 if(window.__fwDevTools)return;
 window.__fwDevTools=true;
 const logs=[],max=600;
-let panel,output,tab='console',opened=false,filter='all',search='',paused=false;
+let panel,output,tab='console',opened=false,filter='all',search='',paused=false,collapsed=false;
 let totalCaptured=0;
 const startedAt=Date.now();
 let lastConnectivity=navigator.onLine?'online':'offline';
@@ -151,12 +151,13 @@ style.textContent+=
 '#fw-dev-panel button,#fw-dev-panel select,#fw-dev-panel input{background:#13354c;border-color:#397491;color:#f0faff}'+
 '#fw-dev-panel button:focus-visible,#fw-dev-panel input:focus-visible,#fw-dev-panel select:focus-visible,#fw-dev-toggle:focus-visible{outline-color:#55d4ff}'+
 '#fw-dev-panel .fw-body{background:#081725}'+
+'#fw-dev-panel{box-sizing:border-box;max-height:calc(100dvh - 16px);min-width:0}#fw-dev-panel .fw-head{flex-wrap:nowrap;min-width:0;overflow-x:auto}#fw-dev-panel .fw-head>div{flex-wrap:nowrap;flex:0 0 auto;width:auto}#fw-dev-panel .fw-head button{flex:0 0 auto;white-space:nowrap}#fw-dev-panel .fw-body{min-height:0;min-width:0;flex:1 1 0;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}#fw-dev-panel .fw-body[hidden],#fw-dev-panel .fw-controls[hidden]{display:none!important}'+
 '#fw-dev-panel .fw-line{background:#10283c;border-color:#244d67}'+
 '#fw-dev-toggle{background:linear-gradient(120deg,#067bb8,#103d70);border-color:#54cafa;box-shadow:0 8px 28px #002e52aa}';
 document.head.append(style);
 const toggle=document.createElement('button');toggle.id='fw-dev-toggle';toggle.type='button';toggle.textContent='</>';toggle.setAttribute('aria-label','FW12 열기 (Ctrl + ;)');document.body.append(toggle);
 panel=document.createElement('section');panel.id='fw-dev-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','FW12 개발자 도구');panel.setAttribute('aria-modal','false');
-panel.innerHTML='<div class="fw-head"><strong>🛠 FW12 · Developer Tools 4.1</strong><div><button type="button" data-act="glitch">🧪 GLITCH DETECTOR</button> <button type="button" data-act="copy">복사</button> <button type="button" data-act="export">보고서 ↓</button> <button type="button" data-act="pause">일시정지</button> <button type="button" data-act="clear">지우기</button> <button type="button" data-act="close">닫기</button></div></div><div class="fw-tabs"></div><div class="fw-controls"><select aria-label="로그 수준 필터"><option value="all">전체</option><option value="error">오류</option><option value="warn">경고</option><option value="info">정보</option><option value="log">로그</option></select><input aria-label="로그 검색" placeholder="로그 검색" autocomplete="off"></div><div class="fw-body" role="log" aria-live="off"></div>';
+panel.innerHTML='<div class="fw-head"><strong>🛠 FW12 · Developer Tools 4.1</strong><div><button type="button" data-act="glitch">🧪 GLITCH DETECTOR</button> <button type="button" data-act="collapse" aria-expanded="true">로그 접기</button> <button type="button" data-act="copy">전체 복사</button> <button type="button" data-act="export">보고서 ↓</button> <button type="button" data-act="pause">일시정지</button> <button type="button" data-act="clear">지우기</button> <button type="button" data-act="close">닫기</button></div></div><div class="fw-tabs"></div><div class="fw-controls"><select aria-label="로그 수준 필터"><option value="all">전체</option><option value="error">오류</option><option value="warn">경고</option><option value="info">정보</option><option value="log">로그</option></select><input aria-label="로그 검색" placeholder="로그 검색" autocomplete="off"></div><div class="fw-body" role="log" aria-live="off"></div>';
 document.body.append(panel);output=panel.querySelector('.fw-body');
 const selector=panel.querySelector('select'),query=panel.querySelector('input'),controls=panel.querySelector('.fw-controls');
 selector.addEventListener('change',()=>{filter=selector.value;render()});
@@ -230,12 +231,13 @@ toggle.addEventListener('click',()=>show(true));
 panel.addEventListener('click',e=>{
  const act=e.target.closest('button[data-act]')?.dataset.act;
  if(act==='close')show(false);
+ if(act==='collapse'){collapsed=!collapsed;output.hidden=collapsed;e.target.textContent=collapsed?'로그 펼치기':'로그 접기';e.target.setAttribute('aria-expanded',String(!collapsed));}
  if(act==='clear'){logs.length=0;totalCaptured=0;render()}
  if(act==='glitch')window.open('./glitch-detector.html','_blank','noopener');
  if(act==='export')exportReport();
  if(act==='pause'){paused=!paused;e.target.textContent=paused?'재개':'일시정지';e.target.setAttribute('aria-pressed',String(paused));if(!paused)render()}
  if(act==='copy'){
-  const text=output.innerText||output.textContent||'';
+  const text=Array.from(output.children,x=>x.textContent).join('\n');
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));else fallbackCopy(text);
  }
 });
