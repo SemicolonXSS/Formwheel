@@ -23,7 +23,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Formwheel Code | 웹 코딩 IDE","description":"브라우저에서 코드를 작성하고 코딩을 연습하는 Formwheel Code 창작 도구입니다.","url":"https://semicolonxss.github.io/Formwheel/code.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
 <style>
 .editor-wrap{position:relative;display:grid;min-width:0}.editor-wrap .editor,.editor-highlight{grid-area:1/1;margin:0;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;padding:16px;border:1px solid #485270;border-radius:12px;white-space:pre-wrap;overflow-wrap:break-word;overflow:auto;min-width:0}.editor-highlight{background:#0a0e1c;color:#dce6ff;pointer-events:none;position:absolute;inset:0;scrollbar-width:none}.editor-wrap .editor{position:relative;background:transparent;color:transparent;caret-color:white}.editor-wrap .editor::selection{background:#6276a966;color:transparent}.syntax-settings label{display:inline-flex;align-items:center;gap:5px;margin:5px}.syntax-settings input{width:38px;height:28px}#stdin{width:100%;background:#0a0e1c;color:white;border:1px solid #485270;border-radius:8px;padding:10px;font:14px monospace}
-</style></head><body><header><h1>⌨️ Formwheel Code</h1><span class="muted">IDE + 코딩 문제 풀이</span><a href="./">← Formwheel</a></header><div class="shell"><aside><h2>📚 문제 은행</h2><input id="problemSearch" type="search" placeholder="문제 번호·이름 검색" aria-label="문제 검색" style="width:100%;padding:10px;border-radius:9px;background:#0a0e1c;color:white;border:1px solid #495474"><label style="display:block;margin:10px 0"><input id="unsolvedOnly" type="checkbox"> 미해결 문제만 보기</label><button id="freeMode">✏️ 자유 코딩으로 돌아가기</button><div id="problems"></div><p class="muted">정답 검사는 예제 테스트 기반입니다. 숨겨진 채점 서버는 아직 없습니다.</p><h2>💾 내 작업</h2><button id="reset">새 코드로 초기화</button><button id="download">파일 내려받기</button><p class="muted">코드는 이 기기의 브라우저에 자동 저장됩니다.</p></aside><main class="main"><div class="toolbar"><label for="language">언어</label><select id="language"><option value="html">HTML + CSS + JavaScript</option><option value="python">Python</option><option value="fw">FW Language 0.6</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option></select><button id="run">▶ 실행</button><button id="check">✓ 예제 검사</button></div><section id="lesson"><strong id="problemTitle">자유 코딩</strong><p id="problemDesc">코드를 작성하고 실행해 보세요.</p></section><details class="syntax-settings"><summary>🎨 구문 색상 설정</summary><div id="syntaxColors"></div><button id="resetColors" type="button">기본 색상 복원</button></details><div class="editor-wrap"><pre class="editor-highlight" id="highlight" aria-hidden="true"></pre><textarea class="editor" id="editor" spellcheck="false" aria-label="코드 편집기"></textarea></div><div id="nativeInput" hidden><label for="stdin">표준 입력 (실행 전에 입력)</label><textarea id="stdin" rows="3" spellcheck="false"></textarea><p class="muted">C/C++/Java 실행은 설정한 외부 Piston 호환 컴파일 서버로 코드와 입력을 전송합니다. 개인정보를 입력하지 마세요. 서버 접근 권한 및 네트워크 상태에 따라 실행이 제한될 수 있습니다.</p><details><summary>컴파일 서버 설정</summary><label for="compilerEndpoint">Piston 호환 HTTPS 서버 주소</label><input id="compilerEndpoint" type="url" placeholder="https://your-server.example/api/v2/piston" style="width:100%;padding:8px"><button id="saveCompilerEndpoint" type="button">서버 주소 저장</button><p class="muted">직접 운영하거나 사용 허가를 받은 서버만 입력하세요. 기본 공개 Piston 서버는 인증이 필요할 수 있습니다.</p></details><button id="stopNative" type="button" disabled>요청 중지</button></div><p id="status" role="status"></p><h2>실행 결과</h2><pre id="output" aria-live="polite"></pre><iframe id="preview" title="웹 미리보기" sandbox="allow-scripts" hidden></iframe><small>Python은 최초 실행 시 Pyodide를 내려받아야 하므로 인터넷 연결이 필요합니다. FW는 브라우저에서 기본 문법을 실행합니다(프로토타입). C/C++/Java는 외부 컴파일 서버 연결이 필요합니다. 서버가 요청을 거부하면 오류를 표시합니다.</small></main></div>
+</style></head><body><header><h1>⌨️ Formwheel Code</h1><span class="muted">IDE + 코딩 문제 풀이</span><a href="./">← Formwheel</a></header><div class="shell"><aside><h2>📚 문제 은행</h2><input id="problemSearch" type="search" placeholder="문제 번호·이름 검색" aria-label="문제 검색" style="width:100%;padding:10px;border-radius:9px;background:#0a0e1c;color:white;border:1px solid #495474"><label style="display:block;margin:10px 0"><input id="unsolvedOnly" type="checkbox"> 미해결 문제만 보기</label><button id="freeMode">✏️ 자유 코딩으로 돌아가기</button><div id="problems"></div><p class="muted">정답 검사는 예제 테스트 기반입니다. 숨겨진 채점 서버는 아직 없습니다.</p><h2>💾 내 작업</h2><button id="reset">새 코드로 초기화</button><button id="download">파일 내려받기</button><p class="muted">코드는 이 기기의 브라우저에 자동 저장됩니다.</p></aside><main class="main"><div class="toolbar"><label for="language">언어</label><select id="language"><option value="html">HTML + CSS + JavaScript</option><option value="python">Python</option><option value="fw">FW Language 0.6</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option></select><button id="run">▶ 실행</button><button id="check">✓ 예제 검사</button></div><section id="lesson"><strong id="problemTitle">자유 코딩</strong><p id="problemDesc">코드를 작성하고 실행해 보세요.</p></section><details class="syntax-settings"><summary>🎨 구문 색상 설정</summary><div id="syntaxColors"></div><button id="resetColors" type="button">기본 색상 복원</button></details><div class="editor-wrap"><pre class="editor-highlight" id="highlight" aria-hidden="true"></pre><textarea class="editor" id="editor" spellcheck="false" aria-label="코드 편집기"></textarea></div><div id="nativeInput" hidden><label for="stdin">표준 입력 (실행 전에 입력)</label><textarea id="stdin" rows="3" spellcheck="false"></textarea><p class="muted">C/C++/Java 실행은 공개 컴파일 서버(Judge0, Wandbox)로 코드와 입력을 전송합니다. 서버에 연결할 수 없으면 C/C++은 브라우저 간이 해석기로 실행합니다(일부 문법 미지원). 개인정보를 입력하지 마세요. Java는 클래스 이름을 Main으로 유지하세요.</p><details><summary>컴파일 서버 설정 (선택)</summary><label for="compilerEndpoint">Piston 호환 HTTPS 서버 주소</label><input id="compilerEndpoint" type="url" placeholder="https://your-server.example/api/v2/piston" style="width:100%;padding:8px"><button id="saveCompilerEndpoint" type="button">서버 주소 저장</button><p class="muted">비워 두면 공개 서버를 자동으로 사용합니다. 주소를 입력하면 그 서버를 먼저 사용하고, 연결에 실패하면 공개 서버로 넘어갑니다. 직접 운영하거나 사용 허가를 받은 서버만 입력하세요.</p></details><button id="stopNative" type="button" disabled>요청 중지</button></div><p id="status" role="status"></p><h2>실행 결과</h2><pre id="output" aria-live="polite"></pre><iframe id="preview" title="웹 미리보기" sandbox="allow-scripts" hidden></iframe><small>Python은 최초 실행 시 Pyodide를 내려받아야 하므로 인터넷 연결이 필요합니다. FW는 브라우저에서 기본 문법을 실행합니다(프로토타입). C/C++/Java는 인터넷 연결(공개 컴파일 서버)이 필요하며, 서버에 연결하지 못하면 C/C++은 간이 해석기로 실행합니다.</small></main></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),editor=$('editor'),language=$('language'),output=$('output'),preview=$('preview'),status=$('status');
@@ -88,35 +88,105 @@ function persistColors(){try{localStorage.setItem('fw-code-colors-v1',JSON.strin
 $('resetColors').onclick=()=>{colors={...defaults};persistColors();colorControls();highlightCode()};
 editor.addEventListener('scroll',()=>{$('highlight').scrollTop=editor.scrollTop;$('highlight').scrollLeft=editor.scrollLeft});
 colorControls();
+
+/* ===== C / C++ / Java 실행 (새로 작성) =====
+   실행 순서: (1) 사용자가 설정한 Piston 서버 → (2) Judge0 CE 공개 서버 → (3) Wandbox 공개 서버
+              → (4) C/C++ 한정: 브라우저 간이 해석기(JSCPP)
+   컴파일 오류/실행 오류는 즉시 표시하고, 네트워크·서버 문제일 때만 다음 방법으로 넘어갑니다. */
 let nativeController=null;
 const endpointField=$('compilerEndpoint');
 try{endpointField.value=localStorage.getItem('fw-code-compiler-endpoint')||''}catch{}
-function compilerEndpoint(){const raw=endpointField.value.trim();if(!raw)throw Error('공개 Piston 서버는 인증이 필요합니다. 컴파일 서버 설정에서 사용 가능한 Piston 호환 HTTPS 서버를 연결하세요.');const url=new URL(raw);if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('인증정보나 쿼리가 없는 HTTPS 서버 주소를 입력하세요.');return url.href.replace(/\/+$/,'')}
-$('saveCompilerEndpoint').onclick=()=>{try{const endpoint=compilerEndpoint();localStorage.setItem('fw-code-compiler-endpoint',endpoint);status.textContent='컴파일 서버 주소 저장 완료 (연결 검증 전)'}catch(e){status.textContent=String(e)}};
-
+const fin=message=>Object.assign(Error(message),{final:true});
+function compilerEndpoint(){const raw=endpointField.value.trim();if(!raw)throw Error('서버 주소가 비어 있습니다.');const url=new URL(raw);if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('인증정보나 쿼리가 없는 HTTPS 서버 주소를 입력하세요.');return url.href.replace(/\/+$/,'')}
+$('saveCompilerEndpoint').onclick=()=>{try{if(!endpointField.value.trim()){localStorage.removeItem('fw-code-compiler-endpoint');status.textContent='서버 주소를 비웠어요. 공개 서버를 자동으로 사용합니다.';return}const endpoint=compilerEndpoint();localStorage.setItem('fw-code-compiler-endpoint',endpoint);status.textContent='컴파일 서버 주소 저장 완료 (연결 검증 전)'}catch(e){status.textContent=String(e)}};
 $('stopNative').onclick=()=>nativeController?.abort();
+
+function withLimit(parent,ms){const c=new AbortController(),timer=setTimeout(()=>c.abort(),ms),stop=()=>c.abort();parent.signal.addEventListener('abort',stop);return{signal:c.signal,clear(){clearTimeout(timer);parent.signal.removeEventListener('abort',stop)}}}
+const fileName={c:'main.c',cpp:'main.cpp',java:'Main.java'};
+
+async function runPiston(lang,source,stdin,signal){
+let endpoint;try{endpoint=compilerEndpoint()}catch(e){throw fin(e.message)}
+const request=async(url,options={})=>{const res=await fetch(url,{...options,signal});if(res.status===401||res.status===403)throw Error('컴파일 서버 인증 실패 (HTTP '+res.status+')');if(!res.ok)throw Error('컴파일 서버 HTTP '+res.status);return res.json()};
+const runtimes=await request(endpoint+'/runtimes');
+const runtime=runtimes.find(r=>r.language==={c:'c',cpp:'c++',java:'java'}[lang]||r.aliases?.includes(lang));
+if(!runtime)throw Error('서버에 해당 언어의 컴파일러가 없습니다.');
+const data=await request(endpoint+'/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:runtime.language,version:runtime.version,files:[{name:fileName[lang],content:source}],stdin,compile_timeout:10000,run_timeout:3000})});
+const compile=data.compile,run=data.run;
+if(compile&&(compile.code!==0||compile.signal))throw fin('컴파일 오류:\n'+(compile.output||compile.stderr||'컴파일 실패'));
+if(!run)throw Error(data.message||'실행 결과가 없습니다.');
+if(run.code!==0||run.signal)throw fin('실행 오류 또는 시간 제한:\n'+(run.output||run.stderr||run.signal||run.code));
+return{stdout:run.stdout??run.output??'',shown:[compile?.stderr,run.output??run.stdout].filter(Boolean).join('\n')};
+}
+
+let judge0Languages=null;
+async function runJudge0(lang,source,stdin,signal){
+const api='https://ce.judge0.com/';
+if(!judge0Languages){const r=await fetch(api+'languages',{signal});if(!r.ok)throw Error('Judge0 HTTP '+r.status);judge0Languages=await r.json()}
+const pattern={c:/^C \(GCC/,cpp:/^C\+\+ \(GCC/,java:/^Java \(/}[lang];
+const found=judge0Languages.filter(x=>pattern.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).pop();
+if(!found)throw Error('Judge0에 해당 언어가 없습니다.');
+let res=await fetch(api+'submissions?base64_encoded=false&wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source_code:source,language_id:found.id,stdin}),signal});
+if(!res.ok)throw Error('Judge0 HTTP '+res.status);
+let d=await res.json();
+for(let i=0;i<12&&d.token&&(!d.status||d.status.id<=2);i++){
+await new Promise(r=>setTimeout(r,1000));
+res=await fetch(api+'submissions/'+d.token+'?base64_encoded=false',{signal});
+if(!res.ok)throw Error('Judge0 HTTP '+res.status);d=await res.json()}
+if(!d.status||d.status.id<=2)throw Error('Judge0 응답 지연');
+const id=d.status.id;
+if(id===3)return{stdout:d.stdout||'',shown:[d.compile_output,d.stdout].filter(Boolean).join('\n')};
+if(id===6)throw fin('컴파일 오류:\n'+(d.compile_output||d.message||'컴파일 실패'));
+if(id===5)throw fin('시간 제한을 초과했습니다.');
+if(id>=13)throw Error('Judge0 내부 오류: '+d.status.description);
+throw fin('실행 오류 ('+d.status.description+'):\n'+[d.stdout,d.stderr,d.message].filter(Boolean).join('\n'));
+}
+
+let wandboxList=null;
+async function runWandbox(lang,source,stdin,signal){
+const api='https://wandbox.org/api/';
+if(!wandboxList){const r=await fetch(api+'list.json',{signal});if(!r.ok)throw Error('Wandbox HTTP '+r.status);wandboxList=await r.json()}
+const want={c:'C',cpp:'C++',java:'Java'}[lang];
+const candidates=wandboxList.filter(c=>c.language===want&&(lang==='java'?/^openjdk-jdk-/.test(c.name):/^gcc-\d/.test(c.name))).sort((a,b)=>b.name.localeCompare(a.name,undefined,{numeric:true}));
+const compiler=(candidates[0]||wandboxList.find(c=>c.language===want)||{}).name;
+if(!compiler)throw Error('Wandbox에 해당 언어의 컴파일러가 없습니다.');
+const res=await fetch(api+'compile.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({compiler,code:source,stdin,save:false}),signal});
+if(!res.ok)throw Error('Wandbox HTTP '+res.status);
+const d=await res.json(),ok=!d.status||d.status==='0';
+if(!ok&&!d.program_output&&!d.program_message&&d.compiler_error)throw fin('컴파일 오류:\n'+d.compiler_error);
+if(!ok)throw fin('실행 오류:\n'+[d.program_output,d.program_error||d.program_message||d.signal||d.status].filter(Boolean).join('\n'));
+return{stdout:d.program_output||'',shown:[d.compiler_error,d.program_output].filter(Boolean).join('\n')};
+}
+
+let jscppLoading=null;
+async function runJscpp(source,stdin){
+if(!window.JSCPP){jscppLoading??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/JSCPP@2.0.9/dist/JSCPP.es5.min.js';s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('간이 해석기 다운로드 실패'))};document.head.append(s)}).catch(e=>{jscppLoading=null;throw e});await jscppLoading}
+const code=source.replace(/#include\s*<(stdio|stdlib|string|math|ctype|time)\.h>/g,'#include <c$1>').replace(/\bmain\s*\(\s*void\s*\)/,'main()');
+let out='';
+try{window.JSCPP.run(code,stdin,{stdio:{write:s=>{out+=s}},maxTimeout:5000})}catch(e){throw fin('간이 해석기 오류: '+(e&&e.message?e.message:String(e)))}
+return{stdout:out,shown:'(서버에 연결할 수 없어 브라우저 간이 해석기로 실행했어요. 일부 문법은 지원되지 않을 수 있습니다.)\n'+out};
+}
+
 async function runNative(){
 if(nativeController)throw Error('이미 컴파일 요청이 진행 중입니다.');
-const lang=language.value,source=editor.value,index=current,controller=new AbortController();nativeController=controller;$('stopNative').disabled=false;
-const timer=setTimeout(()=>controller.abort(),20000);
+const lang=language.value,source=editor.value,index=current,stdin=$('stdin').value,controller=new AbortController();nativeController=controller;$('stopNative').disabled=false;
 const isCurrent=()=>language.value===lang&&editor.value===source&&current===index;
+const backends=[];
+if(endpointField.value.trim())backends.push(['사용자 서버',runPiston]);
+backends.push(['Judge0',runJudge0],['Wandbox',runWandbox]);
 try{
-const endpoint=compilerEndpoint();
-const request=async(url,options={})=>{const res=await fetch(url,{...options,signal:controller.signal});if(res.status===401||res.status===403)throw Error('컴파일 서버 인증 실패 (HTTP '+res.status+'). 서버 관리자에게 접근 권한을 확인하세요.');if(!res.ok)throw Error('컴파일 서버 HTTP '+res.status);return res.json()};
-if(isCurrent())status.textContent='컴파일 환경 확인 중…';
-const runtimes=await request(endpoint+'/runtimes');
-const runtime=runtimes.find(r=>r.language===({c:'c',cpp:'c++',java:'java'}[lang])||r.aliases?.includes(lang));
-if(!runtime)throw Error('서버에 해당 언어의 컴파일러가 없습니다.');
-if(isCurrent())status.textContent='컴파일 및 실행 중…';
-const data=await request(endpoint+'/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:runtime.language,version:runtime.version,files:[{name:({c:'main.c',cpp:'main.cpp',java:'Main.java'})[lang],content:source}],stdin:$('stdin').value,compile_timeout:10000,run_timeout:3000})});
-const compile=data.compile,run=data.run;
-if(compile&&(compile.code!==0||compile.signal))throw Error('컴파일 오류:\n'+(compile.output||compile.stderr||'컴파일 실패'));
-if(!run)throw Error(data.message||'실행 결과가 없습니다.');
-if(run.code!==0||run.signal)throw Error('실행 오류 또는 시간 제한:\n'+(run.output||run.stderr||run.signal||run.code));
-if(isCurrent())output.textContent=[compile?.stderr,run.output??run.stdout].filter(Boolean).join('\n');
-return run.stdout??run.output??'';
-}catch(e){if(e.name==='AbortError')throw Error('요청이 중지되었거나 20초 제한을 초과했습니다.');throw e}
-finally{clearTimeout(timer);nativeController=null;$('stopNative').disabled=true}
+let result=null,lastError=null;
+for(const[name,fn]of backends){
+if(isCurrent())status.textContent='컴파일 및 실행 중… ('+name+')';
+const limit=withLimit(controller,20000);
+try{result=await fn(lang,source,stdin,limit.signal);break}
+catch(e){if(e.final)throw e;if(controller.signal.aborted)throw Error('요청이 중지되었습니다.');lastError=e}
+finally{limit.clear()}
+}
+if(!result&&lang!=='java'){if(isCurrent())status.textContent='간이 해석기로 실행 중…';result=await runJscpp(source,stdin)}
+if(!result)throw Error('모든 컴파일 서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도하세요.'+(lastError?'\n마지막 오류: '+lastError.message:''));
+if(isCurrent())output.textContent=result.shown;
+return result.stdout;
+}finally{nativeController=null;$('stopNative').disabled=true}
 }
 
 const key=lang=>'fw-code-v1-'+lang;
