@@ -21,7 +21,9 @@
 <meta name="twitter:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/code.html">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Formwheel Code | 웹 코딩 IDE","description":"브라우저에서 코드를 작성하고 코딩을 연습하는 Formwheel Code 창작 도구입니다.","url":"https://semicolonxss.github.io/Formwheel/code.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
-</head><body><header><h1>⌨️ Formwheel Code</h1><span class="muted">IDE + 코딩 문제 풀이</span><a href="./">← Formwheel</a></header><div class="shell"><aside><h2>📚 문제 은행</h2><input id="problemSearch" type="search" placeholder="문제 번호·이름 검색" aria-label="문제 검색" style="width:100%;padding:10px;border-radius:9px;background:#0a0e1c;color:white;border:1px solid #495474"><label style="display:block;margin:10px 0"><input id="unsolvedOnly" type="checkbox"> 미해결 문제만 보기</label><button id="freeMode">✏️ 자유 코딩으로 돌아가기</button><div id="problems"></div><p class="muted">정답 검사는 예제 테스트 기반입니다. 숨겨진 채점 서버는 아직 없습니다.</p><h2>💾 내 작업</h2><button id="reset">새 코드로 초기화</button><button id="download">파일 내려받기</button><p class="muted">코드는 이 기기의 브라우저에 자동 저장됩니다.</p></aside><main class="main"><div class="toolbar"><label for="language">언어</label><select id="language"><option value="html">HTML + CSS + JavaScript</option><option value="python">Python</option><option value="fw">FW Language 0.6</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option></select><button id="run">▶ 실행</button><button id="check">✓ 예제 검사</button></div><section id="lesson"><strong id="problemTitle">자유 코딩</strong><p id="problemDesc">코드를 작성하고 실행해 보세요.</p></section><textarea class="editor" id="editor" spellcheck="false" aria-label="코드 편집기"></textarea><p id="status" role="status"></p><h2>실행 결과</h2><pre id="output" aria-live="polite"></pre><iframe id="preview" title="웹 미리보기" sandbox="allow-scripts" hidden></iframe><small>Python은 최초 실행 시 Pyodide를 내려받아야 하므로 인터넷 연결이 필요합니다. FW는 브라우저에서 기본 문법을 실행합니다(프로토타입). C/C++/Java는 편집 및 파일 저장을 지원하며 실행 서버는 아직 연결되지 않았습니다.</small></main></div>
+<style>
+.editor-wrap{position:relative;display:grid;min-width:0}.editor-wrap .editor,.editor-highlight{grid-area:1/1;margin:0;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;padding:16px;border:1px solid #485270;border-radius:12px;white-space:pre-wrap;overflow-wrap:break-word;overflow:auto;min-width:0}.editor-highlight{background:#0a0e1c;color:#dce6ff;pointer-events:none;position:absolute;inset:0;scrollbar-width:none}.editor-wrap .editor{position:relative;background:transparent;color:transparent;caret-color:white}.editor-wrap .editor::selection{background:#6276a966;color:transparent}.syntax-settings label{display:inline-flex;align-items:center;gap:5px;margin:5px}.syntax-settings input{width:38px;height:28px}#stdin{width:100%;background:#0a0e1c;color:white;border:1px solid #485270;border-radius:8px;padding:10px;font:14px monospace}
+</style></head><body><header><h1>⌨️ Formwheel Code</h1><span class="muted">IDE + 코딩 문제 풀이</span><a href="./">← Formwheel</a></header><div class="shell"><aside><h2>📚 문제 은행</h2><input id="problemSearch" type="search" placeholder="문제 번호·이름 검색" aria-label="문제 검색" style="width:100%;padding:10px;border-radius:9px;background:#0a0e1c;color:white;border:1px solid #495474"><label style="display:block;margin:10px 0"><input id="unsolvedOnly" type="checkbox"> 미해결 문제만 보기</label><button id="freeMode">✏️ 자유 코딩으로 돌아가기</button><div id="problems"></div><p class="muted">정답 검사는 예제 테스트 기반입니다. 숨겨진 채점 서버는 아직 없습니다.</p><h2>💾 내 작업</h2><button id="reset">새 코드로 초기화</button><button id="download">파일 내려받기</button><p class="muted">코드는 이 기기의 브라우저에 자동 저장됩니다.</p></aside><main class="main"><div class="toolbar"><label for="language">언어</label><select id="language"><option value="html">HTML + CSS + JavaScript</option><option value="python">Python</option><option value="fw">FW Language 0.6</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option></select><button id="run">▶ 실행</button><button id="check">✓ 예제 검사</button></div><section id="lesson"><strong id="problemTitle">자유 코딩</strong><p id="problemDesc">코드를 작성하고 실행해 보세요.</p></section><details class="syntax-settings"><summary>🎨 구문 색상 설정</summary><div id="syntaxColors"></div><button id="resetColors" type="button">기본 색상 복원</button></details><div class="editor-wrap"><pre class="editor-highlight" id="highlight" aria-hidden="true"></pre><textarea class="editor" id="editor" spellcheck="false" aria-label="코드 편집기"></textarea></div><div id="nativeInput" hidden><label for="stdin">표준 입력 (실행 전에 입력)</label><textarea id="stdin" rows="3" spellcheck="false"></textarea><p class="muted">C/C++/Java 실행은 외부 Piston 컴파일 서버로 코드와 입력을 전송합니다. 개인정보를 입력하지 마세요. 서버 접근 권한 및 네트워크 상태에 따라 실행이 제한될 수 있습니다.</p><button id="stopNative" type="button" disabled>요청 중지</button></div><p id="status" role="status"></p><h2>실행 결과</h2><pre id="output" aria-live="polite"></pre><iframe id="preview" title="웹 미리보기" sandbox="allow-scripts" hidden></iframe><small>Python은 최초 실행 시 Pyodide를 내려받아야 하므로 인터넷 연결이 필요합니다. FW는 브라우저에서 기본 문법을 실행합니다(프로토타입). C/C++/Java는 외부 컴파일 서버 연결이 필요합니다. 서버가 요청을 거부하면 오류를 표시합니다.</small></main></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),editor=$('editor'),language=$('language'),output=$('output'),preview=$('preview'),status=$('status');
@@ -63,11 +65,60 @@ const problems=[
 {title:'028 · 평균',desc:'10, 20, 30의 평균을 정수로 출력하세요.',langs:['python','c','cpp','java'],expected:'20'}
 ];let current=-1,pyodide=null,loading=null,scriptLoading=null;
 const fwGuide=document.createElement('details');fwGuide.innerHTML='<summary>📘 FW 0.6 문법 안내</summary><p><code>import &lt;basic&gt;</code> · <code>main() int</code> 또는 <code>int main()</code> · <code>[문자열], 변수, \\n;</code> · <code>ask(age);</code> · <code>end 0;</code> (main에서는 생략 가능)</p><p>변수와 if/else, 함수는 C 스타일이며 반복은 <code>while (int i = 1, &lt;= 5, i++)</code> 형식입니다. 현재 실행기는 출력·변수·조건·반복·입력의 기본형을 지원합니다. 모든 출력문은 세미콜론(;)으로 끝나야 합니다. main 함수 끝의 end 0;은 선택 사항입니다.</p>';$('lesson').before(fwGuide);fwGuide.hidden=true;
+
+const defaults={variable:'#f87171',keyword:'#facc15',function:'#60a5fa',string:'#86efac',number:'#fb923c',comment:'#9ca3af',directive:'#c084fc'};
+let colors={...defaults};try{const stored=JSON.parse(localStorage.getItem('fw-code-colors-v1')||'{}');for(const k of Object.keys(defaults))if(/^#[0-9a-f]{6}$/i.test(stored[k]))colors[k]=stored[k]}catch{}
+const labels={variable:'변수/식별자',keyword:'키워드',function:'함수',string:'문자열',number:'숫자',comment:'주석',directive:'전처리기'};
+const keywords={
+c:'auto break case char const continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool _Static_assert',
+cpp:'auto bool break case catch char class const constexpr continue default delete do double else enum explicit float for friend if int long namespace new nullptr operator private protected public return short signed sizeof static struct switch template this throw try typedef typename union unsigned using virtual void while',
+java:'abstract boolean break byte case catch char class continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws try void volatile while true false',
+python:'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield',
+fw:'import basic main int end ask while if else',
+html:'html head body title script style div span button input class id const let var function return if else for while true false null document'
+};
+function highlightCode(){
+const root=$('highlight'),lang=language.value,src=editor.value,words=new Set((keywords[lang]||'').split(' '));root.replaceChildren();
+const re=lang==='python'? /#[^\n]*|"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?)\b|[A-Za-z_]\w*/g : /<!--[\s\S]*?(?:-->|$)|\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|^[ \t]*#[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?)\b|[A-Za-z_]\w*/gm;
+let pos=0;for(const m of src.matchAll(re)){root.append(document.createTextNode(src.slice(pos,m.index)));const t=m[0];let kind=/^(\/\/|\/\*|<!--)/.test(t)||(lang==='python'&&t.startsWith('#'))?'comment':/^\s*#/.test(t)?'directive':/^["']/.test(t)?'string':/^\d/.test(t)?'number':words.has(t)?'keyword':/^\s*\(/.test(src.slice(m.index+t.length))?'function':'variable';const span=document.createElement('span');span.style.color=colors[kind];span.textContent=t;root.append(span);pos=m.index+t.length}root.append(document.createTextNode(src.slice(pos)+'\n'));root.scrollTop=editor.scrollTop;root.scrollLeft=editor.scrollLeft;
+$('nativeInput').hidden=!['c','cpp','java'].includes(lang);
+}
+function colorControls(){const root=$('syntaxColors');root.replaceChildren();for(const k of Object.keys(defaults)){const label=document.createElement('label'),input=document.createElement('input');input.type='color';input.value=colors[k];input.setAttribute('aria-label',labels[k]);input.oninput=()=>{colors[k]=input.value;persistColors();highlightCode()};label.append(input,labels[k]);root.append(label)}}
+function persistColors(){try{localStorage.setItem('fw-code-colors-v1',JSON.stringify(colors))}catch{}}
+$('resetColors').onclick=()=>{colors={...defaults};persistColors();colorControls();highlightCode()};
+editor.addEventListener('scroll',()=>{$('highlight').scrollTop=editor.scrollTop;$('highlight').scrollLeft=editor.scrollLeft});
+colorControls();
+let nativeController=null;
+$('stopNative').onclick=()=>nativeController?.abort();
+async function runNative(){
+if(nativeController)throw Error('이미 컴파일 요청이 진행 중입니다.');
+const lang=language.value,source=editor.value,index=current,controller=new AbortController();nativeController=controller;$('stopNative').disabled=false;
+const timer=setTimeout(()=>controller.abort(),20000);
+const isCurrent=()=>language.value===lang&&editor.value===source&&current===index;
+try{
+const endpoint='https://emkc.org/api/v2/piston';
+const request=async(url,options={})=>{const res=await fetch(url,{...options,signal:controller.signal});if(!res.ok)throw Error('컴파일 서버 HTTP '+res.status+' — 접근 권한 또는 서버 상태를 확인하세요.');return res.json()};
+if(isCurrent())status.textContent='컴파일 환경 확인 중…';
+const runtimes=await request(endpoint+'/runtimes');
+const runtime=runtimes.find(r=>r.language===({c:'c',cpp:'c++',java:'java'}[lang])||r.aliases?.includes(lang));
+if(!runtime)throw Error('서버에 해당 언어의 컴파일러가 없습니다.');
+if(isCurrent())status.textContent='컴파일 및 실행 중…';
+const data=await request(endpoint+'/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:runtime.language,version:runtime.version,files:[{name:({c:'main.c',cpp:'main.cpp',java:'Main.java'})[lang],content:source}],stdin:$('stdin').value,compile_timeout:10000,run_timeout:3000})});
+const compile=data.compile,run=data.run;
+if(compile&&(compile.code!==0||compile.signal))throw Error('컴파일 오류:\n'+(compile.output||compile.stderr||'컴파일 실패'));
+if(!run)throw Error(data.message||'실행 결과가 없습니다.');
+if(run.code!==0||run.signal)throw Error('실행 오류 또는 시간 제한:\n'+(run.output||run.stderr||run.signal||run.code));
+if(isCurrent())output.textContent=[compile?.stderr,run.output??run.stdout].filter(Boolean).join('\n');
+return run.stdout??run.output??'';
+}catch(e){if(e.name==='AbortError')throw Error('요청이 중지되었거나 20초 제한을 초과했습니다.');throw e}
+finally{clearTimeout(timer);nativeController=null;$('stopNative').disabled=true}
+}
+
 const key=lang=>'fw-code-v1-'+lang;
 const problemKey=(lang,index)=>'fw-code-problem-v2-'+lang+'-'+index;
 const blankTemplate=lang=>({html:'<!doctype html>\n<html lang="ko">\n<head><meta charset="utf-8"><title>연습</title></head>\n<body>\n\n</body>\n</html>',python:'# 여기에 코드를 작성하세요\n',c:'#include <stdio.h>\nint main(void) {\n    return 0;\n}',cpp:'#include <iostream>\nint main() {\n    return 0;\n}',java:'public class Main {\n    public static void main(String[] args) {\n    }\n}',fw:''})[lang]??'';
-function save(){try{localStorage.setItem(current<0?key(language.value):problemKey(language.value,current),editor.value)}catch{}}
-function load(){let saved=null;try{saved=localStorage.getItem(current<0?key(language.value):problemKey(language.value,current))}catch{}editor.value=saved??(current<0?starters[language.value]:blankTemplate(language.value));preview.hidden=true;output.textContent='';status.textContent='';fwGuide.hidden=language.value!=='fw';}
+function save(){highlightCode();try{localStorage.setItem(current<0?key(language.value):problemKey(language.value,current),editor.value)}catch{}}
+function load(){let saved=null;try{saved=localStorage.getItem(current<0?key(language.value):problemKey(language.value,current))}catch{}editor.value=saved??(current<0?starters[language.value]:blankTemplate(language.value));preview.hidden=true;output.textContent='';status.textContent='';fwGuide.hidden=language.value!=='fw';highlightCode();}
 language.addEventListener('change',()=>{current=-1;renderProblem();load();renderList()});editor.addEventListener('input',save);
 editor.addEventListener('keydown',e=>{
 if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -135,7 +186,7 @@ function runFw(){
  block(0,lines.length);output.textContent=printed;return printed;
 }
 
-async function run(){save();status.textContent='';preview.hidden=true;output.textContent='';if(language.value==='html')return runHtml();if(language.value==='python')return await runPython();if(language.value==='fw')return runFw();throw Error('이 언어의 실행 서버는 아직 연결되지 않았습니다. 코드를 편집하고 파일로 저장할 수 있습니다.')}
+async function run(){save();status.textContent='';preview.hidden=true;output.textContent='';if(language.value==='html')return runHtml();if(language.value==='python')return await runPython();if(language.value==='fw')return runFw();return await runNative()}
 $('run').onclick=async()=>{const runIndex=current,runLanguage=language.value,runCode=editor.value;try{await run();if(current===runIndex&&language.value===runLanguage&&editor.value===runCode)status.textContent='실행 완료'}catch(e){if(current===runIndex&&language.value===runLanguage&&editor.value===runCode){status.textContent='실행 실패';output.textContent=String(e)}}};
 $('check').onclick=async()=>{const p=problems[current];if(!p){status.textContent='먼저 문제를 선택하세요.';return}if(!p.langs.includes(language.value)){status.textContent='이 문제에서 지원하는 언어를 선택하세요.';return}const checkedIndex=current,checkedLanguage=language.value,checkedCode=editor.value;try{const result=await run();if(current!==checkedIndex||language.value!==checkedLanguage||editor.value!==checkedCode)return;const pass=checkedLanguage==='html'?new DOMParser().parseFromString(result,'text/html').querySelector('h1')?.textContent.trim()===p.expected:result.trim()===p.expected;const saved=pass?markSolved(checkedIndex):false;status.textContent=pass?(saved?'✅ 예제 통과! 학습 진도에 저장했어요. (공식 전체 채점 아님)':'✅ 예제 통과! 브라우저 저장소 오류로 학습 진도는 저장하지 못했어요.'):'❌ 예제 불일치';}catch(e){if(current===checkedIndex&&language.value===checkedLanguage&&editor.value===checkedCode){status.textContent='검사 실패';output.textContent=String(e)}}};
 $('reset').onclick=()=>{if(!confirm('현재 언어의 저장된 코드를 초기화할까요?'))return;try{localStorage.removeItem(current<0?key(language.value):problemKey(language.value,current))}catch{status.textContent='브라우저 저장소에 접근할 수 없어 초기화하지 못했습니다.';return}load()};
