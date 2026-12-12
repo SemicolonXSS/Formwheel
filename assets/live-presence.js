@@ -126,10 +126,7 @@ let detailTotal=null,publicTotal=null,liveStatus="집계 확인 중…",totalSta
 let visitorDetailsReady=false,visitorDetailsError="";
 function renderTotal(){
  const count=publicTotal??detailTotal;
- // Historical ChatGPT inflation correction confirmed on 2026-12-12 (1098 raw / 1006 official).
- const historicalExcludedVisitors=92;
- const officialCount=count===null?null:Math.max(0,count-historicalExcludedVisitors);
- if(visitorCount)visitorCount.textContent=officialCount===null?totalStatus:officialCount.toLocaleString("ko-KR")+"명";
+ if(visitorCount)visitorCount.textContent=count===null?totalStatus:count.toLocaleString("ko-KR")+"명";
 }
 let lastPublishedTotal=null,publicLiveAt=0;
 const countsReport={live:"대기",total:"대기"};
@@ -190,7 +187,7 @@ const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
    set(ref(db,analyticsPath),aggregate).catch(error=>{console.warn("익명 통계 게시 권한 필요",error.code||error.message)});
   }
  }
- if(visitorNote)visitorNote.textContent="집계 시작 이후 · UID당 1명 · 과거 ChatGPT 유입 92명 제외";
+ if(visitorNote)visitorNote.textContent="집계 시작 이후 · UID당 1명";
  if(adminUnlocked)renderAdmin();
 },error=>{visitorDetailsReady=false;visitorDetailsError=error.code||"읽기 실패";if(adminUnlocked)renderAdmin();reportCount("total","원본 읽기 실패 ("+error.code+")");detailTotal=null;renderTotal();console.debug("방문 상세 조회",error.code)});
 function getEntryChannel(){
@@ -208,7 +205,7 @@ function getEntryChannel(){
 }
 const entryChannel=getEntryChannel();
 // Exclude explicitly tagged ChatGPT arrivals from cumulative visitor records.
-const isChatGPTVisit = /^(chatgpt|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
+const isChatGPTVisit = /^(chatgpt|chatgptcom|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
 // Automatic country-only lookup with notice and opt-out. Never block visitor registration.
 const countryAttempts=new Set();
 function offerCountryLookup(uid,record){
@@ -542,6 +539,27 @@ function renderVisitorAdmin(){
    status.appendChild(hint);
   }
   root.appendChild(status);return;
+ }
+ if(canPublish){
+  const targets=visitorEntries().filter(([,v])=>String(v.firstAttribution?.channel||"").toLowerCase()==="chatgptcom");
+  if(targets.length){
+   const cleanup=document.createElement("button");cleanup.type="button";cleanup.textContent="chatgptcom 기록 "+targets.length+"명 삭제";
+   cleanup.onclick=async()=>{
+    if(!canPublish||!adminUnlocked||!confirm("chatgptcom 최초 유입 기록만 영구 삭제할까요?"))return;
+    cleanup.disabled=true;
+    try{
+     for(const [uid] of targets){
+      await runTransaction(ref(db,visitorBase+"/"+uid),current=>String(current?.firstAttribution?.channel||"").toLowerCase()==="chatgptcom"?null:undefined,{applyLocally:false});
+     }
+     const remaining=visitorEntries().filter(([,v])=>String(v.firstAttribution?.channel||"").toLowerCase()==="chatgptcom");
+     if(remaining.length)throw new Error("삭제 확인 대기 또는 일부 기록 미삭제");
+     await set(ref(db,"formwheelV2/publicVisitorCounts/total"),{count:visitorEntries().length,updatedAt:serverTimestamp()});
+     await set(ref(db,analyticsPath),coarseAnalytics());
+     alert("삭제 및 집계 갱신 완료");
+    }catch(error){alert("정리 실패 또는 일부 완료: "+(error.code||error.message));}
+    finally{cleanup.disabled=false;}
+   };root.appendChild(cleanup);
+  }
  }
  const now=Date.now(),today=kstDay(now);
  const all=visitorEntries().map(([uid,v])=>({uid,v,first:safeNumber(v.firstSeen),last:safeNumber(v.lastVisitAt),ms:safeNumber(v.totalMs),visits:Math.max(1,safeNumber(v.visitCount)),projects:v.projectMs&&typeof v.projectMs==="object"?v.projectMs:{}}));
