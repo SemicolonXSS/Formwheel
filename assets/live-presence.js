@@ -126,7 +126,10 @@ let detailTotal=null,publicTotal=null,liveStatus="집계 확인 중…",totalSta
 let visitorDetailsReady=false,visitorDetailsError="";
 function renderTotal(){
  const count=publicTotal??detailTotal;
- if(visitorCount)visitorCount.textContent=count===null?totalStatus:count.toLocaleString("ko-KR")+"명";
+ // Historical ChatGPT inflation correction confirmed on 2026-12-12 (1098 raw / 1006 official).
+ const historicalExcludedVisitors=92;
+ const officialCount=count===null?null:Math.max(0,count-historicalExcludedVisitors);
+ if(visitorCount)visitorCount.textContent=officialCount===null?totalStatus:officialCount.toLocaleString("ko-KR")+"명";
 }
 let lastPublishedTotal=null,publicLiveAt=0;
 const countsReport={live:"대기",total:"대기"};
@@ -187,7 +190,7 @@ const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
    set(ref(db,analyticsPath),aggregate).catch(error=>{console.warn("익명 통계 게시 권한 필요",error.code||error.message)});
   }
  }
- if(visitorNote)visitorNote.textContent="집계 시작 이후 · UID당 1명";
+ if(visitorNote)visitorNote.textContent="집계 시작 이후 · UID당 1명 · 과거 ChatGPT 유입 92명 제외";
  if(adminUnlocked)renderAdmin();
 },error=>{visitorDetailsReady=false;visitorDetailsError=error.code||"읽기 실패";if(adminUnlocked)renderAdmin();reportCount("total","원본 읽기 실패 ("+error.code+")");detailTotal=null;renderTotal();console.debug("방문 상세 조회",error.code)});
 function getEntryChannel(){
