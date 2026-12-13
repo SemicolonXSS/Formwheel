@@ -315,6 +315,7 @@ body #fw-project-rush-entry a,body[data-fw-global-theme] #fw-project-rush-entry 
 @media(max-width:700px){#fw-horizon-nav{position:fixed;bottom:0;left:0;right:0;margin:0;max-width:none;border-radius:14px 14px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
 </style>
 <style id="fw-horizon-views">.fw-horizon-off{display:none!important}#fw-horizon-nav a[aria-current="page"]{background:#6845a4}#fw-horizon-events{max-width:940px;margin:16px auto;padding:16px}body[data-horizon-view]:not([data-horizon-view="home"]) #fw-daily-pick{display:none!important}body[data-horizon-view="events"] #fw-horizon-event-content nav{display:flex;flex-wrap:wrap;gap:12px}@media(max-width:700px){#fw-horizon-nav a{font-size:12px}}</style>
+<style id="fw-horizon-home-only">body[data-horizon-view]:not([data-horizon-view="home"]) #fw-beta-switch,body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-home-banners,body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-library{display:none!important}</style>
 </head>
 <body>
 
@@ -352,7 +353,7 @@ body #fw-project-rush-entry a,body[data-fw-global-theme] #fw-project-rush-entry 
 <p style="margin:3px 0;font-size:12px" id="fw-a21-status">T21 달성! · 누적 방문자 확인 중…</p><progress id="fw-a21-progress" max="10000" aria-label="A21 누적 방문자 목표" style="width:100%;accent-color:#ffad55"></progress>
 <p style="margin:3px 0;font-size:12px" id="fw-a21-next">다음 체크포인트 확인 중…</p></section>
 
-<div style="display:flex;gap:6px;flex-wrap:wrap;max-width:940px;margin:6px auto"><a href="./100120.html" style="flex:1;min-width:130px;padding:8px 12px;border-radius:10px;background:#682b37;color:white;text-decoration:none;font-size:13px;font-weight:700">🌀 100120 · FORM RUSH ›</a><a href="./winter.html" style="flex:1;min-width:130px;padding:8px 12px;border-radius:10px;background:#245c72;color:white;text-decoration:none;font-size:13px;font-weight:700">🎄 WINTER FESTIVAL ›</a></div><script>if(new URLSearchParams(location.search).has('winterGift'))location.replace('./winter.html'+location.search+location.hash);</script>
+<div id="fw-horizon-home-banners" style="display:flex;gap:6px;flex-wrap:wrap;max-width:940px;margin:6px auto"><a href="./100120.html" style="flex:1;min-width:130px;padding:8px 12px;border-radius:10px;background:#682b37;color:white;text-decoration:none;font-size:13px;font-weight:700">🌀 100120 · FORM RUSH ›</a><a href="./winter.html" style="flex:1;min-width:130px;padding:8px 12px;border-radius:10px;background:#245c72;color:white;text-decoration:none;font-size:13px;font-weight:700">🎄 WINTER FESTIVAL ›</a></div><script>if(new URLSearchParams(location.search).has('winterGift'))location.replace('./winter.html'+location.search+location.hash);</script>
 <style>
 #fw-header-avatar{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;flex-shrink:0;line-height:1;transition:border .15s ease}#fw-header-featured{position:absolute;bottom:-6px;right:-7px;display:grid;place-items:center;width:23px;height:23px;border:2px solid white;border-radius:50%;background:#f0e9ff;font-size:13px;box-shadow:0 2px 8px #2222}#fw-header-featured[hidden]{display:none!important}.fw-profile-trigger{position:relative;overflow:visible!important}
 
