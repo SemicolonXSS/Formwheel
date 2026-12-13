@@ -303,6 +303,17 @@ body #fw-project-rush-entry a,body[data-fw-global-theme] #fw-project-rush-entry 
 #fw-live-count,#fw-live-peak,#fw-total-visitor-count{font-variant-numeric:tabular-nums;white-space:nowrap}
 .heroBadge{color:#174aa6}
 </style>
+<style id="fw-horizon-style">
+#fw-horizon-nav{display:flex;justify-content:center;gap:8px;max-width:940px;margin:8px auto;padding:6px;box-sizing:border-box;background:#29203e;color:#fff;border-radius:14px;z-index:90}
+#fw-horizon-nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px}
+#fw-horizon-nav a:hover,#fw-horizon-nav a:focus-visible{background:#6845a4;outline:2px solid #cbb5ff;outline-offset:-2px}
+#fw-horizon-library{max-width:940px;margin:8px auto;padding:12px;box-sizing:border-box;border:1px solid #8875ba;border-radius:14px;scroll-margin-top:100px}
+#fw-horizon-library h2{font-size:16px;margin:0 0 8px}
+.fw-horizon-actions{display:flex;gap:8px;flex-wrap:wrap}
+.fw-horizon-actions button{font:inherit;color:inherit;background:transparent;border:1px solid #8875ba;border-radius:9px;padding:8px 12px;cursor:pointer}
+#projects,#fw-main-content,#fw-next-recent,#fw-favorites-panel{scroll-margin-top:100px}
+@media(max-width:700px){#fw-horizon-nav{position:fixed;bottom:0;left:0;right:0;margin:0;max-width:none;border-radius:14px 14px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
+</style>
 </head>
 <body>
 
@@ -379,7 +390,7 @@ header .fw-profile-trigger{margin-left:0}
 <div id="fw-live-presence" aria-live="polite" style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px;background:#fff;border:1px solid #dfe7f0;border-radius:999px;padding:10px 14px;margin-bottom:16px;box-shadow:0 5px 20px #1d26530c"><span style="width:9px;height:9px;border-radius:50%;background:#24b47e;display:inline-block"></span><strong>Formwheel 전체 실시간 접속자 <span id="fw-live-count">확인 중…</span></strong><small id="fw-live-note" style="color:#6b7280">모든 게임 포함 · Firebase 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>🏆 최고 동접 <span id="fw-live-peak">확인 중…</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>📈 누적 방문자 <span id="fw-total-visitor-count">확인 중…</span></strong><small id="fw-total-visitor-note" style="color:#6b7280">집계 시작 이후</small></div>
 <div class="heroBadge">
   <span class="heroDot"></span>
-  FORMWHEEL PLATFORM
+  HUB 3.0 ALPHA · FORM HORIZON
 </div>
 
 <h1>Formwheel</h1>
@@ -388,6 +399,12 @@ header .fw-profile-trigger{margin-left:0}
 <p class="fw-brand-subtitle" style="display:block!important;box-sizing:border-box;width:100%;max-width:100%;align-self:center;justify-self:center;flex:0 0 auto;grid-column:1/-1;text-align:center!important;margin:8px auto 12px!important;font-size:clamp(14px,2vw,18px);line-height:1.5;opacity:.85">즐기고, 만들고, 발견하세요.</p>
 <span class="fw-brand-accent" aria-hidden="true"></span>
 
+</section>
+<nav id="fw-horizon-nav" aria-label="HUB 3.0 빠른 탐색">
+<a href="#fw-main-content">⌂ 홈</a><a href="#projects">⌕ 탐색</a><a href="#fw-horizon-library">☆ 보관함</a><a href="./profile.html">◎ 내 정보</a>
+</nav>
+<section id="fw-horizon-library" aria-labelledby="fw-horizon-title">
+<h2 id="fw-horizon-title">내 보관함</h2><div class="fw-horizon-actions"><button type="button" data-horizon="recent">최근 플레이</button><button type="button" data-horizon="favorites">즐겨찾기 설정</button></div>
 </section>
 <section id="projects">
 
@@ -1402,6 +1419,21 @@ window.addEventListener('load',()=>{const q=new URLSearchParams(location.search)
 })();
 </script>
 <style id="fw-card-first-compact">body.fw-beta-card .hero{padding-top:18px!important;padding-bottom:12px!important;margin-bottom:6px!important}body.fw-beta-card #fw-live-presence{margin-bottom:8px!important}body.fw-beta-card .hero h1{margin-block:6px!important}body.fw-beta-card #fw-edu-beta-entry{display:none!important}#fw-extra-discovery{margin:12px auto;max-width:960px}</style>
+<script id="fw-horizon-script">
+(function(){
+const library=document.getElementById('fw-horizon-library');
+library.addEventListener('click',function(e){
+const button=e.target.closest('button[data-horizon]');if(!button)return;
+if(button.dataset.horizon==='favorites'){
+const toggle=document.getElementById('fw-favorites-toggle'),panel=document.getElementById('fw-favorites-panel');
+if(panel.hidden)toggle.click();panel.scrollIntoView({block:'center'});toggle.focus({preventScroll:true});
+}else{
+const recent=document.getElementById('fw-next-recent'),details=document.getElementById('fw-extra-discovery'),toggle=document.getElementById('fw-next-expand');
+details.open=true;if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();recent.scrollIntoView({block:'center'});toggle.focus({preventScroll:true});
+}
+});
+})();
+</script>
 </body>
 </html>
 
