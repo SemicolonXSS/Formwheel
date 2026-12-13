@@ -28,7 +28,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),editor=$('editor'),language=$('language'),output=$('output'),preview=$('preview'),status=$('status');
 const starters={
-html:'<!doctype html>\n<html lang="ko">\n<head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:24px;color:#333}</style></head>\n<body><h1>Hello, Formwheel!</h1><button onclick="alert(\'안녕!\')">클릭</button><script id="fw-code-share-handler">(()=>{const url="https://semicolonxss.github.io/Formwheel/code.html";const status=document.getElementById("fw-code-share-status");document.getElementById("fw-code-share").addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title:"Formwheel Code Classroom",url});return;}if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);status.textContent=" 링크 복사 완료";return;}}catch(e){if(e.name==="AbortError")return;}window.prompt("코딩 도구 링크 복사",url);});})();</script></body>\n</html>',
+html:'<!doctype html>\n<html lang="ko">\n<head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:24px;color:#333}</style></head>\n<body><h1>Hello, Formwheel!</h1><button onclick="alert(\'안녕!\')">클릭</button></body>\n</html>',
 python:'print("Hello, Formwheel!")',
 fw:'import <basic>\n\nmain() int\n{\n    [Hello, World!];\n}',
 c:'#include <stdio.h>\nint main(void) {\n    printf("Hello, Formwheel!\\n");\n    return 0;\n}',
@@ -286,4 +286,4 @@ $('ci-run').onclick=()=>{ciFrames=[];ciPos=0;ciError='';ciSource=editor.value;if
     }
   });
 })();
-</script></body></html>
+</script><script id="fw-code-share-handler">(()=>{const url="https://semicolonxss.github.io/Formwheel/code.html";const status=document.getElementById("fw-code-share-status");document.getElementById("fw-code-share").addEventListener("click",async()=>{try{if(navigator.share){await navigator.share({title:"Formwheel Code Classroom",url});return;}if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);status.textContent=" 링크 복사 완료";return;}}catch(e){if(e.name==="AbortError")return;}window.prompt("코딩 도구 링크 복사",url);});})();</script></body></html>
