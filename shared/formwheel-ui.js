@@ -948,3 +948,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /* Global live broadcast: read-only, independent of game authentication. */
 if(location.hostname==="semicolonxss.github.io"&&!/^\/(Blitz|IWannaGetTheFlag)(\/|$)/i.test(location.pathname)){import("https://semicolonxss.github.io/Formwheel/shared/live-broadcast-receiver.js?v=20261210-target2").catch(e=>console.debug("Global broadcast unavailable",e));}
+
+
+/* Naver Analytics: asynchronous, public Formwheel pages only. */
+(function () {
+  if (location.protocol !== 'https:' || location.hostname !== 'semicolonxss.github.io') return;
+  if (!/^\/(?:Formwheel(?:_[a-z0-9]+)?|FormLab)(?:\/|$)/i.test(location.pathname)) return;
+  if (/(?:admin|refund|checkout|payment|rapid-shop|\/pay(?:\/|\.|$)|\/secret(?:\/|$)|\/profile(?:\/|\.|$)|\/id-center|\/settings|\/feedback|\/formwheel_form|\/formwheel_chat|\/formwheel_note)/i.test(location.pathname)) return;
+  if (location.search || location.hash) return;
+  if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  if (window.__fwNaverAnalytics || window.wcs || document.querySelector('script[src*="wcs.pstatic.net/wcslog.js"]')) return;
+  window.__fwNaverAnalytics = true;
+  var script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://wcs.pstatic.net/wcslog.js';
+  script.onload = function () {
+    if (!window.wcs || typeof window.wcs_do !== 'function') return;
+    window.wcs_add = window.wcs_add || {};
+    window.wcs_add.wa = '8d66c5306815e0';
+    window.wcs_do();
+  };
+  script.onerror = function () { script.remove(); };
+  document.head.appendChild(script);
+})();
