@@ -110,7 +110,9 @@ function translateDynamic(lang,root=document.body){
   if(current!==output)node.textContent=output;
  }
 }
-function language(){let value;try{value=localStorage.getItem(KEY)}catch{}return supported.includes(value)?value:"ko"}
+function preference(){let value;try{value=localStorage.getItem(KEY)}catch{}return supported.includes(value)?value:"auto"}
+function detectLanguage(languages){for(const tag of languages){const base=String(tag).toLowerCase().split(/[-_]/)[0];if(supported.includes(base))return base}return "en"}
+function language(){const value=preference();return value==="auto"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):value}
 function translateRoot(root,lang){
  if(!root?.isConnected)return;
  const select=selector=>[...(root.nodeType===1&&root.matches(selector)?[root]:[]),...(root.querySelectorAll?.(selector)||[])];
@@ -133,10 +135,10 @@ function withoutObservation(action){
 function apply(lang){
  document.documentElement.lang=lang;
  withoutObservation(()=>translateRoot(document.body,lang));
- const picker=document.getElementById("fw-language");if(picker)picker.value=lang;
+ const picker=document.getElementById("fw-language");if(picker)picker.value=preference();
  window.dispatchEvent(new CustomEvent("formwheel:languagechange",{detail:{language:lang}}));
 }
-function setLanguage(lang){if(!supported.includes(lang))return;try{localStorage.setItem(KEY,lang)}catch{}apply(lang)}
+function setLanguage(lang){if(lang!=="auto"&&!supported.includes(lang))return;try{localStorage.setItem(KEY,lang)}catch{}apply(lang==="auto"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):lang)}
 window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>translate(k,language())};
 function mount(){
  if(!document.getElementById("fw-language")){
@@ -144,7 +146,7 @@ function mount(){
   const target=slot||document.querySelector("header .fw-profile-trigger")||document.querySelector("header");
   if(target){
    const wrap=document.createElement("label");wrap.className="fw-language-control";
-   wrap.innerHTML='<span aria-hidden="true">🌐</span><span class="fw-language-sr">Language / 언어</span><select id="fw-language" aria-label="Language / 언어"><option value="ko">한국어</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option></select>';
+   wrap.innerHTML='<span aria-hidden="true">🌐</span><span class="fw-language-sr">Language / 언어</span><select id="fw-language" aria-label="Language / 언어"><option value="auto">Auto / 자동</option><option value="ko">한국어</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option></select>';
    if(slot)slot.replaceChildren(wrap);else target.before(wrap);
    wrap.querySelector("select").addEventListener("change",e=>setLanguage(e.target.value));
   }
@@ -168,6 +170,7 @@ function mount(){
  observer.observe(document.body,observerOptions);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
+window.addEventListener("languagechange",()=>{if(preference()==="auto")apply(language())});
 window.addEventListener("storage",e=>{if(e.key===KEY)apply(language())});
 })();
 
