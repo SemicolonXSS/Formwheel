@@ -234,7 +234,7 @@ $('freeMode').addEventListener('click',()=>{save();current=-1;load();renderProbl
 function runHtml(){preview.hidden=false;output.textContent='미리보기에서 웹 페이지를 확인하세요.';preview.srcdoc=editor.value;return editor.value}
 async function runPython(){const source=editor.value,runIndex=current,runLanguage=language.value;const isCurrent=()=>current===runIndex&&language.value===runLanguage&&editor.value===source;if(!window.loadPyodide){if(isCurrent())status.textContent='Python 실행 환경을 불러오는 중…';scriptLoading??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js';s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Python 실행 환경 다운로드 실패'))};document.head.append(s)}).catch(error=>{scriptLoading=null;throw error});await scriptLoading}if(!pyodide){loading??=window.loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'}).catch(error=>{loading=null;throw error});pyodide=await loading}let lines=[];pyodide.setStdout({batched:s=>lines.push(s)});pyodide.setStderr({batched:s=>lines.push(s)});try{await pyodide.runPythonAsync(source)}finally{if(isCurrent())output.textContent=lines.join('\n')}return lines.join('\n')}
 
-function runFw(){
+function runFw(trace=null){
  const src=editor.value.replace(/(\[[^\]\n]*\])|\/\/[^\n]*/g,(match,output)=>output??'').replace(/^\s*import\s*<basic>\s*$/gm,'');
  const vars=Object.create(null);let printed='',steps=0;
  function expr(raw){const tokens=(raw.trim().match(/(?:\d+(?:\.\d+)?)|(?:[A-Za-z_]\w*)|(?:===|!==|==|!=|<=|>=|&&|\|\||[+*\/%()!<>-])/g)||[]);if(tokens.join('')!==raw.replace(/\s+/g,''))throw Error('지원하지 않는 표현식: '+raw);let i=0;
@@ -245,8 +245,8 @@ function runFw(){
  function logic(){let v=compare();while(['&&','||'].includes(tokens[i])){let op=tokens[i++],b=compare();v=op==='&&'?Boolean(v&&b):Boolean(v||b)}return v}
  let v=logic();if(i!==tokens.length)throw Error('표현식 오류: '+raw);return v}
  const body=src.match(/(?:main\s*\(\s*\)\s*int|int\s+main\s*\(\s*\))\s*\{([\s\S]*)\}\s*$/);if(!body)throw Error('main() int 또는 int main() 형식이 필요합니다.');
- const lines=body[1].split('\n').map(x=>x.trim()).filter(Boolean);
- function block(start,end){let pc=start;while(pc<end){if(++steps>20000)throw Error('반복 실행 제한(20,000단계)을 초과했습니다.');let line=lines[pc];if(line==='}'||line==='{'||/^else\b/.test(line)){pc++;continue}
+ const offset=src.slice(0,body.index+body[0].indexOf('{')+1).split('\n').length; const numbered=body[1].split('\n').map((x,i)=>({text:x.trim(),line:offset+i})).filter(x=>x.text);const lines=numbered.map(x=>x.text);
+ function block(start,end){let pc=start;while(pc<end){if(++steps>20000)throw Error('반복 실행 제한(20,000단계)을 초과했습니다.');let line=lines[pc];if(trace)trace({line:numbered[pc].line,vars:{...vars},printed:printed.slice(0,4000)});if(line==='}'||line==='{'||/^else\b/.test(line)){pc++;continue}
  let m=line.match(/^while\s*\(\s*int\s+(\w+)\s*=\s*(.+?)\s*,\s*(<=|>=|<|>|==|!=)\s*(.+?)\s*,\s*(\w+)\+\+\s*\)\s*\{$/);
  if(m){let depth=1,j=pc+1;for(;j<end&&depth;j++){if(lines[j].endsWith('{'))depth++;if(lines[j]==='}')depth--}if(depth)throw Error('반복문 중괄호 오류');vars[m[1]]=expr(m[2]);if(m[5]!==m[1])throw Error('반복 변수 불일치');while(expr(m[1]+m[3]+m[4])){block(pc+1,j);vars[m[1]]++;if(++steps>20000)throw Error('반복 실행 제한 초과')}pc=j;continue}
  m=line.match(/^if\s*\((.+)\)\s*\{$/);if(m){let branches=[],j=pc,depth=0,begin=pc+1,condition=m[1];for(;j<end;j++){let t=lines[j];if(j===pc){depth=1;continue}if(t.endsWith('{'))depth++;if(t==='}'||t.startsWith('} else'))depth--;if(depth===0){branches.push({condition,start:begin,end:j});if(/^}\s*else\s+if\s*\((.+)\)\s*\{$/.test(t)){condition=t.match(/^}\s*else\s+if\s*\((.+)\)\s*\{$/)[1];begin=j+1;depth=1;continue}if(/^}\s*else\s*\{$/.test(t)){condition=null;begin=j+1;depth=1;continue}break}}if(depth)throw Error('조건문 중괄호 오류');for(let b of branches){if(b.condition===null||expr(b.condition)){block(b.start,b.end);break}}pc=j+1;continue}
@@ -258,7 +258,7 @@ function runFw(){
  if(line==='\\n;'){printed+='\n';pc++;continue}
  throw Error('지원하지 않는 FW 문장 ('+(pc+1)+'행): '+line);
  }}
- block(0,lines.length);output.textContent=printed;return printed;
+ block(0,lines.length);if(trace)trace({line:null,vars:{...vars},printed:printed.slice(0,4000)});output.textContent=printed;return printed;
 }
 
 async function run(){save();status.textContent='';preview.hidden=true;output.textContent='';if(language.value==='html')return runHtml();if(language.value==='python')return await runPython();if(language.value==='fw')return runFw();return await runNative()}
@@ -267,6 +267,10 @@ $('check').onclick=async()=>{const p=problems[current];if(!p){status.textContent
 $('reset').onclick=()=>{if(!confirm('현재 언어의 저장된 코드를 초기화할까요?'))return;try{localStorage.removeItem(current<0?key(language.value):problemKey(language.value,current))}catch{status.textContent='브라우저 저장소에 접근할 수 없어 초기화하지 못했습니다.';return}load()};
 $('download').onclick=()=>{save();const ext={html:'html',python:'py',c:'c',cpp:'cpp',java:'java',fw:'fw'}[language.value];const blob=new Blob([editor.value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=language.value==='java'?'Main.java':'formwheel-code.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 renderList();renderProblem();load();
+const inspector=document.createElement('details');inspector.id='code-inspector';inspector.innerHTML='<summary>CODE INSPECTOR · FW 실행 기록 디버거</summary><p>FW 전용: 실행 후 기록을 단계별로 탐색합니다. 브레이크포인트는 기록 탐색 위치이며 실제 실행을 중단하지 않습니다.</p><label>브레이크포인트 행 번호 <input type="text" placeholder="3, 5, 8" id="ci-break"></label> <button type="button" id="ci-run">실행 기록</button> <button type="button" id="ci-prev">이전</button> <button type="button" id="ci-next">다음</button> <button type="button" id="ci-continue">다음 브레이크포인트</button><pre id="ci-state" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></pre>';editor.after(inspector);
+let ciFrames=[],ciPos=0,ciSource='',ciError='';function ciRender(){const f=ciFrames[ciPos];$('ci-state').textContent=f?(ciSource!==editor.value?'코드 변경됨 · 이전 실행 기록\n':'')+(ciPos+1)+' / '+ciFrames.length+' · '+(f.line===null?'종료':'실행 직전 '+f.line+'행')+'\n'+(f.line===null?'':ciSource.split('\n')[f.line-1]||'')+'\n변수: '+JSON.stringify(f.vars,null,2)+'\n출력: '+f.printed+(ciError?'\n실행 오류: '+ciError:''):ciError||'기록 없음';$('ci-prev').disabled=ciPos===0;$('ci-next').disabled=ciPos>=ciFrames.length-1;$('ci-continue').disabled=ciPos>=ciFrames.length-1}
+$('ci-run').onclick=()=>{ciFrames=[];ciPos=0;ciError='';ciSource=editor.value;if(language.value!=='fw'){ciError='현재 FW 언어만 지원합니다.';ciRender();return}try{runFw(f=>{if(ciFrames.length>=1000)throw Error('디버그 기록 제한 1,000단계');ciFrames.push(f)})}catch(e){ciError=String(e)}ciRender()};$('ci-prev').onclick=()=>{ciPos=Math.max(0,ciPos-1);ciRender()};$('ci-next').onclick=()=>{ciPos=Math.min(ciFrames.length-1,ciPos+1);ciRender()};$('ci-continue').onclick=()=>{const bp=new Set($('ci-break').value.split(/[,\s]+/).filter(Boolean).map(Number));const next=ciFrames.findIndex((f,i)=>i>ciPos&&bp.has(f.line));ciPos=next<0?ciFrames.length-1:next;ciRender()};ciRender();
+
 })();
 </script><script>
 (function () {
