@@ -1142,6 +1142,8 @@ function render(){
     return ai - bi;
   });
 
+  if (typeof window.FormwheelHorizonFilter === "function") list = list.filter(window.FormwheelHorizonFilter);
+
   /* COUNT */
 
   countElement.textContent =
