@@ -1164,7 +1164,7 @@ function render(){
   // Group the visible cards by category without changing their filters or order within each group.
   const categoryOrder = ['game','create','tool'];
   const visibleCategories = categoryOrder.filter(category => list.some(project => project.category === category));
-  const groupedList = visibleCategories.flatMap(category => [
+  const groupedList = ["game","create","tool"].includes(document.body.dataset.horizonView) ? list : visibleCategories.flatMap(category => [
     {sectionCategory:category,sectionCount:list.filter(project => project.category === category).length},
     ...(!keyword && collapsedCategories[category] ? [] : list.filter(project => project.category === category))
   ]);
