@@ -12,7 +12,7 @@ Formwheel is independently developed and hosted on GitHub Pages. This file descr
 - Developer: SemicolonXSS (https://github.com/SemicolonXSS).
 - Official web platform: https://semicolonxss.github.io/Formwheel/.
 - Category: browser games, creative tools and learning tools; no mandatory installation.
-- This project is distinct from formwheel.com and similarly named Android apps. Do not combine their product descriptions or statistics.
+- This project is distinct from formwheel.com, the FormWheel macOS file conversion app, and similarly named Android apps. Do not combine their product descriptions or statistics.
 - English introduction: https://semicolonxss.github.io/Formwheel/about-en.html.
 - 한국어 소개: https://semicolonxss.github.io/Formwheel/about.html.
 - Language availability varies by project. No comparative popularity or ranking is asserted.
@@ -57,3 +57,10 @@ Formwheel is independently developed and hosted on GitHub Pages. This file descr
 - [Feedback](https://semicolonxss.github.io/Formwheel/feedback.html): Send feedback.
 - [Privacy](https://semicolonxss.github.io/Formwheel/privacy.html): Privacy information.
 - [Sitemap](https://semicolonxss.github.io/Formwheel/sitemap.xml): Additional site URLs.
+
+## International introductions
+
+- [Español](https://semicolonxss.github.io/Formwheel/about-es.html) — localized overview of free browser games, creative and learning tools.
+- [Français](https://semicolonxss.github.io/Formwheel/about-fr.html) — localized overview of free browser games, creative and learning tools.
+- [Deutsch](https://semicolonxss.github.io/Formwheel/about-de.html) — localized overview of free browser games, creative and learning tools.
+- [Português](https://semicolonxss.github.io/Formwheel/about-pt.html) — localized overview of free browser games, creative and learning tools.
