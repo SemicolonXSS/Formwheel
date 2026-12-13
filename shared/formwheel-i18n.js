@@ -2,7 +2,7 @@
 (()=>{
 "use strict";
 const KEY="formwheel.language";
-const supported=["ko","en"];
+const supported=["ko","en","es","fr","de","pt"];
 const lex={
  "⚔️ 빠른 대전":"⚔️ Quick Match","🎲 랜덤 플레이":"🎲 Random Play","공식 용어집":"Official Glossary",
  "오늘은 뭘 플레이할까?":"What will you play today?","편집":"Edit","순서 저장":"Save order","취소":"Cancel",
@@ -87,6 +87,8 @@ Object.assign(lex,{
  "일부 온라인 대전 연결 권한 점검 중": "Some online match connection permissions are under maintenance",
  "· 다른 기능은 이용할 수 있어요.": "· Other features remain available."
 });
+const extra={"설정":["Settings","Ajustes","Paramètres","Einstellungen","Configurações"],"⚙️ 설정":["⚙️ Settings","⚙️ Ajustes","⚙️ Paramètres","⚙️ Einstellungen","⚙️ Configurações"],"일반":["General","General","Général","Allgemein","Geral"],"화면":["Display","Pantalla","Affichage","Anzeige","Tela"],"편의":["Preferences","Preferencias","Préférences","Komfort","Preferências"],"데이터":["Data","Datos","Données","Daten","Dados"],"고급":["Advanced","Avanzado","Avancé","Erweitert","Avançado"],"🌐 언어":["🌐 Language","🌐 Idioma","🌐 Langue","🌐 Sprache","🌐 Idioma"],"홈":["Home","Inicio","Accueil","Startseite","Início"],"게임":["Games","Juegos","Jeux","Spiele","Jogos"],"창작":["Create","Crear","Créer","Kreativ","Criar"],"도구":["Tools","Herramientas","Outils","Werkzeuge","Ferramentas"],"이벤트":["Events","Eventos","Événements","Events","Eventos"],"전체":["All","Todo","Tout","Alle","Todos"],"설치 없는 무료 게임과 창작":["Free games and creation without installation","Juegos gratis y creación sin instalación","Jeux gratuits et création sans installation","Kostenlose Spiele und Kreativität ohne Installation","Jogos grátis e criação sem instalação"],"열기 →":["Open →","Abrir →","Ouvrir →","Öffnen →","Abrir →"],"온라인":["Online","En línea","En ligne","Online","Online"],"오프라인":["Offline","Sin conexión","Hors ligne","Offline","Offline"],"쉬움":["Easy","Fácil","Facile","Einfach","Fácil"],"보통":["Normal","Normal","Normal","Normal","Normal"],"어려움":["Hard","Difícil","Difficile","Schwer","Difícil"],"취소":["Cancel","Cancelar","Annuler","Abbrechen","Cancelar"],"로그아웃":["Sign out","Cerrar sesión","Déconnexion","Abmelden","Sair"]};
+const translate=(key,lang)=>extra[key]?.[supported.indexOf(lang)-1]||(lang==="en"?lex[key]:null)||key;
 const placeholders={"🔎 프로젝트 검색...":"🔎 Search projects...","친구 코드 6자리":"6-digit friend code"};
 const dynamicOriginals=new WeakMap();
 let pending=false,observer=null;
@@ -103,7 +105,7 @@ function translateDynamic(lang,root=document.body){
   const source=previous&&previous.output===current?previous.source:current;
   const trimmed=source.trim();
   if(!trimmed)continue;
-  const output=lang==="en"&&lex[trimmed]?source.replace(trimmed,lex[trimmed]):source;
+  const output=source.replace(trimmed,translate(trimmed,lang));
   dynamicOriginals.set(node,{source,output});
   if(current!==output)node.textContent=output;
  }
@@ -113,7 +115,7 @@ function translateRoot(root,lang){
  if(!root?.isConnected)return;
  const select=selector=>[...(root.nodeType===1&&root.matches(selector)?[root]:[]),...(root.querySelectorAll?.(selector)||[])];
  select("[data-fw-i18n]").forEach(el=>{
-   const key=el.getAttribute("data-fw-i18n");const value=lang==="en"?(lex[key]||key):key;if(el.textContent!==value)el.textContent=value;
+   const key=el.getAttribute("data-fw-i18n");const value=translate(key,lang);if(el.textContent!==value)el.textContent=value;
  });
  select("input[placeholder]").forEach(el=>{
   const original=el.dataset.fwOriginalPlaceholder||(el.dataset.fwOriginalPlaceholder=el.placeholder);
@@ -135,14 +137,15 @@ function apply(lang){
  window.dispatchEvent(new CustomEvent("formwheel:languagechange",{detail:{language:lang}}));
 }
 function setLanguage(lang){if(!supported.includes(lang))return;try{localStorage.setItem(KEY,lang)}catch{}apply(lang)}
-window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>language()==="en"?(lex[k]||k):k};
+window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>translate(k,language())};
 function mount(){
  if(!document.getElementById("fw-language")){
-  const target=document.querySelector("header .fw-profile-trigger")||document.querySelector("header");
+  const slot=document.getElementById("fw-settings-language");
+  const target=slot||document.querySelector("header .fw-profile-trigger")||document.querySelector("header");
   if(target){
    const wrap=document.createElement("label");wrap.className="fw-language-control";
-   wrap.innerHTML='<span aria-hidden="true">🌐</span><span class="fw-language-sr">Language / 언어</span><select id="fw-language" aria-label="Language / 언어"><option value="ko">한국어</option><option value="en">English</option></select>';
-   target.before(wrap);
+   wrap.innerHTML='<span aria-hidden="true">🌐</span><span class="fw-language-sr">Language / 언어</span><select id="fw-language" aria-label="Language / 언어"><option value="ko">한국어</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option></select>';
+   if(slot)slot.replaceChildren(wrap);else target.before(wrap);
    wrap.querySelector("select").addEventListener("change",e=>setLanguage(e.target.value));
   }
  }
