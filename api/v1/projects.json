@@ -6,7 +6,7 @@
   "projects": [
     {
       "name": "Workshop",
-      "category": "app",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel/workshop/"
     },
     {
@@ -16,12 +16,12 @@
     },
     {
       "name": "Calendar",
-      "category": "app",
+      "category": "tool",
       "url": "https://semicolonxss.github.io/Formwheel/calendar.html"
     },
     {
       "name": "EDU",
-      "category": "app",
+      "category": "tool",
       "url": "https://semicolonxss.github.io/Formwheel/edu.html"
     },
     {
@@ -46,17 +46,17 @@
     },
     {
       "name": "Whiteboard",
-      "category": "tool",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/"
     },
     {
       "name": "Paint",
-      "category": "tool",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel_Paint/"
     },
     {
       "name": "Animation",
-      "category": "tool",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel_Animation/"
     },
     {
@@ -76,7 +76,7 @@
     },
     {
       "name": "Form",
-      "category": "tool",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel_Form/"
     },
     {
@@ -86,7 +86,7 @@
     },
     {
       "name": "Quiz",
-      "category": "tool",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel_Quiz/"
     },
     {
@@ -96,7 +96,7 @@
     },
     {
       "name": "Edit",
-      "category": "tool",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel_Edit/"
     },
     {
@@ -116,17 +116,17 @@
     },
     {
       "name": "Note",
-      "category": "app",
+      "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel_Note/"
     },
     {
       "name": "Chat",
-      "category": "app",
+      "category": "tool",
       "url": "https://semicolonxss.github.io/Formwheel_Chat/"
     },
     {
       "name": "AI",
-      "category": "app",
+      "category": "tool",
       "url": "https://semicolonxss.github.io/Formwheel_AI/"
     },
     {
@@ -136,12 +136,12 @@
     },
     {
       "name": "AQS",
-      "category": "app",
+      "category": "tool",
       "url": "https://semicolonxss.github.io/Formwheel_AQS/"
     },
     {
       "name": "Spotlight",
-      "category": "app",
+      "category": "tool",
       "url": "https://semicolonxss.github.io/Formwheel_Spotlight/"
     },
     {
