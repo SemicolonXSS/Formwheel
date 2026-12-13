@@ -169,7 +169,19 @@ function coarseAnalytics(){
  }
  // Hide small segments to avoid exposing individual visit times or origins.
  const grouped=values=>Object.fromEntries(Object.entries(values).filter(([,count])=>count>=5));
- return {total:entries.length,returning:repeat>=5?repeat:null,engaged:engaged>=5?engaged:null,daily:grouped(daily),channels:grouped(channels),updatedAt:Date.now(),schema:1};
+ const countryCounts=new Map();
+ const names=new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"});
+ let unknown=0;
+ for(const [,v] of entries){
+  const code=typeof v.firstCountryCode==="string"?v.firstCountryCode.toUpperCase():"";
+  if(!/^[A-Z]{2}$/.test(code)||["ZZ","XX","EU","UN","QO"].includes(code)||!names.of(code)){unknown++;continue}
+  countryCounts.set(code,(countryCounts.get(code)||0)+1);
+ }
+ const countries={};let other=0;
+ for(const [code,count] of countryCounts){if(count>=5)countries[code]=count;else other+=count}
+ if(other>=5)countries.other=other;
+ if(unknown>=5)countries.unknown=unknown;
+ return {countries,countryCount:Object.keys(countries).filter(k=>/^[A-Z]{2}$/.test(k)).length,total:entries.length,returning:repeat>=5?repeat:null,engaged:engaged>=5?engaged:null,daily:grouped(daily),channels:grouped(channels),updatedAt:Date.now(),schema:1};
 }
 const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
  latestVisitors=snapshot.val()||{};visitorDetailsReady=true;visitorDetailsError="";
@@ -183,7 +195,7 @@ const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
   // Never write individual records to the public location.
   const aggregate=coarseAnalytics();
   const previous=publicAnalytics;
-  if(!previous||aggregate.total!==previous.total||Date.now()-Number(previous.updatedAt||0)>3600000){
+  if(!previous||!previous.countries||aggregate.total!==previous.total||JSON.stringify(aggregate.countries)!==JSON.stringify(previous.countries)||Date.now()-Number(previous.updatedAt||0)>3600000){
    set(ref(db,analyticsPath),aggregate).catch(error=>{console.warn("익명 통계 게시 권한 필요",error.code||error.message)});
   }
  }
@@ -525,6 +537,25 @@ function renderVisitorAdmin(){
    };
    display("📅 날짜별 신규 방문자",publicAnalytics.daily);
    display("🔎 유입 경로별 신규 방문자",publicAnalytics.channels);
+   const countryBlock=document.createElement("details");countryBlock.open=true;countryBlock.style.marginTop="12px";
+   const countryTitle=document.createElement("summary");countryTitle.textContent="🌍 국가별 방문자";countryBlock.appendChild(countryTitle);
+   const countryNames=new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"});
+   const countryData=publicAnalytics.countries;
+   if(countryData&&typeof countryData==="object"){
+    const rows=Object.entries(countryData).filter(([code,count])=>Number.isSafeInteger(count)&&count>=5&&count<=publicAnalytics.total&&(code==="other"||code==="unknown"||(/^[A-Z]{2}$/.test(code)&&countryNames.of(code))));
+    const summary=document.createElement("p");summary.textContent="공개 국가 "+rows.filter(([code])=>/^[A-Z]{2}$/.test(code)).length+"개";countryBlock.appendChild(summary);
+    for(const [code,count] of rows.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))){
+     const line=document.createElement("div");line.style.cssText="margin:8px 0;font-size:12px";
+     const caption=document.createElement("div");
+     const name=code==="other"?"🌐 기타":code==="unknown"?"🌐 미확인":String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0)))+" "+countryNames.of(code);
+     const pct=publicAnalytics.total?count/publicAnalytics.total*100:0;
+     caption.textContent=name+" · "+count.toLocaleString("ko-KR")+"명 ("+pct.toFixed(1)+"%)";
+     const meter=document.createElement("progress");meter.max=100;meter.value=pct;meter.style.cssText="width:100%;height:8px";meter.setAttribute("aria-label",caption.textContent);
+     line.append(caption,meter);countryBlock.appendChild(line);
+    }
+   }else{const p=document.createElement("p");p.textContent="국가별 공개 집계 갱신 대기 중";countryBlock.appendChild(p)}
+   const countryFoot=document.createElement("small");countryFoot.textContent="최초 확인 국가 기준 · 5명 미만 구간 비공개 또는 기타 통합 · 비율은 전체 고유 방문자 기준";countryBlock.appendChild(countryFoot);status.appendChild(countryBlock);
+
    const download=document.createElement("button");download.type="button";download.textContent="⬇ 익명 통계 CSV";
    download.style.cssText="padding:9px 12px;margin-top:10px;border:0;border-radius:9px;background:#3439bd;color:#fff";
    download.onclick=()=>{
