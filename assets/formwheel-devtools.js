@@ -152,7 +152,8 @@ style.textContent+=
 '#fw-dev-panel button:focus-visible,#fw-dev-panel input:focus-visible,#fw-dev-panel select:focus-visible,#fw-dev-toggle:focus-visible{outline-color:#55d4ff}'+
 '#fw-dev-panel .fw-body{background:#081725}'+
 '#fw-dev-panel{box-sizing:border-box;max-height:calc(100dvh - 16px);min-width:0}#fw-dev-panel .fw-head{flex-wrap:nowrap;min-width:0;overflow-x:auto}#fw-dev-panel .fw-head>div{flex-wrap:nowrap;flex:0 0 auto;width:auto}#fw-dev-panel .fw-head button{flex:0 0 auto;white-space:nowrap}#fw-dev-panel .fw-body{min-height:0;min-width:0;flex:1 1 0;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}#fw-dev-panel .fw-body[hidden],#fw-dev-panel .fw-controls[hidden]{display:none!important}'+
-'#fw-dev-panel .fw-line{background:#10283c;border-color:#244d67}'+
+'#fw-dev-panel .fw-head,#fw-dev-panel .fw-tabs,#fw-dev-panel .fw-controls{position:relative;z-index:2;flex:0 0 auto;min-height:0}#fw-dev-panel .fw-body{position:relative;z-index:0;isolation:isolate;contain:paint;display:block;min-height:0;overflow:auto}#fw-dev-panel .fw-line{position:static!important;inset:auto!important;transform:none!important;float:none!important;display:block;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;white-space:pre-wrap}#fw-dev-panel .fw-head{justify-content:flex-start}#fw-dev-panel .fw-head>div{margin-left:auto}'+
+ '#fw-dev-panel .fw-line{background:#10283c;border-color:#244d67}'+
 '#fw-dev-toggle{background:linear-gradient(120deg,#067bb8,#103d70);border-color:#54cafa;box-shadow:0 8px 28px #002e52aa}';
 document.head.append(style);
 const toggle=document.createElement('button');toggle.id='fw-dev-toggle';toggle.type='button';toggle.textContent='</>';toggle.setAttribute('aria-label','FW12 열기 (Ctrl + ;)');document.body.append(toggle);
