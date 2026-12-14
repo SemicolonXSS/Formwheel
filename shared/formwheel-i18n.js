@@ -139,7 +139,8 @@ function apply(lang){
  window.dispatchEvent(new CustomEvent("formwheel:languagechange",{detail:{language:lang}}));
 }
 function setLanguage(lang){if(lang!=="auto"&&!supported.includes(lang))return;try{localStorage.setItem(KEY,lang)}catch{}apply(lang==="auto"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):lang)}
-window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>translate(k,language())};
+function auditDictionary(){const keys=[...new Set([...Object.keys(lex),...Object.keys(extra)])];return supported.filter(l=>l!=="ko").map(lang=>{const missing=keys.filter(k=>!(extra[k]?.[supported.indexOf(lang)-1]||(lang==="en"?lex[k]:null)));return {language:lang,total:keys.length,translated:keys.length-missing.length,missing}})}
+window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>translate(k,language()),auditDictionary};
 function mount(){
  if(!document.getElementById("fw-language")){
   const slot=document.getElementById("fw-settings-language");
