@@ -44,7 +44,7 @@ const specs=[
 [2,'green','blue','blue'],[3,'blue','yellow','yellow'],[3,'red','green','green'],
 [2,'white','red','red'],[3,'yellow','white','white']
 ];
-let level=0,angles=[],active=false,won=false,drag=-1;
+let level=0,angles=[],active=false,won=false,drag=-1,dragPointer=null;
 const minus=(a,b)=>[a[0]-b[0],a[1]-b[1]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
 function raySegment(p,d,a,b){let v=minus(b,a),den=cross(d,v);if(Math.abs(den)<1e-7)return null;let q=minus(a,p),t=cross(q,v)/den,u=cross(q,d)/den;return t>.02&&u>=0&&u<=1?{t,p:[p[0]+d[0]*t,p[1]+d[1]*t]}:null}
 function mirrors(){return layouts[specs[level][0]-1].map((m,i)=>({...m,angle:angles[i]}))}
@@ -72,14 +72,15 @@ ctx.save();ctx.translate(70,300);ctx.fillStyle='#facc15';ctx.fillRect(-55,-21,55
 const result=trace();for(let seg of (active||relaxed?result.segments:[])){ctx.strokeStyle=palette[seg.color];ctx.lineWidth=active?6:3;ctx.globalAlpha=active?1:.6;ctx.beginPath();ctx.moveTo(...seg.a);ctx.lineTo(...seg.b);ctx.stroke()}ctx.globalAlpha=1;
 if(active&&result.hit&&!won){won=true;$('status').textContent='🎯 색깔까지 일치! 성공!';$('next').disabled=false}
 }
-function load(){let count=specs[level][0];angles=layouts[count-1].map(()=>0);active=false;won=false;$('next').disabled=true;$('levels').textContent='STAGE '+(level+1)+' / '+specs.length+' · 거울 '+count+'개';$('status').textContent='시작 '+names[specs[level][1]]+' → 목표 '+names[specs[level][2]]+' · '+(relaxed?'거울 각도를 맞춰봐!':'모든 거울을 순서대로 사용! 발사 전 경로는 비공개.')+'';$('controls').innerHTML=angles.map((a,i)=>'<label>🪞 거울 M'+(i+1)+' <output id="out'+i+'">0°</output><input id="m'+i+'" type="range" min="-90" max="90" step="1" value="0"></label>').join('');angles.forEach((_,i)=>{$('m'+i).oninput=e=>{angles[i]=+e.target.value;$('out'+i).textContent=angles[i]+'°';active=false;won=false;$('next').disabled=true;render()}});render()}
+function load(){drag=-1;dragPointer=null;let count=specs[level][0];angles=layouts[count-1].map(()=>0);active=false;won=false;$('next').disabled=true;$('levels').textContent='STAGE '+(level+1)+' / '+specs.length+' · 거울 '+count+'개';$('status').textContent='시작 '+names[specs[level][1]]+' → 목표 '+names[specs[level][2]]+' · '+(relaxed?'거울 각도를 맞춰봐!':'모든 거울을 순서대로 사용! 발사 전 경로는 비공개.')+'';$('controls').innerHTML=angles.map((a,i)=>'<label>🪞 거울 M'+(i+1)+' <output id="out'+i+'">0°</output><input id="m'+i+'" type="range" min="-90" max="90" step="1" value="0"></label>').join('');angles.forEach((_,i)=>{$('m'+i).oninput=e=>{angles[i]=+e.target.value;$('out'+i).textContent=angles[i]+'°';active=false;won=false;$('next').disabled=true;render()}});render()}
 $('fire').onclick=()=>{active=true;render();if(!won)$('status').textContent='빛이 목표에 닿지 않았거나 색이 달라! 다시 조절해봐.'};
 $('next').onclick=()=>{if(won){level=(level+1)%specs.length;load()}};
 $('reset').onclick=load;
 function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*560/r.height]}
-canvas.onpointerdown=e=>{let p=point(e),ms=mirrors();drag=ms.findIndex(m=>Math.hypot(p[0]-m.x,p[1]-m.y)<95);if(drag>=0)canvas.setPointerCapture(e.pointerId)};
-canvas.onpointermove=e=>{if(drag<0)return;let p=point(e),m=mirrors()[drag],angle=Math.atan2(p[1]-m.y,p[0]-m.x)*180/PI;angle=Math.max(-90,Math.min(90,Math.round(angle)));angles[drag]=angle;$('m'+drag).value=angle;$('out'+drag).textContent=angle+'°';active=false;render()};
-canvas.onpointerup=()=>drag=-1;canvas.onpointercancel=()=>drag=-1;
+canvas.onpointerdown=e=>{if(dragPointer!==null)return;let p=point(e),ms=mirrors();drag=ms.findIndex(m=>Math.hypot(p[0]-m.x,p[1]-m.y)<95);if(drag>=0){canvas.setPointerCapture(e.pointerId);dragPointer=e.pointerId}};
+canvas.onpointermove=e=>{if(drag<0||e.pointerId!==dragPointer)return;let p=point(e),m=mirrors()[drag],angle=Math.atan2(p[1]-m.y,p[0]-m.x)*180/PI;angle=Math.max(-90,Math.min(90,Math.round(angle)));angles[drag]=angle;$('m'+drag).value=angle;$('out'+drag).textContent=angle+'°';active=false;render()};
+function endDrag(e){if(e.pointerId===dragPointer){drag=-1;dragPointer=null}}
+canvas.onpointerup=endDrag;canvas.onpointercancel=endDrag;canvas.onlostpointercapture=endDrag;
 load();
 
 }else{
