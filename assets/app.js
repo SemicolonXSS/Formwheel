@@ -1220,6 +1220,7 @@ function render(){
               <div class="cardCategory">
                 ${categoryLabel[project.category]}
               </div>
+              ${constructionNotice ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:11px;line-height:1.4;white-space:normal">🚧 일부 기능 점검 중</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
 
             </div>
 
@@ -1255,7 +1256,7 @@ function render(){
             <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(project.name)} 개발 진행률 추정" aria-valuemin="0" aria-valuemax="100" ${maturityScore(project.name) == null ? 'aria-valuetext="평가 대기"' : `aria-valuenow="${maturityScore(project.name)}"`}><div class="fw-maturity-fill" style="width:${maturityScore(project.name) ?? 0}%"></div></div>
             <div style="font-size:11px;opacity:.8;margin-top:4px">전체 실행 검증 미완료</div>
           </div>
-          ${constructionNotice ? `<div role="note" style="margin:8px 10px 0;padding:9px 11px;border-radius:10px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:12px;line-height:1.55"><strong>🚧 일부 기능 검증 중</strong><div>${escapeHTML(constructionNotice)}</div></div>` : ""}
+
           <div class="cardBottom">
             <a class="fw-card-keywords" href="${escapeHTML(project.url)}" data-fw-project="${escapeHTML(project.name)}" rel="noopener noreferrer" aria-label="${escapeHTML(project.name)} 열기" title="${escapeHTML(project.keywords || "")}" style="display:flex;flex-wrap:wrap;gap:5px;text-decoration:none;color:inherit;align-items:center">
               ${(project.keywords || "").split(/\s+/).filter(Boolean).slice(0,5).map(word => `<span style="font-size:11px;line-height:1.4;padding:3px 7px;border:1px solid currentColor;border-radius:999px;opacity:.8;overflow-wrap:anywhere;max-width:100%">#${escapeHTML(word)}</span>`).join("")}
