@@ -18,7 +18,7 @@ const dayKey=Number(datePart('year')+datePart('month')+datePart('day'));
 const daily=games[(dayKey+3)%games.length]||games[0];
 const style=document.createElement('style');style.textContent=`
 #fw-discovery{max-width:1050px;margin:22px auto;padding:20px;border-radius:22px;background:linear-gradient(135deg,#291b50,#16152c);border:1px solid #7552b0;color:#faf7ff;font:15px/1.55 system-ui,sans-serif;box-sizing:border-box}
-#fw-discovery *{box-sizing:border-box}#fw-discovery h2{color:white;margin:0 0 8px;font-size:22px}#fw-discovery p{color:#d8ccec;margin:5px 0 12px}
+#fw-discovery *{box-sizing:border-box}#fw-discovery h2{color:#fff!important;margin:0 0 8px;font-size:22px}#fw-discovery p{color:#fff!important;margin:5px 0 12px}
 #fw-discovery .fw-discovery-actions{display:flex;flex-wrap:wrap;gap:10px}
 #fw-discovery a,#fw-discovery button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border-radius:12px;background:#d5b6ff;color:#221337;border:0;font:800 14px system-ui,sans-serif;text-decoration:none;cursor:pointer}
 #fw-discovery .fw-secondary{background:#433268;color:#fff}#fw-discovery :is(a,button):focus-visible{outline:3px solid #ffd17d;outline-offset:3px}
