@@ -57,7 +57,7 @@
         },
         "total": {
           ".read": true,
-          ".write": "auth != null && (auth.token.producer === true || auth.token.admin === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))",
+          ".write": "(auth != null && (auth.token.producer === true || auth.token.admin === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))) && (newData.exists())",
           ".validate": "newData.hasChildren(['count','updatedAt']) && newData.child('count').isNumber() && newData.child('count').val() >= 0 && newData.child('count').val() % 1 === 0 && newData.child('updatedAt').isNumber() && newData.child('updatedAt').val() <= now + 60000 && (!data.child('count').exists() || newData.child('count').val() >= data.child('count').val())",
           "count": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
@@ -467,7 +467,7 @@
       "visitorStats": {
         "livePeak": {
           ".read": true,
-          ".write": "auth != null && (auth.token.producer === true || auth.token.admin === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))",
+          ".write": "(auth != null && (auth.token.producer === true || auth.token.admin === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))) && (newData.exists())",
           ".validate": "newData.hasChildren(['count','recordedAt']) && newData.child('count').isNumber() && newData.child('count').val() >= 0 && newData.child('count').val() % 1 === 0 && (!data.child('count').exists() || newData.child('count').val() >= data.child('count').val()) && newData.child('recordedAt').isNumber() && newData.child('recordedAt').val() > 0 && newData.child('recordedAt').val() <= now + 60000",
           "count": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
@@ -485,7 +485,7 @@
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.exists() && newData.child('firstSeen').isNumber() && newData.child('firstSeen').val() >= now-86400000 && newData.child('firstSeen').val() <= now+60000) || (data.exists() && newData.exists() && newData.child('firstSeen').val() === data.child('firstSeen').val()))",
-            ".validate": "newData.hasChildren(['firstSeen','accountType','totalMs','visitCount','lastCountedAt','lastVisitAt']) && newData.child('firstSeen').isNumber() && (data.exists() ? newData.child('accountType').val() === data.child('accountType').val() : (newData.child('accountType').val() === 'guest' || newData.child('accountType').val() === 'account')) && newData.child('totalMs').isNumber() && newData.child('totalMs').val() >= 0 && newData.child('visitCount').isNumber() && newData.child('visitCount').val() >= 1 && newData.child('lastCountedAt').isNumber() && newData.child('lastVisitAt').isNumber()",
+            ".validate": "((newData.hasChildren(['firstSeen','accountType','totalMs','visitCount','lastCountedAt','lastVisitAt']) && newData.child('firstSeen').isNumber() && (data.exists() ? newData.child('accountType').val() === data.child('accountType').val() : (newData.child('accountType').val() === 'guest' || newData.child('accountType').val() === 'account')) && newData.child('totalMs').isNumber() && newData.child('totalMs').val() >= 0 && newData.child('visitCount').isNumber() && newData.child('visitCount').val() >= 1 && newData.child('lastCountedAt').isNumber() && newData.child('lastVisitAt').isNumber()) && ((!data.child('firstCountryCode').exists() || newData.child('firstCountryCode').val() === data.child('firstCountryCode').val()))) && ((data.exists() || (newData.child('accountType').val() === 'guest' && auth.token.firebase.sign_in_provider === 'anonymous') || (newData.child('accountType').val() === 'account' && auth.token.firebase.sign_in_provider !== 'anonymous')))",
             "firstSeen": {
               ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
             },
