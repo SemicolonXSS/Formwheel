@@ -843,6 +843,7 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 }
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
+  "TWO": "온라인 방 생성·참가·메시지 전송 권한 검증 필요",
     "Battle": "온라인 방 만들기·참가와 퀴즈 목록 불러오기",
   "Risk": "온라인 방 만들기·참가",
   "GCrown": "온라인 방 만들기·참가",
@@ -865,7 +866,6 @@ const constructionWarnings = {
   "PVP": "온라인 방 종료·준비 상태 및 조이스틱 동기화 검증 중",
   "Whiteboard": "온라인 접속 등록·퇴장 규칙 검증 중",
   "Reflex": "온라인 방장 승계 검증 중",
-  "Bomb": "온라인 방장 승계 검증 중",
   "Pulse": "온라인 베타 방 연결·진행도 동기화 검증 중"
 };
 
