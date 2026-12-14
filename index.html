@@ -227,65 +227,9 @@ main .heroButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #fw-hub-shortcuts a:hover,#fw-hub-shortcuts a:focus-visible{background:#f1efff;border-color:#9c93dc;outline-offset:2px}
 @media(max-width:540px){#fw-hub-shortcuts{gap:5px;margin-bottom:8px}#fw-hub-shortcuts a{font-size:11px;padding:7px 9px}}
 </style>
-<style id="fw-beta-orbit-styles">
-#fw-beta-switch{position:relative;top:auto;z-index:9998;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;background:#f8faff;border-bottom:1px solid #cfd9ed;box-shadow:0 2px 8px #102e5310;color:#253251;font-family:system-ui,sans-serif}
-#fw-beta-switch strong{font-size:13px;margin-right:8px}#fw-beta-switch button{appearance:none;border:1px solid #cad5e9;border-radius:12px;background:#fff;color:#263a60;padding:11px 16px;font:700 14px system-ui,sans-serif;cursor:pointer;min-height:44px}
-#fw-beta-switch button[aria-pressed="true"]{background:#2856ae;color:white;border-color:#2856ae}
-body.fw-beta-simple #cards{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important;gap:10px!important}
-body.fw-beta-simple #cards .card{min-width:0!important;min-height:0!important;padding:12px!important;border-radius:14px!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;gap:7px!important}
-body.fw-beta-simple #cards .cardTop{margin:0!important;padding:0!important;min-height:0!important}
-body.fw-beta-simple #cards .cardTitle{font-size:15px!important;line-height:1.35!important}
-body.fw-beta-simple #cards .cardBottom{margin-top:auto!important;padding-top:5px!important}
-body.fw-beta-simple #cards .cardDescription,body.fw-beta-simple #cards .cardDesc{display:none!important}
-@media(max-width:540px){#fw-beta-switch{gap:5px;flex-wrap:wrap}#fw-beta-switch strong{width:100%;text-align:center}#fw-beta-switch button{flex:1}body.fw-beta-simple #cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-</style>
-<style id="fw-beta-simple-20261025">
-body.fw-beta-simple > :not(#fw-beta-switch):not(#fw-beta-simple-view):not(#fw-halloween):not(#fw-hw-ghost-field):not(.fw-hw-ghost):not(.fw-command-backdrop):not(#fw-vk):not([role="dialog"]):not([role="status"]):not([role="alert"]):not(script):not(style){display:none!important}
-#fw-beta-simple-view{max-width:1060px;margin:0 auto;padding:20px 16px 95px;font-family:system-ui,-apple-system,sans-serif;color:#263451}
-#fw-beta-simple-view[hidden]{display:none!important}
-#fw-beta-simple-view .fw-b-panel{background:#fff;border:1px solid #e0e7f3;border-radius:19px;padding:19px;margin-bottom:15px;box-shadow:0 5px 22px #233c6610}
-#fw-beta-simple-view .fw-b-hero{background:linear-gradient(115deg,#152c56,#3b63a8);color:white;padding:28px 22px}
-#fw-beta-simple-view h1{font-size:clamp(24px,5vw,34px);margin:0 0 8px}
-#fw-beta-simple-view h2{font-size:19px;margin:0 0 12px}
-#fw-beta-simple-view p{line-height:1.55;margin:7px 0 12px}
-#fw-beta-simple-view .fw-b-actions,#fw-beta-simple-view .fw-b-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-#fw-beta-simple-view button,#fw-beta-simple-view a.fw-b-action{font:750 16px system-ui,-apple-system,sans-serif;cursor:pointer;text-decoration:none;text-align:center;color:#24426c;background:#f4f7ff;border:1px solid #d9e3f4;border-radius:15px;padding:17px 10px;min-height:69px;display:flex;justify-content:center;align-items:center}
-#fw-beta-simple-view button[aria-pressed=true]{background:#2856ae;color:white}
-#fw-beta-simple-view input{width:100%;border:1px solid #ccd7e8;border-radius:13px;padding:14px;font-size:16px;margin:8px 0 13px;background:white;color:#263451}
-#fw-beta-simple-view .fw-b-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-#fw-beta-simple-view .fw-b-item{display:block;text-decoration:none;color:#273a60;border:1px solid #dce4f0;background:white;padding:15px;border-radius:14px;min-height:72px}
-#fw-beta-simple-view .fw-b-item strong{display:block;font-size:15px;margin-bottom:5px}
-#fw-beta-simple-view .fw-b-item small{color:#6b7892}
-#fw-beta-simple-view .fw-b-muted{color:#66738d;font-size:13px}
-@media(max-width:650px){#fw-beta-simple-view .fw-b-actions,#fw-beta-simple-view .fw-b-categories{grid-template-columns:repeat(2,minmax(0,1fr))}#fw-beta-simple-view .fw-b-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-#fw-beta-simple-view .fw-b-category-choice{flex-direction:column;gap:6px;line-height:1.25}
-#fw-beta-simple-view .fw-b-category-choice small{font-size:12px;font-weight:500;opacity:.8;white-space:nowrap}
-#fw-beta-simple-view .fw-b-item small{display:block;line-height:1.5;overflow-wrap:anywhere;margin-top:5px}
-</style>
-<style id="fw-compact-flow-20261028">
-/* Compact Flow 1.0: only the simple view. Category navigation remains JS-driven. */
-#fw-beta-simple-view{max-width:1100px;padding:12px 12px 72px}
-#fw-beta-simple-view .fw-b-panel{padding:13px;margin-bottom:10px;border-radius:14px}
-#fw-beta-simple-view .fw-b-hero{padding:18px 16px}
-#fw-beta-simple-view h2{font-size:17px;margin-bottom:9px}
-#fw-beta-simple-view .fw-b-actions,#fw-beta-simple-view .fw-b-categories{gap:8px}
-#fw-beta-simple-view button,#fw-beta-simple-view a.fw-b-action{min-height:44px;padding:10px 8px;font-size:13px;border-radius:11px;box-sizing:border-box}
-#fw-beta-simple-view .fw-b-category-choice{min-height:56px;gap:3px}
-#fw-beta-simple-view .fw-b-category-choice small{font-size:10px;white-space:normal}
-#fw-beta-simple-view input{box-sizing:border-box;padding:11px 12px;margin:6px 0 10px;min-height:44px}
-#fw-beta-simple-view .fw-b-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#fw-beta-simple-view .fw-b-item{box-sizing:border-box;min-width:0;min-height:66px;padding:10px;border-radius:11px;display:flex;flex-direction:column;justify-content:center;gap:3px}
-#fw-beta-simple-view .fw-b-item strong{font-size:13px;margin:0;overflow-wrap:anywhere}
-#fw-beta-simple-view .fw-b-item small{font-size:11px;margin:0;line-height:1.35}
-#fw-beta-simple-view .fw-b-item:hover{border-color:#8496cf;background:#f6f8ff}
-#fw-beta-simple-view .fw-b-item:focus-visible,#fw-beta-simple-view button:focus-visible{outline:3px solid #315bd2;outline-offset:2px}
-#fw-beta-simple-view .fw-b-item:active{transform:scale(.985)}
-@media(max-width:900px){#fw-beta-simple-view .fw-b-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){#fw-beta-simple-view .fw-b-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#fw-beta-simple-view{padding:10px 9px 64px}#fw-beta-simple-view .fw-b-panel{padding:11px}#fw-beta-simple-view .fw-b-actions,#fw-beta-simple-view .fw-b-categories{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:320px){#fw-beta-simple-view .fw-b-grid{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){#fw-beta-simple-view .fw-b-item:active{transform:none}}
-</style>
+
+
 <script src="./shared/settings-state.js?v=20261203-merge"></script><!-- HUB policy: do not reintroduce the visible return-to-content button. Keep keyboard navigation intact. -->
 <style id="fw-hub-no-return-link">.fw-skip-link, a.skip-link, a.skip-to-content, #skip-link, #skip-to-content {display:none!important}</style><script id="fw-hub-skip-link-guard">(()=>{const labels=new Set(['본문으로 바로가기','본문으로 바로 가기','본문으로 돌아가기','본문 바로가기','본문 바로 가기','Skip to main content','Skip to content']);function clean(){document.querySelectorAll('a,button,[role="button"]').forEach(el=>{if(el.matches('.fw-skip-link,.skip-link,.skip-to-content,#skip-link,#skip-to-content')||labels.has(el.textContent.trim().replace(/\s+/g,' ')))el.remove()})}const start=()=>{clean();new MutationObserver(records=>{if(records.some(r=>r.addedNodes.length||r.type==='characterData'))clean()}).observe(document.body,{childList:true,subtree:true,characterData:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();</script><style id="fw-campaign-contrast">
 body #fw-a21,body #fw-project-rush-entry,
@@ -1070,7 +1014,7 @@ document.getElementById("fw-match-close").onclick=()=>{modal.hidden=true};
 const KEY='fw-find10-challenge',RESULT='fw-find10-result',PENDING='fw-find10-pending';
 let data;try{data=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(err){console.warn('Find10 state unavailable',err)}
 if(data?.slug&&(new URLSearchParams(location.search).get('fwFind10')==='1'||data.paused)){
- try{if(data.homeMode==='card'||data.homeMode==='simple')localStorage.setItem('formwheel-hub-display-version',data.homeMode)}catch(e){}
+ 
  try{
  const now=Date.now();
  if(!Number.isFinite(data.elapsedMs))data.elapsedMs=Number.isFinite(data.startedAt)&&data.startedAt>0?Math.max(0,now-data.startedAt):0;
@@ -1145,44 +1089,8 @@ document.querySelectorAll('#projects .card').forEach(card=>{
 });
 </script>
 <script type="module" src="./assets/playtester-hub.js?v=20261025-1"></script>
-<script id="fw-beta-orbit-switch-script">
-(function(){
-'use strict';
-var key='formwheel-hub-display-version-v2',mode='card',category='all',tab='home';
-function getSaved(){try{var stored=localStorage.getItem(key);return stored==='card'||stored==='simple'?stored:'card'}catch(e){return 'card'}}
-function apply(next){mode=next==='simple'?'simple':'card';document.body.classList.toggle('fw-beta-simple',mode==='simple');document.body.classList.toggle('fw-beta-card',mode==='card');document.getElementById('fw-beta-simple-view').hidden=mode!=='simple';document.querySelectorAll('#fw-beta-switch button[data-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});try{localStorage.setItem(key,mode)}catch(e){}if(mode==='simple')render();window.dispatchEvent(new CustomEvent('fw-hub-display-changed',{detail:{mode}}))}
-function extract(){
-return (window.FormwheelHubProjects||[]).map(function(p){return {name:p.name,url:p.url,type:p.category,description:p.description||'',keywords:p.keywords||''};});
-}
-var fallback=[['🎮 Maze','Formwheel_Maze','game'],['⚡ Reflex','Formwheel_Reflex','game'],['🎡 Wheel','Formwheel_Wheel','tool'],['🧩 Decode','Formwheel_Decode','tool'],['📖 Wiki','Formwheel_Wiki','app'],['🏆 AQS','Formwheel_AQS','app']].map(function(p){return{name:p[0],url:'https://semicolonxss.github.io/'+p[1]+'/',type:p[2],description:''}})
-function render(){
-var list=extract();if(!list.length)list=fallback;
-var q=(document.getElementById('fw-b-search').value||'').trim().toLowerCase();
-var visible=list.filter(function(p){return(category==='all'||p.type===category)&&(p.name+' '+p.description+' '+(p.keywords||'')).toLowerCase().includes(q)});
-var grid=document.getElementById('fw-b-grid');grid.replaceChildren();
-visible.forEach(function(p){var a=document.createElement('a');a.className='fw-b-item';a.href=p.url;a.target='_blank';a.rel='noopener noreferrer';a.dataset.fwProject=p.name;var title=document.createElement('strong');title.textContent=p.name;var meta=document.createElement('small');meta.textContent=p.description?p.description.replace(/[.!?。]+$/,'').split(/[·,，\s]+/).filter(Boolean).slice(0,3).join(' · '):'프로젝트 열기';a.append(title,meta);grid.append(a)});
-document.getElementById('fw-b-count').textContent=visible.length+'개 프로젝트'+(extract().length?' · 기존 Hub 카드 목록 연동':' · 목록 준비 중');
-document.querySelectorAll('#fw-beta-simple-view button[data-category]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.category===category))});
-document.getElementById('fw-b-home').hidden=tab!=='home';document.getElementById('fw-b-explore').hidden=tab!=='explore'
-}
-function init(){
-var bar=document.createElement('nav');bar.id='fw-beta-switch';bar.setAttribute('aria-label','Hub 표시 버전');bar.innerHTML='<strong>🌌 ORBIT FLOW · BETA</strong><button type="button" data-mode="card" aria-pressed="false">🃏 카드 Ver.</button><button type="button" data-mode="simple" aria-pressed="false">⚡ 간편 Ver.</button>';
-bar.addEventListener('click',function(e){var b=e.target.closest('button[data-mode]');if(b)apply(b.dataset.mode)});
-document.body.insertBefore(bar,document.body.firstChild);
-var view=document.createElement('section');view.id='fw-beta-simple-view';view.hidden=true;
-view.innerHTML='<div id="fw-b-home"><div class="fw-b-panel fw-b-hero"><h1>설치 없는 무료 게임과 창작</h1><p style="font-size:12px;line-height:1.5">즐기고, 만들고, 발견하세요.</p><a class="fw-b-action" href="./about.html">PLAY · CREATE · EXPERIMENT · CONNECT · LEARN · DISCOVER →</a></div><div class="fw-b-panel"><h2>🔎 바로 찾기</h2><input id="fw-b-home-search" placeholder="원하는 프로젝트 검색" aria-label="프로젝트 검색"><div class="fw-b-actions"><button data-tab="explore">🪐 프로젝트 탐색</button><a class="fw-b-action" href="./playtest.html">🧪 플레이테스터</a><a class="fw-b-action" href="./playtest.html">⏱️ 10초 챌린지</a><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_AQS/">🏆 AQS</a></div></div><div class="fw-b-panel"><h2>🪐 빠른 탐색</h2><div class="fw-b-categories"><button data-category="game" class="fw-b-category-choice"><span>🎮 게임</span><small>Reflex · 반응속도</small></button><button data-category="tool" class="fw-b-category-choice"><span>🛠️ 도구</span><small>Wheel · 돌림판 행운</small></button><button data-category="create" class="fw-b-category-choice"><span>🎨 창작</span><small>Paint · LOOP · Code</small></button><button data-category="all" class="fw-b-category-choice"><span>🌟 전체</span><small>게임 · 도구 · 앱</small></button></div></div><div class="fw-b-panel"><h2>👥 친구와 플레이</h2><div class="fw-b-actions"><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_Battle/">⚔️ Battle</a><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_Spy/">🕵️ Spy</a><button data-tab="explore">📚 전체 목록</button><button data-mode-go="card">🃏 원래 Hub</button></div></div></div><div id="fw-b-explore" hidden><div class="fw-b-panel"><h1>🪐 프로젝트 탐색</h1><p class="fw-b-muted">게임·도구·앱을 검색하고 원하는 프로젝트를 열어보세요.</p><input id="fw-b-search" placeholder="프로젝트 이름 검색" aria-label="프로젝트 이름 검색"><div class="fw-b-categories"><button data-category="game" class="fw-b-category-choice"><span>🎮 게임</span><small>Reflex · 반응속도</small></button><button data-category="tool" class="fw-b-category-choice"><span>🛠️ 도구</span><small>Wheel · 돌림판 행운</small></button><button data-category="create" class="fw-b-category-choice"><span>📱 앱</span><small>Wiki · 문서 편집</small></button><button data-category="all" class="fw-b-category-choice"><span>🌟 전체</span><small>게임 · 도구 · 앱</small></button></div><p class="fw-b-muted" id="fw-b-count"></p><div id="fw-b-grid" class="fw-b-grid"></div></div></div><div class="fw-b-panel"><div class="fw-b-actions"><button data-tab="home">🏠 홈</button><button data-tab="explore">🪐 탐색</button><a class="fw-b-action" href="https://semicolonxss.github.io/Formwheel_AQS/">🏆 AQS</a><button data-mode-go="card">🃏 카드 Ver.</button></div></div>';
-document.body.insertBefore(view,bar.nextSibling);
-view.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.modeGo){apply(b.dataset.modeGo);return}if(b.dataset.category){category=b.dataset.category;tab='explore';render();return}if(b.dataset.tab){tab=b.dataset.tab;render()}});
-var homeSearch=document.getElementById('fw-b-home-search');
-function enterSearch(e){if(e.isComposing)return;var source=e.target;var start=source.selectionStart,end=source.selectionEnd;tab='explore';category='all';var target=document.getElementById('fw-b-search');target.value=source.value;render();target.focus({preventScroll:true});target.setSelectionRange(start,end);}
-homeSearch.addEventListener('input',enterSearch);
-homeSearch.addEventListener('compositionend',enterSearch);
-document.getElementById('fw-b-search').addEventListener('input',render);
-apply(getSaved());
-var cards=document.getElementById('cards');if(cards){var observer=new MutationObserver(function(){if(mode==='simple')render()});observer.observe(cards,{childList:true,subtree:false})}
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-})();
+<script id="fw-hub-card-migration">
+try{localStorage.removeItem('formwheel-hub-display-version-v2');localStorage.removeItem('formwheel-hub-display-version')}catch(e){}
 </script>
 <script src="./assets/smart-return.js?v=20261108-settings3"></script>
 <style>
@@ -1364,7 +1272,7 @@ document.addEventListener('input', function (event) {
 });
 </script>
 <style>.fw-merged{margin:10px 0;padding:12px;border:1px solid #cbd5e1;border-radius:12px;overflow-wrap:anywhere}.fw-merged summary{cursor:pointer;font-weight:750}.fw-merged h3{font-size:15px;margin:10px 0}.fw-merged .fw-merged-block{margin:8px 0;padding:8px;border-radius:8px;border:1px solid #dbe0eb}.fw-merged canvas{width:100%;height:auto;background:#080b14;border-radius:8px}.fw-merged output,.fw-merged pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.fw-merged input,.fw-merged select{max-width:100%}.fw-merged button{cursor:pointer;margin:4px;padding:8px}.fw-v2-large-controls #fw-settings-panel button,.fw-v2-large-controls #projects button{min-height:48px;font-size:1rem}</style><script>(()=>{
-'use strict';const rules={'fw-polyrhythm-visual-theme':v=>['glass','neon','basic'].includes(v),'fw-polyrhythm-trail':v=>['soft','long','off'].includes(v),'fw-polyrhythm-judgment-offset':v=>/^-?\d+(\.\d+)?$/.test(v)&&Math.abs(Number(v))<=200,'fw-polyrhythm-death-effect':v=>['auto','glass','neon','off'].includes(v),'formwheel-hub-display-version':v=>['card','simple'].includes(v)};const status=document.getElementById('save-vault-status'),items=document.getElementById('save-vault-items'),preview=document.getElementById('save-vault-preview'),restore=document.getElementById('save-vault-restore');let pending=[];function valid(k,v){return Object.prototype.hasOwnProperty.call(rules,k)&&typeof v==='string'&&rules[k](v)}function checkbox(root,k,v){const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=true;box.dataset.key=k;label.append(box,document.createTextNode(' '+k+' · '+v));root.append(label)}function refresh(){items.replaceChildren();try{for(const k of Object.keys(rules)){const v=localStorage.getItem(k);if(valid(k,v))checkbox(items,k,v)}if(!items.children.length)items.textContent='백업 가능한 저장 설정이 없습니다.'}catch{items.textContent='저장 공간 접근 불가'}}function selected(root){return [...root.querySelectorAll('input:checked')].map(x=>x.dataset.key)}document.getElementById('save-vault-export').onclick=()=>{try{const values={};for(const k of selected(items)){const v=localStorage.getItem(k);if(valid(k,v))values[k]=v}if(!Object.keys(values).length){status.textContent='선택된 설정 없음';return}const url=URL.createObjectURL(new Blob([JSON.stringify({schema:'fwbackup-v1',values},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='formwheel-settings.fwbackup';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{status.textContent='백업 실패'}};document.getElementById('save-vault-file').onchange=async e=>{pending=[];preview.replaceChildren();restore.disabled=true;try{const f=e.target.files[0];if(!f||f.size>65536)throw Error();const d=JSON.parse(await f.text());if(d.schema!=='fwbackup-v1'||!d.values||typeof d.values!=='object'||Array.isArray(d.values))throw Error();pending=Object.entries(d.values).filter(([k,v])=>valid(k,v));for(const [k,v] of pending)checkbox(preview,k,v);restore.disabled=!pending.length;status.textContent=pending.length+'개 지원 설정 확인. 기존 값이 덮어써질 수 있습니다.'}catch{status.textContent='지원하지 않는 백업 파일입니다.'}};restore.onclick=()=>{const keys=selected(preview);if(!keys.length||!confirm('선택한 설정을 덮어쓸까요?'))return;let n=0;try{for(const [k,v] of pending)if(keys.includes(k)){localStorage.setItem(k,v);n++}status.textContent=n+'개 복원 완료. 게임을 다시 열어 주세요.'}catch{status.textContent=n+'개 복원 후 저장 오류 발생'}refresh()};refresh();
+'use strict';const rules={'fw-polyrhythm-visual-theme':v=>['glass','neon','basic'].includes(v),'fw-polyrhythm-trail':v=>['soft','long','off'].includes(v),'fw-polyrhythm-judgment-offset':v=>/^-?\d+(\.\d+)?$/.test(v)&&Math.abs(Number(v))<=200,'fw-polyrhythm-death-effect':v=>['auto','glass','neon','off'].includes(v)};const status=document.getElementById('save-vault-status'),items=document.getElementById('save-vault-items'),preview=document.getElementById('save-vault-preview'),restore=document.getElementById('save-vault-restore');let pending=[];function valid(k,v){return Object.prototype.hasOwnProperty.call(rules,k)&&typeof v==='string'&&rules[k](v)}function checkbox(root,k,v){const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=true;box.dataset.key=k;label.append(box,document.createTextNode(' '+k+' · '+v));root.append(label)}function refresh(){items.replaceChildren();try{for(const k of Object.keys(rules)){const v=localStorage.getItem(k);if(valid(k,v))checkbox(items,k,v)}if(!items.children.length)items.textContent='백업 가능한 저장 설정이 없습니다.'}catch{items.textContent='저장 공간 접근 불가'}}function selected(root){return [...root.querySelectorAll('input:checked')].map(x=>x.dataset.key)}document.getElementById('save-vault-export').onclick=()=>{try{const values={};for(const k of selected(items)){const v=localStorage.getItem(k);if(valid(k,v))values[k]=v}if(!Object.keys(values).length){status.textContent='선택된 설정 없음';return}const url=URL.createObjectURL(new Blob([JSON.stringify({schema:'fwbackup-v1',values},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='formwheel-settings.fwbackup';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{status.textContent='백업 실패'}};document.getElementById('save-vault-file').onchange=async e=>{pending=[];preview.replaceChildren();restore.disabled=true;try{const f=e.target.files[0];if(!f||f.size>65536)throw Error();const d=JSON.parse(await f.text());if(d.schema!=='fwbackup-v1'||!d.values||typeof d.values!=='object'||Array.isArray(d.values))throw Error();pending=Object.entries(d.values).filter(([k,v])=>valid(k,v));for(const [k,v] of pending)checkbox(preview,k,v);restore.disabled=!pending.length;status.textContent=pending.length+'개 지원 설정 확인. 기존 값이 덮어써질 수 있습니다.'}catch{status.textContent='지원하지 않는 백업 파일입니다.'}};restore.onclick=()=>{const keys=selected(preview);if(!keys.length||!confirm('선택한 설정을 덮어쓸까요?'))return;let n=0;try{for(const [k,v] of pending)if(keys.includes(k)){localStorage.setItem(k,v);n++}status.textContent=n+'개 복원 완료. 게임을 다시 열어 주세요.'}catch{status.textContent=n+'개 복원 후 저장 오류 발생'}refresh()};refresh();
 })();
 (()=>{const c=document.querySelector('#performance-dna-c'),g=c.getContext('2d'),out=document.querySelector('#performance-dna-out'),go=document.querySelector('#performance-dna-go');let active=false;go.onclick=()=>{if(active)return;active=true;go.disabled=true;let start=performance.now(),last=start,phase=-1,results=[[],[],[],[]];const names=['기본','파티클','트레일','레이저'];function frame(now){if(document.hidden||!c.getClientRects().length){active=false;go.disabled=false;out.textContent='화면이 숨겨져 진단을 중단했습니다.';return}const elapsed=now-start,i=Math.min(3,Math.floor(elapsed/2500));if(i===phase&&now>last)results[i].push(now-last);phase=i;last=now;g.fillStyle=i===2?'#080b1433':'#080b14';g.fillRect(0,0,480,240);for(let j=0;j<[30,450,220,100][i];j++){const x=(j*37+elapsed*.08)%480,y=(j*71+Math.sin(elapsed*.002+j)*30+240)%240;g.fillStyle='hsl('+j*17%360+' 80% 60%)';if(i===3){g.fillRect(x,y,100,2)}else{g.beginPath();g.arc(x,y,3,0,Math.PI*2);g.fill()}}if(elapsed<10000){out.textContent=names[i]+' 측정 중 · '+Math.floor(elapsed/100)+'%';requestAnimationFrame(frame);return}const fps=results.map(a=>a.length?Math.round(1000*a.length/a.reduce((x,y)=>x+y,0)):0);out.textContent=names.map((n,i)=>n+': '+fps[i]+' FPS').join('\n')+'\n권장: '+(Math.min(...fps)<40?'파티클 및 트레일 경량화':'기본 효과 유지')+'\n실제 게임 설정은 자동 변경하지 않습니다.';active=false;go.disabled=false}requestAnimationFrame(frame)};
 })();
