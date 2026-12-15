@@ -13,7 +13,7 @@ function box(p,x,y,z,w,h,d,c){return mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z)}
 function ball(p,x,y,z,r,c){return mesh(p,new T.SphereGeometry(r,12,8),c,x,y,z)}
 function cylinder(p,x,y,z,r,h,c){return mesh(p,new T.CylinderGeometry(r,r,h,12),c,x,y,z)}
 function sign(p,x,y,z,t,c=0x7056af,w=2.5){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);p.add(m);m.userData.write=(text)=>{ctx.fillStyle='#'+c.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,128);ctx.fillStyle='white';ctx.font='bold 53px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64,490);texture.needsUpdate=true};m.userData.write(t);return m}
-const maps={vexol:{title:'VEXOL LAND',desc:'밝은 테마파크 · 기본 관찰',sky:0x9edbff,fog:0xc9ecff},op:{title:'OP',desc:'밝은 야외 공원 거리 · 상점과 정원 관찰',sky:0xbce6ff,fog:0xe0f3ff},void:{title:'The void',desc:'공중에 흩어진 16개 도형 · 색상과 모양 관찰',sky:0xe5e1ff,fog:0xf1efff}};
+const maps={vexol:{title:'VEXOL LAND',desc:'밝은 테마파크 · 기본 관찰',sky:0x9edbff,fog:0xc9ecff},op:{title:'OP',desc:'밝은 흑백 도시 공원 · 색상과 무늬 관찰',sky:0xe9e9e9,fog:0xf7f7f7},void:{title:'The void',desc:'공중에 흩어진 16개 도형 · 색상과 모양 관찰',sky:0xe5e1ff,fog:0xf1efff}};
 let mapId='vexol';const props=[],changes=[],floaters=[];
 function prop(kind,x,z){const p=new T.Group();p.position.set(x,0,z);world.add(p);props.push({p,kind,x,z});return p}
 function buildVexol(){box(world,0,-.16,-16,90,.3,100,0x9cd28d);box(world,0,.01,-13,6,.06,54,0xe4d5bd);box(world,0,.02,9,12,.06,10,0xe4d5bd);box(world,-8,.02,-30,16,.06,6,0xe4d5bd);
@@ -85,21 +85,27 @@ for(const {p,kind,x,z} of props){
 }
 }
 function buildOP(){
- box(world,0,-.16,-16,90,.3,100,0xa9d5ab);box(world,0,.01,-13,6,.06,54,0xe5d9c6);box(world,0,.02,9,12,.06,10,0xe5d9c6);box(world,-8,.02,-30,16,.06,6,0xe5d9c6);
- for(const side of [-1,1])box(world,side*5.6,.015,-13,5.2,.06,26,0xeee4d5);
- for(let z=1;z>-35;z-=2)box(world,0,.05,z,5.9,.015,.035,0xc5b8a5);
+ box(world,0,-.16,-16,90,.3,100,0xd5d5d3);box(world,0,.01,-13,6,.06,54,0xf1f1ef);box(world,0,.02,9,12,.06,10,0xf1f1ef);box(world,-8,.02,-30,16,.06,6,0xf1f1ef);
+ for(const side of [-1,1])box(world,side*5.6,.015,-13,5.2,.06,26,0xe1e1df);
+ for(let z=1;z>-35;z-=2)box(world,0,.05,z,5.9,.015,.035,0xc4c4c4);
  const add=(level,label,apply,undo,rear=false)=>changes.push({level,label,apply,undo,rear});
  for(const side of [-1,1]){
-  for(const z of [-4,-15,-24]){const p=prop('나무',side*4.7,z);cylinder(p,0,1,0,.16,2,0x957353);const leaf=ball(p,0,2.4,0,.85,0x62b17c);ball(p,.4,2.2,0,.5,0x79bd89);add(0,'나뭇잎 색상 변화',()=>leaf.material.color.set(0xe1a45d),()=>leaf.material.color.set(0x62b17c))}
-  for(const z of [-8,-20]){const p=prop('벤치',side*3.9,z);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;const seat=box(p,0,.55,0,1.65,.15,.65,0x8ab7d4);box(p,0,.91,-.27,1.65,.52,.12,0x8ab7d4);for(const x of [-.65,.65])box(p,x,.25,0,.12,.5,.5,0x657b8a);add(0,'벤치 색상 변화',()=>seat.material.color.set(0xefb075),()=>seat.material.color.set(0x8ab7d4));const rot=p.rotation.y;add(1,'벤치 방향 변화',()=>p.rotation.y=rot+Math.PI,()=>p.rotation.y=rot)}
-  for(const z of [-11,-22]){const p=prop('가로등',side*4,z);cylinder(p,0,1.4,0,.07,2.8,0x71869a);const bulb=ball(p,0,2.85,0,.2,0xffeeb8);add(0,'가로등 색상 변화',()=>bulb.material.color.set(0xa7c9ff),()=>bulb.material.color.set(0xffeeb8))}
-  for(const z of [-2,-17,8]){const p=prop('화분',side*4.1,z);cylinder(p,0,.25,0,.4,.5,0xc69a78);const flowers=[];for(let j=-1;j<=1;j++){const stem=cylinder(p,j*.2,.67,0,.03,.4,0x4f9a60);const bloom=ball(p,j*.2,.9,0,.14,0xf4b677);flowers.push({stem,bloom})}add(0,'꽃 한 송이 없음',()=>{flowers[1].stem.visible=false;flowers[1].bloom.visible=false},()=>{flowers[1].stem.visible=true;flowers[1].bloom.visible=true},z>3);add(1,'꽃 색상 변화',()=>flowers[0].bloom.material.color.set(0xc4a1ef),()=>flowers[0].bloom.material.color.set(0xf4b677),z>3)}
-  const p=prop('상점',side*7,-12);box(p,0,1.5,0,3.4,3,3,side<0?0xf2d09b:0xb4d5ef);box(p,0,3.1,0,3.7,.25,3.3,0xfff0d4);box(p,0,.95,1.52,.72,1.9,.05,0xf6f3e8);const windows=[];for(const x of [-1,1])windows.push(box(p,x,1.65,1.52,.68,.8,.06,0xa5ddf4));const word=side<0?'BAKERY':'CAFE',label=sign(p,0,2.55,1.56,word,0x557f9f);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;add(1,'상점 간판 오타',()=>label.userData.write(side<0?'BAKRY':'CAFFE'),()=>label.userData.write(word));add(0,'상점 창문 색상 변화',()=>windows[0].material.color.set(0xe2b0cf),()=>windows[0].material.color.set(0xa5ddf4));
-  const rack=prop('뒤쪽 기념품',side*4.2,11);box(rack,0,.5,0,1.5,1,.7,0xc7a784);const items=[];for(let j=-1;j<=1;j++)items.push(ball(rack,j*.45,1.2,0,.18,[0xe9a6af,0xa6cbea,0xeacb84][j+1]));add(0,'뒤쪽 기념품 하나 없음',()=>items[1].visible=false,()=>items[1].visible=true,true);
+  for(const z of [-4,-15,-24]){const p=prop('나무',side*4.7,z);cylinder(p,0,1,0,.16,2,0x858585);const leaf=ball(p,0,2.4,0,.85,0xa4a4a4);ball(p,.4,2.2,0,.5,0xbcbcbc);add(0,'나뭇잎 색상 변화',()=>leaf.material.color.set(0xe1a45d),()=>leaf.material.color.set(0xa4a4a4))}
+  for(const z of [-8,-20]){const p=prop('벤치',side*3.9,z);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;const seat=box(p,0,.55,0,1.65,.15,.65,0x737373);box(p,0,.91,-.27,1.65,.52,.12,0x737373);for(const x of [-.65,.65])box(p,x,.25,0,.12,.5,.5,0x525252);add(0,'벤치 색상 변화',()=>seat.material.color.set(0xefb075),()=>seat.material.color.set(0x737373));const rot=p.rotation.y;add(1,'벤치 방향 변화',()=>p.rotation.y=rot+Math.PI,()=>p.rotation.y=rot)}
+  for(const z of [-11,-22]){const p=prop('가로등',side*4,z);cylinder(p,0,1.4,0,.07,2.8,0x777777);const bulb=ball(p,0,2.85,0,.2,0xf9f9f9);add(0,'가로등 색상 변화',()=>bulb.material.color.set(0xa7c9ff),()=>bulb.material.color.set(0xf9f9f9))}
+  for(const z of [-2,-17,8]){const p=prop('화분',side*4.1,z);cylinder(p,0,.25,0,.4,.5,0x9a9a9a);const flowers=[];for(let j=-1;j<=1;j++){const stem=cylinder(p,j*.2,.67,0,.03,.4,0x777777);const bloom=ball(p,j*.2,.9,0,.14,0xdedede);flowers.push({stem,bloom})}add(0,'꽃 한 송이 없음',()=>{flowers[1].stem.visible=false;flowers[1].bloom.visible=false},()=>{flowers[1].stem.visible=true;flowers[1].bloom.visible=true},z>3);add(1,'꽃 색상 변화',()=>flowers[0].bloom.material.color.set(0xc4a1ef),()=>flowers[0].bloom.material.color.set(0xdedede),z>3)}
+  const p=prop('상점',side*7,-12);box(p,0,1.5,0,3.4,3,3,side<0?0xe8e8e8:0xcdcdcd);box(p,0,3.1,0,3.7,.25,3.3,0xf8f8f8);box(p,0,.95,1.52,.72,1.9,.05,0x9c9c9c);const windows=[];for(const x of [-1,1])windows.push(box(p,x,1.65,1.52,.68,.8,.06,0xb4b4b4));const word=side<0?'BAKERY':'CAFE',label=sign(p,0,2.55,1.56,word,0x5b5b5b);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;add(1,'상점 간판 오타',()=>label.userData.write(side<0?'BAKRY':'CAFFE'),()=>label.userData.write(word));add(0,'상점 창문 색상 변화',()=>windows[0].material.color.set(0xe2b0cf),()=>windows[0].material.color.set(0xb4b4b4));
+  const rack=prop('뒤쪽 기념품',side*4.2,11);box(rack,0,.5,0,1.5,1,.7,0x9d9d9d);const items=[];for(let j=-1;j<=1;j++)items.push(ball(rack,j*.45,1.2,0,.18,[0xaaaaaa,0xd8d8d8,0x777777][j+1]));add(0,'뒤쪽 기념품 하나 없음',()=>items[1].visible=false,()=>items[1].visible=true,true);
  }
- const fountain=prop('분수',4.5,10);cylinder(fountain,0,.12,0,.75,.24,0x93b5d0);const water=cylinder(fountain,0,.25,0,.63,.06,0x79d6ed);add(0,'분수 물 색상 변화',()=>water.material.color.set(0xc0a0ed),()=>water.material.color.set(0x79d6ed),true);
- sign(world,0,3.1,-27,'OP PARK',0x557f9f,5);const garden=sign(world,0,2.8,13,'OP GARDEN',0x557f9f,5);garden.rotation.y=Math.PI;add(1,'정원 간판 오타',()=>garden.userData.write('OP GARDNE'),()=>garden.userData.write('OP GARDEN'),true);
- sign(world,-2.2,2.3,-33,'← 이상 있음',0x8366b4,3);sign(world,2.2,2.3,-33,'↑ 정상',0x52886e,3);
+ const fountain=prop('분수',4.5,10);cylinder(fountain,0,.12,0,.75,.24,0x929292);const water=cylinder(fountain,0,.25,0,.63,.06,0xd5d5d5);add(0,'분수 물 색상 변화',()=>water.material.color.set(0xc0a0ed),()=>water.material.color.set(0xd5d5d5),true);
+ // Monochrome plaza landmarks: checker tiles and striped awnings.
+ for(const side of [-1,1]){
+  const tiles=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const color=(i+j)%2?0xb0b0b0:0xfafafa;const tile=box(world,side*5.5+(i-1)*.65,.065,-5+j*.65,.63,.035,.63,color);tiles.push({tile,color})}
+  const center=tiles[4];add(1,'체커 타일 무늬 변화',()=>center.tile.material.color.set(0xb0b0b0),()=>center.tile.material.color.set(center.color));
+  const arch=new T.Group();arch.position.set(side*5.8,0,-19);world.add(arch);box(arch,-.8,1.2,0,.13,2.4,.13,0x999999);box(arch,.8,1.2,0,.13,2.4,.13,0x999999);const stripes=[];for(let j=0;j<5;j++)stripes.push(box(arch,(j-2)*.34,2.4,0,.33,.12,.9,j%2?0x686868:0xf2f2f2));add(0,'차양 색상 변화',()=>stripes[2].material.color.set(0xf1a879),()=>stripes[2].material.color.set(0xf2f2f2));
+ }
+ sign(world,0,3.1,-27,'OP PARK',0x5b5b5b,5);const garden=sign(world,0,2.8,13,'OP GARDEN',0x5b5b5b,5);garden.rotation.y=Math.PI;add(1,'정원 간판 오타',()=>garden.userData.write('OP GARDNE'),()=>garden.userData.write('OP GARDEN'),true);
+ sign(world,-2.2,2.3,-33,'← 이상 있음',0x666666,3);sign(world,2.2,2.3,-33,'↑ 정상',0x555555,3);
 }
 function buildVoid(){
  const path=0xfaf8ff,accent=0xa19ac9;
@@ -132,7 +138,7 @@ function buildVoid(){
 function buildMap(id){
  current?.undo();current=null;last=-1;
  world.traverse(o=>{o.userData.extraGeometry?.dispose();if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.map?.dispose();m.dispose()}}});world.clear();props.length=0;changes.length=0;floaters.length=0;
- mapId=id;const cfg=maps[id];scene.background.set(cfg.sky);scene.fog.color.set(cfg.fog);
+ mapId=id;const cfg=maps[id];scene.background.set(cfg.sky);scene.fog.color.set(cfg.fog);scene.children.forEach(o=>{if(o.isHemisphereLight)o.groundColor.set(id==='op'?0xc0c0c0:0xabbf99);if(o.isDirectionalLight)o.color.set(id==='op'?0xffffff:0xfff5db)});
  if(id==='vexol')buildVexol();else if(id==='void')buildVoid();else buildOP();
  $('mapTitle').textContent=cfg.title;$('scene').setAttribute('aria-label',cfg.title+' 3D 거리');$('mapDesc').textContent=cfg.desc;
  for(const b of document.querySelectorAll('[data-map]'))b.setAttribute('aria-pressed',String(b.dataset.map===id));
