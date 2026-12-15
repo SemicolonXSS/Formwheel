@@ -41,7 +41,7 @@ function rearChange(label,apply,undo){changes.push({label,apply,undo,rear:true})
 rearChange('뒤쪽 정원 간판 오타',()=>rearSign.userData.write('VEXOL GARDNE'),()=>rearSign.userData.write('VEXOL GARDEN'));
 rearChange('뒤쪽 정원 간판 숫자',()=>rearSign.userData.write('VEXOL 9831'),()=>rearSign.userData.write('VEXOL GARDEN'));
 rearChange('오리가 반대 방향을 봄',()=>rear.rotation.y=0,()=>rear.rotation.y=Math.PI);
-rearChange('오리 몸통 색조 변화',()=>duckBody.material.color.set(0xffce75),()=>duckBody.material.color.set(0xffdf72));
+rearChange('오리 몸통 색조 변화',()=>duckBody.material.color.set(0x93c9ed),()=>duckBody.material.color.set(0xffdf72));
 rearChange('오리 눈 위치 차이',()=>eyes[0].position.y=1.33,()=>eyes[0].position.y=1.28);
 rearChange('풍선 하나 없음',()=>bs[1].visible=false,()=>bs[1].visible=true);
 rearChange('풍선 높이 차이',()=>bs[0].position.y=2.25,()=>bs[0].position.y=2);
@@ -61,16 +61,31 @@ for(const side of [-1,1]){
  const p=prop('옆길 아이스크림 조형물',side*7.3,-2);
  const cone=mesh(p,new T.ConeGeometry(.35,.9,16),0xd4a374,0,.65,0);cone.rotation.x=Math.PI;
  const scoop=ball(p,0,1.25,0,.4,0xf3b7ce);const cherry=ball(p,0,1.65,0,.09,0xe5808a);
- changes.push({label:'아이스크림 체리 없음',apply:()=>cherry.visible=false,undo:()=>cherry.visible=true},{label:'아이스크림 맛 변화',apply:()=>scoop.material.color.set(0xe6c6ec),undo:()=>scoop.material.color.set(0xf3b7ce)});
+ changes.push({label:'아이스크림 체리 없음',apply:()=>cherry.visible=false,undo:()=>cherry.visible=true},{label:'아이스크림 맛 변화',apply:()=>scoop.material.color.set(0x9cceac),undo:()=>scoop.material.color.set(0xf3b7ce)});
  const rack=prop('옆길 꽃 진열대',side*7.5,-21);box(rack,0,.45,0,1.6,.9,.55,0xd0a581);
  const pots=[];for(let i=-1;i<=1;i++){const pot=new T.Group();pot.position.x=i*.48;rack.add(pot);cylinder(pot,0,1,0,.17,.25,0xc17e63);ball(pot,0,1.25,0,.18,[0xf8b0c8,0xffdf80,0xc9b5ef][i+1]);pots.push(pot)}
  changes.push({label:'옆길 화분 하나 없음',apply:()=>pots[1].visible=false,undo:()=>pots[1].visible=true},{label:'옆길 화분 간격 변화',apply:()=>pots[0].position.x=-.35,undo:()=>pots[0].position.x=-.48});
 }
-for(const {p,kind,x,z} of props){if(kind==='안내판')continue;const rotation=p.rotation.y;changes.push({rear:z>3,label:kind+' 위치 차이',apply:()=>p.position.x=x+Math.sign(x)*.28,undo:()=>p.position.x=x},{rear:z>3,label:kind+' 간격 차이',apply:()=>p.position.z=z+.43,undo:()=>p.position.z=z},{rear:z>3,label:kind+' 높이 차이',apply:()=>p.scale.y=1.12,undo:()=>p.scale.y=1},{rear:z>3,label:kind+' 너비 차이',apply:()=>p.scale.x=.87,undo:()=>p.scale.x=1},{rear:z>3,label:kind+' 방향 차이',apply:()=>p.rotation.y=rotation+.19,undo:()=>p.rotation.y=rotation});if(kind==='화분'){const petal=p.children[2];changes.push({label:'꽃 한 송이 없음',apply:()=>petal.visible=false,undo:()=>petal.visible=true})}const m=p.children.find(v=>v.isMesh&&v.material.color);if(m){const color=m.material.color.clone();changes.push({rear:z>3,label:kind+' 색조 차이',apply:()=>m.material.color.copy(color).offsetHSL(.045,.025,-.045),undo:()=>m.material.color.copy(color)})}}
+for(const {p,kind,x,z} of props){
+ if(kind==='안내판')continue;
+ const rear=z>3,rotation=p.rotation.y;
+ const add=(level,label,apply,undo)=>changes.push({rear,level,label:kind+' '+label,apply,undo});
+ add(3,'위치 차이',()=>p.position.x=x+Math.sign(x)*.28,()=>p.position.x=x);
+ add(3,'간격 차이',()=>p.position.z=z+.43,()=>p.position.z=z);
+ add(2,'높이 차이',()=>p.scale.y=1.22,()=>p.scale.y=1);
+ add(2,'너비 차이',()=>p.scale.x=.78,()=>p.scale.x=1);
+ if(/벤치|상점|안내 지도|오리/.test(kind))add(1,'방향 변화',()=>p.rotation.y=rotation+Math.PI,()=>p.rotation.y=rotation);
+ if(kind==='화분'){const stem=p.children[1],petal=p.children[2];add(0,'꽃 한 송이 없음',()=>{stem.visible=false;petal.visible=false},()=>{stem.visible=true;petal.visible=true})}
+ const meshes=p.children.filter(v=>v.isMesh&&v.material.color);
+ const m=kind==='나무'?meshes[1]:kind==='가로등'?meshes[1]:meshes[0];
+ if(m){const color=m.material.color.clone();const alternate=new T.Color(kind==='나무'?0xb08bd5:kind==='가로등'?0xa6d8ff:0x65a9d8);if(color.distanceTo?color.distanceTo(alternate)<.2:Math.abs(color.r-alternate.r)+Math.abs(color.g-alternate.g)+Math.abs(color.b-alternate.b)<.3)alternate.set(0xf5a65b);add(0,'색상 변화',()=>m.material.color.copy(alternate),()=>m.material.color.copy(color));add(3,'미세 색조 차이',()=>m.material.color.copy(color).offsetHSL(.045,.025,-.045),()=>m.material.color.copy(color))}
+}
+function anomalyLevel(c){if(c.level!==undefined)return c.level;if(/눈 위치|간격/.test(c.label))return 3;if(/높이|크기|바늘|분침/.test(c.label))return 2;if(/오타|글자|순서|방향|숫자/.test(c.label))return 1;return 0}
+function eligible(c,goal){return anomalyLevel(c)<=(goal===6?0:goal===9?1:goal===12?2:3)}
 let current=null,active=false,score=0,target=9,last=-1,yaw=0,pitch=0;const keys=new Set();camera.position.set(0,1.65,3);
 function resize(){const el=$('scene');renderer.setSize(el.clientWidth,el.clientHeight,false);camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('scene'));resize();
 function resetCamera(){camera.position.set(0,1.65,3);yaw=0;pitch=0;keys.clear()}
-function round(){current?.undo();current=null;if(Math.random()>=.35){const pool=changes.map((c,i)=>i).filter(i=>i!==last);const rearPool=pool.filter(i=>changes[i].rear);const frontPool=pool.filter(i=>!changes[i].rear);const pick=Math.random()<.33?rearPool:frontPool;const n=pick[Math.floor(Math.random()*pick.length)];last=n;current=changes[n];current.apply()}resetCamera()}
+function round(){current?.undo();current=null;if(Math.random()>=.35){const pool=changes.map((c,i)=>i).filter(i=>i!==last&&eligible(changes[i],target));const rearPool=pool.filter(i=>changes[i].rear);const frontPool=pool.filter(i=>!changes[i].rear);const preferred=Math.random()<.33?rearPool:frontPool;const pick=preferred.length?preferred:pool;const n=pick[Math.floor(Math.random()*pick.length)];last=n;current=changes[n];current.apply()}resetCamera()}
 function best(){try{return Number(localStorage.getItem('escape.best.'+target)||0)}catch{return 0}}
 function update(){$('sectorHud').textContent=target?score+' / '+target+' 구역':score+' 구역 · ENDLESS';$('progress').max=target||Math.max(1,score+1);$('progress').value=score;$('best').textContent='최고 연속 통과: '+best()}
 function start(){target=Number($('mode').value);score=0;active=true;last=-1;current?.undo();current=null;resetCamera();$('startOverlay').hidden=true;$('mode').disabled=true;$('status').textContent='0구역 · 정상 거리의 모습을 기억하세요.';update();focusGame()}
