@@ -104,6 +104,16 @@ function buildOP(){
   const center=tiles[4];add(1,'체커 타일 무늬 변화',()=>center.tile.material.color.set(0xb0b0b0),()=>center.tile.material.color.set(center.color));
   const arch=new T.Group();arch.position.set(side*5.8,0,-19);world.add(arch);box(arch,-.8,1.2,0,.13,2.4,.13,0x999999);box(arch,.8,1.2,0,.13,2.4,.13,0x999999);const stripes=[];for(let j=0;j<5;j++)stripes.push(box(arch,(j-2)*.34,2.4,0,.33,.12,.9,j%2?0x686868:0xf2f2f2));add(0,'차양 색상 변화',()=>stripes[2].material.color.set(0xf1a879),()=>stripes[2].material.color.set(0xf2f2f2));
  }
+ // Additional readable, non-color observation changes.
+ for(const {p,kind,z} of props){
+  const rear=z>3;
+  if(kind==='나무'){add(0,'나무 한 그루 없음',()=>p.visible=false,()=>p.visible=true,rear);add(2,'나무 높이 변화',()=>p.scale.y=.65,()=>p.scale.y=1,rear)}
+  if(kind==='벤치'){add(0,'벤치 하나 없음',()=>p.visible=false,()=>p.visible=true,rear);const back=p.children[1];add(1,'벤치 등받이 없음',()=>back.visible=false,()=>back.visible=true,rear)}
+  if(kind==='가로등'){const bulb=p.children[1];add(0,'가로등 전구 없음',()=>bulb.visible=false,()=>bulb.visible=true,rear);add(2,'가로등 높이 변화',()=>p.scale.y=.7,()=>p.scale.y=1,rear)}
+  if(kind==='화분'){add(0,'화분 하나 없음',()=>p.visible=false,()=>p.visible=true,rear)}
+  if(kind==='상점'){const window=p.children[3];add(1,'상점 창문 하나 없음',()=>window.visible=false,()=>window.visible=true,rear)}
+  if(kind==='뒤쪽 기념품'){add(1,'기념품 진열대 방향 변화',()=>p.rotation.y=Math.PI/2,()=>p.rotation.y=0,rear)}
+ }
  // Empty stylized cell exhibit, visible from the pedestrian path.
  const cell=new T.Group();cell.position.set(8.9,0,-23);cell.rotation.y=-Math.PI/2;world.add(cell);
  box(cell,0,.03,0,4,.12,3.1,0xe8e8e8);
@@ -167,7 +177,7 @@ function eligible(c,goal){const max=goal===6?0:goal===9?1:goal===12?2:3;return a
 let current=null,active=false,score=0,target=9,last=-1,yaw=0,pitch=0,heading=0;const keys=new Set();camera.position.set(0,1.65,3);
 function resize(){const el=$('scene');renderer.setSize(el.clientWidth,el.clientHeight,false);camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('scene'));resize();
 function resetCamera(){camera.position.set(0,1.65,3);yaw=0;heading=0;pitch=0;peek=0;keys.clear()}
-function round(){current?.undo();current=null;if(Math.random()>=.35){const pool=changes.map((c,i)=>i).filter(i=>i!==last&&eligible(changes[i],target));const rearPool=pool.filter(i=>changes[i].rear);const frontPool=pool.filter(i=>!changes[i].rear);const preferred=Math.random()<.33?rearPool:frontPool;const pick=preferred.length?preferred:pool;const simple=pick.filter(i=>anomalyLevel(changes[i])===0);const harder=pick.filter(i=>anomalyLevel(changes[i])===1);const roll=Math.random();const candidates=mapId==='vexol'?pick:roll<(mapId==='void'?.55:.7)&&simple.length?simple:harder.length&&roll<.95?harder:pick;const n=candidates[Math.floor(Math.random()*candidates.length)];last=n;current=changes[n];current.apply()}resetCamera()}
+function round(){current?.undo();current=null;if(Math.random()>=.35){const pool=changes.map((c,i)=>i).filter(i=>i!==last&&eligible(changes[i],target));const rearPool=pool.filter(i=>changes[i].rear);const frontPool=pool.filter(i=>!changes[i].rear);const preferred=Math.random()<.33?rearPool:frontPool;const pick=preferred.length?preferred:pool;const simple=pick.filter(i=>anomalyLevel(changes[i])===0);const harder=pick.filter(i=>anomalyLevel(changes[i])===1);const roll=Math.random();const candidates=mapId==='vexol'?pick:roll<(mapId==='void'?.55:.7)&&simple.length?simple:harder.length&&roll<.95?harder:pick;let choices=candidates;if(mapId==='op'){const colors=pick.filter(i=>/색상|색조/.test(changes[i].label)),other=pick.filter(i=>!/색상|색조/.test(changes[i].label));const simpleOther=other.filter(i=>anomalyLevel(changes[i])<=1);choices=Math.random()<.2&&colors.length?colors:other.length?(Math.random()<.85&&simpleOther.length?simpleOther:other):pick}const n=choices[Math.floor(Math.random()*choices.length)];last=n;current=changes[n];current.apply()}resetCamera()}
 function best(){try{return Number(localStorage.getItem((mapId==='vexol'?'escape.best.':'escape.best.'+mapId+'.')+target)||0)}catch{return 0}}
 function update(){$('sectorHud').textContent=target?score+' / '+target+' 구역':score+' 구역 · ENDLESS';$('progress').max=target||Math.max(1,score+1);$('progress').value=score;$('best').textContent='최고 연속 통과: '+best()}
 function start(){target=Number($('mode').value);score=0;active=true;last=-1;current?.undo();current=null;resetCamera();$('startOverlay').hidden=true;$('mode').disabled=true;$('status').textContent='0구역 · 정상 거리의 모습을 기억하세요.';update();focusGame()}
