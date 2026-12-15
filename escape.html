@@ -13,8 +13,8 @@ function box(p,x,y,z,w,h,d,c){return mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z)}
 function ball(p,x,y,z,r,c){return mesh(p,new T.SphereGeometry(r,12,8),c,x,y,z)}
 function cylinder(p,x,y,z,r,h,c){return mesh(p,new T.CylinderGeometry(r,r,h,12),c,x,y,z)}
 function sign(p,x,y,z,t,c=0x7056af,w=2.5){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);p.add(m);m.userData.write=(text)=>{ctx.fillStyle='#'+c.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,128);ctx.fillStyle='white';ctx.font='bold 53px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64,490);texture.needsUpdate=true};m.userData.write(t);return m}
-const maps={vexol:{title:'VEXOL LAND',desc:'밝은 테마파크 · 기본 관찰',sky:0x9edbff,fog:0xc9ecff},op:{title:'OP',desc:'컬러풀한 광학 전시 거리 · 반복 패턴과 배열',sky:0xbce6ff,fog:0xe0f3ff},void:{title:'The void',desc:'밝은 무중력 기하 정원 · 복잡한 대칭과 기호',sky:0xe5e1ff,fog:0xf1efff}};
-let mapId='vexol';const props=[],changes=[];
+const maps={vexol:{title:'VEXOL LAND',desc:'밝은 테마파크 · 기본 관찰',sky:0x9edbff,fog:0xc9ecff},op:{title:'OP',desc:'컬러풀한 광학 전시 거리 · 반복 패턴과 배열',sky:0xbce6ff,fog:0xe0f3ff},void:{title:'The void',desc:'공중에 떠 있는 파스텔 기하 공간 · 부유 도형과 대칭',sky:0xe5e1ff,fog:0xf1efff}};
+let mapId='vexol';const props=[],changes=[],floaters=[];
 function prop(kind,x,z){const p=new T.Group();p.position.set(x,0,z);world.add(p);props.push({p,kind,x,z});return p}
 function buildVexol(){box(world,0,-.16,-16,90,.3,100,0x9cd28d);box(world,0,.01,-13,6,.06,54,0xe4d5bd);box(world,0,.02,9,12,.06,10,0xe4d5bd);box(world,-8,.02,-30,16,.06,6,0xe4d5bd);
 for(let z=1;z>-35;z-=2)box(world,0,.05,z,5.9,.015,.035,0xc5b8a5);
@@ -86,7 +86,7 @@ for(const {p,kind,x,z} of props){
 }
 function buildAbstract(isVoid){
  const ground=isVoid?0xe5e1ef:0x9bcacb,path=isVoid?0xfaf8ff:0xe7efee,accent=isVoid?0xa19ac9:0x507f9b;
- box(world,0,-.16,-16,90,.3,100,ground);box(world,0,.01,-13,6,.06,54,path);box(world,0,.02,9,12,.06,10,path);box(world,-8,.02,-30,16,.06,6,path);
+ if(!isVoid)box(world,0,-.16,-16,90,.3,100,ground);else{for(let i=0;i<24;i++){const cloud=ball(world,Math.sin(i*2.4)*32,-7-(i%3)*2,-45+i*3,2.5+i%4,0xf4f1ff);cloud.scale.set(2.2,.23,1.3)}}box(world,0,.01,-13,6,isVoid?.35:.06,54,path);box(world,0,.02,9,12,.06,10,path);box(world,-8,.02,-30,16,.06,6,path);
  for(const side of [-1,1])box(world,side*5.6,.015,-13,5.2,.06,26,path);
  const add=(level,label,apply,undo,rear=false)=>changes.push({level,label,apply,undo,rear});
  const palette=isVoid?[0xc4b8ef,0xa7cfe8,0xd4c1e1,0xb2d8d7]:[0x75b9dd,0xf2b56d,0xb8a0df,0x81c8a7];
@@ -94,7 +94,7 @@ function buildAbstract(isVoid){
  const stations=[-3,-9,-15,-21,-25,8,12];
  for(const side of [-1,1])for(let i=0;i<stations.length;i++){
   const z=stations[i],rear=z>3,x=side*(rear?4.2:5.9),p=prop(isVoid?'기하 전시대':'광학 전시대',x,z);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;
-  box(p,0,.35,0,2.2,.7,1.3,isVoid?0xf8f6ff:0xf7fafc);
+  if(!isVoid)box(p,0,.35,0,2.2,.7,1.3,0xf7fafc);else{box(p,0,.72,0,2.2,.13,1.3,0xf8f6ff);floaters.push({p,base:0,phase:i*.8,amp:.23,speed:.8})}
   const pieces=[];for(let j=0;j<(isVoid?4:3);j++){
     const pos=(j-(isVoid?1.5:1))*.46, color=palette[(i+j)%palette.length];
     const geometry=isVoid?(j%2?new T.OctahedronGeometry(.23):new T.BoxGeometry(.34,.34,.34)):(j%2?new T.CylinderGeometry(.19,.19,.42,24):new T.BoxGeometry(.35,.42,.35));
@@ -109,7 +109,7 @@ function buildAbstract(isVoid){
   add(1,'도형 색 배열 변경',()=>{pieces[0].material.color.copy(c2);pieces[1].material.color.copy(c1)},()=>{pieces[0].material.color.copy(c1);pieces[1].material.color.copy(c2)},rear);
   add(2,'도형 크기 차이',()=>m.scale.setScalar(.72),()=>m.scale.setScalar(1),rear);
   if(isVoid&&i%2===0)add(2,'정육면체 회전 차이',()=>m.rotation.y=rot+.3,()=>m.rotation.y=rot,rear);
-  const px=m.position.x;add(3,'도형 간격 차이',()=>m.position.x=px+.11,()=>m.position.x=px,rear);
+  if(isVoid){const py=m.position.y;add(2,'도형 부유 높이 변화',()=>m.position.y=py+.32,()=>m.position.y=py,rear)}const px=m.position.x;add(3,'도형 간격 차이',()=>m.position.x=px+.11,()=>m.position.x=px,rear);
   if(isVoid)add(3,'미세 색조 변화',()=>m.material.color.copy(orig).offsetHSL(.035,.05,-.04),()=>m.material.color.copy(orig),rear);
  }
  // Distinct landmark structures, all brightly lit and stationary.
@@ -117,7 +117,7 @@ function buildAbstract(isVoid){
   const p=prop(isVoid?'공중 고리':'색상 고리',side*8.2,z);
   const ring=mesh(p,new T.TorusGeometry(.8,.12,10,36),palette[1],0,2.7,0);ring.rotation.y=Math.PI/2;
   const inner=mesh(p,new T.TorusGeometry(.48,.08,10,28),palette[2],0,2.7,0);inner.rotation.y=Math.PI/2;
-  if(!isVoid)cylinder(p,0,1,0,.09,2,accent);
+  if(!isVoid)cylinder(p,0,1,0,.09,2,accent);else floaters.push({p,base:0,phase:z*.12,amp:.4,speed:.65});
   add(1,'안쪽 고리 없음',()=>inner.visible=false,()=>inner.visible=true,z>3);
   add(2,'고리 크기 변화',()=>ring.scale.setScalar(1.2),()=>ring.scale.setScalar(1),z>3);
  }
@@ -127,7 +127,7 @@ function buildAbstract(isVoid){
 }
 function buildMap(id){
  current?.undo();current=null;last=-1;
- world.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.map?.dispose();m.dispose()}}});world.clear();props.length=0;changes.length=0;
+ world.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.map?.dispose();m.dispose()}}});world.clear();props.length=0;changes.length=0;floaters.length=0;
  mapId=id;const cfg=maps[id];scene.background.set(cfg.sky);scene.fog.color.set(cfg.fog);
  if(id==='vexol')buildVexol();else buildAbstract(id==='void');
  $('mapTitle').textContent=cfg.title;$('scene').setAttribute('aria-label',cfg.title+' 3D 거리');$('mapDesc').textContent=cfg.desc;
@@ -148,5 +148,5 @@ $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await docume
 const keyMap={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d',w:'w',a:'a',s:'s',d:'d',b:'b'};function pressMove(k){if(!active)return;if(k==='a')heading+=Math.PI/2;else if(k==='d')heading-=Math.PI/2;else keys.add(k)};function focusGame(){renderer.domElement.focus({preventScroll:true})}renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','3D 게임 화면: 방향키 또는 WASD로 이동');document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.isContentEditable||/SELECT|INPUT|TEXTAREA/.test(e.target.tagName))return;const k=keyMap[e.key.toLowerCase()];if(k){e.preventDefault();if(!e.repeat)pressMove(k)}});document.addEventListener('keyup',e=>{const k=keyMap[e.key.toLowerCase()];if(k)keys.delete(k)});window.addEventListener('blur',()=>keys.clear());document.addEventListener('focusin',e=>{if(e.target!==renderer.domElement)keys.clear()});document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pressMove(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
 let drag=null;const cv=renderer.domElement;cv.style.touchAction='none';cv.onpointerdown=e=>{focusGame();drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.005;heading=yaw;pitch=Math.max(-.65,Math.min(.65,pitch-(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=()=>drag=null;
-let peek=0;let prev=performance.now();function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;if(active&&!drag){const delta=Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw));yaw+=delta*(1-Math.exp(-dt*5));if(Math.abs(delta)<.001)yaw=heading}peek+=( (keys.has('b')?Math.PI:0)-peek)*(1-Math.exp(-dt*8));camera.rotation.set(pitch,yaw+peek,0,'YXZ');const forward=Number(keys.has('w'))-Number(keys.has('s'));const nx=camera.position.x-Math.sin(yaw)*forward*dt*4.5,nz=camera.position.z-Math.cos(yaw)*forward*dt*4.5;if(active){const inPath=(x,z)=>(x>=-2.7&&x<=2.7&&z>=-39&&z<=13.7)||(x>=-2.7&&x<=2.7&&z>=4&&z<=13.7)||(x>=-2.9&&x<=2.9&&z>=4.3&&z<=13.7)||(x>=-7&&x<=7&&z>=-25.7&&z<=0)||(x>=-15.7&&x<=2.7&&z>=-32.7&&z<=-27.3);if(inPath(nx,nz)){camera.position.x=nx;camera.position.z=nz}else{if(inPath(nx,camera.position.z))camera.position.x=nx;if(inPath(camera.position.x,nz))camera.position.z=nz}if(camera.position.x<=-12)choose(true);else if(camera.position.z<=-37)choose(false)}renderer.render(scene,camera);requestAnimationFrame(frame)}buildMap('vexol');focusGame();requestAnimationFrame(frame);
+let peek=0;let prev=performance.now();function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;if(active&&!drag){const delta=Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw));yaw+=delta*(1-Math.exp(-dt*5));if(Math.abs(delta)<.001)yaw=heading}peek+=( (keys.has('b')?Math.PI:0)-peek)*(1-Math.exp(-dt*8));camera.rotation.set(pitch,yaw+peek,0,'YXZ');const forward=Number(keys.has('w'))-Number(keys.has('s'));const nx=camera.position.x-Math.sin(yaw)*forward*dt*4.5,nz=camera.position.z-Math.cos(yaw)*forward*dt*4.5;if(active){const inPath=(x,z)=>(x>=-2.7&&x<=2.7&&z>=-39&&z<=13.7)||(x>=-2.7&&x<=2.7&&z>=4&&z<=13.7)||(x>=-2.9&&x<=2.9&&z>=4.3&&z<=13.7)||(x>=-7&&x<=7&&z>=-25.7&&z<=0)||(x>=-15.7&&x<=2.7&&z>=-32.7&&z<=-27.3);if(inPath(nx,nz)){camera.position.x=nx;camera.position.z=nz}else{if(inPath(nx,camera.position.z))camera.position.x=nx;if(inPath(camera.position.x,nz))camera.position.z=nz}if(camera.position.x<=-12)choose(true);else if(camera.position.z<=-37)choose(false)}if(mapId==='void'){for(const f of floaters)f.p.position.y=f.base+Math.sin(now*.001*f.speed+f.phase)*f.amp;camera.position.y=1.65+Math.sin(now*.0016)*.09}else camera.position.y=1.65;renderer.render(scene,camera);requestAnimationFrame(frame)}buildMap('vexol');focusGame();requestAnimationFrame(frame);
 </script></body></html>
