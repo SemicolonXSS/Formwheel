@@ -20,6 +20,11 @@ const safeString=v=>{
 };
 function classify(message){
  if(/unexpected keyword ['"]?return|expected ['"]?\)|unexpected token|unterminated|missing \)/i.test(message))return 'JavaScript 문법 오류';
+ if(/Resource load failed/i.test(message))return '리소스 로딩 오류';
+ if(/HTTP [45][0-9]{2}/i.test(message))return 'HTTP 응답 오류';
+ if(/CSP violation/i.test(message))return '콘텐츠 보안 정책 오류';
+ if(/Slow resource/i.test(message))return '느린 리소스 경고';
+ if(/Message deserialization failed/i.test(message))return '메시지 처리 오류';
  if(/quotaexceedederror|storage quota/i.test(message))return '저장소 용량 오류';
  if(/chunkloaderror|loading chunk|failed to load module script/i.test(message))return '스크립트 로딩 오류';
  if(denyPattern.test(message))return sessionPattern.test(message)?'세션 저장 권한 오류':'Firebase 권한 오류';
@@ -47,6 +52,33 @@ window.addEventListener('error',e=>{
  record('error',[e.message||'Script error','Location: '+location,e.error?.stack||'']);
 });
 window.addEventListener('unhandledrejection',e=>record('error',[e.reason||'Unhandled rejection']));
+ // Passive diagnostics: no request interception, payload collection or extra requests.
+ function diagnosticPath(value){
+  try{const u=new URL(value,window.location.href);return u.origin===window.location.origin?u.pathname:u.hostname;}catch{return '[unknown resource]';}
+ }
+ window.addEventListener('error',e=>{
+  const node=e.target;
+  if(!node||node===window||!node.tagName)return;
+  const tag=node.tagName.toUpperCase();
+  if(!['SCRIPT','LINK','IMG','VIDEO','AUDIO','SOURCE','IFRAME'].includes(tag))return;
+  record('error',['Resource load failed: '+tag,diagnosticPath(node.currentSrc||node.src||node.href)]);
+ },true);
+ window.addEventListener('securitypolicyviolation',e=>{
+  record(e.disposition==='report'?'warn':'error',['CSP violation',e.effectiveDirective||'unknown directive']);
+ });
+ window.addEventListener('messageerror',()=>record('warn',['Message deserialization failed']));
+ window.addEventListener('rejectionhandled',()=>record('info',['Previously unhandled rejection was later handled']));
+ if(typeof PerformanceObserver==='function'){
+  const seen=new WeakSet();
+  const inspect=entries=>{for(const entry of entries){
+   if(seen.has(entry))continue;seen.add(entry);
+   const status=Number(entry.responseStatus);
+   if(status>=400)record('error',['HTTP '+status,diagnosticPath(entry.name)]);
+   else if(entry.duration>=15000)record('warn',['Slow resource: '+Math.round(entry.duration)+'ms',diagnosticPath(entry.name)]);
+  }};
+  try{const observer=new PerformanceObserver(list=>inspect(list.getEntries()));observer.observe({type:'resource',buffered:true});}catch{}
+ }
+
 if(Array.isArray(window.__fwEarlyErrors)){
  for(const error of window.__fwEarlyErrors){
   const where=[error.filename||'unknown file',error.line||'?',error.column||'?'].join(':');
@@ -57,7 +89,7 @@ if(Array.isArray(window.__fwEarlyErrors)){
 function overviewLines(){
  const n=l=>logs.filter(x=>x.level===l).reduce((s,x)=>s+x.repeat,0);
  const denied=logs.filter(x=>x.kind&&x.kind.includes('권한 오류')).reduce((s,x)=>s+x.repeat,0);
- return ['FW12 4.1 · 실시간 요약','로그 '+logs.length+'/'+max+' · 오류 '+n('error')+' · 경고 '+n('warn'),
+ return ['FW12 4.2 · 실시간 요약','로그 '+logs.length+'/'+max+' · 오류 '+n('error')+' · 경고 '+n('warn'),
  'Firebase 권한 오류 '+denied+'회','네트워크 '+(navigator.onLine?'온라인':'오프라인'),
  denied?'권한 오류 감지됨 · 오류 분석 탭을 확인하세요.':'수집된 로그에서 권한 오류가 감지되지 않았습니다. 정상 작동을 보장하지는 않습니다.',
  '전체 수집 이벤트 '+totalCaptured+'회 · 최근 최대 '+max+'개 유지',
@@ -109,7 +141,7 @@ function nextReportFilename(){
  return 'FW12-report-'+date+'-'+parts.hour+'-'+String(count).padStart(3,'0')+'.json';
 }
 function exportReport(){
- const data={version:'4.1',createdAt:new Date().toISOString(),path:location.pathname,overview:overviewLines(),future:futureLines(),issues:issueLines(),triage:triageLines(),health:healthSnapshot(),performance:performanceLines(),logs:logs.map(({level,time,message,kind,repeat})=>({level,time,message,kind,repeat}))};
+ const data={version:'4.2',createdAt:new Date().toISOString(),path:location.pathname,overview:overviewLines(),future:futureLines(),issues:issueLines(),triage:triageLines(),health:healthSnapshot(),performance:performanceLines(),logs:logs.map(({level,time,message,kind,repeat})=>({level,time,message,kind,repeat}))};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nextReportFilename();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -158,7 +190,7 @@ style.textContent+=
 document.head.append(style);
 const toggle=document.createElement('button');toggle.id='fw-dev-toggle';toggle.type='button';toggle.textContent='</>';toggle.setAttribute('aria-label','FW12 열기 (Ctrl + ;)');document.body.append(toggle);
 panel=document.createElement('section');panel.id='fw-dev-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','FW12 개발자 도구');panel.setAttribute('aria-modal','false');
-panel.innerHTML='<div class="fw-head"><strong>🛠 FW12 · Developer Tools 4.1</strong><div><button type="button" data-act="glitch">🧪 GLITCH DETECTOR</button> <button type="button" data-act="collapse" aria-expanded="true">로그 접기</button> <button type="button" data-act="copy">전체 복사</button> <button type="button" data-act="export">보고서 ↓</button> <button type="button" data-act="pause">일시정지</button> <button type="button" data-act="clear">지우기</button> <button type="button" data-act="close">닫기</button></div></div><div class="fw-tabs"></div><div class="fw-controls"><select aria-label="로그 수준 필터"><option value="all">전체</option><option value="error">오류</option><option value="warn">경고</option><option value="info">정보</option><option value="log">로그</option></select><input aria-label="로그 검색" placeholder="로그 검색" autocomplete="off"></div><div class="fw-body" role="log" aria-live="off"></div>';
+panel.innerHTML='<div class="fw-head"><strong>🛠 FW12 · Developer Tools 4.2</strong><div><button type="button" data-act="glitch">🧪 GLITCH DETECTOR</button> <button type="button" data-act="collapse" aria-expanded="true">로그 접기</button> <button type="button" data-act="copy">전체 복사</button> <button type="button" data-act="export">보고서 ↓</button> <button type="button" data-act="pause">일시정지</button> <button type="button" data-act="clear">지우기</button> <button type="button" data-act="close">닫기</button></div></div><div class="fw-tabs"></div><div class="fw-controls"><select aria-label="로그 수준 필터"><option value="all">전체</option><option value="error">오류</option><option value="warn">경고</option><option value="info">정보</option><option value="log">로그</option></select><input aria-label="로그 검색" placeholder="로그 검색" autocomplete="off"></div><div class="fw-body" role="log" aria-live="off"></div>';
 document.body.append(panel);output=panel.querySelector('.fw-body');
 const selector=panel.querySelector('select'),query=panel.querySelector('input'),controls=panel.querySelector('.fw-controls');
 selector.addEventListener('change',()=>{filter=selector.value;render()});
@@ -193,10 +225,10 @@ function issueLines(){
 }
 function healthSnapshot(){
  const counts={};for(const entry of logs){if(entry.kind)counts[entry.kind]=(counts[entry.kind]||0)+entry.repeat}
- return {version:'4.1',uptimeMs:Date.now()-startedAt,online:navigator.onLine,captured:totalCaptured,stored:logs.length,errors:logs.filter(x=>x.level==='error').reduce((n,x)=>n+x.repeat,0),warnings:logs.filter(x=>x.level==='warn').reduce((n,x)=>n+x.repeat,0),issueCounts:counts};
+ return {version:'4.2',uptimeMs:Date.now()-startedAt,online:navigator.onLine,captured:totalCaptured,stored:logs.length,errors:logs.filter(x=>x.level==='error').reduce((n,x)=>n+x.repeat,0),warnings:logs.filter(x=>x.level==='warn').reduce((n,x)=>n+x.repeat,0),issueCounts:counts};
 }
 function triageLines(){
- const snap=healthSnapshot();const lines=['FW12 4.1 · 자동 오류 분류','오류 '+snap.errors+'회 · 경고 '+snap.warnings+'회','로그 '+snap.stored+'/'+max];
+ const snap=healthSnapshot();const lines=['FW12 4.2 · 자동 오류 분류','오류 '+snap.errors+'회 · 경고 '+snap.warnings+'회','로그 '+snap.stored+'/'+max];
  for(const [kind,count] of Object.entries(snap.issueCounts).sort((a,b)=>b[1]-a[1])){
   lines.push(kind+' · '+count+'회');
   if(kind==='JavaScript 문법 오류')lines.push('스크립트의 파일명·줄 번호를 확인하고, 배포 전에 node --check로 검사하세요.');
@@ -223,7 +255,7 @@ function render(){
  if(tab==='issues')lines=issueLines();
  if(tab==='network')lines=['네트워크 상태: '+(navigator.onLine?'온라인':'오프라인'),'이 화면은 요청 본문·인증 토큰을 수집하지 않습니다.','온라인 상태만으로 Firebase 접속 성공을 보장하지 않습니다.'];
  if(tab==='storage')lines=['localStorage 항목 수: '+safeCount('localStorage'),'sessionStorage 항목 수: '+safeCount('sessionStorage'),'보안상 저장된 키·값을 표시하지 않습니다.'];
- if(tab==='diagnostics')lines=['FW12 버전: 4.1','현재 경로: '+location.pathname,'연결: '+(navigator.onLine?'온라인':'오프라인'),'언어: '+navigator.language,'확인 시각: '+new Date().toLocaleString(),'수집 로그: '+logs.length+' / '+max,'전체 이벤트: '+totalCaptured,'로그 일시정지: '+(paused?'예 (화면 갱신만 중단)':'아니오'),'쓰기/삭제/Rules 변경 없이 실행하는 읽기 전용 진단입니다.'];
+ if(tab==='diagnostics')lines=['FW12 버전: 4.2','현재 경로: '+location.pathname,'연결: '+(navigator.onLine?'온라인':'오프라인'),'언어: '+navigator.language,'확인 시각: '+new Date().toLocaleString(),'수집 로그: '+logs.length+' / '+max,'전체 이벤트: '+totalCaptured,'로그 일시정지: '+(paused?'예 (화면 갱신만 중단)':'아니오'),'쓰기/삭제/Rules 변경 없이 실행하는 읽기 전용 진단입니다.'];
  if(!lines.length)lines=['기록 없음'];
  lines.forEach(item=>{const div=document.createElement('div');div.className='fw-line';const level=typeof item==='string'?'':item.level;div.classList.toggle('fw-warn',level==='warn');div.classList.toggle('fw-error',level==='error');div.textContent=typeof item==='string'?item:item.text;output.append(div)});
 }
@@ -253,6 +285,6 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return;e.preventDefault();show(!opened);
  }
 });
-window.FormwheelDevTools={open:()=>show(true),close:()=>show(false),toggle:()=>show(!opened),exportReport,version:'4.1',diagnostics:healthSnapshot,triage:triageLines};
+window.FormwheelDevTools={open:()=>show(true),close:()=>show(false),toggle:()=>show(!opened),exportReport,version:'4.2',diagnostics:healthSnapshot,triage:triageLines};
 })();
 
