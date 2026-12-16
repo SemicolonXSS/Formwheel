@@ -7,6 +7,7 @@ const KEY="fw-find10-pending";
 const status=document.getElementById("find10-send-status");
 const retry=document.getElementById("find10-retry");
 export async function submitFind10(result){
+ await auth.authStateReady();
  const u=auth.currentUser||(await signInAnonymously(auth)).user;
  const slug=String(result.slug||"unknown").slice(0,40);
  const elapsed=Math.max(0,Number(result.elapsed)||0);

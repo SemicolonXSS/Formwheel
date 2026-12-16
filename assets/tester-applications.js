@@ -14,6 +14,7 @@ async function getReviewOperator(){
  return allowed&&auth.currentUser?.uid===user.uid?user:null;
 }
 export async function submitTesterApplication(form){
+ await auth.authStateReady();
  const user=auth.currentUser||(await signInAnonymously(auth)).user;
  const clean=(v,max)=>String(v||'').slice(0,max).replace(/[<>]/g,'');
  const nickname=clean(form.nickname,24).trim();

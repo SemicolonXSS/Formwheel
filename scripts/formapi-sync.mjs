@@ -1,11 +1,13 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 const source=readFileSync('assets/app.js','utf8');
-const block=source.match(/const projects = \[([\s\S]*?)\n\];/)?.[1];
+const block=source.match(/\bconst projects\s*=\s*(\[[\s\S]*?\n\]);/)?.[1];
 assert.ok(block,'Missing catalog');
-const projects=[...block.matchAll(/\bname:\s*"([^"]+)"[\s\S]*?\bcategory:\s*"([^"]+)"[\s\S]*?\burl:\s*"([^"]+)"/g)].map(m=>({name:m[1],category:m[2],url:m[3]}));
-assert.ok(projects.length);
-assert.equal(projects.length,[...block.matchAll(/\bname:\s*"([^"]+)"/g)].length);
+const catalog=vm.runInNewContext(block,Object.create(null),{timeout:1000});
+assert.ok(Array.isArray(catalog)&&catalog.length,'Empty catalog');
+const projects=catalog.map(({name,category,url})=>({name,category,url}));
+assert.ok(projects.every(p=>typeof p.name==='string'&&typeof p.category==='string'&&typeof p.url==='string'),'Invalid catalog fields');
 assert.equal(new Set(projects.map(p=>p.name)).size,projects.length);
 assert.ok(projects.every(p=>new URL(p.url).origin==='https://semicolonxss.github.io'));
 const calendar=readFileSync('calendar.html','utf8');

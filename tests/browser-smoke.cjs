@@ -7,12 +7,12 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const original=read('index.html'),scripts=[...original.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
 const inline=code=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>';
 const settings=scripts.find(s=>s.includes("const KEY='fw.settings.v2'")&&s.includes('window.FormwheelSettings.read()'));
-const display=scripts.find(s=>s.includes("key='formwheel-hub-display-version-v2'"));
+const display=scripts.find(s=>s.includes("localStorage.removeItem('formwheel-hub-display-version-v2')"));
 const panel=scripts.find(s=>s.includes('/* Keep existing language and opt-in Smart Return controls'));
 assert(settings&&display&&panel,'Production UI scripts must be found');
-const shared=read('shared/formwheel-ui.js'),keyboard=shared.slice(shared.indexOf('/* Hub keyboard shortcuts'));
+const shared=read('shared/formwheel-ui.js'),keyboard=shared.slice(shared.indexOf('/* Hub keyboard shortcuts'),shared.indexOf('/* Global live broadcast'));
 const fixture=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>',[
- inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(display),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(read('assets/formwheel-virtual-keyboard.js')),'</body>'
+ inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/hub-visit-bridge.js')),inline(display),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(read('assets/formwheel-virtual-keyboard.js')),'</body>'
 ].join('\n'));
 const types={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.html':'text/html'};
 const server=http.createServer((req,res)=>{
@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/Formwheel/index.html';
   async function page(options={},blocked=false){
@@ -40,9 +40,9 @@ const server=http.createServer((req,res)=>{
   await desktop.page.keyboard.press('Escape');await desktop.page.keyboard.press('Control+/');await desktop.page.keyboard.press('Tab');
   assert.equal(await desktop.page.getByLabel('세미콜론 단축키 동작').evaluate(el=>el===document.activeElement),true);
   await desktop.page.keyboard.press('Escape');await desktop.page.keyboard.press('/');
-  assert.equal(await desktop.page.locator('#fw-b-search').evaluate(el=>el===document.activeElement&&el.getBoundingClientRect().height>0),true);
+  assert.equal(await desktop.page.locator('#search').evaluate(el=>el===document.activeElement&&el.getBoundingClientRect().height>0),true);
   assert.deepEqual(desktop.errors,[]);await desktop.context.close();
-  console.log('PASS browser: desktop preferences, keyboard focus and compact search');
+  console.log('PASS browser: desktop preferences, keyboard focus and project search');
   const mobile=await page({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await mobile.page.evaluate(()=>{window.__scrollCalls=0;const original=window.scrollTo;window.scrollTo=function(...args){window.__scrollCalls++;return original.apply(this,args);};});
   await mobile.page.click('#fw-vk-toggle');await mobile.page.getByRole('button',{name:'↓ 카드 아래로',exact:true}).click();

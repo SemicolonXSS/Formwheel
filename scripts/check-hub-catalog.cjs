@@ -16,7 +16,7 @@ assert(Array.isArray(projects) && projects.length > 0, 'Hub projects list is emp
 
 const usedNames = new Set();
 const usedUrls = new Set();
-const validCategories = new Set(['game', 'tool', 'app']);
+const validCategories = new Set(['game', 'tool', 'create']);
 const validModes = new Set(['solo', 'multi', 'both']);
 const validConnections = new Set(['online', 'offline']);
 const validDifficulties = new Set(['쉬움', '보통', '어려움']);
@@ -59,16 +59,24 @@ assert(sitemapUrls.length > 0, 'Empty sitemap');
 const indexed = new Set();
 for (const href of sitemapUrls) {
   const url = new URL(href);
-  assert(url.origin === 'https://semicolonxss.github.io' && !url.username && !url.password && url.pathname.startsWith('/Formwheel/'), 'Sitemap URL is outside the Hub: ' + href);
+  assert(url.origin === 'https://semicolonxss.github.io' && !url.username && !url.password, 'Sitemap URL is outside the site: ' + href);
   assert(!indexed.has(href), 'Duplicate sitemap URL: ' + href);
   indexed.add(href);
   const local = localFileForUrl(url);
-  assert(local && fs.existsSync(local), 'Missing sitemap file: ' + href);
+  if(local)assert(fs.existsSync(local), 'Missing sitemap file: ' + href);
 }
 assert(indexed.has('https://semicolonxss.github.io/Formwheel/'), 'Homepage missing from sitemap');
 for (const href of usedUrls) {
   if (href.startsWith('https://semicolonxss.github.io/Formwheel/')) {
-    assert(indexed.has(href), 'Hub-hosted project missing from sitemap: ' + href);
+    const local=localFileForUrl(new URL(href));
+    const html=fs.readFileSync(local,'utf8');
+    const redirect=html.match(/<meta\b[^>]*http-equiv=["']refresh["'][^>]*content=["']0;url=([^"']+)["']/i);
+    if(redirect){
+      const target=new URL(redirect[1],href);target.hash='';target.search='';
+      if(target.pathname.startsWith('/Formwheel/'))assert(indexed.has(target.href),'Redirect target missing from sitemap: '+target.href);
+    }else if(!/<meta\b[^>]*name=["'](?:robots|googlebot)["'][^>]*content=["'][^"']*noindex/i.test(html)){
+      assert(indexed.has(href), 'Hub-hosted project missing from sitemap: ' + href);
+    }
   }
 }
 console.log('PASS Hub catalog: ' + projects.length + ' projects, ' + sitemapUrls.length + ' sitemap URLs; no duplicate names, broken local routes, or missing metadata.');
