@@ -47,13 +47,13 @@ rearChange('오리가 반대 방향을 봄',()=>rear.rotation.y=0,()=>rear.rotat
 rearChange('오리 몸통 색조 변화',()=>duckBody.material.color.set(0x93c9ed),()=>duckBody.material.color.set(0xffdf72));
 rearChange('오리 눈 위치 차이',()=>eyes[0].position.y=1.33,()=>eyes[0].position.y=1.28);
 rearChange('풍선 하나 없음',()=>bs[1].visible=false,()=>bs[1].visible=true);
-rearChange('풍선 높이 차이',()=>bs[0].position.y=2.25,()=>bs[0].position.y=2);
+rearChange('풍선 높이 차이',()=>bs[0].position.y=2.85,()=>bs[0].position.y=2);
 rearChange('풍선 색 순서 변화',()=>{bs[0].material.color.set(0xb2a0ed);bs[1].material.color.set(0xf6a5bd)},()=>{bs[0].material.color.set(0xf6a5bd);bs[1].material.color.set(0xb2a0ed)});
 rearChange('시계 바늘 위치 차이',()=>hand.rotation.z=-.95,()=>hand.rotation.z=-.6);
 rearChange('시계 분침 위치 차이',()=>minute.rotation.z=1.6,()=>minute.rotation.z=1.1);
 rearChange('기념품 하나 없음',()=>cubes[1].visible=false,()=>cubes[1].visible=true);
 rearChange('기념품 순서 변화',()=>{cubes[0].position.x=.42;cubes[2].position.x=-.42},()=>{cubes[0].position.x=-.42;cubes[2].position.x=.42});
-rearChange('기념품 크기 차이',()=>cubes[1].scale.y=1.3,()=>cubes[1].scale.y=1);
+rearChange('기념품 크기 차이',()=>cubes[1].scale.y=1.85,()=>cubes[1].scale.y=1);
 // Side promenades and inspection objects.
 for(const side of [-1,1]){
  box(world,side*5.6,.015,-13,5.2,.06,26,0xe9dfcf);
@@ -67,16 +67,16 @@ for(const side of [-1,1]){
  changes.push({label:'아이스크림 체리 없음',apply:()=>cherry.visible=false,undo:()=>cherry.visible=true},{label:'아이스크림 맛 변화',apply:()=>scoop.material.color.set(0x9cceac),undo:()=>scoop.material.color.set(0xf3b7ce)});
  const rack=prop('옆길 꽃 진열대',side*7.5,-21);box(rack,0,.45,0,1.6,.9,.55,0xd0a581);
  const pots=[];for(let i=-1;i<=1;i++){const pot=new T.Group();pot.position.x=i*.48;rack.add(pot);cylinder(pot,0,1,0,.17,.25,0xc17e63);ball(pot,0,1.25,0,.18,[0xf8b0c8,0xffdf80,0xc9b5ef][i+1]);pots.push(pot)}
- changes.push({label:'옆길 화분 하나 없음',apply:()=>pots[1].visible=false,undo:()=>pots[1].visible=true},{label:'옆길 화분 간격 변화',apply:()=>pots[0].position.x=-.35,undo:()=>pots[0].position.x=-.48});
+ changes.push({label:'옆길 화분 하나 없음',apply:()=>pots[1].visible=false,undo:()=>pots[1].visible=true},{label:'옆길 화분 간격 변화',apply:()=>pots[0].position.x=-.85,undo:()=>pots[0].position.x=-.48});
 }
 for(const {p,kind,x,z} of props){
  if(kind==='안내판')continue;
  const rear=z>3,rotation=p.rotation.y;
  const add=(level,label,apply,undo)=>changes.push({rear,level,label:kind+' '+label,apply,undo});
- add(3,'위치 차이',()=>p.position.x=x+Math.sign(x)*.28,()=>p.position.x=x);
- add(3,'간격 차이',()=>p.position.z=z+.43,()=>p.position.z=z);
- add(2,'높이 차이',()=>p.scale.y=1.22,()=>p.scale.y=1);
- add(2,'너비 차이',()=>p.scale.x=.78,()=>p.scale.x=1);
+ add(3,'위치 차이',()=>p.position.x=x+Math.sign(x)*.85,()=>p.position.x=x);
+ add(3,'간격 차이',()=>p.position.z=z+1.1,()=>p.position.z=z);
+ add(2,'높이 차이',()=>p.scale.y=1.65,()=>p.scale.y=1);
+ add(2,'너비 차이',()=>p.scale.x=.48,()=>p.scale.x=1);
  if(/벤치|상점|안내 지도|오리/.test(kind))add(1,'방향 변화',()=>p.rotation.y=rotation+Math.PI,()=>p.rotation.y=rotation);
  if(kind==='화분'){const stem=p.children[1],petal=p.children[2];add(0,'꽃 한 송이 없음',()=>{stem.visible=false;petal.visible=false},()=>{stem.visible=true;petal.visible=true})}
  const meshes=p.children.filter(v=>v.isMesh&&v.material.color);
@@ -107,9 +107,9 @@ function buildOP(){
  // Additional readable, non-color observation changes.
  for(const {p,kind,z} of props){
   const rear=z>3;
-  if(kind==='나무'){add(0,'나무 한 그루 없음',()=>p.visible=false,()=>p.visible=true,rear);add(2,'나무 높이 변화',()=>p.scale.y=.65,()=>p.scale.y=1,rear)}
+  if(kind==='나무'){add(0,'나무 한 그루 없음',()=>p.visible=false,()=>p.visible=true,rear);add(2,'나무 높이 변화',()=>p.scale.y=.45,()=>p.scale.y=1,rear)}
   if(kind==='벤치'){add(0,'벤치 하나 없음',()=>p.visible=false,()=>p.visible=true,rear);const back=p.children[1];add(1,'벤치 등받이 없음',()=>back.visible=false,()=>back.visible=true,rear)}
-  if(kind==='가로등'){const bulb=p.children[1];add(0,'가로등 전구 없음',()=>bulb.visible=false,()=>bulb.visible=true,rear);add(2,'가로등 높이 변화',()=>p.scale.y=.7,()=>p.scale.y=1,rear)}
+  if(kind==='가로등'){const bulb=p.children[1];add(0,'가로등 전구 없음',()=>bulb.visible=false,()=>bulb.visible=true,rear);add(2,'가로등 높이 변화',()=>p.scale.y=.45,()=>p.scale.y=1,rear)}
   if(kind==='화분'){add(0,'화분 하나 없음',()=>p.visible=false,()=>p.visible=true,rear)}
   if(kind==='상점'){const window=p.children[3];add(1,'상점 창문 하나 없음',()=>window.visible=false,()=>window.visible=true,rear)}
   if(kind==='뒤쪽 기념품'){add(1,'기념품 진열대 방향 변화',()=>p.rotation.y=Math.PI/2,()=>p.rotation.y=0,rear)}
@@ -158,8 +158,8 @@ function buildVoid(){
   const normalGeo=obj.geometry,otherGeo=geometries[(kind+3)%geometries.length]();
   p.userData.extraGeometry=otherGeo;
   add(1,'부유 도형 모양 변화',()=>obj.geometry=otherGeo,()=>obj.geometry=normalGeo);
-  add(2,'부유 도형 크기 변화',()=>obj.scale.setScalar(size*1.38),()=>obj.scale.setScalar(size));
-  add(2,'부유 도형 높이 변화',()=>f.y=y+.75,()=>f.y=y);
+  add(2,'부유 도형 크기 변화',()=>obj.scale.setScalar(size*1.85),()=>obj.scale.setScalar(size));
+  add(2,'부유 도형 높이 변화',()=>f.y=y+1.5,()=>f.y=y);
   add(3,'부유 도형 움직임 속도 변화',()=>f.rate=0,()=>f.rate=1);
  }
 }
