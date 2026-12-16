@@ -168,6 +168,10 @@ function buildClassroom(){
  const add=(level,label,apply,undo,rear=false)=>changes.push({level,label,apply,undo,rear});
  const color=(m,c,label,rear=false)=>{const old=m.material.color.getHex();add(0,label,()=>m.material.color.set(c),()=>m.material.color.set(old),rear)};
  box(world,0,-.12,-5,22,.24,25,0xd5d4cf);
+ for(let x=-7;x<=7;x+=2)box(world,x,.003,-3,.012,.006,16,0xbcbdb9);
+ for(let z=-10;z<=5;z+=2)box(world,0,.003,z,16,.006,.012,0xbcbdb9);
+ for(const x of [-6,-4,-2,2,4,6])box(world,x,1.05,-10.86,.025,2.0,.03,0xc9b49b);
+ box(world,0,1.13,-10.78,15,.12,.16,0x9f7b58);
  box(world,0,4,-4,16,.15,18,0xf7f4ed);
  box(world,8,2,-4,.2,4,18,wall);
  box(world,-8,2,-1,.2,4,12,wall);
@@ -175,16 +179,25 @@ function buildClassroom(){
  for(const x of [-5,5])box(world,x,2,-11,5.8,4,.2,wall);
  box(world,0,3.6,-11,4.2,.8,.2,wall);
  for(const x of [-5,0,5])box(world,x,3.88,-4,2.5,.06, .65,0xffffff);
- for(const z of [-5,-1,3]){box(world,7.86,2.45,z,.12,1.8,2.6,0xa7d6eb);for(let i=0;i<7;i++)box(world,7.77,1.72+i*.22,z,.08,.07,2.6,wood)}
- const board=box(world,0,2.5,-10.83,4.5,1.7,.12,0x23413d);
+ for(const z of [-5,-1,3]){box(world,-7.86,2.45,z,.12,1.8,2.6,0xa7d6eb);for(let i=0;i<12;i++)box(world,-7.77,1.62+i*.15,z,.08,.12,2.6,wood)}
+ const board=box(world,0,2.5,-10.83,4.5,1.7,.12,0x20252b);
  color(board,0x354d82,'칠판 색상 변화');
+ const bubbles=new T.Group();world.add(bubbles);
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=384;const ctx=canvas.getContext('2d');
+ const palette=['#83d8ed','#db83b8','#a4df89','#e9cf75','#a6a1ef'];
+ for(let i=0;i<82;i++){const x=24+(i*137.51)%976,y=20+(i*73.91)%344,r=9+(i*3.7)%17;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=palette[i%5];ctx.lineWidth=2.1;ctx.stroke();ctx.beginPath();ctx.arc(x,y,r-3,3.7,4.9);ctx.strokeStyle='#ffffff88';ctx.stroke()}
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const rings=new T.Mesh(new T.PlaneGeometry(4.3,1.58),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));rings.position.set(0,2.5,-10.75);bubbles.add(rings);add(0,'비눗방울 그림 사라짐',()=>bubbles.visible=false,()=>bubbles.visible=true);
+ for(const x of [-3.7,3.7]){box(world,x,1.59,-10.69,2.65,.09,.22,0x9e9c95);box(world,x,3.4,-10.75,2.65,.08,.15,0x9e9c95)}
+ for(let i=0;i<20;i++)cylinder(world,-4.65+(i%4)*.18,3.12-Math.floor(i/4)*.16,-10.7,.065,.025,[0xdba45c,0x6b9cc7,0x8ebd79,0xc58cae][i%4]).rotation.x=Math.PI/2;
  for(const x of [-3.7,3.7])box(world,x,2.5,-10.82,2.5,1.7,.13,0xf9f9f5);
  const headingSign=sign(world,0,3.5,-10.65,'CLASSROOM',0x756047,2.6);
  add(1,'칠판 위 글자 변화',()=>headingSign.userData.write('CLASSR00M'),()=>headingSign.userData.write('CLASSROOM'));
  const tv=box(world,-5.9,2.9,-10.65,2.2,1.25,.15,0x202b33);
  add(0,'TV 사라짐',()=>tv.visible=false,()=>tv.visible=true);
  box(world,-5.7,.85,-8.8,2.2,.15,.85,wood);box(world,-5.7,.4,-8.8,1.9,.8,.65,0x84715e);
- box(world,-5.7,1.3,-9, .85,.58,.15,0xe9e9e9);
+ box(world,-5.7,1.3,-9,.85,.58,.15,0xe9e9e9);box(world,-5.7,1.3,-8.91,.77,.49,.04,0x25303a);box(world,-5.7,.97,-9,.08,.22,.12,metal);
+ box(world,-4.4,.75,-9.7,.76,1.5,.55,0xa8afb3);box(world,-4.4,1.53,-9.7,.9,.08,.65,0xc5c8c9);
+ for(const x of [-4.7,-4.1])for(const z of [-9.9,-9.5])ball(world,x,.08,z,.08,0x34383a);
  const bin=box(world,6.4,.4,-9,.6,.8,.6,0x388754);color(bin,0xddad3b,'휴지통 색상 변화');
  for(const x of [-5.7,-3.5,3.5,5.7])for(const z of [-6,-3,0]){
   const p=prop('학생 책상',x,z);
@@ -194,12 +207,23 @@ function buildClassroom(){
   box(chair,0,.46,0,.7,.12,.65,blue);
   const back=box(chair,0,.87,.28,.7,.6,.10,blue);
   for(const dx of [-.28,.28])box(chair,dx,.22,0,.08,.44,.5,metal);
-  const book=box(p,-.22,.86,0,.54,.035,.37,0xf9faf4);
+  box(p,0,.69,0,1.48,.09,.82,0x272d32);
+  box(p,0,.56,0,1.24,.09,.62,0x30353a);
+  const book=new T.Group();p.add(book);box(book,-.37,.86,0,.34,.035,.47,0xfffdf4);box(book,-.02,.86,0,.34,.035,.47,0xfffdf4);
+  for(let i=0;i<5;i++)box(book,-.19,.88,-.16+i*.065,.61,.005,.009,0xb7c4cb);
+  box(p,.48,.89,-.15,.36,.1,.15,0x586d75);
+  const bag=box(p,.67,.31,.37,.29,.56,.48,0x272e38);box(p,.83,.3,.37,.04,.3,.33,0x414954);
+  if(z===-3)cylinder(p,.53,1.02,.23,.065,.35,0xece9db);
   if(z===-3&&x===-3.5){color(back,0xe87945,'파란 의자가 주황색으로 변화');add(1,'의자 방향 반전',()=>chair.rotation.y=Math.PI,()=>chair.rotation.y=0)}
   if(z===0&&x===3.5){add(0,'책상 위 책 사라짐',()=>book.visible=false,()=>book.visible=true);add(2,'책상 너비 변화',()=>p.scale.x=1.45,()=>p.scale.x=1)}
   if(z===-6&&x===5.7)color(top,0x7eaac4,'책상 색상 변화');
  }
  const rear=box(world,0,2.3,4.85,6,1.45,.14,0x39835b);
+ for(const y of [1.51,3.08])box(world,0,y,4.73,6.25,.09,.13,0x9b774f);
+ box(world,0,.43,4.48,6.4,.86,.8,wood);box(world,0,1.45,4.48,6.4,.09,.8,wood);
+ for(let i=0;i<32;i++){const h=.33+(i%5)*.035;box(world,-3.05+i*.195,.91+h/2,4.45,.15,h,.4,[0xb88d79,0xb9c8cf,0xe0cf9a,0x819d91,0xd8d6cc][i%5])}
+ for(let i=0;i<6;i++){box(world,-2.7+i*1.08,.44,4.04,1.02,.78,.04,0xc6a475);box(world,-2.31+i*1.08,.44,4.0,.05,.16,.04,metal)}
+ 
  color(rear,0x73559b,'뒤 게시판 색상 변화',true);
  for(const x of [-2,-.7,.7,2]){const paper=box(world,x,2.4,4.72,.65,.48,.03,0xffffff);if(x===.7)add(0,'뒤 게시판 종이 사라짐',()=>paper.visible=false,()=>paper.visible=true,true)}
  for(const x of [-5.7,5.7]){const cabinet=box(world,x,1.1,4.55,2.4,2.2,.75,wood);for(const dx of [-.6,.6])box(world,x+dx,1.1,4.14,.07,.35,.07,0x766958);if(x>0)add(2,'뒤 수납장 높이 변화',()=>cabinet.scale.y=1.3,()=>cabinet.scale.y=1,true)}
