@@ -344,7 +344,7 @@ header .fw-profile-trigger{margin-left:0}
 <div id="fw-live-presence" aria-live="polite" style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px;background:#fff;border:1px solid #dfe7f0;border-radius:999px;padding:10px 14px;margin-bottom:16px;box-shadow:0 5px 20px #1d26530c"><span style="width:9px;height:9px;border-radius:50%;background:#24b47e;display:inline-block"></span><strong>Formwheel 전체 실시간 접속자 <span id="fw-live-count">확인 중…</span></strong><small id="fw-live-note" style="color:#6b7280">모든 게임 포함 · Firebase 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>🏆 최고 동접 <span id="fw-live-peak">확인 중…</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>📈 누적 방문자 <span id="fw-total-visitor-count">확인 중…</span></strong><small id="fw-total-visitor-note" style="color:#6b7280">집계 시작 이후</small></div>
 <div class="heroBadge">
   <span class="heroDot"></span>
-  HUB 4.2 · FORM REFINEMENT II
+  HUB 4.3 · FORM REFINEMENT II
 </div>
 
 <h1>Formwheel</h1>
@@ -451,7 +451,7 @@ header .fw-profile-trigger{margin-left:0}
 <div class="subToolbar">
 
 <div class="resultText">
-  현재 <strong id="count" aria-live="polite">0</strong>개
+  현재 <strong id="count" aria-live="polite">—</strong>개
 </div>
 
 
@@ -485,7 +485,7 @@ header .fw-profile-trigger{margin-left:0}
 <details name="fw-hub-extra" class="fw-hub-fold" id="fw-daily-pick"><summary>⭐ 오늘의 추천 4개 · DAILY PICK</summary><div class="fw-hub-fold-body"><small data-daily-date></small><div data-daily-list aria-label="오늘의 추천 프로젝트">추천 목록 불러오는 중</div></div></details><style>#fw-daily-pick{margin:6px 0}#fw-daily-pick>summary{font-size:14px;line-height:1.3;padding:9px 12px;min-height:36px;box-sizing:border-box;font-weight:800}#fw-daily-pick .fw-hub-fold-body{padding:8px}#fw-daily-pick [data-daily-list]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}#fw-daily-pick [data-daily-list] a{display:flex;align-items:center;gap:6px;padding:8px;min-height:64px;box-sizing:border-box;border:1px solid currentColor;border-radius:8px;color:inherit;text-decoration:none;min-width:0;font-size:13px}#fw-daily-pick [data-daily-list] a:focus-visible{outline:2px solid currentColor;outline-offset:3px}#fw-daily-pick .fw-daily-icon{font-size:20px;flex:none}#fw-daily-pick .fw-daily-copy{display:flex;flex-direction:column;gap:2px;min-width:0}#fw-daily-pick [data-daily-list] strong{overflow-wrap:anywhere;font-size:13px}#fw-daily-pick .fw-daily-description{font-size:11px;line-height:1.35;overflow-wrap:anywhere}#fw-daily-pick [data-daily-date]{font-size:11px;opacity:.85}@media(max-width:800px){#fw-daily-pick [data-daily-list]{grid-template-columns:repeat(2,minmax(0,1fr))}#fw-daily-pick [data-daily-list] a{padding:7px;min-height:58px}}</style>
 <!-- CARDS -->
 
-<div id="cards" class="cards"></div>
+<div id="fw43-load" role="status" aria-live="polite">프로젝트 목록을 불러오는 중…</div><div id="cards" class="cards" aria-busy="true"></div><noscript>전체 목록을 표시하려면 JavaScript가 필요합니다. 위 대표 프로젝트 링크는 계속 이용할 수 있습니다.</noscript>
 
 
 <div id="empty" class="empty">
@@ -665,7 +665,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
   });
 });
 </script>
-<script src="./assets/app.js?v=20261214-maintenance-audit"></script>
+<script src="./assets/app.js?v=20261214-maintenance-audit" id="fw43-app"></script>
 <script>
 /* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
 (()=>{
@@ -1371,7 +1371,7 @@ main .hero{padding:24px 14px!important;margin-bottom:12px}
 #fw4-featured{margin:12px 0 18px}#fw4-featured h2{font-size:21px;margin:0 0 10px}.fw4-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.fw4-feature-grid a{display:block;min-width:0;border:1px solid #e4e6ec;border-radius:14px;overflow:hidden;background:#fff;color:#17191e;text-decoration:none}.fw4-feature-grid img{display:block;width:100%;height:auto}.fw4-feature-grid strong{display:block;padding:8px 10px;font-size:13px}
 @media(min-width:701px){#fw-horizon-nav a{min-height:44px;padding:10px 8px;font-size:14px}#fw-horizon-nav{gap:6px}}
 @media(max-width:700px){#fw-horizon-nav{border-radius:0;padding:5px 3px calc(5px + env(safe-area-inset-bottom,0px));gap:2px}#fw-horizon-nav a{flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;font-size:11px;min-height:44px}main .hero{border-radius:18px;padding:18px 10px!important}.fw4-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><style id="fw4-feature-description-style">.fw4-feature-grid .fw4-feature-description{display:block;padding:0 10px 10px;font-size:12px;line-height:1.5;color:inherit;opacity:.8;overflow-wrap:anywhere}</style><style id="fw41-refinement">#fw41-instant{margin:8px auto;max-width:900px}#fw41-instant>summary{cursor:pointer;font-weight:750;font-size:13px;padding:9px 12px}body[data-horizon-view="game"] .categoryButtons [data-filter]:not([data-filter="game"]):not([data-filter="recent"]),body[data-horizon-view="create"] .categoryButtons [data-filter]:not([data-filter="create"]):not([data-filter="recent"]),body[data-horizon-view="tool"] .categoryButtons [data-filter]:not([data-filter="tool"]):not([data-filter="recent"]){display:none}#fw-horizon-nav a:focus-visible,.fw4-actions a:focus-visible,#fw41-instant>summary:focus-visible{outline:3px solid #2867e8;outline-offset:2px}</style><style id="fw42-refinement">#fw-horizon-library #fw-hub-next{max-width:none!important;margin:10px 0 0!important}#fw-next-daily[hidden]{display:none!important}#fw-horizon-library #fw-next-details{scroll-margin-top:100px}body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-library #fw-hub-next{display:none}#fw-live-presence{gap:5px 8px!important;padding:6px 10px!important;margin-bottom:8px!important;font-size:12px}#fw-live-presence small{font-size:10px}@media(max-width:700px){#fw-live-presence{border-radius:12px!important}}</style></body>
+</style><style id="fw4-feature-description-style">.fw4-feature-grid .fw4-feature-description{display:block;padding:0 10px 10px;font-size:12px;line-height:1.5;color:inherit;opacity:.8;overflow-wrap:anywhere}</style><style id="fw41-refinement">#fw41-instant{margin:8px auto;max-width:900px}#fw41-instant>summary{cursor:pointer;font-weight:750;font-size:13px;padding:9px 12px}body[data-horizon-view="game"] .categoryButtons [data-filter]:not([data-filter="game"]):not([data-filter="recent"]),body[data-horizon-view="create"] .categoryButtons [data-filter]:not([data-filter="create"]):not([data-filter="recent"]),body[data-horizon-view="tool"] .categoryButtons [data-filter]:not([data-filter="tool"]):not([data-filter="recent"]){display:none}#fw-horizon-nav a:focus-visible,.fw4-actions a:focus-visible,#fw41-instant>summary:focus-visible{outline:3px solid #2867e8;outline-offset:2px}</style><style id="fw42-refinement">#fw-horizon-library #fw-hub-next{max-width:none!important;margin:10px 0 0!important}#fw-next-daily[hidden]{display:none!important}#fw-horizon-library #fw-next-details{scroll-margin-top:100px}body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-library #fw-hub-next{display:none}#fw-live-presence{gap:5px 8px!important;padding:6px 10px!important;margin-bottom:8px!important;font-size:12px}#fw-live-presence small{font-size:10px}@media(max-width:700px){#fw-live-presence{border-radius:12px!important}}</style><style id="fw43-style">body:not([data-fw-catalog-ready="true"]) #empty{display:none!important}#fw43-load{padding:16px;text-align:center}#fw43-load[hidden]{display:none!important}#fw43-load button{margin-left:8px}</style><script id="fw43-state">(function(){const cards=document.getElementById('cards'),empty=document.getElementById('empty'),status=document.getElementById('fw43-load'),count=document.getElementById('count');let ready=false;function check(){if(!/^\d+$/.test(count.textContent.trim()))return;if(!cards.children.length&&!empty.classList.contains('show'))return;ready=true;cards.setAttribute('aria-busy','false');status.hidden=true;document.body.dataset.fwCatalogReady='true';}function fail(){if(ready)return;cards.setAttribute('aria-busy','false');status.hidden=false;status.textContent=navigator.onLine?'프로젝트 목록을 불러오지 못했습니다. ':'오프라인 상태입니다. ';const b=document.createElement('button');b.type='button';b.textContent='다시 시도';b.onclick=()=>location.reload();status.append(b);}const observer=new MutationObserver(check);observer.observe(cards,{childList:true});observer.observe(count,{childList:true,characterData:true,subtree:true});observer.observe(empty,{attributes:true,attributeFilter:['class']});window.addEventListener('load',()=>{check();if(!ready)setTimeout(()=>{check();if(!ready)fail()},5000)});window.addEventListener('offline',()=>{if(!ready)fail()});check();})();</script></body>
 </html>
 
 
