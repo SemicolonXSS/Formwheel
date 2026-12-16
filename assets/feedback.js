@@ -4,7 +4,7 @@ import {getDatabase,ref,push,set,get,update,remove,serverTimestamp} from "https:
 const app=getApps()[0]||initializeApp({apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"});
 const auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
 const node=ref(db,"formwheelFeedback/items");
-async function user(){return auth.currentUser||(await signInAnonymously(auth)).user;}
+async function user(){await auth.authStateReady();return auth.currentUser||(await signInAnonymously(auth)).user;}
 $("feedback-form").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("submit");b.disabled=true;$("status").textContent="제출 중…";
  try{const u=await user();await set(push(node),{uid:u.uid,project:$("project").value,subject:$("subject").value.trim().slice(0,80),body:$("body").value.trim().slice(0,2000),createdAt:serverTimestamp()});$("feedback-form").reset();$("status").textContent="제출 완료! 감사합니다.";}

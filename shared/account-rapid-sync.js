@@ -68,11 +68,11 @@ async function trade(action,key,fields){
  busy=true;
  try{
   const data=await request(user,url+"/transactions",{action,id,...fields});
-  localStorage.removeItem(storageKey);
+  try{localStorage.removeItem(storageKey);}catch{}
   if(ticket!==session)throw new Error("계정이 바뀌었어요. 거래 결과는 원래 계정에서 확인해 주세요.");
-  return data.wallet;
+  wallet=data.wallet;notify();return wallet;
  }catch(e){
-  if(e.status===409)localStorage.removeItem(storageKey);
+  if(e.status===409)try{localStorage.removeItem(storageKey)}catch{}
   throw e;
  }finally{busy=false;}
 }

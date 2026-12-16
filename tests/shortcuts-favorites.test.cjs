@@ -17,7 +17,7 @@ function keyboard(simple=false){
  const find=(n,id)=>n.id===id?n:n.children.map(c=>find(c,id)).find(Boolean);
  document={head:new Node(),body:new Node(),readyState:'complete',activeElement:new Node(),createElement:t=>new Node(t),getElementById:id=>nodes.get(id)||find(document.body,id)||null,querySelector:()=>nodes.get('explore'),addEventListener:(t,fn)=>{if(t==='keydown')keys.push(fn);}};
  const ctx={document,localStorage:{getItem:()=>null},window:{scrollY:100,scrollTo:o=>scrolls.push(o),dispatchEvent(){}},Event:class{}};
- const code=source('shared/formwheel-ui.js');vm.runInNewContext(code.slice(code.indexOf('/* Hub keyboard shortcuts')),ctx);
+ const code=source('shared/formwheel-ui.js');vm.runInNewContext(code.slice(code.indexOf('/* Hub keyboard shortcuts'),code.indexOf('/* Global live broadcast')),ctx);
  return {nodes,document,key:keys[0],scrolls};
 }
 const event=(key,other={})=>({key,preventDefault(){this.defaultPrevented=true;},...other});
@@ -35,7 +35,7 @@ test('favorites ignore duplicates and unknown names and update when another tab 
  const text=source('assets/app.js'),start=text.indexOf('const favoriteStorageKey'),end=text.indexOf('const favoriteToggle',start);
  let saved='["Maze","Maze","Unknown","Tool"]',changed,updates=0;
  const ctx={projects:[{name:'Maze',category:'game'},{name:'Tool',category:'tool'}],localStorage:{getItem:()=>saved},window:{addEventListener:(_,fn)=>changed=fn},updateFavoriteControls:()=>updates++,render(){}};
- vm.createContext(ctx);vm.runInContext(text.slice(start,end)+text.slice(text.lastIndexOf("window.addEventListener('storage',event=>{if(event.key===favoriteStorageKey")),ctx);
+ vm.createContext(ctx);vm.runInContext(text.slice(start,end)+text.slice(text.lastIndexOf("window.addEventListener('storage',event=>{if(event.key===favoriteStorageKey")).split('\n')[0],ctx);
  assert.equal(vm.runInContext('pinnedGames.join(",")',ctx),'Maze');
  saved='[]';changed({key:'formwheel-hub-pinned-games-v1'});assert.equal(vm.runInContext('pinnedGames.length',ctx),0);assert.equal(updates,1);
 });

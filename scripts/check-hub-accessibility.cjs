@@ -61,6 +61,16 @@ assert.equal(new Set(pages).size, 50, 'Duplicate page in checklist');
 for (const page of pages) {
   const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
   const prefix = page + ': ';
+  const redirect=html.match(/<meta\b[^>]*http-equiv=["']refresh["'][^>]*content=["']0;url=([^"']+)["']/i);
+  if(redirect){
+    const target=new URL(redirect[1],'https://semicolonxss.github.io/Formwheel/'+page);
+    assert.equal(target.origin,'https://semicolonxss.github.io',prefix+'redirect must remain on this site');
+    if(!target.pathname.startsWith('/Formwheel/')){assert(/^\/Formwheel_[A-Za-z0-9_-]+\//.test(target.pathname),prefix+'unexpected external project');continue;}
+    const destination=path.resolve(__dirname,'..',target.pathname.replace(/^\/Formwheel\//,''));
+    assert(destination.startsWith(path.resolve(__dirname,'..')+path.sep)&&fs.existsSync(destination),prefix+'missing redirect destination');
+    assert(/<a\b[^>]*href=/.test(html),prefix+'redirect needs a manual fallback link');
+    continue;
+  }
   const links = html.match(/<a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기<\/a>/g) || [];
   assert.equal(links.length, 1, prefix + 'expected one skip link');
   const main = html.match(/<main\b[^>]*\bid="fw-main-content"[^>]*>/i);
@@ -72,4 +82,4 @@ for (const page of pages) {
   const mainStart = html.indexOf(main[0]);
   assert(bodyStart >= 0 && bodyStart < skipStart && skipStart < mainStart, prefix + 'skip link must precede main inside body');
 }
-console.log('PASS: 50 pages have keyboard skip navigation and focusable main landmarks (100 page-level improvements).');
+console.log('PASS: 50 routes checked for keyboard skip navigation or valid immediate redirects.');

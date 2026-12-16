@@ -59,9 +59,9 @@ for(const page of ['index.html','settings-2.html'])test(page+' settings controls
  assert(code);h.run(code);
  h.data.set('fw.settings.v2',JSON.stringify({font:'large'}));h.dispatch({type:'storage',key:'fw.settings.v2'});
  const prefix=page==='index.html'?'fw21-':'';
- const appearance=h.nodes.get(prefix+'appearance'),advanced=h.nodes.get(prefix+'advanced');
- assert.equal(appearance.children[3].children.at(-1).value,'large');
- const contrast=advanced.children[2].children.at(-1);contrast.checked=true;contrast.listeners.change();
+ const control=title=>{for(const panel of h.nodes.values())for(const label of panel.children){if(label.textContent===title||label.children?.some(n=>n.textContent===title))return label.children.at(-1);}throw Error('Missing control: '+title);};
+ assert.equal(control('글자 크기').value,'large');
+ const contrast=control('고대비 모드');contrast.checked=true;contrast.listeners.change();
  assert.equal(JSON.parse(h.data.get('fw.settings.v2')).font,'large');assert.equal(JSON.parse(h.data.get('fw.settings.v2')).highContrast,true);
 });
 test('achievement notifications honor the saved off switch',async()=>{
