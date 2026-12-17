@@ -268,6 +268,88 @@ body #fw-project-rush-entry a,body[data-fw-global-theme] #fw-project-rush-entry 
 <style id="fw-horizon-home-only">body[data-horizon-view]:not([data-horizon-view="home"]) #fw-beta-switch,body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-home-banners,body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-library{display:none!important}</style>
 <style id="fw-horizon-clean-catalog">body:is([data-horizon-view="game"],[data-horizon-view="create"],[data-horizon-view="tool"]) #projects > :is(details,#fw-spotlight),body[data-horizon-view]:not([data-horizon-view="home"]) footer{display:none!important}</style>
 <style id="fw-horizon-community-home">body[data-horizon-view]:not([data-horizon-view="home"]) :is(#fw-peak-awards,#fw-playtest-entry,#fw-horizon-hall-entry,#fw-horizon-wish-entry){display:none!important}</style>
+<style>
+#fw-header-avatar{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;flex-shrink:0;line-height:1;transition:border .15s ease}#fw-header-featured{position:absolute;bottom:-6px;right:-7px;display:grid;place-items:center;width:23px;height:23px;border:2px solid white;border-radius:50%;background:#f0e9ff;font-size:13px;box-shadow:0 2px 8px #2222}#fw-header-featured[hidden]{display:none!important}.fw-profile-trigger{position:relative;overflow:visible!important}
+
+header nav{display:flex;align-items:center;gap:8px;margin-left:auto}
+header nav a{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:10px 12px;font-size:13px;border-radius:10px}
+header .fw-profile-trigger{margin-left:0}
+@media(max-width:700px){header{gap:8px}header nav{gap:3px;overflow-x:auto;min-width:0;flex:1}header nav a{font-size:11px;padding:8px 7px}header nav{scrollbar-width:thin}}
+#fw-matchmaking[hidden],#fw-matchmaking [hidden]{display:none!important}#fw-matchmaking{box-sizing:border-box}#fw-matchmaking button{cursor:pointer}#fw-matchmaking{top:max(12px,env(safe-area-inset-top))!important;max-height:calc(100dvh - 24px)!important}@media(max-width:700px){#fw-matchmaking{padding:16px!important;width:calc(100vw - 24px)!important}}
+</style>
+<style>#fw-daily-pick{margin:6px 0}#fw-daily-pick>summary{font-size:14px;line-height:1.3;padding:9px 12px;min-height:36px;box-sizing:border-box;font-weight:800}#fw-daily-pick .fw-hub-fold-body{padding:8px}#fw-daily-pick [data-daily-list]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}#fw-daily-pick [data-daily-list] a{display:flex;align-items:center;gap:6px;padding:8px;min-height:64px;box-sizing:border-box;border:1px solid currentColor;border-radius:8px;color:inherit;text-decoration:none;min-width:0;font-size:13px}#fw-daily-pick [data-daily-list] a:focus-visible{outline:2px solid currentColor;outline-offset:3px}#fw-daily-pick .fw-daily-icon{font-size:20px;flex:none}#fw-daily-pick .fw-daily-copy{display:flex;flex-direction:column;gap:2px;min-width:0}#fw-daily-pick [data-daily-list] strong{overflow-wrap:anywhere;font-size:13px}#fw-daily-pick .fw-daily-description{font-size:11px;line-height:1.35;overflow-wrap:anywhere}#fw-daily-pick [data-daily-date]{font-size:11px;opacity:.85}@media(max-width:800px){#fw-daily-pick [data-daily-list]{grid-template-columns:repeat(2,minmax(0,1fr))}#fw-daily-pick [data-daily-list] a{padding:7px;min-height:58px}}</style>
+<style>
+/* Keep settings above hero badges and any transformed hero stacking contexts. */
+header:has(#fw-settings-panel:not([hidden])){z-index:2147483000!important;overflow:visible!important}
+.fw-hub-settings{position:relative;z-index:2147483001;display:inline-flex;align-items:center;flex-shrink:0}
+#fw-settings-panel{z-index:2147483002!important}
+#fw-settings-button{font:inherit;font-size:13px;font-weight:750;color:#29334a;background:#f0f3f8;border:1px solid #d8dfeb;border-radius:10px;padding:8px 10px;cursor:pointer;white-space:nowrap}
+#fw-settings-button:focus-visible{outline:3px solid #8675ef;outline-offset:2px}
+.fw-settings-panel{max-height:min(85vh,780px);overflow-y:auto;width:min(600px,calc(100vw - 24px));position:absolute;right:0;top:calc(100% + 9px);z-index:10000;width:min(320px,calc(100vw - 24px));padding:15px;border:1px solid #dce2eb;border-radius:16px;background:#fff;color:#243047;box-shadow:0 12px 36px #11182730;font-size:13px;text-align:left}
+.fw-settings-panel[hidden]{display:none!important}
+.fw-settings-panel>strong{display:block;font-size:16px;margin-bottom:12px}
+.fw-settings-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid #e5e7eb}
+#fw-settings-language{min-width:0}
+#fw-settings-resume section{max-width:none!important;margin:10px 0 0!important;padding:0!important;border:0!important;background:transparent!important}
+@media(max-width:650px){#fw-settings-button{font-size:12px;padding:7px 8px}.fw-settings-panel{right:-45px}#fw-beta-switch #fw-settings-panel{position:fixed;left:12px;right:12px;top:72px;width:auto!important;max-height:calc(100dvh - 90px)}}
+</style>
+<style>
+.fw-v2-compact #cards{gap:8px!important}.fw-v2-spacious #cards{gap:24px!important}
+.fw-v2-contrast{filter:contrast(1.2)}.fw-v2-reduced *, .fw-v2-reduced *::before,.fw-v2-reduced *::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
+</style>
+<style>
+.fw-settings-panel{width:min(570px,calc(100vw - 24px))!important;max-height:82vh}
+.fw21-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+.fw21-tabs button{flex:1 0 auto;border:1px solid #dce2eb;background:#f5f7fc;border-radius:9px;padding:9px;color:#334155;cursor:pointer;font:inherit;font-weight:700}
+.fw21-tabs button[aria-selected=true]{background:#ebe7ff;color:#4934ae;border-color:#8b79dd}
+.fw21-view[hidden]{display:none!important}
+.fw21-view{padding:5px 0 10px}
+.fw21-view h2{font-size:16px;margin:8px 0}
+.fw21-view label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f5}
+.fw21-view select,.fw21-view button{font:inherit;border:1px solid #ccd3df;border-radius:8px;background:#fff;color:#273246;padding:7px;margin:3px}
+.fw21-view small,#fw21-status{font-size:11px;color:#58657a}
+@media(max-width:650px){.fw21-view label{flex-wrap:wrap}}
+</style>
+<style id="fw-hub-quick-ux-styles">
+#fw-empty-reset{display:block;margin:16px auto 0;min-height:44px;padding:10px 16px;border:1px solid #b9b8e6;border-radius:10px;background:#f1efff;color:#302d86;font:700 13px system-ui,sans-serif;cursor:pointer}
+#fw-empty-reset:hover{background:#e7e3ff}
+#fw-empty-reset:focus-visible,#fw-scroll-top:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+#fw-scroll-top{position:fixed;right:18px;bottom:calc(24px + env(safe-area-inset-bottom, 0px));z-index:100;min-height:44px;padding:10px 15px;border:1px solid #e1dcff;border-radius:999px;background:#3439bd;color:#fff;box-shadow:0 5px 18px #181d5c40;font:700 13px system-ui,sans-serif;cursor:pointer}
+#fw-scroll-top[hidden]{display:none!important}
+#fw-scroll-top:hover{background:#252a9e}
+@media(max-width:700px){#fw-scroll-top{right:12px;bottom:calc(80px + env(safe-area-inset-bottom, 0px))}}
+</style>
+<style>.fw-merged{margin:10px 0;padding:12px;border:1px solid #cbd5e1;border-radius:12px;overflow-wrap:anywhere}.fw-merged summary{cursor:pointer;font-weight:750}.fw-merged h3{font-size:15px;margin:10px 0}.fw-merged .fw-merged-block{margin:8px 0;padding:8px;border-radius:8px;border:1px solid #dbe0eb}.fw-merged canvas{width:100%;height:auto;background:#080b14;border-radius:8px}.fw-merged output,.fw-merged pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.fw-merged input,.fw-merged select{max-width:100%}.fw-merged button{cursor:pointer;margin:4px;padding:8px}.fw-v2-large-controls #fw-settings-panel button,.fw-v2-large-controls #projects button{min-height:48px;font-size:1rem}</style>
+<style id="fw-hub-tutorial-shortcut-style">.fw-tutorial-launch{display:none!important}</style>
+<style id="fw-card-first-compact">body.fw-beta-card .hero{padding-top:18px!important;padding-bottom:12px!important;margin-bottom:6px!important}body.fw-beta-card #fw-live-presence{margin-bottom:8px!important}body.fw-beta-card .hero h1{margin-block:6px!important}body.fw-beta-card #fw-edu-beta-entry{display:none!important}#fw-extra-discovery{margin:12px auto;max-width:960px}</style>
+<style id="fw-hub4-refinement">
+body:not([data-fw-global-theme]) #fw-horizon-nav{background:#fff;color:#676b74;border:1px solid #e5e7ed;box-shadow:none}
+body:not([data-fw-global-theme]) #fw-horizon-nav a{color:#676b74!important;background:transparent}
+body:not([data-fw-global-theme]) #fw-horizon-nav a[aria-current="page"],body:not([data-fw-global-theme]) #fw-horizon-nav a:hover{background:#eaf1ff;color:#2867e8!important}
+#fw-horizon-nav a{display:flex;align-items:center;gap:8px}#fw-horizon-nav .fw4-icon{font-size:21px;line-height:1}
+body:not([data-fw-global-theme]) main .hero{border:1px solid #e4e6ec;border-radius:24px;background:radial-gradient(ellipse at 100% 0,#e5eaff,transparent 60%),radial-gradient(ellipse at 0 100%,#f0eaff,transparent 55%),#fff}
+main .hero{padding:24px 14px!important;margin-bottom:12px}
+.fw4-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px auto 4px}.fw4-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;border:1px solid #dfe2e9;border-radius:10px;background:white;color:#2867e8;font-weight:750;font-size:13px}.fw4-actions a:first-child{background:#15171c;color:#fff;border-color:#15171c}
+#fw4-featured{margin:12px 0 18px}#fw4-featured h2{font-size:21px;margin:0 0 10px}.fw4-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.fw4-feature-grid a{display:block;min-width:0;border:1px solid #e4e6ec;border-radius:14px;overflow:hidden;background:#fff;color:#17191e;text-decoration:none}.fw4-feature-grid img{display:block;width:100%;height:auto}.fw4-feature-grid strong{display:block;padding:8px 10px;font-size:13px}
+@media(min-width:701px){#fw-horizon-nav a{min-height:44px;padding:10px 8px;font-size:14px}#fw-horizon-nav{gap:6px}}
+@media(max-width:700px){#fw-horizon-nav{border-radius:0;padding:5px 3px calc(5px + env(safe-area-inset-bottom,0px));gap:2px}#fw-horizon-nav a{flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;font-size:11px;min-height:44px}main .hero{border-radius:18px;padding:18px 10px!important}.fw4-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style id="fw4-feature-description-style">.fw4-feature-grid .fw4-feature-description{display:block;padding:0 10px 10px;font-size:12px;line-height:1.5;color:inherit;opacity:.8;overflow-wrap:anywhere}</style>
+<style id="fw41-refinement">#fw41-instant{margin:8px auto;max-width:900px}#fw41-instant>summary{cursor:pointer;font-weight:750;font-size:13px;padding:9px 12px}body[data-horizon-view="game"] .categoryButtons [data-filter]:not([data-filter="game"]):not([data-filter="recent"]),body[data-horizon-view="create"] .categoryButtons [data-filter]:not([data-filter="create"]):not([data-filter="recent"]),body[data-horizon-view="tool"] .categoryButtons [data-filter]:not([data-filter="tool"]):not([data-filter="recent"]){display:none}#fw-horizon-nav a:focus-visible,.fw4-actions a:focus-visible,#fw41-instant>summary:focus-visible{outline:3px solid #2867e8;outline-offset:2px}</style>
+<style id="fw42-refinement">#fw-horizon-library #fw-hub-next{max-width:none!important;margin:10px 0 0!important}#fw-next-daily[hidden]{display:none!important}#fw-horizon-library #fw-next-details{scroll-margin-top:100px}body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-library #fw-hub-next{display:none}#fw-live-presence{gap:5px 8px!important;padding:6px 10px!important;margin-bottom:8px!important;font-size:12px}#fw-live-presence small{font-size:10px}@media(max-width:700px){#fw-live-presence{border-radius:12px!important}}</style>
+<style id="fw43-style">body:not([data-fw-catalog-ready="true"]) #empty{display:none!important}#fw43-load{padding:16px;text-align:center}#fw43-load[hidden]{display:none!important}#fw43-load button{margin-left:8px}</style>
+<style id="fw-sidebar-white-text">#fw-horizon-nav a,#fw-horizon-nav a span{color:#fff!important}#fw-horizon-nav a{background:#343b65!important}#fw-horizon-nav a[aria-current="page"]{background:#2867e8!important}#fw-horizon-nav a:hover{background:#47517d!important}</style>
+<style id="fw44-events">body[data-horizon-view="home"] #fw-project-rush-entry,body[data-horizon-view="home"] details:has(> .fw-hub-fold-body > #fw-hub-shortcuts){display:none!important}body[data-horizon-view="events"] #fw-horizon-event-content #fw-hub-shortcuts{display:flex;flex-wrap:wrap;gap:8px}#fw-horizon-home-banners a:focus-visible{outline:3px solid #2867e8;outline-offset:2px}</style>
+<style id="fw48-refinement">#fw-main-content :is(a,button,input,select,summary):focus-visible,#fw-settings-panel :is(a,button,input,select,summary):focus-visible{outline:3px solid #2867e8;outline-offset:3px}#search{scroll-margin-top:100px}body[data-fw-returning="true"][data-horizon-view="home"] #fw-horizon-library{border:1px solid #2867e855;border-radius:14px;padding:10px}@media(prefers-reduced-motion:reduce){#fw-horizon-nav *,#fw4-featured *,#fw-horizon-library *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}</style>
+<style id="fw49-stability">#fw4-featured img{width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover}</style>
+<style id="fw49-landscape-fix">@media (orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse){body{padding-inline-start:0!important;padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))!important;min-width:0!important}#fw-horizon-nav{position:fixed;inset:auto 0 0;flex-direction:row;width:100%;height:auto;max-height:none;max-width:none;justify-content:center;overflow:visible;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));gap:4px}#fw-horizon-nav a{flex:1;min-width:0;min-height:38px;justify-content:center;padding:5px 3px;font-size:12px;gap:4px}#fw-horizon-nav .fw4-icon{font-size:16px}body>header{display:flex!important;flex-wrap:wrap!important;height:auto!important;min-height:0!important;gap:5px!important;padding:5px 10px!important;max-width:100%;box-sizing:border-box}body>header>nav[aria-label="메인 메뉴"]{position:static!important;transform:none!important;order:10;flex:0 0 100%;width:100%;min-width:0;display:flex!important;overflow-x:auto;white-space:nowrap;justify-content:flex-start;gap:10px}body>header>nav[aria-label="메인 메뉴"] a{flex:none;font-size:12px}#fw-main-content,#projects,.cards{min-width:0;max-width:100%;box-sizing:border-box}.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cards>*{min-width:0;overflow-wrap:anywhere}}</style>
+<style id="fw49-scroll-top-clearance">@media(max-width:700px),(orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse){#fw-scroll-top{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;right:auto!important;left:12px!important}}</style>
+<style id="fw49-cls-stability">
+#fw-live-presence strong{font-variant-numeric:tabular-nums}
+#fw-live-presence :is(#fw-live-count,#fw-live-peak,#fw-total-visitor-count){display:inline-block;min-inline-size:5ch;text-align:center}
+#fw-live-presence #fw-total-visitor-count{min-inline-size:8ch}
+@media(max-width:480px){#fw-live-presence{display:grid!important;grid-template-columns:1fr 1fr;gap:4px 8px!important;max-width:100%;box-sizing:border-box}#fw-live-presence>span[aria-hidden="true"],#fw-live-presence>span:first-child{display:none!important}#fw-live-presence>strong:first-of-type{grid-column:1/-1}#fw-live-presence>strong{white-space:normal;min-width:0}}
+</style>
 </head>
 <body>
 
@@ -306,15 +388,7 @@ body #fw-project-rush-entry a,body[data-fw-global-theme] #fw-project-rush-entry 
 <p style="margin:3px 0;font-size:12px" id="fw-a21-next">다음 체크포인트 확인 중…</p></section>
 
 <div id="fw-horizon-home-banners" style="display:flex;gap:6px;flex-wrap:wrap;max-width:940px;margin:6px auto"><a href="./winter.html" style="flex:1;min-width:130px;padding:8px 12px;border-radius:10px;background:#245c72;color:white;text-decoration:none;font-size:13px;font-weight:700">🎄 WINTER FESTIVAL ›</a><a href="#horizon-events" style="flex:0 1 auto;padding:8px 12px;border-radius:10px;border:1px solid currentColor;text-decoration:none;font-size:13px;font-weight:700">전체 이벤트 →</a></div><script>if(new URLSearchParams(location.search).has('winterGift'))location.replace('./winter.html'+location.search+location.hash);</script>
-<style>
-#fw-header-avatar{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;flex-shrink:0;line-height:1;transition:border .15s ease}#fw-header-featured{position:absolute;bottom:-6px;right:-7px;display:grid;place-items:center;width:23px;height:23px;border:2px solid white;border-radius:50%;background:#f0e9ff;font-size:13px;box-shadow:0 2px 8px #2222}#fw-header-featured[hidden]{display:none!important}.fw-profile-trigger{position:relative;overflow:visible!important}
 
-header nav{display:flex;align-items:center;gap:8px;margin-left:auto}
-header nav a{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:10px 12px;font-size:13px;border-radius:10px}
-header .fw-profile-trigger{margin-left:0}
-@media(max-width:700px){header{gap:8px}header nav{gap:3px;overflow-x:auto;min-width:0;flex:1}header nav a{font-size:11px;padding:8px 7px}header nav{scrollbar-width:thin}}
-#fw-matchmaking[hidden],#fw-matchmaking [hidden]{display:none!important}#fw-matchmaking{box-sizing:border-box}#fw-matchmaking button{cursor:pointer}#fw-matchmaking{top:max(12px,env(safe-area-inset-top))!important;max-height:calc(100dvh - 24px)!important}@media(max-width:700px){#fw-matchmaking{padding:16px!important;width:calc(100vw - 24px)!important}}
-</style>
 <section id="fw-matchmaking" hidden style="position:fixed;z-index:9999;top:75px;left:50%;transform:translateX(-50%);width:min(92vw,580px);max-height:calc(100vh - 95px);overflow:auto;padding:24px;border:1px solid #dfe5f1;border-radius:22px;background:white;box-shadow:0 15px 55px #1d265340">
 <button type="button" id="fw-match-close" aria-label="매칭 창 닫기" style="float:right;border:0;background:transparent;font-size:24px;cursor:pointer">×</button><h2 style="margin:0 0 8px">🎮 Formwheel 랜덤 대전</h2><p style="color:#667085">빠른 대전은 모르는 상대와, 랜덤 플레이는 친구와 코드를 공유해 랜덤 게임을 선택해요.</p>
 
@@ -341,7 +415,7 @@ header .fw-profile-trigger{margin-left:0}
 <section class="hero">
 
 
-<div id="fw-live-presence" aria-live="polite" style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px;background:#fff;border:1px solid #dfe7f0;border-radius:999px;padding:10px 14px;margin-bottom:16px;box-shadow:0 5px 20px #1d26530c"><span style="width:9px;height:9px;border-radius:50%;background:#24b47e;display:inline-block"></span><strong>Formwheel 전체 실시간 접속자 <span id="fw-live-count">확인 중…</span></strong><small id="fw-live-note" style="color:#6b7280">모든 게임 포함 · Firebase 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>🏆 최고 동접 <span id="fw-live-peak">확인 중…</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>📈 누적 방문자 <span id="fw-total-visitor-count">확인 중…</span></strong><small id="fw-total-visitor-note" style="color:#6b7280">집계 시작 이후</small></div>
+<div id="fw-live-presence" aria-live="polite" style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px;background:#fff;border:1px solid #dfe7f0;border-radius:999px;padding:10px 14px;margin-bottom:16px;box-shadow:0 5px 20px #1d26530c"><span style="width:9px;height:9px;border-radius:50%;background:#24b47e;display:inline-block"></span><strong>Formwheel 전체 실시간 접속자 <span id="fw-live-count">—</span></strong><small id="fw-live-note" style="color:#6b7280">모든 게임 포함 · Firebase 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>🏆 최고 동접 <span id="fw-live-peak">—</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>📈 누적 방문자 <span id="fw-total-visitor-count">—</span></strong><small id="fw-total-visitor-note" style="color:#6b7280">집계 시작 이후</small></div>
 <div class="heroBadge">
   <span class="heroDot"></span>
   HUB 4.8 · FORM REFINEMENT II
@@ -482,7 +556,7 @@ header .fw-profile-trigger{margin-left:0}
 
 
 
-<details name="fw-hub-extra" class="fw-hub-fold" id="fw-daily-pick"><summary>⭐ 오늘의 추천 4개 · DAILY PICK</summary><div class="fw-hub-fold-body"><small data-daily-date></small><div data-daily-list aria-label="오늘의 추천 프로젝트">추천 목록 불러오는 중</div></div></details><style>#fw-daily-pick{margin:6px 0}#fw-daily-pick>summary{font-size:14px;line-height:1.3;padding:9px 12px;min-height:36px;box-sizing:border-box;font-weight:800}#fw-daily-pick .fw-hub-fold-body{padding:8px}#fw-daily-pick [data-daily-list]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}#fw-daily-pick [data-daily-list] a{display:flex;align-items:center;gap:6px;padding:8px;min-height:64px;box-sizing:border-box;border:1px solid currentColor;border-radius:8px;color:inherit;text-decoration:none;min-width:0;font-size:13px}#fw-daily-pick [data-daily-list] a:focus-visible{outline:2px solid currentColor;outline-offset:3px}#fw-daily-pick .fw-daily-icon{font-size:20px;flex:none}#fw-daily-pick .fw-daily-copy{display:flex;flex-direction:column;gap:2px;min-width:0}#fw-daily-pick [data-daily-list] strong{overflow-wrap:anywhere;font-size:13px}#fw-daily-pick .fw-daily-description{font-size:11px;line-height:1.35;overflow-wrap:anywhere}#fw-daily-pick [data-daily-date]{font-size:11px;opacity:.85}@media(max-width:800px){#fw-daily-pick [data-daily-list]{grid-template-columns:repeat(2,minmax(0,1fr))}#fw-daily-pick [data-daily-list] a{padding:7px;min-height:58px}}</style>
+<details name="fw-hub-extra" class="fw-hub-fold" id="fw-daily-pick"><summary>⭐ 오늘의 추천 4개 · DAILY PICK</summary><div class="fw-hub-fold-body"><small data-daily-date></small><div data-daily-list aria-label="오늘의 추천 프로젝트">추천 목록 불러오는 중</div></div></details>
 <!-- CARDS -->
 
 <div id="fw43-load" role="status" aria-live="polite">프로젝트 목록을 불러오는 중…</div><div id="cards" class="cards" aria-busy="true"></div><noscript>전체 목록을 표시하려면 JavaScript가 필요합니다. 위 대표 프로젝트 링크는 계속 이용할 수 있습니다.</noscript>
@@ -1093,21 +1167,7 @@ document.querySelectorAll('#projects .card').forEach(card=>{
 try{localStorage.removeItem('formwheel-hub-display-version-v2');localStorage.removeItem('formwheel-hub-display-version')}catch(e){}
 </script>
 <script src="./assets/smart-return.js?v=20261108-settings3"></script>
-<style>
-/* Keep settings above hero badges and any transformed hero stacking contexts. */
-header:has(#fw-settings-panel:not([hidden])){z-index:2147483000!important;overflow:visible!important}
-.fw-hub-settings{position:relative;z-index:2147483001;display:inline-flex;align-items:center;flex-shrink:0}
-#fw-settings-panel{z-index:2147483002!important}
-#fw-settings-button{font:inherit;font-size:13px;font-weight:750;color:#29334a;background:#f0f3f8;border:1px solid #d8dfeb;border-radius:10px;padding:8px 10px;cursor:pointer;white-space:nowrap}
-#fw-settings-button:focus-visible{outline:3px solid #8675ef;outline-offset:2px}
-.fw-settings-panel{max-height:min(85vh,780px);overflow-y:auto;width:min(600px,calc(100vw - 24px));position:absolute;right:0;top:calc(100% + 9px);z-index:10000;width:min(320px,calc(100vw - 24px));padding:15px;border:1px solid #dce2eb;border-radius:16px;background:#fff;color:#243047;box-shadow:0 12px 36px #11182730;font-size:13px;text-align:left}
-.fw-settings-panel[hidden]{display:none!important}
-.fw-settings-panel>strong{display:block;font-size:16px;margin-bottom:12px}
-.fw-settings-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid #e5e7eb}
-#fw-settings-language{min-width:0}
-#fw-settings-resume section{max-width:none!important;margin:10px 0 0!important;padding:0!important;border:0!important;background:transparent!important}
-@media(max-width:650px){#fw-settings-button{font-size:12px;padding:7px 8px}.fw-settings-panel{right:-45px}#fw-beta-switch #fw-settings-panel{position:fixed;left:12px;right:12px;top:72px;width:auto!important;max-height:calc(100dvh - 90px)}}
-</style>
+
 <script>
 /* Keep existing language and opt-in Smart Return controls: relocate, do not recreate state. */
 (function(){
@@ -1144,23 +1204,8 @@ header:has(#fw-settings-panel:not([hidden])){z-index:2147483000!important;overfl
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='fw-settings-v2-changed')apply();});
 })();
 </script>
-<style>
-.fw-v2-compact #cards{gap:8px!important}.fw-v2-spacious #cards{gap:24px!important}
-.fw-v2-contrast{filter:contrast(1.2)}.fw-v2-reduced *, .fw-v2-reduced *::before,.fw-v2-reduced *::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
-</style>
-<style>
-.fw-settings-panel{width:min(570px,calc(100vw - 24px))!important;max-height:82vh}
-.fw21-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
-.fw21-tabs button{flex:1 0 auto;border:1px solid #dce2eb;background:#f5f7fc;border-radius:9px;padding:9px;color:#334155;cursor:pointer;font:inherit;font-weight:700}
-.fw21-tabs button[aria-selected=true]{background:#ebe7ff;color:#4934ae;border-color:#8b79dd}
-.fw21-view[hidden]{display:none!important}
-.fw21-view{padding:5px 0 10px}
-.fw21-view h2{font-size:16px;margin:8px 0}
-.fw21-view label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f5}
-.fw21-view select,.fw21-view button{font:inherit;border:1px solid #ccd3df;border-radius:8px;background:#fff;color:#273246;padding:7px;margin:3px}
-.fw21-view small,#fw21-status{font-size:11px;color:#58657a}
-@media(max-width:650px){.fw21-view label{flex-wrap:wrap}}
-</style><script>
+
+<script>
 (function(){
 document.querySelectorAll('[data-fw21]').forEach(t=>t.addEventListener('click',()=>{
 document.querySelectorAll('[data-fw21]').forEach(b=>b.setAttribute('aria-selected',String(b===t)));
@@ -1226,15 +1271,7 @@ document.getElementById('fw21-logout').onclick=async()=>{if(!confirm('Formwheel�
 })();
 </script>
 <!-- Hub usability extras: purely visual; existing catalogue state remains authoritative. -->
-<style id="fw-hub-quick-ux-styles">
-#fw-empty-reset{display:block;margin:16px auto 0;min-height:44px;padding:10px 16px;border:1px solid #b9b8e6;border-radius:10px;background:#f1efff;color:#302d86;font:700 13px system-ui,sans-serif;cursor:pointer}
-#fw-empty-reset:hover{background:#e7e3ff}
-#fw-empty-reset:focus-visible,#fw-scroll-top:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
-#fw-scroll-top{position:fixed;right:18px;bottom:calc(24px + env(safe-area-inset-bottom, 0px));z-index:100;min-height:44px;padding:10px 15px;border:1px solid #e1dcff;border-radius:999px;background:#3439bd;color:#fff;box-shadow:0 5px 18px #181d5c40;font:700 13px system-ui,sans-serif;cursor:pointer}
-#fw-scroll-top[hidden]{display:none!important}
-#fw-scroll-top:hover{background:#252a9e}
-@media(max-width:700px){#fw-scroll-top{right:12px;bottom:calc(80px + env(safe-area-inset-bottom, 0px))}}
-</style>
+
 <button type="button" id="fw-scroll-top" aria-label="페이지 맨 위로 이동" hidden>↑ 맨 위로</button>
 <script>
 (function () {
@@ -1271,7 +1308,7 @@ document.addEventListener('input', function (event) {
   }
 });
 </script>
-<style>.fw-merged{margin:10px 0;padding:12px;border:1px solid #cbd5e1;border-radius:12px;overflow-wrap:anywhere}.fw-merged summary{cursor:pointer;font-weight:750}.fw-merged h3{font-size:15px;margin:10px 0}.fw-merged .fw-merged-block{margin:8px 0;padding:8px;border-radius:8px;border:1px solid #dbe0eb}.fw-merged canvas{width:100%;height:auto;background:#080b14;border-radius:8px}.fw-merged output,.fw-merged pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.fw-merged input,.fw-merged select{max-width:100%}.fw-merged button{cursor:pointer;margin:4px;padding:8px}.fw-v2-large-controls #fw-settings-panel button,.fw-v2-large-controls #projects button{min-height:48px;font-size:1rem}</style><script>(()=>{
+<script>(()=>{
 'use strict';const rules={'fw-polyrhythm-visual-theme':v=>['glass','neon','basic'].includes(v),'fw-polyrhythm-trail':v=>['soft','long','off'].includes(v),'fw-polyrhythm-judgment-offset':v=>/^-?\d+(\.\d+)?$/.test(v)&&Math.abs(Number(v))<=200,'fw-polyrhythm-death-effect':v=>['auto','glass','neon','off'].includes(v)};const status=document.getElementById('save-vault-status'),items=document.getElementById('save-vault-items'),preview=document.getElementById('save-vault-preview'),restore=document.getElementById('save-vault-restore');let pending=[];function valid(k,v){return Object.prototype.hasOwnProperty.call(rules,k)&&typeof v==='string'&&rules[k](v)}function checkbox(root,k,v){const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=true;box.dataset.key=k;label.append(box,document.createTextNode(' '+k+' · '+v));root.append(label)}function refresh(){items.replaceChildren();try{for(const k of Object.keys(rules)){const v=localStorage.getItem(k);if(valid(k,v))checkbox(items,k,v)}if(!items.children.length)items.textContent='백업 가능한 저장 설정이 없습니다.'}catch{items.textContent='저장 공간 접근 불가'}}function selected(root){return [...root.querySelectorAll('input:checked')].map(x=>x.dataset.key)}document.getElementById('save-vault-export').onclick=()=>{try{const values={};for(const k of selected(items)){const v=localStorage.getItem(k);if(valid(k,v))values[k]=v}if(!Object.keys(values).length){status.textContent='선택된 설정 없음';return}const url=URL.createObjectURL(new Blob([JSON.stringify({schema:'fwbackup-v1',values},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='formwheel-settings.fwbackup';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{status.textContent='백업 실패'}};document.getElementById('save-vault-file').onchange=async e=>{pending=[];preview.replaceChildren();restore.disabled=true;try{const f=e.target.files[0];if(!f||f.size>65536)throw Error();const d=JSON.parse(await f.text());if(d.schema!=='fwbackup-v1'||!d.values||typeof d.values!=='object'||Array.isArray(d.values))throw Error();pending=Object.entries(d.values).filter(([k,v])=>valid(k,v));for(const [k,v] of pending)checkbox(preview,k,v);restore.disabled=!pending.length;status.textContent=pending.length+'개 지원 설정 확인. 기존 값이 덮어써질 수 있습니다.'}catch{status.textContent='지원하지 않는 백업 파일입니다.'}};restore.onclick=()=>{const keys=selected(preview);if(!keys.length||!confirm('선택한 설정을 덮어쓸까요?'))return;let n=0;try{for(const [k,v] of pending)if(keys.includes(k)){localStorage.setItem(k,v);n++}status.textContent=n+'개 복원 완료. 게임을 다시 열어 주세요.'}catch{status.textContent=n+'개 복원 후 저장 오류 발생'}refresh()};refresh();
 })();
 (()=>{const c=document.querySelector('#performance-dna-c'),g=c.getContext('2d'),out=document.querySelector('#performance-dna-out'),go=document.querySelector('#performance-dna-go');let active=false;go.onclick=()=>{if(active)return;active=true;go.disabled=true;let start=performance.now(),last=start,phase=-1,results=[[],[],[],[]];const names=['기본','파티클','트레일','레이저'];function frame(now){if(document.hidden||!c.getClientRects().length){active=false;go.disabled=false;out.textContent='화면이 숨겨져 진단을 중단했습니다.';return}const elapsed=now-start,i=Math.min(3,Math.floor(elapsed/2500));if(i===phase&&now>last)results[i].push(now-last);phase=i;last=now;g.fillStyle=i===2?'#080b1433':'#080b14';g.fillRect(0,0,480,240);for(let j=0;j<[30,450,220,100][i];j++){const x=(j*37+elapsed*.08)%480,y=(j*71+Math.sin(elapsed*.002+j)*30+240)%240;g.fillStyle='hsl('+j*17%360+' 80% 60%)';if(i===3){g.fillRect(x,y,100,2)}else{g.beginPath();g.arc(x,y,3,0,Math.PI*2);g.fill()}}if(elapsed<10000){out.textContent=names[i]+' 측정 중 · '+Math.floor(elapsed/100)+'%';requestAnimationFrame(frame);return}const fps=results.map(a=>a.length?Math.round(1000*a.length/a.reduce((x,y)=>x+y,0)):0);out.textContent=names.map((n,i)=>n+': '+fps[i]+' FPS').join('\n')+'\n권장: '+(Math.min(...fps)<40?'파티클 및 트레일 경량화':'기본 효과 유지')+'\n실제 게임 설정은 자동 변경하지 않습니다.';active=false;go.disabled=false}requestAnimationFrame(frame)};
@@ -1302,7 +1339,7 @@ window.addEventListener('load',()=>{const q=new URLSearchParams(location.search)
  }
  new MutationObserver(render).observe(source,{childList:true,characterData:true,subtree:true});render();
 })();
-</script><style id="fw-hub-tutorial-shortcut-style">.fw-tutorial-launch{display:none!important}</style>
+</script>
 <script id="fw-hub-tutorial-shortcut">
 (function(){
   "use strict";
@@ -1335,7 +1372,7 @@ window.addEventListener('load',()=>{const q=new URLSearchParams(location.search)
   },true);
 })();
 </script>
-<style id="fw-card-first-compact">body.fw-beta-card .hero{padding-top:18px!important;padding-bottom:12px!important;margin-bottom:6px!important}body.fw-beta-card #fw-live-presence{margin-bottom:8px!important}body.fw-beta-card .hero h1{margin-block:6px!important}body.fw-beta-card #fw-edu-beta-entry{display:none!important}#fw-extra-discovery{margin:12px auto;max-width:960px}</style>
+
 <script id="fw-horizon-script">
 (function(){
 const nav=document.getElementById('fw-horizon-nav'),main=document.getElementById('fw-main-content'),projects=document.getElementById('projects'),events=document.getElementById('fw-horizon-events'),library=document.getElementById('fw-horizon-library');
@@ -1360,18 +1397,7 @@ library.addEventListener('click',e=>{const b=e.target.closest('button[data-horiz
 apply();
 })();
 </script>
-<style id="fw-hub4-refinement">
-body:not([data-fw-global-theme]) #fw-horizon-nav{background:#fff;color:#676b74;border:1px solid #e5e7ed;box-shadow:none}
-body:not([data-fw-global-theme]) #fw-horizon-nav a{color:#676b74!important;background:transparent}
-body:not([data-fw-global-theme]) #fw-horizon-nav a[aria-current="page"],body:not([data-fw-global-theme]) #fw-horizon-nav a:hover{background:#eaf1ff;color:#2867e8!important}
-#fw-horizon-nav a{display:flex;align-items:center;gap:8px}#fw-horizon-nav .fw4-icon{font-size:21px;line-height:1}
-body:not([data-fw-global-theme]) main .hero{border:1px solid #e4e6ec;border-radius:24px;background:radial-gradient(ellipse at 100% 0,#e5eaff,transparent 60%),radial-gradient(ellipse at 0 100%,#f0eaff,transparent 55%),#fff}
-main .hero{padding:24px 14px!important;margin-bottom:12px}
-.fw4-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px auto 4px}.fw4-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;border:1px solid #dfe2e9;border-radius:10px;background:white;color:#2867e8;font-weight:750;font-size:13px}.fw4-actions a:first-child{background:#15171c;color:#fff;border-color:#15171c}
-#fw4-featured{margin:12px 0 18px}#fw4-featured h2{font-size:21px;margin:0 0 10px}.fw4-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.fw4-feature-grid a{display:block;min-width:0;border:1px solid #e4e6ec;border-radius:14px;overflow:hidden;background:#fff;color:#17191e;text-decoration:none}.fw4-feature-grid img{display:block;width:100%;height:auto}.fw4-feature-grid strong{display:block;padding:8px 10px;font-size:13px}
-@media(min-width:701px){#fw-horizon-nav a{min-height:44px;padding:10px 8px;font-size:14px}#fw-horizon-nav{gap:6px}}
-@media(max-width:700px){#fw-horizon-nav{border-radius:0;padding:5px 3px calc(5px + env(safe-area-inset-bottom,0px));gap:2px}#fw-horizon-nav a{flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;font-size:11px;min-height:44px}main .hero{border-radius:18px;padding:18px 10px!important}.fw4-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><style id="fw4-feature-description-style">.fw4-feature-grid .fw4-feature-description{display:block;padding:0 10px 10px;font-size:12px;line-height:1.5;color:inherit;opacity:.8;overflow-wrap:anywhere}</style><style id="fw41-refinement">#fw41-instant{margin:8px auto;max-width:900px}#fw41-instant>summary{cursor:pointer;font-weight:750;font-size:13px;padding:9px 12px}body[data-horizon-view="game"] .categoryButtons [data-filter]:not([data-filter="game"]):not([data-filter="recent"]),body[data-horizon-view="create"] .categoryButtons [data-filter]:not([data-filter="create"]):not([data-filter="recent"]),body[data-horizon-view="tool"] .categoryButtons [data-filter]:not([data-filter="tool"]):not([data-filter="recent"]){display:none}#fw-horizon-nav a:focus-visible,.fw4-actions a:focus-visible,#fw41-instant>summary:focus-visible{outline:3px solid #2867e8;outline-offset:2px}</style><style id="fw42-refinement">#fw-horizon-library #fw-hub-next{max-width:none!important;margin:10px 0 0!important}#fw-next-daily[hidden]{display:none!important}#fw-horizon-library #fw-next-details{scroll-margin-top:100px}body[data-horizon-view]:not([data-horizon-view="home"]) #fw-horizon-library #fw-hub-next{display:none}#fw-live-presence{gap:5px 8px!important;padding:6px 10px!important;margin-bottom:8px!important;font-size:12px}#fw-live-presence small{font-size:10px}@media(max-width:700px){#fw-live-presence{border-radius:12px!important}}</style><style id="fw43-style">body:not([data-fw-catalog-ready="true"]) #empty{display:none!important}#fw43-load{padding:16px;text-align:center}#fw43-load[hidden]{display:none!important}#fw43-load button{margin-left:8px}</style><script id="fw43-state">(function(){const cards=document.getElementById('cards'),empty=document.getElementById('empty'),status=document.getElementById('fw43-load'),count=document.getElementById('count');let ready=false,failed=false;function check(){if(!/^\d+$/.test(count.textContent.trim()))return;if(!cards.children.length&&!empty.classList.contains('show'))return;ready=true;cards.setAttribute('aria-busy','false');status.hidden=true;observer.disconnect();document.body.dataset.fwCatalogReady='true';}function fail(){if(ready||failed)return;failed=true;cards.setAttribute('aria-busy','false');status.hidden=false;status.textContent=navigator.onLine?'프로젝트 목록을 불러오지 못했습니다. ':'오프라인 상태입니다. ';const b=document.createElement('button');b.type='button';b.textContent='다시 시도';b.onclick=()=>location.reload();status.append(b);}const observer=new MutationObserver(check);observer.observe(cards,{childList:true});observer.observe(count,{childList:true,characterData:true,subtree:true});observer.observe(empty,{attributes:true,attributeFilter:['class']});window.addEventListener('load',()=>{check();if(!ready)setTimeout(()=>{check();if(!ready)fail()},5000)});window.addEventListener('offline',()=>{if(!ready)fail()});check();})();</script><style id="fw-sidebar-white-text">#fw-horizon-nav a,#fw-horizon-nav a span{color:#fff!important}#fw-horizon-nav a{background:#343b65!important}#fw-horizon-nav a[aria-current="page"]{background:#2867e8!important}#fw-horizon-nav a:hover{background:#47517d!important}</style><style id="fw44-events">body[data-horizon-view="home"] #fw-project-rush-entry,body[data-horizon-view="home"] details:has(> .fw-hub-fold-body > #fw-hub-shortcuts){display:none!important}body[data-horizon-view="events"] #fw-horizon-event-content #fw-hub-shortcuts{display:flex;flex-wrap:wrap;gap:8px}#fw-horizon-home-banners a:focus-visible{outline:3px solid #2867e8;outline-offset:2px}</style><style id="fw48-refinement">#fw-main-content :is(a,button,input,select,summary):focus-visible,#fw-settings-panel :is(a,button,input,select,summary):focus-visible{outline:3px solid #2867e8;outline-offset:3px}#search{scroll-margin-top:100px}body[data-fw-returning="true"][data-horizon-view="home"] #fw-horizon-library{border:1px solid #2867e855;border-radius:14px;padding:10px}@media(prefers-reduced-motion:reduce){#fw-horizon-nav *,#fw4-featured *,#fw-horizon-library *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}</style><script id="fw48-interaction">(function(){const link=document.getElementById('fw48-search-link'),search=document.getElementById('search'),nav=document.getElementById('fw-horizon-nav');link.addEventListener('click',e=>{e.preventDefault();if(document.body.dataset.horizonView==='events')nav.querySelector('[data-horizon-view="home"]').click();search.scrollIntoView({block:'center'});search.focus({preventScroll:true});});const tabs=[...document.querySelectorAll('.fw21-tabs [role="tab"]')];tabs.forEach(t=>{t.setAttribute('aria-controls','fw21-view-'+t.dataset.fw21);t.addEventListener('keydown',e=>{let i=tabs.indexOf(t);if(e.key==='ArrowRight')i=(i+1)%tabs.length;else if(e.key==='ArrowLeft')i=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')i=0;else if(e.key==='End')i=tabs.length-1;else return;e.preventDefault();tabs[i].click();tabs[i].focus();});});})();</script><style id="fw49-stability">#fw4-featured img{width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover}</style><style id="fw49-landscape-fix">@media (orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse){body{padding-inline-start:0!important;padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))!important;min-width:0!important}#fw-horizon-nav{position:fixed;inset:auto 0 0;flex-direction:row;width:100%;height:auto;max-height:none;max-width:none;justify-content:center;overflow:visible;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));gap:4px}#fw-horizon-nav a{flex:1;min-width:0;min-height:38px;justify-content:center;padding:5px 3px;font-size:12px;gap:4px}#fw-horizon-nav .fw4-icon{font-size:16px}body>header{display:flex!important;flex-wrap:wrap!important;height:auto!important;min-height:0!important;gap:5px!important;padding:5px 10px!important;max-width:100%;box-sizing:border-box}body>header>nav[aria-label="메인 메뉴"]{position:static!important;transform:none!important;order:10;flex:0 0 100%;width:100%;min-width:0;display:flex!important;overflow-x:auto;white-space:nowrap;justify-content:flex-start;gap:10px}body>header>nav[aria-label="메인 메뉴"] a{flex:none;font-size:12px}#fw-main-content,#projects,.cards{min-width:0;max-width:100%;box-sizing:border-box}.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cards>*{min-width:0;overflow-wrap:anywhere}}</style><script id="fw49-more-fix">(function(){const a=document.getElementById('fw49-more-link');a.addEventListener('click',function(e){if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation();window.location.assign(a.href);},true);})();</script><style id="fw49-scroll-top-clearance">@media(max-width:700px),(orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse){#fw-scroll-top{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;right:auto!important;left:12px!important}}</style></body>
+<script id="fw43-state">(function(){const cards=document.getElementById('cards'),empty=document.getElementById('empty'),status=document.getElementById('fw43-load'),count=document.getElementById('count');let ready=false,failed=false;function check(){if(!/^\d+$/.test(count.textContent.trim()))return;if(!cards.children.length&&!empty.classList.contains('show'))return;ready=true;cards.setAttribute('aria-busy','false');status.hidden=true;observer.disconnect();document.body.dataset.fwCatalogReady='true';}function fail(){if(ready||failed)return;failed=true;cards.setAttribute('aria-busy','false');status.hidden=false;status.textContent=navigator.onLine?'프로젝트 목록을 불러오지 못했습니다. ':'오프라인 상태입니다. ';const b=document.createElement('button');b.type='button';b.textContent='다시 시도';b.onclick=()=>location.reload();status.append(b);}const observer=new MutationObserver(check);observer.observe(cards,{childList:true});observer.observe(count,{childList:true,characterData:true,subtree:true});observer.observe(empty,{attributes:true,attributeFilter:['class']});window.addEventListener('load',()=>{check();if(!ready)setTimeout(()=>{check();if(!ready)fail()},5000)});window.addEventListener('offline',()=>{if(!ready)fail()});check();})();</script><script id="fw48-interaction">(function(){const link=document.getElementById('fw48-search-link'),search=document.getElementById('search'),nav=document.getElementById('fw-horizon-nav');link.addEventListener('click',e=>{e.preventDefault();if(document.body.dataset.horizonView==='events')nav.querySelector('[data-horizon-view="home"]').click();search.scrollIntoView({block:'center'});search.focus({preventScroll:true});});const tabs=[...document.querySelectorAll('.fw21-tabs [role="tab"]')];tabs.forEach(t=>{t.setAttribute('aria-controls','fw21-view-'+t.dataset.fw21);t.addEventListener('keydown',e=>{let i=tabs.indexOf(t);if(e.key==='ArrowRight')i=(i+1)%tabs.length;else if(e.key==='ArrowLeft')i=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')i=0;else if(e.key==='End')i=tabs.length-1;else return;e.preventDefault();tabs[i].click();tabs[i].focus();});});})();</script><script id="fw49-more-fix">(function(){const a=document.getElementById('fw49-more-link');a.addEventListener('click',function(e){if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation();window.location.assign(a.href);},true);})();</script></body>
 </html>
 
 
