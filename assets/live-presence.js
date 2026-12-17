@@ -155,6 +155,7 @@ function publishCount(key,count){
 // Firebase Rules must authorize a trusted publisher and public read for this node.
 const analyticsPath="formwheelV2/publicVisitorCounts/analytics";
 let publicAnalytics=null,publicAnalyticsError="";
+let analyticsDeniedGeneration=-1,analyticsPending=false;
 function coarseAnalytics(){
  const entries=visitorEntries();
  const daily={},channels={};let repeat=0,engaged=0;
@@ -191,12 +192,18 @@ const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
  if(mismatch){visitorDetailsReady=false;visitorDetailsError="공개 집계와 상세 기록 불일치";detailTotal=null;}
  renderTotal();
  if(!mismatch&&detailTotal>0&&detailTotal!==lastPublishedTotal){lastPublishedTotal=detailTotal;publishCount("total",detailTotal)}
- if(!mismatch&&detailTotal>=5){
+ if(canPublish&&auth.currentUser&&!analyticsPending&&analyticsDeniedGeneration!==authGeneration&&!mismatch&&detailTotal>=5){
   // Never write individual records to the public location.
   const aggregate=coarseAnalytics();
   const previous=publicAnalytics;
   if(!previous||!previous.countries||aggregate.total!==previous.total||JSON.stringify(aggregate.countries)!==JSON.stringify(previous.countries)||Date.now()-Number(previous.updatedAt||0)>3600000){
-   set(ref(db,analyticsPath),aggregate).catch(error=>{console.warn("익명 통계 게시 권한 필요",error.code||error.message)});
+   const ticket=authGeneration;
+   analyticsPending=true;
+   set(ref(db,analyticsPath),aggregate).catch(error=>{
+    if(ticket!==authGeneration)return;
+    if(/permission[_ -]?denied/i.test(String(error.code||error.message)))analyticsDeniedGeneration=ticket;
+    console.warn("익명 통계 게시 권한 필요",error.code||error.message);
+   }).finally(()=>{analyticsPending=false});
   }
  }
  if(visitorNote)visitorNote.textContent="집계 시작 이후 · UID당 1명";
@@ -239,11 +246,20 @@ function offerCountryLookup(uid,record){
  setTimeout(async()=>{
   if(optedOut()||notice.dataset.disabled==="true"||auth.currentUser?.uid!==uid)return;
   try{
-   const response=await fetch("https://ipapi.co/country/",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:AbortSignal.timeout(5000)});
-   if(!response.ok)throw Error("country lookup failed");
-   const code=(await response.text()).trim().toUpperCase();
+   const key="fw-country-cache:"+uid;
+   let cached=null;try{cached=JSON.parse(sessionStorage.getItem(key)||"null")}catch{}
+   if(cached?.retryAfter>Date.now())return;
+   let code=cached?.expires>Date.now()?cached.code:null;
+   if(!code){
+    try{
+     const response=await fetch("https://ipapi.co/country/",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:AbortSignal.timeout(5000)});
+     if(!response.ok)throw Error("country lookup failed");
+     code=(await response.text()).trim().toUpperCase();
+    }catch(error){try{sessionStorage.setItem(key,JSON.stringify({retryAfter:Date.now()+300000}))}catch{}throw error}
+   }
    if(!/^[A-Z]{2}$/.test(code)||["ZZ","XX","EU","UN","QO"].includes(code)||!new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"}).of(code))throw Error("invalid country");
    if(optedOut()||notice.dataset.disabled==="true"||auth.currentUser?.uid!==uid)return;
+   try{sessionStorage.setItem(key,JSON.stringify({code,expires:Date.now()+3600000}))}catch{}
    const result=await runTransaction(ref(db,visitorBase+"/"+uid),current=>{
     if(!current||current.firstCountryCode)return;
     return {...current,firstCountryCode:code};
