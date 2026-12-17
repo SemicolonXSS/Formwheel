@@ -44,7 +44,7 @@ function rearChange(label,apply,undo){changes.push({label,apply,undo,rear:true})
 rearChange('뒤쪽 정원 간판 오타',()=>rearSign.userData.write('VEXOL GARDNE'),()=>rearSign.userData.write('VEXOL GARDEN'));
 rearChange('뒤쪽 정원 간판 숫자',()=>rearSign.userData.write('VEXOL 9831'),()=>rearSign.userData.write('VEXOL GARDEN'));
 rearChange('오리가 반대 방향을 봄',()=>rear.rotation.y=0,()=>rear.rotation.y=Math.PI);
-rearChange('오리 몸통 색조 변화',()=>duckBody.material.color.set(0x93c9ed),()=>duckBody.material.color.set(0xffdf72));
+rearChange('오리 몸통 색조 변화',()=>duckBody.material.color.set(0x2461d9),()=>duckBody.material.color.set(0xffdf72));
 rearChange('오리 눈 위치 차이',()=>eyes[0].position.y=1.33,()=>eyes[0].position.y=1.28);
 rearChange('풍선 하나 없음',()=>bs[1].visible=false,()=>bs[1].visible=true);
 rearChange('풍선 높이 차이',()=>bs[0].position.y=2.85,()=>bs[0].position.y=2);
@@ -64,7 +64,7 @@ for(const side of [-1,1]){
  const p=prop('옆길 아이스크림 조형물',side*7.3,-2);
  const cone=mesh(p,new T.ConeGeometry(.35,.9,16),0xd4a374,0,.65,0);cone.rotation.x=Math.PI;
  const scoop=ball(p,0,1.25,0,.4,0xf3b7ce);const cherry=ball(p,0,1.65,0,.09,0xe5808a);
- changes.push({label:'아이스크림 체리 없음',apply:()=>cherry.visible=false,undo:()=>cherry.visible=true},{label:'아이스크림 맛 변화',apply:()=>scoop.material.color.set(0x9cceac),undo:()=>scoop.material.color.set(0xf3b7ce)});
+ changes.push({label:'아이스크림 체리 없음',apply:()=>cherry.visible=false,undo:()=>cherry.visible=true},{label:'아이스크림 맛 변화',apply:()=>scoop.material.color.set(0x168b45),undo:()=>scoop.material.color.set(0xf3b7ce)});
  const rack=prop('옆길 꽃 진열대',side*7.5,-21);box(rack,0,.45,0,1.6,.9,.55,0xd0a581);
  const pots=[];for(let i=-1;i<=1;i++){const pot=new T.Group();pot.position.x=i*.48;rack.add(pot);cylinder(pot,0,1,0,.17,.25,0xc17e63);ball(pot,0,1.25,0,.18,[0xf8b0c8,0xffdf80,0xc9b5ef][i+1]);pots.push(pot)}
  changes.push({label:'옆길 화분 하나 없음',apply:()=>pots[1].visible=false,undo:()=>pots[1].visible=true},{label:'옆길 화분 간격 변화',apply:()=>pots[0].position.x=-.85,undo:()=>pots[0].position.x=-.48});
@@ -81,7 +81,7 @@ for(const {p,kind,x,z} of props){
  if(kind==='화분'){const stem=p.children[1],petal=p.children[2];add(0,'꽃 한 송이 없음',()=>{stem.visible=false;petal.visible=false},()=>{stem.visible=true;petal.visible=true})}
  const meshes=p.children.filter(v=>v.isMesh&&v.material.color);
  const m=kind==='나무'?meshes[1]:kind==='가로등'?meshes[1]:meshes[0];
- if(m){const color=m.material.color.clone();const alternate=new T.Color(kind==='나무'?0xb08bd5:kind==='가로등'?0xa6d8ff:0x65a9d8);if(color.distanceTo?color.distanceTo(alternate)<.2:Math.abs(color.r-alternate.r)+Math.abs(color.g-alternate.g)+Math.abs(color.b-alternate.b)<.3)alternate.set(0xf5a65b);add(0,'색상 변화',()=>m.material.color.copy(alternate),()=>m.material.color.copy(color));add(3,'미세 색조 차이',()=>m.material.color.copy(color).offsetHSL(.045,.025,-.045),()=>m.material.color.copy(color))}
+ if(m){const color=m.material.color.clone();const alternate=new T.Color(kind==='나무'?0xb08bd5:kind==='가로등'?0xa6d8ff:0x65a9d8);if(color.distanceTo?color.distanceTo(alternate)<.2:Math.abs(color.r-alternate.r)+Math.abs(color.g-alternate.g)+Math.abs(color.b-alternate.b)<.3)alternate.set(0xf5a65b);add(0,'색상 변화',()=>m.material.color.copy(alternate),()=>m.material.color.copy(color))}
 }
 }
 function buildOP(){
@@ -92,12 +92,12 @@ function buildOP(){
  for(const side of [-1,1]){
   for(const z of [-4,-15,-24]){const p=prop('나무',side*4.7,z);cylinder(p,0,1,0,.16,2,0x858585);const leaf=ball(p,0,2.4,0,.85,0xa4a4a4);ball(p,.4,2.2,0,.5,0xbcbcbc);add(0,'나뭇잎 색상 변화',()=>leaf.material.color.set(0xe1a45d),()=>leaf.material.color.set(0xa4a4a4))}
   for(const z of [-8,-20]){const p=prop('벤치',side*3.9,z);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;const seat=box(p,0,.55,0,1.65,.15,.65,0x737373);box(p,0,.91,-.27,1.65,.52,.12,0x737373);for(const x of [-.65,.65])box(p,x,.25,0,.12,.5,.5,0x525252);add(0,'벤치 색상 변화',()=>seat.material.color.set(0xefb075),()=>seat.material.color.set(0x737373));const rot=p.rotation.y;add(1,'벤치 방향 변화',()=>p.rotation.y=rot+Math.PI,()=>p.rotation.y=rot)}
-  for(const z of [-11,-22]){const p=prop('가로등',side*4,z);cylinder(p,0,1.4,0,.07,2.8,0x777777);const bulb=ball(p,0,2.85,0,.2,0xf9f9f9);add(0,'가로등 색상 변화',()=>bulb.material.color.set(0xa7c9ff),()=>bulb.material.color.set(0xf9f9f9))}
-  for(const z of [-2,-17,8]){const p=prop('화분',side*4.1,z);cylinder(p,0,.25,0,.4,.5,0x9a9a9a);const flowers=[];for(let j=-1;j<=1;j++){const stem=cylinder(p,j*.2,.67,0,.03,.4,0x777777);const bloom=ball(p,j*.2,.9,0,.14,0xdedede);flowers.push({stem,bloom})}add(0,'꽃 한 송이 없음',()=>{flowers[1].stem.visible=false;flowers[1].bloom.visible=false},()=>{flowers[1].stem.visible=true;flowers[1].bloom.visible=true},z>3);add(1,'꽃 색상 변화',()=>flowers[0].bloom.material.color.set(0xc4a1ef),()=>flowers[0].bloom.material.color.set(0xdedede),z>3)}
-  const p=prop('상점',side*7,-12);box(p,0,1.5,0,3.4,3,3,side<0?0xe8e8e8:0xcdcdcd);box(p,0,3.1,0,3.7,.25,3.3,0xf8f8f8);box(p,0,.95,1.52,.72,1.9,.05,0x9c9c9c);const windows=[];for(const x of [-1,1])windows.push(box(p,x,1.65,1.52,.68,.8,.06,0xb4b4b4));const word=side<0?'BAKERY':'CAFE',label=sign(p,0,2.55,1.56,word,0x5b5b5b);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;add(1,'상점 간판 오타',()=>label.userData.write(side<0?'BAKRY':'CAFFE'),()=>label.userData.write(word));add(0,'상점 창문 색상 변화',()=>windows[0].material.color.set(0xe2b0cf),()=>windows[0].material.color.set(0xb4b4b4));
+  for(const z of [-11,-22]){const p=prop('가로등',side*4,z);cylinder(p,0,1.4,0,.07,2.8,0x777777);const bulb=ball(p,0,2.85,0,.2,0xf9f9f9);add(0,'가로등 색상 변화',()=>bulb.material.color.set(0x2456d9),()=>bulb.material.color.set(0xf9f9f9))}
+  for(const z of [-2,-17,8]){const p=prop('화분',side*4.1,z);cylinder(p,0,.25,0,.4,.5,0x9a9a9a);const flowers=[];for(let j=-1;j<=1;j++){const stem=cylinder(p,j*.2,.67,0,.03,.4,0x777777);const bloom=ball(p,j*.2,.9,0,.14,0xdedede);flowers.push({stem,bloom})}add(0,'꽃 한 송이 없음',()=>{flowers[1].stem.visible=false;flowers[1].bloom.visible=false},()=>{flowers[1].stem.visible=true;flowers[1].bloom.visible=true},z>3);add(1,'꽃 색상 변화',()=>flowers[0].bloom.material.color.set(0x8036c9),()=>flowers[0].bloom.material.color.set(0xdedede),z>3)}
+  const p=prop('상점',side*7,-12);box(p,0,1.5,0,3.4,3,3,side<0?0xe8e8e8:0xcdcdcd);box(p,0,3.1,0,3.7,.25,3.3,0xf8f8f8);box(p,0,.95,1.52,.72,1.9,.05,0x9c9c9c);const windows=[];for(const x of [-1,1])windows.push(box(p,x,1.65,1.52,.68,.8,.06,0xb4b4b4));const word=side<0?'BAKERY':'CAFE',label=sign(p,0,2.55,1.56,word,0x5b5b5b);p.rotation.y=side<0?Math.PI/2:-Math.PI/2;add(1,'상점 간판 오타',()=>label.userData.write(side<0?'BAKRY':'CAFFE'),()=>label.userData.write(word));add(0,'상점 창문 색상 변화',()=>windows[0].material.color.set(0xc32b75),()=>windows[0].material.color.set(0xb4b4b4));
   const rack=prop('뒤쪽 기념품',side*4.2,11);box(rack,0,.5,0,1.5,1,.7,0x9d9d9d);const items=[];for(let j=-1;j<=1;j++)items.push(ball(rack,j*.45,1.2,0,.18,[0xaaaaaa,0xd8d8d8,0x777777][j+1]));add(0,'뒤쪽 기념품 하나 없음',()=>items[1].visible=false,()=>items[1].visible=true,true);
  }
- const fountain=prop('분수',4.5,10);cylinder(fountain,0,.12,0,.75,.24,0x929292);const water=cylinder(fountain,0,.25,0,.63,.06,0xd5d5d5);add(0,'분수 물 색상 변화',()=>water.material.color.set(0xc0a0ed),()=>water.material.color.set(0xd5d5d5),true);
+ const fountain=prop('분수',4.5,10);cylinder(fountain,0,.12,0,.75,.24,0x929292);const water=cylinder(fountain,0,.25,0,.63,.06,0xd5d5d5);add(0,'분수 물 색상 변화',()=>water.material.color.set(0x7534c4),()=>water.material.color.set(0xd5d5d5),true);
  // Monochrome plaza landmarks: checker tiles and striped awnings.
  for(const side of [-1,1]){
   const tiles=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const color=(i+j)%2?0xb0b0b0:0xfafafa;const tile=box(world,side*5.5+(i-1)*.65,.065,-5+j*.65,.63,.035,.63,color);tiles.push({tile,color})}
@@ -127,7 +127,7 @@ function buildOP(){
  const pillow=box(cell,-.85,.63,-1.05,.7,.13,.4,0xffffff);
  const stool=box(cell,.95,.45,.25,.55,.9,.55,0xababab);
  const number=sign(cell,0,3.12,1.5,'EMPTY 01',0x5b5b5b,2.8);
- add(0,'빈 감옥 이불 색상 변화',()=>blanket.material.color.set(0x91c9e8),()=>blanket.material.color.set(0xd4d4d4));
+ add(0,'빈 감옥 이불 색상 변화',()=>blanket.material.color.set(0x2266cc),()=>blanket.material.color.set(0xd4d4d4));
  add(0,'빈 감옥 베개 없음',()=>pillow.visible=false,()=>pillow.visible=true);
  add(0,'빈 감옥 의자 없음',()=>stool.visible=false,()=>stool.visible=true);
  add(1,'빈 감옥 번호 변화',()=>number.userData.write('EMPTY 02'),()=>number.userData.write('EMPTY 01'));
@@ -181,7 +181,7 @@ function buildClassroom(){
  for(const x of [-5,0,5])box(world,x,3.88,-4,2.5,.06, .65,0xffffff);
  for(const z of [-5,-1,3]){box(world,-7.86,2.45,z,.12,1.8,2.6,0xa7d6eb);for(let i=0;i<12;i++)box(world,-7.77,1.62+i*.15,z,.08,.12,2.6,wood)}
  const board=box(world,0,2.5,-10.83,4.5,1.7,.12,0x20252b);
- color(board,0x354d82,'칠판 색상 변화');
+ color(board,0xa34e23,'칠판 색상 변화');
  const bubbles=new T.Group();world.add(bubbles);
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=384;const ctx=canvas.getContext('2d');
  const palette=['#83d8ed','#db83b8','#a4df89','#e9cf75','#a6a1ef'];
@@ -216,7 +216,7 @@ function buildClassroom(){
   if(z===-3)cylinder(p,.53,1.02,.23,.065,.35,0xece9db);
   if(z===-3&&x===-3.5){color(back,0xe87945,'파란 의자가 주황색으로 변화');add(1,'의자 방향 반전',()=>chair.rotation.y=Math.PI,()=>chair.rotation.y=0)}
   if(z===0&&x===3.5){add(0,'책상 위 책 사라짐',()=>book.visible=false,()=>book.visible=true);add(2,'책상 너비 변화',()=>p.scale.x=1.45,()=>p.scale.x=1)}
-  if(z===-6&&x===5.7)color(top,0x7eaac4,'책상 색상 변화');
+  if(z===-6&&x===5.7)color(top,0x2459b7,'책상 색상 변화');
  }
  const rear=box(world,0,2.3,4.85,6,1.45,.14,0x39835b);
  for(const y of [1.51,3.08])box(world,0,y,4.73,6.25,.09,.13,0x9b774f);
@@ -224,7 +224,7 @@ function buildClassroom(){
  for(let i=0;i<32;i++){const h=.33+(i%5)*.035;box(world,-3.05+i*.195,.91+h/2,4.45,.15,h,.4,[0xb88d79,0xb9c8cf,0xe0cf9a,0x819d91,0xd8d6cc][i%5])}
  for(let i=0;i<6;i++){box(world,-2.7+i*1.08,.44,4.04,1.02,.78,.04,0xc6a475);box(world,-2.31+i*1.08,.44,4.0,.05,.16,.04,metal)}
  
- color(rear,0x73559b,'뒤 게시판 색상 변화',true);
+ color(rear,0xc45726,'뒤 게시판 색상 변화',true);
  for(const x of [-2,-.7,.7,2]){const paper=box(world,x,2.4,4.72,.65,.48,.03,0xffffff);if(x===.7)add(0,'뒤 게시판 종이 사라짐',()=>paper.visible=false,()=>paper.visible=true,true)}
  for(const x of [-5.7,5.7]){const cabinet=box(world,x,1.1,4.55,2.4,2.2,.75,wood);for(const dx of [-.6,.6])box(world,x+dx,1.1,4.14,.07,.35,.07,0x766958);if(x>0)add(2,'뒤 수납장 높이 변화',()=>cabinet.scale.y=1.3,()=>cabinet.scale.y=1,true)}
  box(world,-8,.05,-9,4,.1,4,0xf2dfc0);box(world,8,.05,-9,4,.1,4,0xd6e7d5);
@@ -244,7 +244,7 @@ function mountPortal(){
  const frame=box(holder,0,0,-.06,2.5,2.1,.08,0x514565);const texture=new T.CanvasTexture(base);texture.colorSpace=T.SRGBColorSpace;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());const poster=new T.Mesh(new T.PlaneGeometry(2.3,1.9),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));poster.position.z=.025;holder.add(poster);
  changes.push({portal:true,level:0,label:'포스터 액자 색상 변화',apply:()=>frame.material.color.set(0xf0a02d),undo:()=>frame.material.color.set(0x514565)});
  changes.push({portal:true,level:1,label:'포스터 방향 변화',apply:()=>holder.rotateZ(Math.PI/4),undo:()=>holder.rotateZ(-Math.PI/4)});
- if(chromatic>256*256*.08){const shifted=document.createElement('canvas');shifted.width=shifted.height=256;const c=shifted.getContext('2d');c.filter='hue-rotate(150deg)';c.drawImage(base,0,0);const altered=c.getImageData(0,0,256,256).data;let changed=0;for(let i=0;i<pixels.length;i+=4)if(Math.abs(pixels[i]-altered[i])+Math.abs(pixels[i+1]-altered[i+1])+Math.abs(pixels[i+2]-altered[i+2])>90)changed++;if(changed>256*256*.08)changes.push({portal:true,level:0,label:'포스터 색조 변화',apply:()=>{texture.image=shifted;texture.needsUpdate=true},undo:()=>{texture.image=base;texture.needsUpdate=true}})}
+ if(chromatic>256*256*.08){const shifted=document.createElement('canvas');shifted.width=shifted.height=256;const c=shifted.getContext('2d');c.filter='hue-rotate(180deg) saturate(180%)';c.drawImage(base,0,0);const altered=c.getImageData(0,0,256,256).data;let changed=0;for(let i=0;i<pixels.length;i+=4)if(Math.abs(pixels[i]-altered[i])+Math.abs(pixels[i+1]-altered[i+1])+Math.abs(pixels[i+2]-altered[i+2])>90)changed++;if(changed>256*256*.30)changes.push({portal:true,level:0,label:'포스터 색조 변화',apply:()=>{texture.image=shifted;texture.needsUpdate=true},undo:()=>{texture.image=base;texture.needsUpdate=true}})}
  }
 }
 $('portalPick').onclick=()=>{if(!active)$('portalFile').click()};
