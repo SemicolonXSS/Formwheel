@@ -38,6 +38,10 @@ function record(level,args){
  totalCaptured++;
  const message=args.map(safeString).join(' ');
  const last=logs[logs.length-1],kind=classify(message);
+ if(level==='warn'&&/^익명 통계 게시 권한 필요/.test(message)&&denyPattern.test(message)&&last?.level==='warn'&&/set at \/formwheelV2\/publicVisitorCounts\/analytics failed: permission_denied/i.test(last.message)&&Date.now()-last.stamp<1000&&last.analyticsPairedRepeat!==last.repeat){
+  last.analyticsPairedRepeat=last.repeat;
+  return;
+ }
  if(last&&last.level===level&&last.message===message&&Date.now()-last.stamp<4000){last.repeat++;last.stamp=Date.now()}
  else logs.push({level,time:new Date().toLocaleTimeString(),stamp:Date.now(),message,kind,repeat:1});
  if(logs.length>max)logs.shift();
