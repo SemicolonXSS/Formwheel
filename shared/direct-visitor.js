@@ -6,7 +6,7 @@ const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formw
 const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(config);
 const auth=getAuth(app),db=getDatabase(app);
 // Only explicitly reviewed, non-restricted Hub games use the additional country lookup.
-const countryGames=new Map([["polyrhythm.html","Polyrhythm"],["optical-chaos.html","Optical Chaos"],["afterbeat.html","Afterbeat"],["sudoku.html","Sudoku"],["escape.html","Escape"]]);
+const countryGames=new Map([["polyrhythm.html","Polyrhythm"],["optical-chaos.html","Optical-Chaos"],["afterbeat.html","Afterbeat"],["sudoku.html","Sudoku"],["escape.html","Escape"]]);
 const route=location.pathname.split("/").filter(Boolean);
 const countryGame=route[0]==="Formwheel"&&route.length===2?countryGames.get(route[1].toLowerCase()):null;
 const project=countryGame||(route[0]||"Formwheel").replace(/^Formwheel_?/i,"")||"Hub";
@@ -27,7 +27,7 @@ function offerCountry(user,record){
   if(!allowed()){notice.remove();return}
   const cacheKey="fw-country-cache:"+user.uid;
   let cache;try{cache=JSON.parse(sessionStorage.getItem(cacheKey)||"null")}catch{}
-  if(cache?.retryAfter>Date.now()){if(attempt<2)setTimeout(()=>lookup(attempt+1),Math.max(1000,cache.retryAfter-Date.now()));return}
+  if(cache?.retryAfter>Date.now()){if(attempt<2)setTimeout(()=>lookup(attempt+1),Math.max(1000,cache.retryAfter-Date.now()));else notice.remove();return}
   try{
    let code=cache?.expires>Date.now()?cache.code:null;
    if(!code){
