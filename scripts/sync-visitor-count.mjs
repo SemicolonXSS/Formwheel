@@ -42,17 +42,47 @@ async function publishLiveCount() {
   console.log(JSON.stringify({ liveVisitors: live, publishedLive: result.committed }));
 }
 
+function coarseAnalytics(entries, checkedAt){
+ const daily=Object.create(null),channels=Object.create(null);let repeat=0,engaged=0;
+ const kst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"});
+ for(const [,v] of entries){
+  if(Number(v.visitCount)>1)repeat++;
+  if(Number(v.totalMs)>=60000)engaged++;
+  const t=Number(v.firstSeen);
+  if(Number.isFinite(t)&&t>0&&t<=checkedAt){const day=kst.format(new Date(t));daily[day]=(daily[day]||0)+1}
+  const channel=String(v.firstAttribution?.channel||"untracked").replace(/[^a-z0-9_-]/gi,"").slice(0,32)||"untracked";
+  channels[channel]=(channels[channel]||0)+1;
+ }
+ // Hide small segments to avoid exposing individual visit times or origins.
+ const grouped=values=>Object.fromEntries(Object.entries(values).filter(([,count])=>count>=5));
+ const countryCounts=new Map();
+ const names=new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"});
+ let unknown=0;
+ for(const [,v] of entries){
+  const code=typeof v.firstCountryCode==="string"?v.firstCountryCode.toUpperCase():"";
+  if(!/^[A-Z]{2}$/.test(code)||["ZZ","XX","EU","UN","QO"].includes(code)||!names.of(code)){unknown++;continue}
+  countryCounts.set(code,(countryCounts.get(code)||0)+1);
+ }
+ const countries={};let other=0;
+ for(const [code,count] of countryCounts){if(count>=5)countries[code]=count;else other+=count}
+ if(other>=5)countries.other=other;
+ if(unknown>=5)countries.unknown=unknown;
+ return {countries,countryCount:Object.keys(countries).filter(k=>/^[A-Z]{2}$/.test(k)).length,total:entries.length,returning:repeat>=5?repeat:null,engaged:engaged>=5?engaged:null,daily:grouped(daily),channels:grouped(channels),updatedAt:checkedAt,schema:1};
+}
+
 async function publishUniqueTotal() {
+  const checkedAt = Date.now();
   const visitorSnapshot = await db.ref(root + "/visitorStats/uniqueVisitors").get();
   if (!visitorSnapshot.exists()) {
     throw new Error("Visitor records unavailable or empty. Refusing to reset the public count.");
   }
-  let actual = 0;
+  const entries = [];
   visitorSnapshot.forEach(child => {
     const record = child.val();
     // Arrays are malformed visitor records and must not increase the total.
-    if (record && typeof record === "object" && !Array.isArray(record)) actual++;
+    if (record && typeof record === "object" && !Array.isArray(record)) entries.push([child.key, record]);
   });
+  const actual = entries.length;
   if (!Number.isSafeInteger(actual) || actual < 1) throw new Error("Invalid unique visitor count.");
   const ref = db.ref(root + "/publicVisitorCounts/total");
   const tx = await ref.transaction(current => {
@@ -63,6 +93,16 @@ async function publishUniqueTotal() {
   }, undefined, false);
   const published = tx.snapshot.val()?.count;
   console.log(JSON.stringify({ uniqueVisitors: actual, publishedCount: published ?? null, increased: tx.committed }));
+  // Publish the same anonymous analytics schema as the trusted Hub publisher.
+  // Small country segments remain suppressed; no individual records are exposed.
+  if (actual >= 5) {
+    const aggregate = coarseAnalytics(entries, checkedAt);
+    const analyticsTx = await db.ref(root + "/publicVisitorCounts/analytics").transaction(current => {
+      if (Number(current?.updatedAt) >= checkedAt) return;
+      return aggregate;
+    }, undefined, false);
+    console.log(JSON.stringify({ publishedAnalytics: analyticsTx.committed, publicCountries: aggregate.countryCount }));
+  }
 }
 
 async function retryTransient(label, operation) {
