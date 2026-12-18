@@ -33,6 +33,7 @@ IMPORTANT:
 
 
 const projects = [
+  {"name":"억까 맞추기.io","keywords":"억까 맞추기 퀴즈 반전 상식 함정 넌센스 eokgga quiz","icon":"🤯","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"뻔한 정답은 함정일지도? 출제자의 황당한 정답을 맞히는 30문제 반전 퀴즈.","url":"https://semicolonxss.github.io/Formwheel/eokgga.html","addedAt":"2026-12-18T04:00:00Z","recent":true},
   {"name":"Escape","keywords":"이스케이프 탈출 이상현상 관찰 VEXOL LAND escape anomaly","icon":"🧭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"반복되는 3D 공간의 이상현상을 찾아 탈출하는 비공포 관찰 게임.","url":"https://semicolonxss.github.io/Formwheel/escape.html","addedAt":"2026-12-15T01:21:00Z","recent":true},
   {"name":"PROMPT","keywords":"프롬프트 최적화 명령어 AI GPT prompt optimizer","icon":"✨","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"쉬움","description":"브라우저 자체 규칙 기반 프롬프트 개선 및 AI·하이브리드 요청 생성.","url":"https://semicolonxss.github.io/Formwheel/Prompt.html","addedAt":"2026-12-09T00:00:00Z","recent":true},
   {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"tool","mode":"multi","connection":"online","difficulty":"쉬움","description":"두 글자씩 번갈아 대화하는 로컬·온라인 체험. 같은 플레이어는 연속 전송할 수 없어요.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
