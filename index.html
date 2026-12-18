@@ -364,6 +364,22 @@ body[data-horizon-view] > #fw-project-rush-entry{display:none!important}
 #fw-presence-slot > #fw-country-notice{grid-row:2;width:100%}
 @media(max-width:480px){#fw-presence-slot{grid-template-rows:auto minmax(50px,auto)}}
 </style>
+<style id="fw-all100-contrast">
+/* Hub-only default palette: preserve custom themes and layout. */
+body:not([data-fw-global-theme]) :is(.hero p,.resultText,.cardCategory,.description,.linkWarning,.empty,.feature span,footer,.footerLogo){color:#525966}
+body:not([data-fw-global-theme]) .hero .fw-brand-subtitle{color:#4b5563;opacity:1!important}
+body:not([data-fw-global-theme]) #cards .tag{color:#4b5260}
+body:not([data-fw-global-theme]) #cards .tag.online{color:#166534}
+body:not([data-fw-global-theme]) #cards .tag.offline{color:#4b5260}
+body:not([data-fw-global-theme]) #cards .tag.difficulty{color:#854d0e}
+body:not([data-fw-global-theme]) #cards .newBadge{color:#1d4ed8}
+body:not([data-fw-global-theme]) #fw4-featured .fw4-feature-description{color:#525966;opacity:1}
+body:not([data-fw-global-theme]) #projects .filterButton:not(.active){color:#525966}
+body:not([data-fw-global-theme]) #search::placeholder{color:#525966;opacity:1}
+body:not([data-fw-global-theme]) footer a[href="./feedback.html#admin"]{color:#535d72!important}
+body:not([data-fw-global-theme]) footer details.fw-trace{color:#525966;opacity:1!important}
+body:not([data-fw-global-theme]) footer a[href="./secol-lab.html"]{color:#68528d!important;opacity:1!important}
+</style>
 </head>
 <body>
 <script id="fw-horizon-first-paint">(()=>{const key=location.hash.slice(9);document.body.dataset.horizonView=location.hash.startsWith("#horizon-")&&["home","game","create","tool","events"].includes(key)?key:"home"})();</script>
@@ -712,7 +728,7 @@ body[data-horizon-view] > #fw-project-rush-entry{display:none!important}
 <p style="font-size:12px;text-align:center;margin:14px 0 0"><a href="./feedback.html#admin" style="color:#777f93;text-decoration:underline">개선점 확인</a></p>
 </section>
 <p style="text-align:center"><a href="./more.html">Wiki · ID 센터 · 기타 안내 →</a></p>
-<details style="margin:8px auto;max-width:240px;font-size:10px;opacity:.55"><summary style="cursor:pointer">· · ·</summary><span style="letter-spacing:.07em">FORM-TRACE</span></details>
+<details class="fw-trace" style="margin:8px auto;max-width:240px;font-size:10px;opacity:.55"><summary style="cursor:pointer">· · ·</summary><span style="letter-spacing:.07em">FORM-TRACE</span></details>
 <p style="text-align:center;margin:16px 0 10px"><a href="./badge-admin.html" style="font-size:12px;color:#6054ab;text-decoration:underline;text-underline-offset:3px">🏅 배지 통계 · 관리자</a></p>
 <section aria-label="제작자" style="max-width:510px;margin:16px auto;padding:14px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;color:#14213d;text-align:center"><h3 style="margin:0 0 6px;font-size:15px">제작자 · Sem;colon</h3><a href="https://semicolonxss.github.io/semicolon/" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#eff6ff;color:#1d4ed8;font-weight:700;text-decoration:none">제작자 더 자세히 알아보기 ↗</a></section>
 <div class="footerLogo">
