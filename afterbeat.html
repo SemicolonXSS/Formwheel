@@ -66,7 +66,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <header>
 <a class="hub-link" href="./index.html" aria-label="Formwheel 메인 허브로 돌아가기">← Formwheel 허브</a>
 <h1>AFTERBEAT</h1>
-<p>탭 · 홀드 · 플릭<br><small>PC는 D F J K · 플릭은 Shift와 함께<br>터치는 해당 레인에서 위로 밀기</small></p>
+<p>탭 · 홀드 · 플릭 · 곡선 슬라이드<br><small>PC: D F J K · 플릭은 Shift와 함께<br>슬라이드: 경로에 맞춰 키 전환 또는 손가락 이동<br>트릴: 두 레인을 번갈아 빠르게 탭</small></p>
 <label>곡<select id="track"></select></label>
 <label>난이도<select id="level"><option>EASY</option><option>NORMAL</option><option>HARD</option><option>EXPERT</option><option selected>OVERDRIVE</option><option>IMPOSSIBLE · LV38</option></select></label>
 <label>판정 보정 (늦게 누르면 +) <span><input id="offset" type="range" min="-150" max="150" value="0" step="5"> <output id="offsetValue" for="offset" style="display:inline;margin:0">0 ms</output></span></label>
@@ -132,11 +132,13 @@ const lessons=[
  ["동시 입력","두 레인의 노트를 동시에 눌러요.",[[2,0,"tap"],[2,3,"tap"],[6,1,"tap"],[6,2,"tap"]]],
  ["홀드와 탭","한 레인을 유지하면서 다른 레인을 눌러요.",[[2,0,"hold",6],[4,2,"tap"],[6,3,"tap"],[10,1,"tap"]]],
  ["혼합 패턴","탭과 플릭을 구분하고 빈 레인은 누르지 마세요.",[[2,0,"tap"],[4,2,"flick"],[6,1,"tap"],[8,3,"flick"],[10,2,"tap"]]],
- ["최종 테스트","탭, 홀드, 플릭, 동시 입력을 모두 성공하세요.",[[2,0,"tap"],[4,1,"hold",4],[6,3,"tap"],[10,2,"flick"],[13,0,"tap"],[13,3,"tap"],[16,2,"hold",3]]]
+ ["트릴","D와 J를 번갈아 빠르게 눌러요.",[[2,0,"tap"],[2.5,2,"tap"],[3,0,"tap"],[3.5,2,"tap"],[4,0,"tap"],[4.5,2,"tap"],[5,0,"tap"],[5.5,2,"tap"]]],
+ ["곡선 슬라이드","손가락을 곡선에 맞춰 움직여요. PC는 경로에 맞춰 D F J K를 바꾸세요.",[[2,0,"slide",6,[0,1,2,1]],[10,3,"slide",6,[3,2,1,0]]]],
+ ["최종 테스트","탭, 홀드, 플릭, 동시 입력과 슬라이드를 성공하세요.",[[2,0,"tap"],[4,1,"hold",4],[6,3,"tap"],[10,2,"flick"],[13,0,"tap"],[13,3,"tap"],[16,2,"slide",6,[2,1,0,1]]]]
 ];
 function practiceNotes(index){
  const beat=60/tracks[0][1];
- return lessons[index][2].map(([at,lane,kind,length=0])=>({t:at*beat,lane,kind,end:(at+length)*beat,state:"waiting",owner:null}));
+ return lessons[index][2].map(([at,lane,kind,length=0,path])=>({t:at*beat,lane,kind,path,end:(at+length)*beat,state:"waiting",owner:null}));
 }
 function lessonText(index,retry){
  return `LV${index+1}/${lessons.length} · ${lessons[index][0]} · ${retry?"다시 도전! · ":""}${lessons[index][1]}`;
@@ -155,9 +157,14 @@ const canvas=$("field"), pen=canvas.getContext("2d");
 const pointers=new Map(), keyboard=new Set();
 let audio, run=null, starting=false, startAttempt=0, feedback="", feedbackUntil=0;
 let frameId=0,lastGame=null;
-const recordKey="formwheel.afterbeat.records.v1";
+const recordKey="formwheel.afterbeat.records.v2";
+// Preserve previous chart records separately; new charts have different note counts.
 function records(){try{const v=JSON.parse(localStorage.getItem(recordKey)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return {}}}
-function showRecord(){const v=records()[$("track").value+":"+$("level").selectedIndex];$("record").textContent=Number.isFinite(v?.score)?"최고 점수 "+v.score.toLocaleString()+"점 · 최고 정확도 "+(Number.isFinite(v.accuracy)?v.accuracy.toFixed(2):"0.00")+"%":"아직 완료 기록이 없어요."}
+function showRecord(){
+ const key=$("track").value+":"+$("level").selectedIndex,v=records()[key];
+ let legacy;try{legacy=JSON.parse(localStorage.getItem("formwheel.afterbeat.records.v1")||"{}")?.[key]}catch{}
+ $("record").textContent=(Number.isFinite(v?.score)?"최고 점수 "+v.score.toLocaleString()+"점 · 최고 정확도 "+(Number.isFinite(v.accuracy)?v.accuracy.toFixed(2):"0.00")+"%":"새 채보 완료 기록 없음")+(Number.isFinite(legacy?.score)?" · 이전 채보 최고 "+legacy.score.toLocaleString()+"점":"");
+}
 function saveRecord(game){const all=records(),key=game.index+":"+game.level,old=all[key],accuracy=(game.counts.PERFECT+game.counts.GOOD*.65)/Math.max(1,game.notes.length)*100;all[key]={score:Math.max(Number.isFinite(old?.score)?old.score:0,game.score),accuracy:Math.max(Number.isFinite(old?.accuracy)?old.accuracy:0,accuracy)};try{localStorage.setItem(recordKey,JSON.stringify(all))}catch{}showRecord()}
 const effects=[];
 function burst(lane,hit){
@@ -187,20 +194,38 @@ function chart(index,level){
  for(let bar=0;bar<bars;bar++){
   const dense=bar>=4 && bar<bars-2;
   const steps=[2,3,4,8,dense?16:8,level===5?(dense?(bar<8||bar>=bars-6?16:20):12):8][level];
+  const trill=dense&&level>=3&&bar%6===2;
+  const pair=Math.floor(bar/6)%2===0?[0,2]:[1,3];
+  const slideBar=level>=2&&bar<bars-1&&bar%4===1;
+  let slidePlaced=false;
   for(let step=0;step<steps;step++){
-   if(level===4&&steps===16&&(bar%4===3?step%8===7:step%4===3))continue;
+   if(!trill&&level===4&&steps===16&&(bar%4===3?step%8===7:step%4===3))continue;
    const t=(bar*4+step*4/steps)*beat;
-   const chord=dense&&level>=3&&step%(level===5?5:level===4?4:8)===0;
+   const chord=!(slideBar&&!slidePlaced&&step<3)&&!trill&&dense&&level>=3&&step%(level===5?5:level===4?4:8)===0;
    const pattern=level===5&&step%5===2?bar+index+3-step:step+bar+index;
    const outer=((pattern%4)+4)%4;
-   const lead=bar%4===1&&level===4&&step%4<3?outer%2:outer;
+   const lead=trill?pair[step%2]:bar%4===1&&level===4&&step%4<3?outer%2:outer;
    const triple=level===5&&chord&&step%10===0&&bar%2===0;
    const attempts=triple?[lead,(lead+1)%4,(lead+2)%4]:chord?[lead,(lead+2)%4]:[lead];
    for(const lane of attempts){
     if(t<free[lane])continue;
     const roll=rng();
-    const hold=!chord&&(step%4===0||step%4===2)&&bar<bars-1&&roll<(level===5?.36:.27);
-    const kind=hold?"hold":level>0&&roll>(level===1?.93:.78)?"flick":"tap";
+    // Original alternating runs and flowing lane paths, never copied charts.
+    const slideCandidate=slideBar&&!slidePlaced&&!trill&&!chord&&step<3;
+    if(slideCandidate){
+     const dir=lane<2?1:-1, mid=lane+dir, far=Math.max(0,Math.min(3,lane+dir*2));
+     const path=level===2?[lane,mid,lane]:bar%8===1?[lane,mid,far,mid]:[lane,mid,lane,mid];
+     const route=[...new Set(path)];
+     if(route.every(l=>t>=free[l])){
+      const end=t+beat*(level===2?2:3);
+      for(const l of route)free[l]=end+Math.max(.13,windows[level]*2);
+      notes.push({t,end,lane,kind:"slide",path,state:"waiting",owner:null});
+      slidePlaced=true;
+      continue;
+     }
+    }
+    const hold=!trill&&!chord&&!(level>=2&&bar%4===0&&step>=steps/2)&&(step%4===0||step%4===2)&&bar<bars-1&&roll<(level===5?.36:.27);
+    const kind=hold?"hold":!trill&&level>0&&roll>(level===1?.93:.78)?"flick":"tap";
     const end=t+(hold?beat*(level<=2?1:level===5?(step%3===0?2:1):1.5):0);
     const gap=hold?Math.max(.13,windows[level]):windows[level]*2;
     free[lane]=end+gap;
@@ -261,9 +286,33 @@ function inputTime(event){
  const delay=relative>0&&relative<=now?(now-relative)/1000:0;
  return audio.currentTime-run.start-run.offset-Math.min(delay,inputGrace);
 }
+function slideLane(note,t){
+ const p=Math.max(0,Math.min(1,(t-note.t)/(note.end-note.t)))*(note.path.length-1);
+ const i=Math.min(note.path.length-2,Math.floor(p)), u=p-i;
+ const smooth=u*u*(3-2*u);
+ return note.path[i]+(note.path[i+1]-note.path[i])*smooth;
+}
+function slideValid(note,t){
+ const expected=slideLane(note,t);
+ if(typeof note.owner==="number"){
+  const pointer=pointers.get(note.owner);
+  return !!pointer&&Math.abs(pointer.x-expected)<=.63;
+ }
+ // Keyboard players may overlap adjacent keys during a lane change.
+ return [...keyboard].some(lane=>Math.abs(lane-expected)<=.67);
+}
 function advance(game,t){
  for(const note of game.active){
-  if(note&&t>=note.end){points(note,note.hit);if(run!==game)return;}
+  if(!note)continue;
+  if(note.kind==="slide"){
+   const valid=slideValid(note,t);
+   if(valid)note.badSince=null;
+   else if(note.badSince==null)note.badSince=Math.max(note.t,t);
+   if(!valid&&t-note.badSince>Math.max(.10,game.window*.85)){
+    points(note,null);if(run!==game)return;continue;
+   }
+   if(t>=note.end){points(note,valid?note.hit:null);if(run!==game)return;}
+  }else if(t>=note.end){points(note,note.hit);if(run!==game)return;}
  }
  for(let lane=0;lane<4;lane++){
   const notes=game.lanes[lane];
@@ -312,14 +361,23 @@ function press(lane,flick,owner,event){
  }
  if(!note)return false;
  const hit=delta<=window*.48?"PERFECT":"GOOD";
- if(note.kind==="hold"){
-  note.state="holding";note.hit=hit;note.owner=owner;run.active[lane]=note;
+ if(note.kind==="hold"||note.kind==="slide"){
+  note.state="holding";note.hit=hit;note.owner=owner;note.badSince=null;run.active[lane]=note;
  }else points(note,hit);
  return true;
 }
 function release(lane,owner,event,cancelled=false){
  const note=run?.active[lane];
- if(note?.owner===owner)points(note,!cancelled&&inputTime(event)>=note.end-run.window*.65?note.hit:null);
+ if(note?.owner!==owner)return;
+ if(note.kind==="slide"){
+  if(typeof owner==="number"){
+   const t=inputTime(event);
+   points(note,!cancelled&&t>=note.end-run.window*.65&&slideValid(note,note.end)?note.hit:null);
+  }
+  // Keyboard slides can change keys without releasing the entire note.
+  return;
+ }
+ points(note,!cancelled&&inputTime(event)>=note.end-run.window*.65?note.hit:null);
 }
 function finish(completed){
  if(!run&&!starting)return;
@@ -345,7 +403,7 @@ function finish(completed){
  if(game.practice&&(completed||game.life===0)){
   if(m){void startGame(true,game.lessonIndex,true);}
   else if(game.lessonIndex+1<lessons.length){void startGame(true,game.lessonIndex+1);}
-  else $("status").textContent="튜토리얼 LV1~LV10 완료! 모든 구간을 성공했어요.";
+  else $("status").textContent=`튜토리얼 LV1~LV${lessons.length} 완료! 모든 구간을 성공했어요.`;
   return;
  }
  $("status").textContent=game.life===0
@@ -406,11 +464,23 @@ addEventListener("keydown",event=>{
  const lane=keys.indexOf(event.code);
  if(lane<0||event.repeat||keyboard.has(lane))return;
  event.preventDefault();keyboard.add(lane);
- if(!press(lane,event.shiftKey,event.code,event))stray(lane);
+ if(!press(lane,event.shiftKey,event.code,event)&&run){
+  const t=inputTime(event);
+  const following=run.active.some(note=>note?.kind==="slide"&&typeof note.owner==="string"&&
+   [t-.10,t,t+.13].some(at=>Math.abs(lane-slideLane(note,at))<=.75));
+  if(!following)stray(lane);
+ }
 });
 addEventListener("keyup",event=>{
  const lane=keys.indexOf(event.code);
- if(lane>=0){keyboard.delete(lane);release(lane,event.code,event);}
+ if(lane>=0){
+  if(run){
+   const t=inputTime(event);
+   const slide=run.active.find(note=>note?.kind==="slide"&&typeof note.owner==="string"&&note.path.at(-1)===lane&&t>=note.end-run.window*.5&&slideValid(note,t));
+   if(slide)points(slide,slide.hit);
+  }
+  keyboard.delete(lane);release(lane,event.code,event);
+ }
 });
 canvas.addEventListener("contextmenu",event=>event.preventDefault());
 canvas.addEventListener("wheel",event=>{
@@ -438,14 +508,18 @@ canvas.onpointerdown=event=>{
  const rect=canvas.getBoundingClientRect();
  const lane=Math.max(0,Math.min(3,Math.floor((event.clientX-rect.left)/rect.width*4)));
  if(!rect.width||pointers.has(event.pointerId))return;
- const consumed=press(lane,false,event.pointerId,event);
+ const pointer={lane,x:(event.clientX-rect.left)/rect.width*4-.5,y:event.clientY,consumed:false};
+ pointers.set(event.pointerId,pointer);
+ pointer.consumed=press(lane,false,event.pointerId,event);
  if(!run)return;
  canvas.setPointerCapture(event.pointerId);
- pointers.set(event.pointerId,{lane,y:event.clientY,consumed});
 };
 canvas.onpointermove=event=>{
  const pointer=pointers.get(event.pointerId);
- if(!pointer||pointer.consumed)return;
+ if(!pointer)return;
+ const rect=canvas.getBoundingClientRect();
+ if(rect.width)pointer.x=Math.max(-.5,Math.min(3.5,(event.clientX-rect.left)/rect.width*4-.5));
+ if(pointer.consumed)return;
  pointer.y=Math.max(pointer.y,event.clientY);
  if(pointer.y-event.clientY>=22){
   pointer.consumed=press(pointer.lane,true,event.pointerId,event);
@@ -454,12 +528,15 @@ canvas.onpointermove=event=>{
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=event=>{
  const pointer=pointers.get(event.pointerId);
  if(!pointer)return;
- pointers.delete(event.pointerId);
  if(event.type==="pointerup"&&!pointer.consumed){
   if(pointer.y-event.clientY>=22)pointer.consumed=press(pointer.lane,true,event.pointerId,event);
   if(!pointer.consumed)stray(pointer.lane);
  }
+ if(event.type==="pointerup"){
+  const rect=canvas.getBoundingClientRect();if(rect.width)pointer.x=(event.clientX-rect.left)/rect.width*4-.5;
+ }
  release(pointer.lane,event.pointerId,event,event.type!=="pointerup");
+ pointers.delete(event.pointerId);
 };
 addEventListener("blur",()=>finish(false));
 addEventListener("pagehide",()=>finish(false));
@@ -470,7 +547,7 @@ function frame(){
  const w=rect.width,h=rect.height, laneWidth=w/4,line=h-55;
  const pressedLanes=new Set(keyboard);
  const nowFrame=performance.now();
- for(const pointer of pointers.values())pressedLanes.add(pointer.lane);
+ for(const pointer of pointers.values())pressedLanes.add(Math.max(0,Math.min(3,Math.round(pointer.x))));
  const pixelWidth=Math.round(w*dpr),pixelHeight=Math.round(h*dpr);
  if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
  pen.setTransform(dpr,0,0,dpr,0,0);
@@ -495,15 +572,32 @@ function frame(){
    if(note.state==="done")continue;
    if(note.t>t+1.25)break;
    if(note.state==="waiting"&&t>note.t+run.window+run.offset+inputGrace)continue;
-   const x=note.lane*laneWidth+7;
+   const slide=note.kind==="slide",drawStart=note.state==="holding"?Math.max(note.t,Math.min(note.end,t)):note.t;
+   const x=(slide?slideLane(note,drawStart):note.lane)*laneWidth+7;
    const y=note.state==="holding"?line:line-(note.t-t)*speed;
    const tail=Math.min(note.state==="holding"?line:h,line-(note.end-t)*speed);
    pen.fillStyle=colors[note.lane];
-   if(note.kind==="hold"){
+   if(slide){
+    const slideColor="#83dedf",segments=28;
+    pen.save();
+    pen.beginPath();
+    for(let j=0;j<=segments;j++){
+     const at=drawStart+(note.end-drawStart)*j/segments;
+     const cx=(slideLane(note,at)+.5)*laneWidth,cy=line-(at-t)*speed;
+     if(j===0)pen.moveTo(cx,Math.min(cy,line));else pen.lineTo(cx,Math.min(cy,line));
+    }
+    pen.lineJoin="round";pen.lineCap="round";
+    pen.strokeStyle="#193e50";pen.lineWidth=laneWidth*.46;pen.stroke();
+    pen.strokeStyle=slideColor;pen.globalAlpha=.7;pen.lineWidth=laneWidth*.34;pen.stroke();
+    pen.globalAlpha=1;pen.strokeStyle="#d9ffff";pen.lineWidth=2;pen.stroke();
+    const endX=(note.path[note.path.length-1]+.5)*laneWidth;
+    pen.fillStyle=slideColor;pen.fillRect(endX-laneWidth*.26,tail-4,laneWidth*.52,8);
+    pen.restore();pen.fillStyle=slideColor;
+   }else if(note.kind==="hold"){
     pen.globalAlpha=.46;pen.fillRect(x+7,tail,laneWidth-28,Math.max(0,y-tail));pen.globalAlpha=1;
     pen.fillRect(x,tail-3,laneWidth-14,6);
    }
-   pen.shadowColor=colors[note.lane];pen.shadowBlur=14;
+   pen.shadowColor=slide?"#83dedf":colors[note.lane];pen.shadowBlur=14;
    pen.fillRect(x,y-6,laneWidth-14,12);
    pen.shadowBlur=0;
    if(note.kind==="flick"){
