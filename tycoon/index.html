@@ -45,7 +45,7 @@ footer{text-align:center;padding:15px;color:#a4afd6}a{color:#bfc2ff}
 <div class="layout"><section><div class="panel" style="margin-bottom:18px"><div class="city-map-title"><h2>🌆 나의 도시</h2><span class="small" id="cityStatus">도시 불러오는 중…</span></div><p class="small">건물을 선택한 뒤 빈 칸을 눌러 설치하세요. 건물 배치와 인접 업종에 따라 수익이 달라집니다.</p><div class="city-controls"><button type="button" id="buildMode" aria-pressed="true">🏗️ 건설</button><button type="button" id="moveMode" aria-pressed="false">↔️ 이동</button><button type="button" id="inspectMode" aria-pressed="false">🔎 정보 / 업그레이드</button><button type="button" id="expand">🌳 땅 확장</button></div><div id="selectionInfo" class="small" aria-live="polite"></div><div class="city-map" id="cityMap" aria-label="도시 건물 배치도"><div class="city-lot">🌱 도시 준비 중…</div></div></div><div class="panel"><h2>🏗️ 사업장</h2><p class="small">사업장을 선택하고 도시의 빈 칸을 눌러 설치하세요. 같은 건물도 여러 개 건설할 수 있어요.</p><div id="businesses" class="grid"></div></div></section>
 <aside class="side">
 <div class="panel"><h2>🎯 운영</h2><button id="promo" class="action">📣 광고 캠페인</button><p class="small">명성을 올리고 60초 동안 전체 수익을 1.5배로 만들어요.</p><button id="grant" class="action">🏛️ 도시 지원금 신청</button><p class="small">수익이 막혔을 때만 받을 수 있는 1회 복구 지원</p><button id="save" class="action">💾 지금 저장</button><button id="reset" class="action">🗑️ 새 도시로 다시 시작</button></div>
-<div class="panel"><h2>🏆 목표</h2><div id="missions" class="small"></div></div>
+<div class="panel"><h2>🏆 목표</h2><div id="cityGrowth" class="small"></div><hr><div id="missions" class="small"></div></div>
 <div class="panel"><h2>📰 도시 소식</h2><div id="log" aria-live="polite"></div></div>
 <div class="panel"><h2>ℹ️ 게임 규칙</h2><p class="small">가상 화폐만 사용합니다. 입지 보너스: 중심 상권은 카페·편의점·영화관, 물가 지역은 카페·영화관, 녹지 지역은 노점·카페가 유리합니다. 가까운 같은 업종은 경쟁으로 수익이 줄고, 다른 업종은 시너지가 발생해요. 이동은 무료입니다. 건물은 개별 업그레이드할 수 있어요. 자동 저장 및 최대 2시간 오프라인 수익 지원.</p></div>
 </aside></div></main><footer>Formwheel · CITY TYCOON</footer><div id="toast" role="status"></div>
@@ -59,11 +59,17 @@ const TYPES=[
 {id:'market',name:'편의점',icon:'🏪',base:1100,profit:100,cost:14,desc:'중심 상권이 좋아요'},
 {id:'cinema',name:'영화관',icon:'🎬',base:8500,profit:750,cost:120,desc:'상권·물가가 좋아요'},
 {id:'factory',name:'공장',icon:'🏭',base:68000,profit:5700,cost:960,desc:'외곽 입지에 유리해요'},
-{id:'tower',name:'스카이 타워',icon:'🌇',base:510000,profit:41500,cost:7500,desc:'다양한 시설 근처가 좋아요'}];
+{id:'tower',name:'스카이 타워',icon:'🌇',base:510000,profit:41500,cost:7500,desc:'다양한 시설 근처가 좋아요'},
+{id:'house',name:'주택',icon:'🏠',base:95,profit:8,cost:1,desc:'녹지와 인접한 상점 근처에서 성장해요'},
+{id:'school',name:'학교',icon:'🏫',base:720,profit:57,cost:9,desc:'주택이 가까울수록 좋아요'},
+{id:'clinic',name:'의원',icon:'🏥',base:2900,profit:250,cost:38,desc:'주거 지역과 상권에 유리해요'},
+{id:'park',name:'공원',icon:'🌳',base:550,profit:40,cost:5,desc:'주변 주거와 상업을 돕는 녹지예요'},
+{id:'station',name:'역',icon:'🚉',base:16000,profit:1380,cost:200,desc:'다양한 시설에 인접하면 좋아요'},
+{id:'library',name:'도서관',icon:'📚',base:4400,profit:390,cost:55,desc:'학교와 주택이 가까우면 좋아요'}];
 const fresh=()=>({cash:70,rep:0,levels:TYPES.map(()=>0),size:4,buildings:{},promoUntil:0,grantUsed:false,earned:0,started:Date.now(),saved:Date.now(),messages:['🏙️ 새로운 도시가 시작됐어요!']});
 const safeNumber=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<1e100;
 const validB=b=>b&&Number.isInteger(b.type)&&b.type>=0&&b.type<TYPES.length&&Number.isSafeInteger(b.level)&&b.level>=1&&b.level<=500;
-function valid(s){return !!(s&&safeNumber(s.cash)&&safeNumber(s.rep)&&Array.isArray(s.levels)&&s.levels.length===TYPES.length&&s.levels.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=500)&&Number.isFinite(s.saved)&&s.saved>0&&Number.isFinite(s.started)&&Number.isFinite(s.promoUntil)&&Array.isArray(s.messages))}
+function valid(s){return !!(s&&safeNumber(s.cash)&&safeNumber(s.rep)&&Array.isArray(s.levels)&&(s.levels.length===6||s.levels.length===TYPES.length)&&s.levels.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=500)&&Number.isFinite(s.saved)&&s.saved>0&&Number.isFinite(s.started)&&Number.isFinite(s.promoUntil)&&Array.isArray(s.messages))}
 let state=fresh();try{const raw=JSON.parse(localStorage.getItem(KEY));if(valid(raw))state={...fresh(),...raw}}catch(e){}
 const oldLevels=state.levels.slice();
 if(![4,5,6,7,8].includes(state.size))state.size=4;
@@ -88,6 +94,12 @@ function factor(k,b){const [x,y]=pos(k),z=zone(x,y),near=neighbors(x,y);let bonu
  if(z==='normal'&&b.type===4)bonus+=.2;
  const same=near.filter(n=>n.type===b.type).length,different=near.length-same;
  bonus+=different*.1-same*.14;
+ if(b.type===6&&z==='park')bonus+=.25;
+ if([7,8,11].includes(b.type))bonus+=near.filter(n=>n.type===6).length*.17;
+ if(b.type===9)bonus+=near.filter(n=>[0,1,2,6].includes(n.type)).length*.13;
+ if(b.type===10)bonus+=new Set(near.map(n=>n.type)).size*.15;
+ if(b.type===11)bonus+=near.filter(n=>n.type===7).length*.2;
+ if([0,1,2,3,6].includes(b.type))bonus+=near.filter(n=>n.type===9||n.type===10).length*.12;
  if(b.type===5)bonus+=new Set(near.map(n=>n.type)).size*.08;
  return Math.max(.35,Math.round(bonus*100)/100)}
 function baseNet(b){const t=TYPES[b.type],l=b.level;return t.profit*l*(1+.16*(l-1))-t.cost*l}
@@ -121,7 +133,11 @@ function render(){
  const ec=250*Math.pow(4,state.size-4);$('expand').disabled=state.size>=8||state.cash<ec;$('expand').textContent=state.size>=8?'🏞️ 최대 크기 8×8':'🌳 땅 확장 '+(state.size+1)+'×'+(state.size+1)+' ('+fmt(ec)+')';
  $('promo').disabled=state.cash<200||Date.now()<state.promoUntil;$('promo').textContent=Date.now()<state.promoUntil?'📣 광고 중 ('+Math.ceil((state.promoUntil-Date.now())/1000)+'초)':'📣 광고 캠페인 (200 C)';
  $('grant').disabled=state.grantUsed||state.cash>=30;
- $('missions').innerHTML=[['첫 건물 건설',total()>=1],['도시 5×5 확장',state.size>=5],['건물 10개 건설',total()>=10],['모든 종류 건설',TYPES.every((_,i)=>Object.values(state.buildings).some(b=>b.type===i))],['100만 C 수익 달성',state.earned>=1e6]].map(([t,d])=>(d?'✅ ':'⬜ ')+t).join('<br>');
+ const residents=Object.values(state.buildings).filter(b=>b.type===6).reduce((n,b)=>n+b.level*12,0);
+ const services=Object.values(state.buildings).filter(b=>[7,8,9,10,11].includes(b.type)).reduce((n,b)=>n+b.level,0);
+ const variety=new Set(Object.values(state.buildings).map(b=>b.type)).size;
+ $('cityGrowth').textContent='🏙️ '+(residents>=300?'대도시':residents>=120?'성장 도시':residents>=24?'마을':'개척지')+' · 시민 '+residents.toLocaleString('ko-KR')+'명 · 생활 시설 '+services+'레벨 · 건물 종류 '+variety+'/'+TYPES.length;
+ $('missions').innerHTML=[['첫 건물 건설',total()>=1],['도시 5×5 확장',state.size>=5],['건물 10개 건설',total()>=10],['시민 120명',residents>=120],['생활 시설 5레벨',services>=5],['8종 업종 조성',variety>=8],['모든 종류 건설',TYPES.every((_,i)=>Object.values(state.buildings).some(b=>b.type===i))],['100만 C 수익 달성',state.earned>=1e6]].map(([t,d])=>(d?'✅ ':'⬜ ')+t).join('<br>');
  $('log').textContent=state.messages.join('\n');$('log').style.whiteSpace='pre-line';
 }
 $('cityMap').addEventListener('click',e=>{const b=e.target.closest('[data-cell]');if(b)clickCell(b.dataset.cell)});
