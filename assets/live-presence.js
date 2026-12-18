@@ -158,14 +158,14 @@ let publicAnalytics=null,publicAnalyticsError="";
 let analyticsDeniedGeneration=-1,analyticsPending=false;
 function coarseAnalytics(){
  const entries=visitorEntries();
- const daily={},channels={};let repeat=0,engaged=0;
+ const daily=Object.create(null),channels=Object.create(null);let repeat=0,engaged=0;
  const kst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"});
  for(const [,v] of entries){
   if(Number(v.visitCount)>1)repeat++;
   if(Number(v.totalMs)>=60000)engaged++;
   const t=Number(v.firstSeen);
-  if(Number.isFinite(t)&&t>0){const day=kst.format(new Date(t));daily[day]=(daily[day]||0)+1}
-  const channel=String(v.firstAttribution?.channel||"untracked").replace(/[^a-z0-9_-]/gi,"").slice(0,32);
+  if(Number.isFinite(t)&&t>0&&t<=Date.now()){const day=kst.format(new Date(t));daily[day]=(daily[day]||0)+1}
+  const channel=String(v.firstAttribution?.channel||"untracked").replace(/[^a-z0-9_-]/gi,"").slice(0,32)||"untracked";
   channels[channel]=(channels[channel]||0)+1;
  }
  // Hide small segments to avoid exposing individual visit times or origins.
@@ -199,7 +199,10 @@ const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
   if(!previous||!previous.countries||aggregate.total!==previous.total||JSON.stringify(aggregate.countries)!==JSON.stringify(previous.countries)||Date.now()-Number(previous.updatedAt||0)>3600000){
    const ticket=authGeneration;
    analyticsPending=true;
-   set(ref(db,analyticsPath),aggregate).catch(error=>{
+   runTransaction(ref(db,analyticsPath),current=>{
+    if(Number(current?.updatedAt)>=aggregate.updatedAt)return;
+    return aggregate;
+   },{applyLocally:false}).catch(error=>{
     if(ticket!==authGeneration)return;
     if(/permission[_ -]?denied/i.test(String(error.code||error.message)))analyticsDeniedGeneration=ticket;
     console.warn("익명 통계 게시 권한 필요",error.code||error.message);
@@ -226,9 +229,9 @@ const entryChannel=getEntryChannel();
 // Exclude explicitly tagged ChatGPT arrivals from cumulative visitor records.
 const isChatGPTVisit = /^(chatgpt|chatgptcom|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
 // Automatic country-only lookup with notice and opt-out. Never block visitor registration.
-const countryAttempts=new Set();
+const countryAttempts=new Set(),countryRetries=new Map();
 function offerCountryLookup(uid,record){
- if(isChatGPTVisit||record?.firstCountryCode||countryAttempts.has(uid))return;
+ if(isChatGPTVisit||auth.currentUser?.uid!==uid||record?.firstCountryCode||countryAttempts.has(uid))return;
  const optedOut=()=>{try{return localStorage.getItem("fw-country-optout")==="1"||navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"}catch{return true}};
  if(optedOut())return;
  const host=document.getElementById("fw-live-presence");if(!host)return;
@@ -248,13 +251,21 @@ function offerCountryLookup(uid,record){
   try{
    const key="fw-country-cache:"+uid;
    let cached=null;try{cached=JSON.parse(sessionStorage.getItem(key)||"null")}catch{}
-   if(cached?.retryAfter>Date.now())return;
+   if(cached?.retryAfter>Date.now()){
+    countryAttempts.delete(uid);
+    setTimeout(()=>offerCountryLookup(uid,record),Math.max(1000,cached.retryAfter-Date.now()));
+    return;
+   }
    let code=cached?.expires>Date.now()?cached.code:null;
    if(!code){
     try{
-     const response=await fetch("https://ipapi.co/country/",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:AbortSignal.timeout(5000)});
-     if(!response.ok)throw Error("country lookup failed");
-     code=(await response.text()).trim().toUpperCase();
+     const controller=new AbortController();
+     const timeout=setTimeout(()=>controller.abort(),5000);
+     try{
+      const response=await fetch("https://ipapi.co/country/",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal});
+      if(!response.ok)throw Error("country lookup failed");
+      code=(await response.text()).trim().toUpperCase();
+     }finally{clearTimeout(timeout)}
     }catch(error){try{sessionStorage.setItem(key,JSON.stringify({retryAfter:Date.now()+300000}))}catch{}throw error}
    }
    if(!/^[A-Z]{2}$/.test(code)||["ZZ","XX","EU","UN","QO"].includes(code)||!new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"}).of(code))throw Error("invalid country");
@@ -265,7 +276,14 @@ function offerCountryLookup(uid,record){
     return {...current,firstCountryCode:code};
    },{applyLocally:false});
    if(!result.committed&&!result.snapshot.val()?.firstCountryCode)throw Error("country not saved");
-  }catch(error){console.warn("Country statistics unavailable",error.code||error.message)}
+  }catch(error){
+   console.warn("Country statistics unavailable",error.code||error.message);
+   const reason=String(error.code||error.message||"");
+   if(!/permission[_ -]?denied|invalid country/i.test(reason)&&auth.currentUser?.uid===uid&&!optedOut()&&(countryRetries.get(uid)||0)<2){
+    countryRetries.set(uid,(countryRetries.get(uid)||0)+1);
+    setTimeout(()=>{countryAttempts.delete(uid);offerCountryLookup(uid,record)},300000);
+   }
+  }
  },5000);
 }
 async function recordVisitor(user){
@@ -559,7 +577,9 @@ function renderVisitorAdmin(){
    const countryData=publicAnalytics.countries;
    if(countryData&&typeof countryData==="object"){
     const rows=Object.entries(countryData).filter(([code,count])=>Number.isSafeInteger(count)&&count>=5&&count<=publicAnalytics.total&&(code==="other"||code==="unknown"||(/^[A-Z]{2}$/.test(code)&&countryNames.of(code))));
-    const summary=document.createElement("p");summary.textContent="공개 국가 "+rows.filter(([code])=>/^[A-Z]{2}$/.test(code)).length+"개";countryBlock.appendChild(summary);
+    const summary=document.createElement("p");const known=rows.filter(([code])=>code!=="unknown").reduce((sum,[,count])=>sum+count,0);
+    const coverage=publicAnalytics.total?Math.floor(known/publicAnalytics.total*100):0;
+    summary.textContent="공개 국가 "+rows.filter(([code])=>/^[A-Z]{2}$/.test(code)).length+"개 · 국가 확인 최소 "+coverage+"%";countryBlock.appendChild(summary);
     for(const [code,count] of rows.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))){
      const line=document.createElement("div");line.style.cssText="margin:8px 0;font-size:12px";
      const caption=document.createElement("div");
@@ -570,7 +590,7 @@ function renderVisitorAdmin(){
      line.append(caption,meter);countryBlock.appendChild(line);
     }
    }else{const p=document.createElement("p");p.textContent="국가별 공개 집계 갱신 대기 중";countryBlock.appendChild(p)}
-   const countryFoot=document.createElement("small");countryFoot.textContent="최초 확인 국가 기준 · 5명 미만 구간 비공개 또는 기타 통합 · 비율은 전체 고유 방문자 기준";countryBlock.appendChild(countryFoot);status.appendChild(countryBlock);
+   const countryFoot=document.createElement("small");countryFoot.textContent="최초 확인 국가 기준 · 5명 미만 구간 비공개 또는 기타 통합 · 비율은 전체 고유 방문자 기준"+(Number.isFinite(publicAnalytics.updatedAt)&&publicAnalytics.updatedAt>0?" · 갱신 "+new Date(publicAnalytics.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})+" (KST)":"");countryBlock.appendChild(countryFoot);status.appendChild(countryBlock);
 
    const download=document.createElement("button");download.type="button";download.textContent="⬇ 익명 통계 CSV";
    download.style.cssText="padding:9px 12px;margin-top:10px;border:0;border-radius:9px;background:#3439bd;color:#fff";
