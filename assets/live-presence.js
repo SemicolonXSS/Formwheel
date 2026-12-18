@@ -155,35 +155,7 @@ function publishCount(key,count){
 // Firebase Rules must authorize a trusted publisher and public read for this node.
 const analyticsPath="formwheelV2/publicVisitorCounts/analytics";
 let publicAnalytics=null,publicAnalyticsError="";
-let analyticsDeniedGeneration=-1,analyticsPending=false;
-function coarseAnalytics(){
- const entries=visitorEntries();
- const daily=Object.create(null),channels=Object.create(null);let repeat=0,engaged=0;
- const kst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"});
- for(const [,v] of entries){
-  if(Number(v.visitCount)>1)repeat++;
-  if(Number(v.totalMs)>=60000)engaged++;
-  const t=Number(v.firstSeen);
-  if(Number.isFinite(t)&&t>0&&t<=Date.now()){const day=kst.format(new Date(t));daily[day]=(daily[day]||0)+1}
-  const channel=String(v.firstAttribution?.channel||"untracked").replace(/[^a-z0-9_-]/gi,"").slice(0,32)||"untracked";
-  channels[channel]=(channels[channel]||0)+1;
- }
- // Hide small segments to avoid exposing individual visit times or origins.
- const grouped=values=>Object.fromEntries(Object.entries(values).filter(([,count])=>count>=5));
- const countryCounts=new Map();
- const names=new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"});
- let unknown=0;
- for(const [,v] of entries){
-  const code=typeof v.firstCountryCode==="string"?v.firstCountryCode.toUpperCase():"";
-  if(!/^[A-Z]{2}$/.test(code)||["ZZ","XX","EU","UN","QO"].includes(code)||!names.of(code)){unknown++;continue}
-  countryCounts.set(code,(countryCounts.get(code)||0)+1);
- }
- const countries={};let other=0;
- for(const [code,count] of countryCounts){if(count>=5)countries[code]=count;else other+=count}
- if(other>=5)countries.other=other;
- if(unknown>=5)countries.unknown=unknown;
- return {countries,countryCount:Object.keys(countries).filter(k=>/^[A-Z]{2}$/.test(k)).length,total:entries.length,returning:repeat>=5?repeat:null,engaged:engaged>=5?engaged:null,daily:grouped(daily),channels:grouped(channels),updatedAt:Date.now(),schema:1};
-}
+// Anonymous analytics are published exclusively by the scheduled service-account job.
 const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
  latestVisitors=snapshot.val()||{};visitorDetailsReady=true;visitorDetailsError="";
  detailTotal=visitorEntries().length;
@@ -192,23 +164,6 @@ const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
  if(mismatch){visitorDetailsReady=false;visitorDetailsError="공개 집계와 상세 기록 불일치";detailTotal=null;}
  renderTotal();
  if(!mismatch&&detailTotal>0&&detailTotal!==lastPublishedTotal){lastPublishedTotal=detailTotal;publishCount("total",detailTotal)}
- if(canPublish&&auth.currentUser&&!analyticsPending&&analyticsDeniedGeneration!==authGeneration&&!mismatch&&detailTotal>=5){
-  // Never write individual records to the public location.
-  const aggregate=coarseAnalytics();
-  const previous=publicAnalytics;
-  if(!previous||!previous.countries||aggregate.total!==previous.total||JSON.stringify(aggregate.countries)!==JSON.stringify(previous.countries)||Date.now()-Number(previous.updatedAt||0)>3600000){
-   const ticket=authGeneration;
-   analyticsPending=true;
-   runTransaction(ref(db,analyticsPath),current=>{
-    if(Number(current?.updatedAt)>=aggregate.updatedAt)return;
-    return aggregate;
-   },{applyLocally:false}).catch(error=>{
-    if(ticket!==authGeneration)return;
-    if(/permission[_ -]?denied/i.test(String(error.code||error.message)))analyticsDeniedGeneration=ticket;
-    console.warn("익명 통계 게시 권한 필요",error.code||error.message);
-   }).finally(()=>{analyticsPending=false});
-  }
- }
  if(visitorNote)visitorNote.textContent="집계 시작 이후 · UID당 1명";
  if(adminUnlocked)renderAdmin();
 },error=>{visitorDetailsReady=false;visitorDetailsError=error.code||"읽기 실패";if(adminUnlocked)renderAdmin();reportCount("total","원본 읽기 실패 ("+error.code+")");detailTotal=null;renderTotal();console.debug("방문 상세 조회",error.code)});
@@ -621,8 +576,7 @@ function renderVisitorAdmin(){
      const remaining=visitorEntries().filter(([,v])=>String(v.firstAttribution?.channel||"").toLowerCase()==="chatgptcom");
      if(remaining.length)throw new Error("삭제 확인 대기 또는 일부 기록 미삭제");
      await set(ref(db,"formwheelV2/publicVisitorCounts/total"),{count:visitorEntries().length,updatedAt:serverTimestamp()});
-     await set(ref(db,analyticsPath),coarseAnalytics());
-     alert("삭제 및 집계 갱신 완료");
+     alert("삭제 및 누적 집계 갱신 완료 · 익명 국가 통계는 다음 서버 집계에서 갱신됩니다.");
     }catch(error){alert("정리 실패 또는 일부 완료: "+(error.code||error.message));}
     finally{cleanup.disabled=false;}
    };root.appendChild(cleanup);
