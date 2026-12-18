@@ -58,7 +58,7 @@ const projects = [
 
   {"name":"Grid","keywords":"Formwheel Grid 격자 탐험 아이템 포션 열쇠 체력 HUD TOAST Tooltip 그리드 퍼즐","icon":"🧩","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"쉬움","description":"포션과 열쇠를 활용해 문을 열고 출구를 찾는 격자 탐험 게임. HUD·알림·아이템 설명 지원.","url":"https://semicolonxss.github.io/Formwheel/grid.html","addedAt":"2026-11-16T00:00:00Z","recent":true},
   {"name":"PIXEL WAR","keywords":"픽셀 전쟁 r/place 그림 협동 멀티 실시간 픽셀워 픽셀아트","icon":"🎨","className":"purple","category":"game","mode":"multi","connection":"online","difficulty":"쉬움","description":"30초마다 픽셀 한 칸! 모두가 함께 그리는 확장형 실시간 캔버스.","url":"https://semicolonxss.github.io/Formwheel/pixel-war.html","addedAt":"2026-11-15T00:00:00Z","recent":true},
-  {"name":"Atom","keywords":"원소 주기율표 원자번호 주기 자연원소 인공원소 발견자 원소비교 혼합물 화합물 합금 화학 atom periodic table 아톰 과학","icon":"⚛️","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"118개 원소의 주기율표·발견 역사·주기·자연/인공 분류, 원소 비교와 혼합물·화합물 예시.","url":"https://semicolonxss.github.io/Formwheel/atom.html","addedAt":"2026-11-14T00:00:00Z","recent":true},
+  {"name":"Atom","keywords":"원소 주기율표 원자번호 주기 자연원소 인공원소 발견자 원소비교 혼합물 화합물 합금 화학 atom periodic table 아톰 과학","icon":"⚛️","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"118개 원소 주기율표·비교·5문제 학습·오답 복습·발견 도감·전자껍질 모형과 EDU 과학 연계.","url":"https://semicolonxss.github.io/Formwheel/atom.html","addedAt":"2026-11-14T00:00:00Z","recent":true},
 
   {"name":"Optical Chaos","keywords":"광학 빛 거울 반사 굴절 프리즘 레이저 퍼즐 optical chaos 옵티컬카오스 광학퍼즐","icon":"🌈","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"최신 버전 V4 Nightmare에서 광학 퍼즐에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html","addedAt":"2026-11-09T00:00:00Z","recent":true},
   {"name":"ALARM","keywords":"알람 시계 시간 알람시계 알림 alarm","icon":"⏰","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"알람 시계 시간 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/alarm.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
@@ -81,7 +81,7 @@ const projects = [
   {name:"Paint",keywords:"그림판 드로잉 페인트 그림 그리기 브러시",icon:"🎨",className:"purple",category:"create",mode:"solo",connection:"offline",difficulty:"쉬움",description:"펜·도형·페인트통으로 자유롭게 그리는 그림판! PNG 저장, 이미지 불러오기, 자동 임시 저장 지원.",url:"https://semicolonxss.github.io/Formwheel_Paint/",addedAt:"2026-10-21T04:26:00Z",recent:true},
   {name:"Animation",keywords:"애니메이션 움직이는그림 GIF 움짤 프레임",icon:"🎬",className:"purple",category:"create",mode:"solo",connection:"offline",difficulty:"보통",description:"프레임별 그림과 타임라인으로 애니메이션 제작! 어니언 스킨, GIF·WebM 내보내기 지원.",url:"https://semicolonxss.github.io/Formwheel_Animation/",addedAt:"2026-10-21T04:15:00Z",recent:true},
 
-  {name:"Mix",keywords:"랜덤 추천 연속 게임 믹스 랜덤게임",icon:"🎲",className:"purple",category:"game",mode:"solo",connection:"offline",difficulty:"쉬움",description:"랜덤 게임 5개를 중복 없이 뽑아 연속 도전! 진행도 저장과 재추첨 지원.",url:"https://semicolonxss.github.io/Formwheel_Mix/",addedAt:"2026-10-21T00:30:00Z",recent:true},
+  {name:"Mix",keywords:"랜덤 추천 연속 게임 믹스 랜덤게임",icon:"🎲",className:"purple",category:"game",mode:"solo",connection:"offline",difficulty:"쉬움",description:"5·10·20게임을 장르별로 중복 없이 뽑아 연속 도전! 완주 기록과 AQS 탐험 업적 연계.",url:"https://semicolonxss.github.io/Formwheel_Mix/",addedAt:"2026-10-21T00:30:00Z",recent:true},
 
   {
     name:"Glitch",keywords:"생존 장애물 회피 글리치", icon:"⚡", className:"purple", category:"game", mode:"solo",
@@ -296,7 +296,7 @@ const projects = [
     mode:"solo",
     connection:"online",
     difficulty:"보통",
-    description:"업적·퀘스트·비밀 요소를 확인하고 도전하는 통합 공간.",
+    description:"기존 업적·퀘스트·비밀에 Mix·Atom 연계 업적 6종과 주간 프로젝트 탐험 미션을 추가한 통합 공간.",
     url:"https://semicolonxss.github.io/Formwheel_AQS/",
     addedAt:"2026-10-17T00:00:00Z",
     recent:true
