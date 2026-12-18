@@ -19,12 +19,12 @@ textarea{width:100%;min-height:105px;resize:vertical;margin-top:14px;line-height
 </style><style id="fw-mobile-pass-20261124">button:disabled{opacity:.6;cursor:not-allowed}textarea,input,select{max-width:100%;box-sizing:border-box}textarea{resize:vertical}@media(max-width:480px){body{padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}}</style>
 
 <title>Typing Lab | Formwheel 타자연습</title>
-<meta name="description" content="Formwheel 한글·영어 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.">
+<meta name="description" content="Formwheel 한글·영어·애국가·프로그래밍 코드 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.">
 <meta name="author" content="Sem;colon">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Formwheel">
 <meta property="og:title" content="Typing Lab | Formwheel 타자연습">
-<meta property="og:description" content="Formwheel 한글·영어 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.">
+<meta property="og:description" content="Formwheel 한글·영어·애국가·프로그래밍 코드 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.">
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/typing.html">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
@@ -32,25 +32,25 @@ textarea{width:100%;min-height:105px;resize:vertical;margin-top:14px;line-height
 <meta property="og:image:height" content="909">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Typing Lab | Formwheel 타자연습">
-<meta name="twitter:description" content="Formwheel 한글·영어 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.">
+<meta name="twitter:description" content="Formwheel 한글·영어·애국가·프로그래밍 코드 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.">
 <meta name="twitter:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/typing.html">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Typing Lab | Formwheel 타자연습","description":"Formwheel 한글·영어 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.","url":"https://semicolonxss.github.io/Formwheel/typing.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Typing Lab | Formwheel 타자연습","description":"Formwheel 한글·영어·애국가·프로그래밍 코드 타자연습. 정확도, 분당 타수, 최고 기록을 확인해 보세요.","url":"https://semicolonxss.github.io/Formwheel/typing.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
 </head>
 <body>
 <main>
 <a href="./">← Formwheel Hub</a>
 <h1>⌨️ Typing Lab</h1>
-<p class="lead">한글·영어 문장을 빠르고 정확하게 입력해 보세요. 로그인 없이 연습할 수 있고, 기록은 이 브라우저에만 저장됩니다.</p>
+<p class="lead">한글·영어 문장, 애국가, 속담, URL과 프로그래밍 코드를 빠르고 정확하게 입력해 보세요. 로그인 없이 연습할 수 있고, 기록은 이 브라우저에만 저장됩니다.</p>
 <section class="panel" aria-label="연습 설정">
 <div class="controls">
-<div class="control"><label for="mode">연습 종류</label><select id="mode"><option value="general">일반 문장</option><option value="url">URL 링크 입력</option><option value="python">Python 코드</option><option value="html">HTML 코드</option><option value="java">Java 코드</option><option value="custom">직접 입력</option></select></div>
+<div class="control"><label for="mode">연습 종류</label><select id="mode"><option value="general">일반 문장</option><option value="url">URL 링크 입력</option><option value="anthem">애국가</option><option value="proverb">속담·긴 글</option><option value="c">C 코드</option><option value="cpp">C++ 코드</option><option value="javascript">JavaScript 코드</option><option value="python">Python 코드</option><option value="html">HTML 코드</option><option value="java">Java 코드</option><option value="custom">직접 입력</option></select></div>
 <div class="control"><label for="lang">언어</label><select id="lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
 <div class="control"><label for="level">난이도</label><select id="level"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></div>
 <div class="control"><label for="duration">제한 시간</label><select id="duration"><option value="30">30초</option><option value="60" selected>60초</option><option value="120">120초</option><option value="0">시간 제한 없음</option></select></div>
 <button id="restart" type="button">다시 연습</button>
 </div>
-<div id="selectionPanel" class="practice-options"><div class="control"><label for="snippet">반복할 예제 선택</label><select id="snippet"></select></div><label class="repeat-toggle"><input id="repeat" type="checkbox" checked> Enter로 반복 · 일반 문장은 새 문장, URL·코드는 같은 내용 (시간 유지)</label></div>
+<div id="selectionPanel" class="practice-options"><div class="control"><label for="snippet">반복할 예제 선택</label><select id="snippet"></select></div><label class="repeat-toggle"><input id="repeat" type="checkbox" checked> Enter로 반복 · 일반 문장은 새 문장, 선택한 예제는 같은 내용 (시간 유지)</label></div>
 <div id="customPanel" class="practice-options" hidden><label for="customText">직접 입력할 연습 내용</label><textarea id="customText" rows="4" maxlength="3000" placeholder="원하는 문장, URL 또는 코드를 여기에 입력하세요."></textarea><small>직접 입력한 글은 전송하거나 저장하지 않습니다.</small></div>
 </section>
 <section class="panel" aria-label="타자 연습">
@@ -117,6 +117,156 @@ exercises.url.push(...[["타자연습 페이지","https://semicolonxss.github.io
 exercises.python.push(...[["리스트 컴프리헨션","squares = [x * x for x in range(1, 6)]\nprint(squares)"],["딕셔너리","player = {'name': 'Duck', 'score': 100}\nprint(player['name'])"],["예외 처리","try:\n    number = int(input('Number: '))\n    print(10 / number)\nexcept (ValueError, ZeroDivisionError):\n    print('Invalid number')"],["문자열 처리","message = 'Hello, Formwheel!'\nprint(message.upper())\nprint(message.replace('Hello', 'Hi'))"],["클래스","class Player:\n    def __init__(self, name):\n        self.name = name\n\nplayer = Player('Duck')\nprint(player.name)"],["정렬","scores = [40, 10, 90, 30]\nfor score in sorted(scores, reverse=True):\n    print(score)"]]);
 exercises.html.push(...[["목록","<ul>\n    <li>Python</li>\n    <li>HTML</li>\n    <li>Java</li>\n</ul>"],["폼","<form>\n    <label for='email'>Email</label>\n    <input id='email' type='email' required>\n    <button type='submit'>Send</button>\n</form>"],["시맨틱 구조","<header><h1>Formwheel</h1></header>\n<main>\n    <section><h2>Games</h2></section>\n</main>"],["표","<table>\n    <tr><th>Name</th><th>Score</th></tr>\n    <tr><td>Duck</td><td>100</td></tr>\n</table>"],["체크박스","<label>\n    <input type='checkbox' checked>\n    Repeat practice\n</label>"]]);
 exercises.java.push(...[["조건문","public class Main {\n    public static void main(String[] args) {\n        int score = 85;\n        if (score >= 80) {\n            System.out.println(\"Pass\");\n        }\n    }\n}"],["배열 순회","public class Main {\n    public static void main(String[] args) {\n        int[] nums = {1, 2, 3};\n        for (int n : nums) {\n            System.out.println(n);\n        }\n    }\n}"],["문자열","public class Main {\n    public static void main(String[] args) {\n        String name = \"Formwheel\";\n        System.out.println(name.length());\n    }\n}"],["while 반복","public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        while (count < 3) {\n            System.out.println(count);\n            count++;\n        }\n    }\n}"],["ArrayList","import java.util.ArrayList;\n\npublic class Main {\n    public static void main(String[] args) {\n        ArrayList<String> names = new ArrayList<>();\n        names.add(\"Duck\");\n        System.out.println(names.get(0));\n    }\n}"]]);
+/* Public-domain Aegukga lyrics (text only, no recording); early lyrics documented by the Encyclopedia of Korean Culture. */
+Object.assign(exercises, {
+  "anthem": [
+    [
+      "애국가 1절",
+      "동해 물과 백두산이 마르고 닳도록\n하느님이 보우하사 우리나라 만세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세"
+    ],
+    [
+      "애국가 2절",
+      "남산 위에 저 소나무 철갑을 두른 듯\n바람 서리 불변함은 우리 기상일세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세"
+    ],
+    [
+      "애국가 3절",
+      "가을 하늘 공활한데 높고 구름 없이\n밝은 달은 우리 가슴 일편단심일세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세"
+    ],
+    [
+      "애국가 4절",
+      "이 기상과 이 맘으로 충성을 다하여\n괴로우나 즐거우나 나라 사랑하세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세"
+    ],
+    [
+      "애국가 1~4절 전체",
+      "동해 물과 백두산이 마르고 닳도록\n하느님이 보우하사 우리나라 만세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세\n\n남산 위에 저 소나무 철갑을 두른 듯\n바람 서리 불변함은 우리 기상일세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세\n\n가을 하늘 공활한데 높고 구름 없이\n밝은 달은 우리 가슴 일편단심일세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세\n\n이 기상과 이 맘으로 충성을 다하여\n괴로우나 즐거우나 나라 사랑하세\n무궁화 삼천리 화려강산\n대한 사람 대한으로 길이 보전하세"
+    ]
+  ],
+  "proverb": [
+    [
+      "속담 모음 1",
+      "가는 말이 고와야 오는 말이 곱다. 티끌 모아 태산. 천 리 길도 한 걸음부터."
+    ],
+    [
+      "속담 모음 2",
+      "낮말은 새가 듣고 밤말은 쥐가 듣는다. 백지장도 맞들면 낫다. 우물 안 개구리."
+    ],
+    [
+      "속담 모음 3",
+      "돌다리도 두들겨 보고 건너라. 세 살 버릇 여든까지 간다. 금강산도 식후경."
+    ],
+    [
+      "한글 이야기",
+      "훈민정음은 사람들이 자신의 뜻을 글로 쉽게 표현할 수 있도록 만들어졌다. 오늘날 우리는 한글로 생각을 기록하고 서로의 이야기를 나눈다."
+    ],
+    [
+      "과학 이야기",
+      "물은 온도가 변하면 얼음, 액체인 물, 수증기 등으로 상태가 달라진다. 상태가 변하여도 물을 이루는 입자의 종류는 그대로이다."
+    ],
+    [
+      "개발 이야기",
+      "새 기능을 만들 때는 먼저 해결하려는 문제를 정리한다. 작은 단위로 구현하고 테스트하면 오류가 발생했을 때 원인을 찾기 쉽다."
+    ]
+  ],
+  "c": [
+    [
+      "기본 출력",
+      "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, World!\\n\");\n    return 0;\n}"
+    ],
+    [
+      "변수와 사칙연산",
+      "int a = 98;\nint b = 31;\nint sum = a + b;\nprintf(\"%d\\n\", sum);"
+    ],
+    [
+      "입력과 출력",
+      "int number;\nif (scanf(\"%d\", &number) == 1) {\n    printf(\"%d\\n\", number);\n}"
+    ],
+    [
+      "조건문",
+      "if (score >= 90) {\n    printf(\"Excellent!\\n\");\n} else {\n    printf(\"Keep practicing!\\n\");\n}"
+    ],
+    [
+      "for 반복문",
+      "for (int i = 0; i < 10; i++) {\n    printf(\"%d\\n\", i);\n}"
+    ],
+    [
+      "while 반복문",
+      "int count = 5;\nwhile (count > 0) {\n    printf(\"%d\\n\", count);\n    count--;\n}"
+    ],
+    [
+      "배열",
+      "int scores[] = {80, 90, 100};\nfor (int i = 0; i < 3; i++) {\n    printf(\"%d\\n\", scores[i]);\n}"
+    ],
+    [
+      "함수",
+      "int square(int n) {\n    return n * n;\n}"
+    ],
+    [
+      "포인터",
+      "int value = 9831;\nint *ptr = &value;\n*ptr += 1;\nprintf(\"%d\\n\", value);"
+    ],
+    [
+      "문자열",
+      "#include <string.h>\n\nchar name[] = \"Formwheel\";\nsize_t length = strlen(name);"
+    ],
+    [
+      "구조체",
+      "struct Player {\n    char name[32];\n    int score;\n};\n\nstruct Player duck = {\"Duck\", 100};"
+    ],
+    [
+      "동적 메모리",
+      "#include <stdlib.h>\n\nint *values = malloc(5 * sizeof *values);\nif (values != NULL) {\n    values[0] = 9831;\n    free(values);\n}"
+    ],
+    [
+      "재귀 함수",
+      "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}"
+    ]
+  ],
+  "cpp": [
+    [
+      "기본 출력",
+      "#include <iostream>\n\nint main() {\n    std::cout << \"Hello, World!\" << '\\n';\n    return 0;\n}"
+    ],
+    [
+      "벡터",
+      "std::vector<int> scores = {10, 20, 30};\nfor (int score : scores) {\n    std::cout << score << '\\n';\n}"
+    ],
+    [
+      "함수",
+      "int add(int a, int b) {\n    return a + b;\n}"
+    ],
+    [
+      "클래스",
+      "class Player {\npublic:\n    int score = 0;\n    void addPoint() {\n        score++;\n    }\n};"
+    ],
+    [
+      "람다",
+      "auto square = [](int x) {\n    return x * x;\n};\nstd::cout << square(5);"
+    ]
+  ],
+  "javascript": [
+    [
+      "기본 출력",
+      "console.log(\"Hello, Formwheel!\");"
+    ],
+    [
+      "반복문",
+      "for (let i = 0; i < 5; i++) {\n    console.log(i);\n}"
+    ],
+    [
+      "배열과 화살표 함수",
+      "const numbers = [1, 2, 3, 4];\nconst squares = numbers.map(n => n * n);\nconsole.log(squares);"
+    ],
+    [
+      "객체",
+      "const player = {\n    name: \"Duck\",\n    score: 9831\n};\nconsole.log(player.score);"
+    ],
+    [
+      "이벤트 처리",
+      "document.querySelector(\"button\").addEventListener(\"click\", () => {\n    console.log(\"Clicked!\");\n});"
+    ]
+  ]
+});
+const codeModes=new Set(['python','html','java','c','cpp','javascript','custom']);
 const $=id=>document.getElementById(id);
 const segment=s=>Array.from(s);let sentence='',started=0,ended=false,awaitingEnter=false,timer=null,enterCount=0,completedRounds=0,totalCorrect=0,totalTyped=0,lastIndex=-1,composition=false,chosenGeneral='';
 const storageKey='fw-typing-lab-best-v1';
@@ -130,8 +280,8 @@ function populate(){const m=$('mode').value,standard=m==='general',custom=m==='c
  const old=$('snippet').value;$('snippet').replaceChildren();
  if(exercises[m])exercises[m].forEach(([name],i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=name;$('snippet').append(option)});
  if(exercises[m]&&Number(old)<exercises[m].length)$('snippet').value=old;
- $('sample').classList.toggle('code',m==='python'||m==='html'||m==='java'||m==='custom');
- $('sample').classList.toggle('url',m==='url');$('answer').classList.toggle('code',m==='python'||m==='html'||m==='java'||m==='custom');
+ $('sample').classList.toggle('code',codeModes.has(m));
+ $('sample').classList.toggle('url',m==='url');$('answer').classList.toggle('code',codeModes.has(m));
  $('next').textContent=standard?'다른 문장':'다른 예제';$('next').disabled=custom||(!standard&&$('repeat').checked);
 }
 function choose(advance=false){const m=$('mode').value;
