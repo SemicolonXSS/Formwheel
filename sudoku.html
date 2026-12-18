@@ -73,4 +73,5 @@ document.addEventListener('keydown',e=>{if(e.target.matches('select'))return;if(
 if(!restore())newGame();else{render();$('status').textContent=finished?'🎉 완료한 퍼즐을 불러왔어요.':'저장된 퍼즐을 이어서 플레이해요.'}
 setInterval(()=>{if(!finished){seconds++;updateClock();save()}},1000);
 })();
-</script></body></html>
+</script><script type="module" src="./shared/direct-visitor.js?v=20261218-country"></script>
+</body></html>
