@@ -2,24 +2,6 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<script id="fw-all100-transport-test">
-/* Explicit opt-in only; the ordinary Hub never changes its Firebase transport. */
-(() => {
-  const params = new URLSearchParams(location.search);
-  if (params.get('fw_transport') !== 'websocket') return;
-  if (typeof WebSocket !== 'function' || !HTMLScriptElement.supports?.('importmap')) {
-    console.info('Formwheel: WebSocket test unsupported; using the normal Firebase transport.');
-    return;
-  }
-  const sdk = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
-  const wrapper = new URL('./assets/hub-websocket-test.js?v=20261218-1', location.href).href;
-  // All Hub database imports share this adapter; its scoped import resolves the original SDK.
-  const map = document.createElement('script');
-  map.type = 'importmap';
-  map.textContent = JSON.stringify({ imports: { [sdk]: wrapper }, scopes: { [wrapper]: { [sdk]: sdk } } });
-  document.head.appendChild(map);
-})();
-</script>
 <meta name="metabus-site-verification" content="mb_S391329699_516aed" />
 <!-- WhatAreYouDoingHere -->
 <script>
