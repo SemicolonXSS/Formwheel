@@ -347,8 +347,9 @@ function stray(lane){
 }
 function press(lane,flick,owner,event){
  if(!run)return false;
- if(audio.currentTime<run.start)return false;
  const game=run,t=inputTime(event), window=run.window;
+ // The first note is at zero: its calibrated early half-window is valid too.
+ if(t< -window)return false;
  advance(run,t);
  if(run!==game||run.active[lane])return false;
  let note=null, delta=Infinity;
@@ -508,7 +509,7 @@ canvas.onpointerdown=event=>{
  const rect=canvas.getBoundingClientRect();
  const lane=Math.max(0,Math.min(3,Math.floor((event.clientX-rect.left)/rect.width*4)));
  if(!rect.width||pointers.has(event.pointerId))return;
- const pointer={lane,x:(event.clientX-rect.left)/rect.width*4-.5,y:event.clientY,consumed:false};
+ const pointer={lane,x:(event.clientX-rect.left)/rect.width*4-.5,y:event.clientY,consumed:false,beganInCountdown:audio.currentTime<run.start};
  pointers.set(event.pointerId,pointer);
  pointer.consumed=press(lane,false,event.pointerId,event);
  if(!run)return;
@@ -530,7 +531,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=event=>{
  if(!pointer)return;
  if(event.type==="pointerup"&&!pointer.consumed){
   if(pointer.y-event.clientY>=22)pointer.consumed=press(pointer.lane,true,event.pointerId,event);
-  if(!pointer.consumed)stray(pointer.lane);
+  if(!pointer.consumed&&!pointer.beganInCountdown)stray(pointer.lane);
  }
  if(event.type==="pointerup"){
   const rect=canvas.getBoundingClientRect();if(rect.width)pointer.x=(event.clientX-rect.left)/rect.width*4-.5;

@@ -183,10 +183,22 @@ function goodWindow(){if(difficulty==='hard')return Math.max(.36,TAU*.065/period
 function perfectWindow(){if(difficulty==='hard')return .15;if(mode==='map'&&maps[mapIndex].name==='별달거리')return 0.12;return (0.24+Math.min(stage,20)*0.001)*(mode==='map'?0.98:1)}
 function stagePeriod(){if(dnaRun&&!dnaFlags[3])return difficulty==='hard'?2.5:4;if(difficulty==='hard')return Math.max(1,2.5-stage*.1);if(mode==='map'&&maps[mapIndex].name==='별달거리')return 2.4;return Math.max(mode==='map'?2.25:1.8,(mode==='map'?3.8-Math.min(mapIndex,5)*0.17:4)-stage*(mode==='map'?0.045:0.12))}
 const HOLD_LENGTH=HOLD_ARC_LENGTH;
-let holdTarget=null,activeInput=null,reverseUntil=0,paused=false;
+let holdTarget=null,activeInput=null,reverseUntil=0,paused=false,awaitingHoldInput=false;
 const pauseButton=document.querySelector("#pause");
 function syncPause(){dnaRefresh();for(const id of ['easyMode','hardMode'])document.getElementById(id).disabled=running;pauseButton.disabled=!running;pauseButton.setAttribute("aria-pressed",String(paused));pauseButton.textContent=paused?"▶ 계속하기 (Esc)":"⏸ 일시정지 (Esc)";document.querySelector("#hit").disabled=paused||countdownMs>0;}
-function setPaused(value){if(!running||paused===value)return;paused=value;cancelAnimationFrame(raf);if(paused){activeInput=null;audioContext?.suspend().catch(()=>{});feedback.textContent="⏸ 일시정지 · 점수와 목숨 유지";}else{audioContext?.resume().catch(()=>{});last=performance.now();feedback.textContent=countdownMs>0?Math.ceil(countdownMs/1000)+' · 타일을 미리 확인하세요!':holdTarget?"HOLD · 계속 누르세요!":"▶ 계속하기";raf=requestAnimationFrame(frame);}syncPause();draw();}
+function setPaused(value){
+ if(!running||paused===value)return;
+ paused=value;cancelAnimationFrame(raf);
+ if(paused){activeInput=null;awaitingHoldInput=!!holdTarget;audioContext?.suspend().catch(()=>{});feedback.textContent="⏸ 일시정지 · 점수와 목숨 유지";}
+ else{
+  awaitingHoldInput=!!holdTarget;
+  if(!awaitingHoldInput)audioContext?.resume().catch(()=>{});
+  last=performance.now();
+  feedback.textContent=countdownMs>0?Math.ceil(countdownMs/1000)+' · 타일을 미리 확인하세요!':awaitingHoldInput?"HOLD · 다시 누른 채 유지하면 계속":"▶ 계속하기";
+  raf=requestAnimationFrame(frame);
+ }
+ syncPause();draw();
+}
 pauseButton.addEventListener("click",()=>{setPaused(!paused);pauseButton.blur()});
 let countdownMs=0,countdownShown=0;
 let running=false,angle=-Math.PI/2,period=4,stage=0,score=0,combo=0,success=0,lives=5,last=0,raf=0,targets=[],nextId=0,progress=0;
@@ -262,7 +274,7 @@ function spawnTargets(){targets=[];fillTargets()}
 function showMode(){if(fwAprilSelected){setText(mapInfo,'🤡 감정의 Polyrhythm · 만우절 한정 · 비공식 기록');return;}setText(mapInfo,mode==='random'?(dnaRun?'🧬 DNA-'+dnaFlags.map(Number).join('')+' · 비공식 기록':'랜덤 모드 · 기존 방식'):('맵 '+(mapIndex+1)+' / '+maps.length+' · '+maps[mapIndex].name+' ♪ '+musicNames[mapIndex]+' · '+mapBeat+'/'+maps[mapIndex].beats.length+' 배치'))}
 function selectMode(next){if(running)return;fwAprilSelected=false;fwAprilRun=false;mode=next;if(mode==='map'){mapIndex=selectedMap;mapBeat=0}document.querySelector('#mapPicker').classList.toggle('visible',mode==='map');document.querySelector('#randomMode').classList.toggle('active',mode==='random');document.querySelector('#mapMode').classList.toggle('active',mode==='map');document.querySelector('#randomMode').setAttribute('aria-pressed',String(mode==='random'));document.querySelector('#mapMode').setAttribute('aria-pressed',String(mode==='map'));dnaRefresh();showMode();draw()}
 function mapAdvance(){if(mode!=='map'||targets.length||mapBeat<maps[mapIndex].beats.length||!running)return;if(mapIndex===maps.length-1){document.body.classList.remove('playing');activeInput=null;running=false;paused=false;syncPause();cancelAnimationFrame(raf);feedback.textContent='🏆 모든 맵 클리어! 점수 '+score;return}mapIndex++;progress=0;angle=-Math.PI/2;direction=1;holdTarget=null;reverseUntil=0;mapBeat=0;musicNote=0;stage=0;period=stagePeriod();spawnTargets();showMode();feedback.textContent='🗺️ 다음 맵: '+maps[mapIndex].name;update()}
-function endGame(){fwConnectResult();document.body.classList.remove('playing');activeInput=null;holdTarget=null;running=false;paused=false;syncPause();cancelAnimationFrame(raf);feedback.textContent=(dnaRun?'🧬 비공식 GAME OVER · 점수 ':'💔 GAME OVER · 점수 ')+score+' · 다시 시작할 수 있어요';update()}
+function endGame(){fwConnectResult();document.body.classList.remove('playing');activeInput=null;holdTarget=null;awaitingHoldInput=false;running=false;paused=false;syncPause();cancelAnimationFrame(raf);feedback.textContent=(dnaRun?'🧬 비공식 GAME OVER · 점수 ':'💔 GAME OVER · 점수 ')+score+' · 다시 시작할 수 있어요';update()}
 let lifeFxTimer=0;
 const deathEffectSelect=document.querySelector('#deathEffect');
 const deathEffectOptions=['auto','glass','neon','off'];
@@ -287,7 +299,7 @@ function lifeLossEffect(){
  node.animate(effect==='neon'?[{opacity:.62},{opacity:0}]:[{opacity:.85,transform:'scale(.97)'},{opacity:0,transform:'scale(1.08)'}],{duration:380,easing:'ease-out'});
 }
 function lose(reason){if(!running)return;combo=0;lives=Math.max(0,lives-1);lifeLossEffect();feedback.textContent=reason+' · 목숨 -1';update();if(lives===0)endGame()}
-const fwSeedParam=new URLSearchParams(location.search).get('seed');const fwSeed=fwSeedParam!==null&&/^\d{1,10}$/.test(fwSeedParam)&&Number(fwSeedParam)<=4294967295?Number(fwSeedParam):null;let fwSeedState=0;if(fwSeed!==null){const el=document.getElementById('fwSeedInfo');if(el){el.hidden=false;el.textContent='SEED '+fwSeed+' · 랜덤 모드 난수 고정 (플레이 진행에 따라 배치가 달라질 수 있음)';}}function fwTargetRandom(){if(fwSeed===null)return Math.random();fwSeedState=(fwSeedState+0x6D2B79F5)>>>0;let t=fwSeedState;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;}function start(){if(fwAprilSelected&&!fwAprilActive()){fwAprilSync();return;}fwAprilRun=fwAprilSelected;if(fwAprilRun)dnaToggle.checked=false;if(mode==='random'&&dnaToggle.checked&&!dnaFlags.some((v,i)=>i!==3&&v)){feedback.textContent='타일을 최소 하나 켜 주세요.';return;}dnaRun=mode==='random'&&dnaToggle.checked;dnaRefillAt=-Infinity;lastAcceptedHit=-Infinity;clearLifeEffect();glassBursts.length=0;lifeFxLast=-Infinity;fwSeedState=fwSeed===null?0:fwSeed;paused=false;if(audioContext?.state==="suspended")audioContext.resume().catch(()=>{});if(editing)editorStop();document.body.classList.add('playing');window.getSelection?.()?.removeAllRanges();try{initAudio();prepareHitSample()}catch(e){}cancelAnimationFrame(raf);running=true;countdownMs=3000;countdownShown=3;syncPause();angle=-Math.PI/2;mapIndex=mode==='map'?selectedMap:0;stage=0;period=stagePeriod();fwGhostBaseline=best;score=0;combo=0;success=0;lives=5;progress=0;direction=1;holdTarget=null;activeInput=null;reverseUntil=0;nextId=0;mapBeat=0;musicNote=0;last=performance.now();spawnTargets();showMode();feedback.textContent='3 · 타일을 미리 확인하세요!';update();draw();raf=requestAnimationFrame(frame)}
+const fwSeedParam=new URLSearchParams(location.search).get('seed');const fwSeed=fwSeedParam!==null&&/^\d{1,10}$/.test(fwSeedParam)&&Number(fwSeedParam)<=4294967295?Number(fwSeedParam):null;let fwSeedState=0;if(fwSeed!==null){const el=document.getElementById('fwSeedInfo');if(el){el.hidden=false;el.textContent='SEED '+fwSeed+' · 랜덤 모드 난수 고정 (플레이 진행에 따라 배치가 달라질 수 있음)';}}function fwTargetRandom(){if(fwSeed===null)return Math.random();fwSeedState=(fwSeedState+0x6D2B79F5)>>>0;let t=fwSeedState;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;}function start(){if(fwAprilSelected&&!fwAprilActive()){fwAprilSync();return;}fwAprilRun=fwAprilSelected;if(fwAprilRun)dnaToggle.checked=false;if(mode==='random'&&dnaToggle.checked&&!dnaFlags.some((v,i)=>i!==3&&v)){feedback.textContent='타일을 최소 하나 켜 주세요.';return;}dnaRun=mode==='random'&&dnaToggle.checked;dnaRefillAt=-Infinity;lastAcceptedHit=-Infinity;clearLifeEffect();glassBursts.length=0;lifeFxLast=-Infinity;fwSeedState=fwSeed===null?0:fwSeed;paused=false;if(audioContext?.state==="suspended")audioContext.resume().catch(()=>{});editorStop();editorAudio.pause();document.body.classList.add('playing');window.getSelection?.()?.removeAllRanges();try{initAudio();prepareHitSample()}catch(e){}cancelAnimationFrame(raf);running=true;countdownMs=3000;countdownShown=3;syncPause();angle=-Math.PI/2;mapIndex=mode==='map'?selectedMap:0;stage=0;period=stagePeriod();fwGhostBaseline=best;score=0;combo=0;success=0;lives=5;progress=0;direction=1;holdTarget=null;activeInput=null;awaitingHoldInput=false;reverseUntil=0;nextId=0;mapBeat=0;musicNote=0;last=performance.now();spawnTargets();showMode();feedback.textContent='3 · 타일을 미리 확인하세요!';update();draw();raf=requestAnimationFrame(frame)}
 let audioContext=null,audioCompressor=null;
 const melodies=[
   [262,330,392,523,392,330,294,392],
@@ -446,7 +458,7 @@ function afterTarget(){
 function finishHold(completed){
   const target=holdTarget;
   if(!target)return;
-  holdTarget=null;
+  holdTarget=null;awaitingHoldInput=false;
   retireTarget(target);
   if(completed){award(150,'💎 CRYSTAL HOLD +150');burst('#8ff5ff')}
   else lose('HOLD 실패');
@@ -497,13 +509,14 @@ function hit(){
 function frame(now){
   if(!running||paused)return;
   if(fwAprilRun&&!fwAprilActive()){fwAprilSync();return;}
+  if(awaitingHoldInput){last=now;raf=requestAnimationFrame(frame);return;}
   if(countdownMs>0){countdownMs=Math.max(0,countdownMs-Math.max(0,now-last));last=now;const n=Math.ceil(countdownMs/1000);if(n!==countdownShown){countdownShown=n;feedback.textContent=n?n+' · 타일을 미리 확인하세요!':'GO!';draw();}if(!countdownMs)syncPause();raf=requestAnimationFrame(frame);return;}
   const dt=Math.min(Math.max((now-last)/1000,0),0.12);
   last=now;
   const step=TAU*dt/period;
   progress+=step;angle+=step*direction;
   mapMusic();
-  if(holdTarget&&progress>=holdTarget.at+HOLD_LENGTH)finishHold(true);
+  if(holdTarget&&activeInput!==null&&progress>=holdTarget.at+HOLD_LENGTH)finishHold(true);
   if(!running){draw();return;}
   const isExpired=t=>t!==holdTarget&&(t.kind==='heart'?progress>t.at+HEART_LENGTH:Math.min(progress,judgedProgress())>t.at+goodWindow());const expired=targets.filter(isExpired);
   for(const target of expired){
@@ -544,7 +557,14 @@ ctx.beginPath();ctx.arc(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r,15,0,TAU);ctx.
 if(combo>=5&&visualTheme!=='basic'){ctx.save();ctx.globalAlpha=.18+Math.min(combo,40)/150;ctx.strokeStyle=combo>=20?'#ffcb8e':'#b9a4ff';ctx.lineWidth=4;ctx.shadowBlur=0;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.arc(cx,cy,r+13,0,TAU);ctx.stroke();ctx.restore()}}
 document.querySelector('#mapSelect').addEventListener('change',e=>{if(running)return;selectedMap=Number(e.target.value);mapIndex=selectedMap;showMode()});document.querySelector('#randomMode').addEventListener('click',()=>selectMode('random'));document.querySelector('#mapMode').addEventListener('click',()=>selectMode('map'));document.querySelector('#start').addEventListener('click',e=>{start();e.currentTarget.blur()});function press(input){
   if(!running||paused||countdownMs>0||document.hidden||activeInput!==null)return;
-  if(holdTarget){activeInput=input;return;}
+  if(holdTarget){
+   activeInput=input;
+   if(awaitingHoldInput){
+    awaitingHoldInput=false;last=performance.now();
+    audioContext?.resume().catch(()=>{});feedback.textContent='💎 HOLD · 계속 누르세요!';
+   }
+   return;
+  }
   activeInput=input;
   hit();
 }
@@ -574,7 +594,7 @@ hitButton.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.code==='Escape'&&running&&!e.repeat){e.preventDefault();setPaused(!paused);return;}
   if(e.code!=='Space'||e.altKey||e.ctrlKey||e.metaKey)return;
-  if(!running||e.target.closest?.('button,select,input,textarea,a,[contenteditable]'))return;
+  if(!running||(e.target!==hitButton&&e.target.closest?.('button,select,input,textarea,a,[contenteditable]')))return;
   e.preventDefault();
   if(!e.repeat)press('keyboard');
 });
@@ -600,12 +620,17 @@ document.addEventListener('selectionchange',()=>{if(running&&window.getSelection
 
 const editor=document.querySelector('#editor'),editorAudio=document.querySelector('#editorAudio');
 const editorStatus=document.querySelector('#editorStatus'),editorNotes=document.querySelector('#editorNotes');
-let editing=false,editorEvents=[],editorDirection=1,editorAudioUrl=null,editorStarted=0;
+let editing=false,editorStarting=false,editorAttempt=0,editorEvents=[],editorDirection=1,editorAudioUrl=null,editorStarted=0;
 function editorRefresh(message){
   editorStatus.textContent=(message?message+' · ':'')+editorEvents.length+'개 타일 · '+(editorDirection<0?'역방향':'정방향');
   editorNotes.textContent=editorEvents.slice(-12).map((e,i)=>((editorEvents.length-Math.min(12,editorEvents.length)+i)+1)+'. '+e.time.toFixed(3)+'초 · '+(e.kind==='switch'||e.kind==='reverse'||e.kind==='forward'?'↔ 방향 전환':'터치')).join(' / ');
 }
-function editorStop(){if(!editing)return;editing=false;document.querySelector('#editorRecord').textContent='🔴 녹화 시작';editorAudio.pause();editorRefresh('녹화 종료')}
+function editorStop(message='녹화 종료'){
+ if(!editing&&!editorStarting)return;
+ editorAttempt++;editorStarting=false;editing=false;
+ document.querySelector('#editorRecord').textContent='🔴 녹화 시작';
+ editorAudio.pause();editorRefresh(typeof message==='string'?message:'녹화 종료');
+}
 document.querySelector('#editorToggle').addEventListener('click',()=>{if(running)return;editor.hidden=!editor.hidden;document.querySelector('#editorToggle').setAttribute('aria-expanded',String(!editor.hidden));if(editor.hidden)editorStop()});
 document.querySelector('#editorFile').addEventListener('change',e=>{
   editorStop();if(editorAudioUrl)URL.revokeObjectURL(editorAudioUrl);
@@ -613,12 +638,23 @@ document.querySelector('#editorFile').addEventListener('change',e=>{
   if(editorAudioUrl)editorAudio.src=editorAudioUrl;else{editorAudio.removeAttribute('src');editorAudio.load()}editorRefresh(file?'오디오 선택: '+file.name:'오디오 없음');
 });
 document.querySelector('#editorRecord').addEventListener('click',async()=>{
-  if(editing){editorStop();return}
-  if(running){editorRefresh('게임을 종료한 뒤 제작하세요');return}
-  editorEvents=[];editorDirection=1;editorAudio.currentTime=0;
-  if(editorAudioUrl){try{await editorAudio.play()}catch(e){editorRefresh('오디오 재생이 차단됨: 파일을 확인하세요');return}}
-  editorStarted=performance.now();editing=true;
-  document.querySelector('#editorRecord').textContent='⏹ 녹화 종료';editorRefresh('녹화 중');
+  if(editing||editorStarting){editorStop('녹화 시작 취소/종료');return}
+  if(running||document.hidden||editor.hidden){editorRefresh('게임을 종료한 뒤 제작하세요');return}
+  if(editorEvents.length&&!confirm('기존 타일을 새 녹화로 교체할까요? 오디오가 시작되면 교체됩니다.'))return;
+  const attempt=++editorAttempt;
+  editorStarting=true;document.querySelector('#editorRecord').textContent='⏹ 시작 취소';
+  editorRefresh('녹화 준비 중 · 기존 초안 유지');
+  try{
+   if(editorAudioUrl){editorAudio.currentTime=0;await editorAudio.play()}
+   if(attempt!==editorAttempt)return;
+   if(running||document.hidden||editor.hidden){editorStop('녹화 시작 취소');return}
+   editorEvents=[];editorDirection=1;editorStarted=performance.now();editorStarting=false;editing=true;
+   const recordButton=document.querySelector('#editorRecord');
+   recordButton.textContent='⏹ 녹화 종료';recordButton.blur();editorRefresh('녹화 중');
+  }catch(e){
+   if(attempt!==editorAttempt)return;
+   editorStop('오디오 재생이 차단됨 · 기존 초안 유지');
+  }
 });
 function editorStamp(switchDirection){
   if(!editing)return;
@@ -632,12 +668,14 @@ function editorStamp(switchDirection){
 }
 document.querySelector('#editorTap').addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();editorStamp(false)}});
 document.querySelector('#editorReverse').addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();editorStamp(true)}});
-document.querySelector('#editorUndo').addEventListener('click',()=>{if(editing)return;editorEvents.pop();editorDirection=editorEvents.reduce((d,e)=>e.kind==='switch'||e.kind==='reverse'||e.kind==='forward'?-d:d,1);editorRefresh('마지막 타일 삭제')});
+document.querySelector('#editorUndo').addEventListener('click',()=>{if(editing||editorStarting)return;editorEvents.pop();editorDirection=editorEvents.reduce((d,e)=>e.kind==='switch'||e.kind==='reverse'||e.kind==='forward'?-d:d,1);editorRefresh('마지막 타일 삭제')});
 document.addEventListener('keydown',e=>{
   if(!editing||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('button,input,textarea,select'))return;
   if(e.code==='Space'||e.code==='Enter'){e.preventDefault();editorStamp(e.code==='Enter')}
 },true);
 editorAudio.addEventListener('ended',editorStop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)editorStop('화면 전환으로 녹화 종료 · 초안 유지')});
+window.addEventListener('pagehide',()=>editorStop('페이지 전환으로 녹화 종료 · 초안 유지'));
 document.querySelector('#editorSave').addEventListener('click',()=>{
   editorStop();
   if(!editorEvents.length){editorRefresh('먼저 타일을 기록하세요');return}
@@ -664,9 +702,9 @@ for(const k of ['easy','hard'])document.getElementById(k+'Mode').addEventListene
 var fwGhostBaseline=0;function fwGhostPaint(){const el=document.getElementById("fwGhostStatus"),on=document.getElementById("fwGhostToggle").checked;el.hidden=!on||dnaRun;el.textContent="GHOST RIVAL · 시작 시점 최고 "+fwGhostBaseline+"점 · 차이 "+(score-fwGhostBaseline)+"점";}
 function fwDraftData(){return {format:"formwheel-polyrhythm-map",version:1,name:document.getElementById("editorName").value.slice(0,40),period:Number(document.getElementById("editorPeriod").value),notes:editorEvents.map(n=>({time:n.time,kind:n.kind})),parent:fwRemixParent};}
 let fwRemixParent=null;const fwDraftStatus=document.getElementById("fwDraftStatus"),fwRemixCode=document.getElementById("fwRemixCode");
-function fwApplyDraft(d){if(running||editing)throw Error("게임 및 녹화를 먼저 종료하세요");if(!d||d.format!=="formwheel-polyrhythm-map"||d.version!==1||!Array.isArray(d.notes)||d.notes.length>10000||!d.notes.every(n=>n&&Number.isFinite(n.time)&&n.time>=0&&["normal","switch","reverse","forward"].includes(n.kind)))throw Error("지원하지 않는 맵");if(!confirm("현재 맵 초안을 교체할까요?"))return;editorEvents=d.notes.map(n=>({time:n.time,kind:oppositeDirectionTile(n.kind)})).sort((a,b)=>a.time-b.time);editorDirection=editorEvents.reduce((v,n)=>n.kind==="switch"?-v:v,1);document.getElementById("editorName").value=String(d.name||"내 리듬 맵").slice(0,40);document.getElementById("editorPeriod").value=Math.max(1.8,Math.min(8,Number(d.period)||3.5));fwRemixParent=String(d.name||"").slice(0,40);editorRefresh("초안 복원");fwDraftStatus.textContent="복원 완료 · 오디오는 다시 선택하세요.";}
+function fwApplyDraft(d){if(running||editing||editorStarting)throw Error("게임 및 녹화를 먼저 종료하세요");if(!d||d.format!=="formwheel-polyrhythm-map"||d.version!==1||!Array.isArray(d.notes)||d.notes.length>10000||!d.notes.every(n=>n&&Number.isFinite(n.time)&&n.time>=0&&["normal","switch","reverse","forward"].includes(n.kind)))throw Error("지원하지 않는 맵");if(!confirm("현재 맵 초안을 교체할까요?"))return;editorEvents=d.notes.map(n=>({time:n.time,kind:oppositeDirectionTile(n.kind)})).sort((a,b)=>a.time-b.time);editorDirection=editorEvents.reduce((v,n)=>n.kind==="switch"?-v:v,1);document.getElementById("editorName").value=String(d.name||"내 리듬 맵").slice(0,40);document.getElementById("editorPeriod").value=Math.max(1.8,Math.min(8,Number(d.period)||3.5));fwRemixParent=String(d.name||"").slice(0,40);editorRefresh("초안 복원");fwDraftStatus.textContent="복원 완료 · 오디오는 다시 선택하세요.";}
 function fwDraftAction(fn){return ()=>{try{fn()}catch(e){fwDraftStatus.textContent=e.message}}}
-document.getElementById("fwDraftSave").onclick=fwDraftAction(()=>{if(editing||running)throw Error("녹화 및 게임 종료 후 저장하세요");localStorage.setItem("fw-poly-draft-v1",JSON.stringify(fwDraftData()));fwDraftStatus.textContent="초안 저장 완료 · 오디오 제외";});
+document.getElementById("fwDraftSave").onclick=fwDraftAction(()=>{if(editing||editorStarting||running)throw Error("녹화 및 게임 종료 후 저장하세요");localStorage.setItem("fw-poly-draft-v1",JSON.stringify(fwDraftData()));fwDraftStatus.textContent="초안 저장 완료 · 오디오 제외";});
 document.getElementById("fwDraftLoad").onclick=fwDraftAction(()=>fwApplyDraft(JSON.parse(localStorage.getItem("fw-poly-draft-v1")||"null")));
 document.getElementById("fwRemixExport").onclick=fwDraftAction(()=>{fwRemixCode.value="FW-POLY-V1:"+JSON.stringify(fwDraftData());fwDraftStatus.textContent="공유 코드를 복사하세요 · 오디오 제외";});
 document.getElementById("fwRemixImport").onclick=fwDraftAction(()=>{const v=fwRemixCode.value;if(!v.startsWith("FW-POLY-V1:")||v.length>2000000)throw Error("잘못된 공유 코드");fwApplyDraft(JSON.parse(v.slice(11)));});document.getElementById("fwGhostToggle").onchange=fwGhostPaint;
