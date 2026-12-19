@@ -37,7 +37,7 @@ const projects = [
   {"name":"억까 맞추기.io","keywords":"억까 맞추기 퀴즈 반전 상식 함정 넌센스 eokgga quiz","icon":"🤯","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"여러 그럴듯한 답 중 출제자가 고른 가장 황당한 답을 맞히는 140문제 고난도 주관식 퀴즈.","url":"https://semicolonxss.github.io/Formwheel/eokgga.html","addedAt":"2026-12-18T04:00:00Z","recent":true},
   {"name":"Escape","keywords":"이스케이프 탈출 이상현상 관찰 VEXOL LAND escape anomaly","icon":"🧭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"반복되는 3D 공간의 이상현상을 찾아 탈출하는 비공포 관찰 게임.","url":"https://semicolonxss.github.io/Formwheel/escape.html","addedAt":"2026-12-15T01:21:00Z","recent":true},
   {"name":"PROMPT","keywords":"프롬프트 최적화 명령어 AI GPT prompt optimizer","icon":"✨","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"쉬움","description":"브라우저 자체 규칙 기반 프롬프트 개선 및 AI·하이브리드 요청 생성.","url":"https://semicolonxss.github.io/Formwheel/Prompt.html","addedAt":"2026-12-09T00:00:00Z","recent":true},
-  {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"tool","mode":"multi","connection":"online","difficulty":"쉬움","description":"두 글자씩 번갈아 대화하는 로컬·온라인 체험. 같은 플레이어는 연속 전송할 수 없어요.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
+  {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"tool","mode":"multi","connection":"online","difficulty":"쉬움","description":"두 글자씩 번갈아 대화하는 로컬·온라인 체험. 로컬 협동 미션 6종과 3인 참여 진행률을 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
   {"name":"DUAL ORBIT","keywords":"얼불춤 두 행성 회전 리듬게임 dual orbit 듀얼오빗 박자 타이밍","icon":"🪐","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"두 행성을 회전시키며 박자에 맞춰 착지하는 리듬게임. 6개 레벨과 연습 모드.","url":"https://semicolonxss.github.io/Formwheel/dual-orbit.html","addedAt":"2026-12-03T00:00:00Z","recent":true},
   // Newly indexed public projects (existing links and cards remain unchanged).
   {"name":"LOOP","keywords":"순환 음악 32개 리듬 네모 반복 루프 샌드박스 비트 작곡","icon":"🔁","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"쉬움","description":"32개 리듬 박스와 LOOP STUDIO의 독립 트랙·정밀 스텝 편곡·장면 저장·공유 코드.","url":"https://semicolonxss.github.io/Formwheel/loop.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
@@ -253,7 +253,7 @@ const projects = [
     mode:"multi",
     connection:"online",
     difficulty:"보통",
-    description:"채팅방에서 닉네임을 사용해 친구들과 실시간으로 메시지를 주고받는 앱.",
+    description:"친구들과 실시간으로 메시지를 주고받으며 현재 불러온 메시지를 기기에서 검색할 수 있습니다.",
     url:"https://semicolonxss.github.io/Formwheel_Chat/",
     addedAt:"2026-09-28T01:14:36Z",
     recent:false
@@ -497,7 +497,7 @@ const projects = [
     mode:"multi",
     connection:"online",
     difficulty:"보통",
-    description:"주사위와 다양한 효과를 이용해 대결하는 게임.",
+    description:"주사위 속성 대결과 별개로 정육면체·공간 도형 학습 퍼즐 12문제를 제공합니다.",
     url:"https://semicolonxss.github.io/Formwheel_DiceDuel/",
     addedAt:"2026-09-13T05:53:08Z",
     recent:false
@@ -512,7 +512,7 @@ const projects = [
     mode:"multi",
     connection:"offline",
     difficulty:"보통",
-    description:"한 기기에서 여러 구슬을 굴려 순위를 겨루는 오프라인 레이스.",
+    description:"여러 구슬의 오프라인 레이스. 참가자 그룹 미리보기, 입력 제한 안내, 커스텀 맵을 지원합니다.",
     url:"https://semicolonxss.github.io/Formwheel_Marble/",
     addedAt:"2026-09-14T02:03:31Z",
     recent:false
@@ -587,7 +587,7 @@ const projects = [
     mode:"both",
     connection:"online",
     difficulty:"보통",
-    description:"음계 카드 보드게임을 튜토리얼로 배우고 AI 솔로 또는 실시간 방에서 플레이.",
+    description:"음계 카드 보드게임과 AI 솔로, 음계 퀴즈 및 두 음의 높낮이를 비교하는 청음 연습.",
     url:"https://semicolonxss.github.io/Formwheel_Piano/",
     addedAt:"2026-09-21T01:16:37Z",
     recent:false
@@ -602,7 +602,7 @@ const projects = [
     mode:"multi",
     connection:"online",
     difficulty:"어려움",
-    description:"친구와 방 코드로 만나 라운드마다 행동을 선택하고 위험도와 점수를 조절하는 게임.",
+    description:"친구와 라운드마다 행동을 선택하는 전략 게임. 오프라인 연습에서 행동별 예상 결과를 비교할 수 있습니다.",
     url:"https://semicolonxss.github.io/Formwheel_Balance/",
     addedAt:"2026-09-20T08:29:49Z",
     recent:false
@@ -617,7 +617,7 @@ const projects = [
     mode:"multi",
     connection:"online",
     difficulty:"보통",
-    description:"공용 금고를 탐험해 열쇠와 보물을 모으고, 나만의 금고를 성장시키는 게임.",
+    description:"공용 금고 탐험 및 성장과 별개로 단서 기반 오프라인 논리 퍼즐 10문제를 제공합니다.",
     url:"https://semicolonxss.github.io/Formwheel_Vault/",
     addedAt:"2026-09-21T05:21:53Z",
     recent:false
