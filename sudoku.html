@@ -44,15 +44,44 @@
 'use strict';
 const $=id=>document.getElementById(id), KEY='formwheel-sudoku-v1';
 let puzzle=[],solution=[],values=[],notes=[],history=[],selected=-1,noteMode=false,seconds=0,finished=false;
-let difficulty='normal',hintUsed=0;
+let difficulty='normal',hintUsed=0,storageWriteBlocked=false;
 const hintLimits={beginner:4,easy:3,normal:2,hard:1,expert:0};
 const clone=v=>JSON.parse(JSON.stringify(v));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function choices(b,pos){const used=new Set(),r=Math.floor(pos/9),c=pos%9;for(let i=0;i<9;i++){used.add(b[r*9+i]);used.add(b[i*9+c])}const sr=Math.floor(r/3)*3,sc=Math.floor(c/3)*3;for(let y=0;y<3;y++)for(let x=0;x<3;x++)used.add(b[(sr+y)*9+sc+x]);return [1,2,3,4,5,6,7,8,9].filter(n=>!used.has(n))}
-function solve(b,limit=1,random=false){let count=0,first=null;function visit(){let best=-1,opts=null;for(let i=0;i<81;i++)if(!b[i]){const choicesHere=choices(b,i);if(!choicesHere.length)return;if(!opts||choicesHere.length<opts.length){best=i;opts=choicesHere;if(opts.length===1)break}}if(best<0){count++;if(!first)first=b.slice();return}for(const n of random?shuffle(opts):opts){b[best]=n;visit();if(count>=limit){b[best]=0;return}}b[best]=0}visit();return {count,first}}
+function validBoard(b){return Array.isArray(b)&&b.length===81&&b.every(n=>Number.isInteger(n)&&n>=0&&n<=9)}
+function validPuzzle(b){
+ if(!validBoard(b))return false;
+ const rows=Array(9).fill(0),cols=Array(9).fill(0),boxes=Array(9).fill(0);
+ for(let i=0;i<81;i++){
+  const n=b[i];if(!n)continue;
+  const r=Math.floor(i/9),c=i%9,k=Math.floor(r/3)*3+Math.floor(c/3),bit=1<<n;
+  if((rows[r]|cols[c]|boxes[k])&bit)return false;
+  rows[r]|=bit;cols[c]|=bit;boxes[k]|=bit;
+ }
+ return true;
+}
+function solve(b,limit=1,random=false){if(!validPuzzle(b))return {count:0,first:null};let count=0,first=null;function visit(){let best=-1,opts=null;for(let i=0;i<81;i++)if(!b[i]){const choicesHere=choices(b,i);if(!choicesHere.length)return;if(!opts||choicesHere.length<opts.length){best=i;opts=choicesHere;if(opts.length===1)break}}if(best<0){count++;if(!first)first=b.slice();return}for(const n of random?shuffle(opts):opts){b[best]=n;visit();if(count>=limit){b[best]=0;return}}b[best]=0}visit();return {count,first}}
 function generate(level){const b=Array(81).fill(0);const solved=solve(b,1,true).first;const p=solved.slice();const targets={beginner:52,easy:43,normal:35,hard:29,expert:24};let filled=81;for(const i of shuffle(Array.from({length:81},(_,j)=>j))){if(filled<=targets[level])break;const old=p[i];p[i]=0;if(solve(p.slice(),2,false).count!==1)p[i]=old;else filled--}return {p,solved}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({puzzle,solution,values,notes,history:history.slice(-100),selected,noteMode,seconds,finished,difficulty,hintUsed}))}catch(e){}}
-function restore(){try{const data=JSON.parse(localStorage.getItem(KEY)||'null');if(!data||!['puzzle','solution','values'].every(k=>Array.isArray(data[k])&&data[k].length===81))return false;if(!['beginner','easy','normal','hard','expert'].includes(data.difficulty))return false;const valid=a=>a.every(x=>Number.isInteger(x)&&x>=0&&x<=9);if(!valid(data.puzzle)||!valid(data.solution)||!valid(data.values))return false;puzzle=data.puzzle;solution=data.solution;values=data.values;notes=Array.isArray(data.notes)&&data.notes.length===81?data.notes.map(x=>Array.isArray(x)?x.filter(n=>Number.isInteger(n)&&n>=1&&n<=9):[]):Array.from({length:81},()=>[]);history=Array.isArray(data.history)?data.history.slice(-100):[];selected=Number.isInteger(data.selected)&&data.selected>=0&&data.selected<81?data.selected:-1;noteMode=!!data.noteMode;seconds=Math.max(0,Math.floor(Number(data.seconds)||0));finished=!!data.finished;difficulty=data.difficulty;hintUsed=Math.min(hintLimits[difficulty],Math.max(0,Math.floor(Number(data.hintUsed)||0)));return true}catch(e){return false}}
+function save(){if(storageWriteBlocked)return;try{localStorage.setItem(KEY,JSON.stringify({puzzle,solution,values,notes,history:history.slice(-100),selected,noteMode,seconds,finished,difficulty,hintUsed}))}catch(e){}}
+function cleanNotes(list){return Array.from({length:81},(_,i)=>Array.isArray(list?.[i])?[...new Set(list[i].filter(n=>Number.isInteger(n)&&n>=1&&n<=9))].sort():[])}
+function validProgress(board,givens){return validBoard(board)&&givens.every((n,i)=>!n||board[i]===n)}
+function restore(){
+ try{
+  const data=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(!data||!Object.prototype.hasOwnProperty.call(hintLimits,data.difficulty)||!validPuzzle(data.puzzle)||!validPuzzle(data.solution)||data.solution.includes(0)||!data.puzzle.every((n,i)=>!n||n===data.solution[i])||!validProgress(data.values,data.puzzle))return false;
+  puzzle=data.puzzle;solution=data.solution;values=data.values;notes=cleanNotes(data.notes);
+  history=Array.isArray(data.history)?data.history.slice(-100).filter(h=>h&&validProgress(h.values,puzzle)&&Array.isArray(h.notes)).map(h=>({values:h.values,notes:cleanNotes(h.notes)})):[];
+  selected=Number.isInteger(data.selected)&&data.selected>=0&&data.selected<81?data.selected:-1;
+  noteMode=!!data.noteMode;seconds=Number.isFinite(data.seconds)?Math.max(0,Math.floor(data.seconds)):0;
+  finished=values.every((v,i)=>v===solution[i]);difficulty=data.difficulty;
+  hintUsed=Number.isFinite(data.hintUsed)?Math.min(hintLimits[difficulty],Math.max(0,Math.floor(data.hintUsed))):0;
+  return true;
+ }catch(e){return false}
+}
+function backupInvalidSave(){
+ try{const raw=localStorage.getItem(KEY);if(raw===null)return 'none';localStorage.setItem(KEY+'-recovery-'+Date.now(),raw);return 'saved'}catch(e){storageWriteBlocked=true;return 'blocked'}
+}
 function newGame(){difficulty=$('difficulty').value;const g=generate(difficulty);puzzle=g.p;solution=g.solved;values=puzzle.slice();notes=Array.from({length:81},()=>[]);history=[];seconds=0;finished=false;selected=-1;noteMode=false;hintUsed=0;$('status').textContent='새 퍼즐! 행운을 빌어요 🎲';render();save()}
 function conflict(i){const n=values[i];if(!n)return false;const r=Math.floor(i/9),c=i%9;for(let j=0;j<81;j++)if(j!==i&&values[j]===n&&(Math.floor(j/9)===r||j%9===c||(Math.floor(j/27)===Math.floor(i/27)&&Math.floor((j%9)/3)===Math.floor(c/3))))return true;return false}
 function digitComplete(n){return values.reduce((count,v,i)=>count+(v===n&&solution[i]===n?1:0),0)===9}
@@ -70,7 +99,7 @@ $('check').onclick=check;
 $('reset').onclick=()=>{if(!confirm('입력한 숫자를 모두 지우고 이 퍼즐을 처음부터 다시 할까요?'))return;values=puzzle.slice();notes=Array.from({length:81},()=>[]);history=[];seconds=0;finished=false;selected=-1;noteMode=false;hintUsed=0;$('status').textContent='퍼즐을 초기화했어요.';render();save()};
 $('new').onclick=()=>{if(values.some((n,i)=>n!==puzzle[i])&&!finished&&!confirm('현재 퍼즐 대신 새 퍼즐을 시작할까요?'))return;newGame()};
 document.addEventListener('keydown',e=>{if(e.target.matches('select'))return;if(e.key>='1'&&e.key<='9'){e.preventDefault();write(Number(e.key))}else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){e.preventDefault();write(0)}else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();let i=selected<0?0:selected;const r=Math.floor(i/9),c=i%9;i=e.key==='ArrowUp'?((r+8)%9)*9+c:e.key==='ArrowDown'?((r+1)%9)*9+c:e.key==='ArrowLeft'?r*9+(c+8)%9:r*9+(c+1)%9;selected=i;render();save()}});
-if(!restore())newGame();else{render();$('status').textContent=finished?'🎉 완료한 퍼즐을 불러왔어요.':'저장된 퍼즐을 이어서 플레이해요.'}
+if(!restore()){const recovered=backupInvalidSave();newGame();if(recovered==='saved')$('status').textContent='저장본을 읽을 수 없어 새 퍼즐을 열었어요. 기존 내용은 이 기기에 복구용으로 백업했습니다.';else if(recovered==='blocked')$('status').textContent='기존 저장본을 보호하기 위해 이번 퍼즐은 임시 모드로 실행합니다(자동 저장 없음).'}else{render();$('status').textContent=finished?'🎉 완료한 퍼즐을 불러왔어요.':'저장된 퍼즐을 이어서 플레이해요.'}
 setInterval(()=>{if(!finished){seconds++;updateClock();save()}},1000);
 })();
 </script><script type="module" src="./shared/direct-visitor.js?v=20261218-country"></script>
