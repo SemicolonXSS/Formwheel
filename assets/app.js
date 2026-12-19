@@ -778,10 +778,93 @@ const sortDirectionButton = document.getElementById("sortDirection");
 // FORM RANK: default automatic recommendation; unknown metrics stay neutral.
 const formRankRoutes={"/formwheel/ctf.html":"ctf","/formwheel/eokgga.html":"eokgga","/formwheel/escape.html":"escape","/formwheel/prompt.html":"prompt","/formwheel/two.html":"two","/formwheel/dual-orbit.html":"dual-orbit","/formwheel/loop.html":"loop","/formwheel/polyrhythm.html":"polyrhythm","/formwheel/pulse.html":"pulse","/formwheel/fork-lab.html":"fork-lab","/formwheel/impact-map.html":"impact-map","/formwheel/project-rush.html":"project-rush","/formwheel/unite.html":"unite","/formwheel/secol-lab.html":"secol-lab","/formwheel/afterbeat.html":"afterbeat","/formwheel/workshop":"workshop","/formwheel/typing.html":"typing","/formwheel/tycoon":"tycoon","/formwheel_ruletory":"ruletory","/formwheel/grid.html":"grid","/formwheel/pixel-war.html":"pixel-war","/formwheel/atom.html":"atom","/formwheel/optical-chaos-v4.html":"optical-chaos-v4","/formwheel/alarm.html":"alarm","/formwheel/random-lab.html":"random-lab","/formwheel/code.html":"code","/formwheel/daily-challenge.html":"daily-challenge","/formwheel/beta-lab.html":"beta-lab","/formwheel/festival.html":"festival","/formwheel/party.html":"party","/formwheel/sudoku.html":"sudoku","/formwheel/calendar.html":"calendar","/formwheel/edu.html":"edu","/formwheel/sports":"sports","/formwheel/board":"board","/formwheel_sync":"sync","/formwheel_scribble":"scribble","/formwheel_whiteboard":"whiteboard","/formwheel_paint":"paint","/formwheel_animation":"animation","/formwheel_mix":"mix","/formwheel_glitch":"glitch","/formwheel_maze":"maze","/formwheel_wheel":"wheel","/formwheel_quiz":"quiz","/formwheel_decode":"decode","/formwheel_edit":"edit","/formwheel_tool":"tool","/formwheel_vote":"vote","/formwheel_check":"check","/formwheel_ai":"ai","/formwheel_wiki":"wiki","/formwheel_aqs":"aqs","/formwheel_spotlight":"spotlight","/formwheel_story":"story","/formwheel_pvp":"pvp","/formwheel_territory":"territory","/formwheel_cook":"cook","/formwheel_button":"button","/formwheel_battle":"battle","/formwheel_bomb":"bomb","/formwheel_reflex":"reflex","/formwheel_spy":"spy","/formwheel_clicker":"clicker","/formwheel_marble":"marble","/formwheel_gcrown":"gcrown","/formwheel_time":"time","/formwheel_music":"music","/formwheel_piano":"piano","/formwheel_balance":"balance","/formwheel_vault":"vault","/formwheel/optical-chaos.html":"optical-chaos-v4","/formwheel/optical-chaos-v2.html":"optical-chaos-v4","/formwheel/optical-chaos-v3.html":"optical-chaos-v4"};
 let formRankSnapshot=null;
-function formRankScore(project){try{const key=formRankRoutes[new URL(project.url).pathname.toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")];const x=formRankSnapshot?.projects?.[key]?.score;return typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=100?x:null}catch{return null}}
+let formRankView=new Map();
+function formRankKey(project){
+  try{return formRankRoutes[new URL(project.url).pathname.toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")]||null}catch{return null}
+}
+function formRankHash(value,day){
+  // Stable daily rotation within tied scores, independent of name or visitor identity.
+  let h=2166136261;
+  for(const c of String(day)+":"+value){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
+  return h>>>0;
+}
+function formRankEvaluate(project,at,picks,signals){
+  const parts=[];
+  const add=(label,points)=>parts.push({label,points});
+  if(picks.has(project.url))add("오늘의 4 PICK",3);
+  // Re-indexing an existing project is not a new launch.
+  const age=at-Date.parse(project.addedAt);
+  if(!project.indexedAt&&Number.isFinite(age)&&age>=0&&age<7*86400000)add("최근 허브 등록",5);
+  const key=formRankKey(project),row=key?signals?.[key]:null;
+  const updateAge=at-row?.updatedAt;
+  if(Number.isFinite(updateAge)&&updateAge>=0){
+    if(updateAge<86400000)add("24시간 내 업데이트",4);
+    else if(updateAge<7*86400000)add("7일 내 업데이트",2);
+    else if(updateAge>=60*86400000)add("60일 이상 미업데이트",-6);
+    else if(updateAge>=30*86400000)add("30일 이상 미업데이트",-3);
+  }
+  const b=row?.bonuses;
+  if([3,5].includes(b?.weekly))add(b.weekly===5?"주간 활동 TOP 10%":"주간 활동 TOP 30%",b.weekly);
+  if(b?.growth===4)add("주간 활동 50% 이상 상승",4);
+  if(b?.streak===3)add("COMBO · 3일 연속 성장",3);
+  if([3,5].includes(b?.live))add("최근 5분 접속 보너스",b.live);
+  return {score:100+parts.reduce((sum,p)=>sum+p.points,0),parts};
+}
+function formRankBuildView(at=Date.now()){
+  const day=kstDay(at);
+  const picks=new Set(dailyPick(projects,constructionWarnings,day).map(p=>p.url));
+  const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
+  const league=fresh?formRankSnapshot.league:null;
+  const previous=league?.previous?.day===day-1?league.previous:null;
+  const makeRows=(time,pickSet,signals,history=false)=>projects.filter(project=>!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time).map(project=>({
+    project,...formRankEvaluate(project,time,pickSet,signals),tie:formRankHash(project.url,kstDay(time))
+  })).sort((a,b)=>b.score-a.score||a.tie-b.tie);
+  const assignRanks=rows=>{
+    let rank=0,last=null;
+    return new Map(rows.map((row,i)=>{
+      if(row.score!==last){rank=i+1;last=row.score}
+      return [row.project.url,{...row,rank}];
+    }));
+  };
+  const rows=makeRows(at,picks,league?.projects),current=assignRanks(rows);
+  const tied=new Map();
+  for(const row of rows)tied.set(row.score,(tied.get(row.score)||0)+1);
+  let prior=null;
+  if(previous){
+    const end=(day*86400000)-9*3600000-1;
+    const priorAt=Number.isFinite(previous.snapshotAt)&&kstDay(previous.snapshotAt)===day-1?previous.snapshotAt:end;
+    const priorPicks=new Set(dailyPick(projects,constructionWarnings,day-1).map(p=>p.url));
+    prior=assignRanks(makeRows(priorAt,priorPicks,previous.projects,true));
+  }
+  for(const [key,row] of current){
+    const old=prior?.get(key);
+    // Do not claim day-over-day change for a project not yet in the Hub yesterday.
+    const existed=Date.parse(row.project.addedAt)<day*86400000-9*3600000;
+    row.tied=tied.get(row.score)>1;
+    row.delta=old&&existed?row.score-old.score:null;
+    row.rankDelta=old&&existed?old.rank-row.rank:null;
+    row.serverKnown=!!(league&&formRankKey(row.project)&&league.projects?.[formRankKey(row.project)]);
+    row.activityKnown=league?.projects?.[formRankKey(row.project)]?.activityQualified===true;
+  }
+  return current;
+}
+function formRankScore(project){return formRankView.get(project.url)?.score??100}
+function formRankCard(project){
+  const row=formRankView.get(project.url);if(!row)return "";
+  const signed=n=>n>0?"+"+n:String(n);
+  const delta=row.delta===null?"":` <small title="전날 마지막 집계 기준 · 현재 카탈로그로 재계산">(${signed(row.delta)})</small>`;
+  const movement=row.rankDelta===null?"":` · ${row.rankDelta===0?"순위 유지":row.rankDelta>0?"▲ "+row.rankDelta:"▼ "+Math.abs(row.rankDelta)}`;
+  return `<div class="fw-rank-league" style="margin-top:7px;font-size:12px;line-height:1.5">
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:5px"><strong>${row.tied?"공동 ":""}${row.rank}위</strong><strong style="font-size:16px">🏆 ${row.score}점</strong>${delta}</div>
+    <div style="font-size:11px;opacity:.85">기본 100점${movement}</div>
+    ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span>${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:0 4px;background:${p.points>0?"#e5f7e9":"#fce8e6"};color:${p.points>0?"#155724":"#922525"};white-space:nowrap">${signed(p.points)}</strong></div>`).join("")}
+    ${!row.serverKnown?'<div style="font-size:11px;opacity:.75">서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div style="font-size:11px;opacity:.75">활동 데이터 부족 · 활동 지표 제외</div>':""}
+    ${!row.parts.length&&row.serverKnown?'<div style="font-size:11px;opacity:.75">현재 적용된 가감점 없음</div>':""}
+  </div>`;
+}
 const autoOption = document.createElement("option");
 autoOption.value = "formrank";
-autoOption.textContent = "FORM RANK · 집계 대기";
+autoOption.textContent = "FORM RANK · 기본 100점";
 sortElement.prepend(autoOption);
 sortElement.value = "formrank";
 let sortAscending = false;
@@ -997,6 +1080,7 @@ function discoveryRecord(name){if(discoverySeen.has(name))return;discoverySeen.a
 const discoveryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const e of entries){clearTimeout(discoveryTimers.get(e.target));discoveryTimers.delete(e.target);if(e.isIntersecting&&e.intersectionRatio>=.5&&!document.hidden){const name=e.target.dataset.discoveryName;discoveryTimers.set(e.target,setTimeout(()=>{discoveryTimers.delete(e.target);if(e.target.isConnected&&!document.hidden)discoveryRecord(name)},1000))}}},{threshold:.5}):null;
 function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]"))discoveryObserver?.observe(card)}
 function render(){
+  if(sortElement.value==="formrank")formRankView=formRankBuildView();
   saveHubView();
   const appliedCount = [modeFilter, connectionFilter, difficultyFilter, firebaseFilter]
     .filter(select => select.value !== "all").length;
@@ -1070,8 +1154,8 @@ function render(){
   );
 
   if (sortElement.value === "formrank") {
-    // Global verified aggregates only; missing projects are unranked, not fake 50-point entries.
-    list.sort((a,b)=>(formRankScore(b)??-1)-(formRankScore(a)??-1)||a.name.localeCompare(b.name,"ko"));
+    list.sort((a,b)=>formRankScore(b)-formRankScore(a)||
+      (formRankView.get(a.url)?.tie??0)-(formRankView.get(b.url)?.tie??0));
   }
 
   /* SORT: creator-managed list with fallback for new projects. */
@@ -1151,7 +1235,7 @@ function render(){
   // Group the visible cards by category without changing their filters or order within each group.
   const categoryOrder = ['game','create','tool'];
   const visibleCategories = categoryOrder.filter(category => list.some(project => project.category === category));
-  const groupedList = ["game","create","tool"].includes(document.body.dataset.horizonView) ? list : visibleCategories.flatMap(category => [
+  const groupedList = sortElement.value==="formrank"||["game","create","tool"].includes(document.body.dataset.horizonView) ? list : visibleCategories.flatMap(category => [
     {sectionCategory:category,sectionCount:list.filter(project => project.category === category).length},
     ...(!keyword && collapsedCategories[category] ? [] : list.filter(project => project.category === category))
   ]);
@@ -1207,7 +1291,7 @@ function render(){
               <div class="cardCategory">
                 ${categoryLabel[project.category]}
               </div>
-              ${sortElement.value==="formrank"&&formRankScore(project)!==null?`<div style="font-size:12px;font-weight:700">FORM RANK ${formRankScore(project).toFixed(2)} / 100</div>`:""}
+              ${sortElement.value==="formrank"?formRankCard(project):""}
               ${constructionNotice ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:11px;line-height:1.4;white-space:normal">🚧 일부 기능 점검 중</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
 
             </div>
@@ -1413,9 +1497,9 @@ async function loadFormRank(){
     const data=await response.json();
     if(!data||data.schema!==2||!Number.isFinite(data.updatedAt)||data.updatedAt>Date.now()+60000)throw Error("rank pending");
     formRankSnapshot=data;
-    autoOption.textContent=Date.now()-data.updatedAt>3600000?"FORM RANK · 이전 집계":"FORM RANK · Firebase";
+    autoOption.textContent=Date.now()-data.updatedAt>3600000||data.league?.day!==kstDay(Date.now())?"FORM RANK · 기본 점수":"FORM RANK · SCORE LEAGUE";
     refreshFormRank();
-  }catch{autoOption.textContent=formRankSnapshot?"FORM RANK · 이전 집계":"FORM RANK · 집계 대기";}
+  }catch{autoOption.textContent="FORM RANK · 자동 집계 대기";}
   finally{clearTimeout(timer);}
 }
 void loadFormRank();
@@ -1466,6 +1550,7 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
    last=day;const picks=dailyPick(projects,constructionWarnings,day);list.replaceChildren();
    for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");name.textContent=p.name;icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
    date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST";
+   if(sortElement.value==="formrank")refreshFormRank();
   }
   timer=setTimeout(refresh,Math.max(50,(day+1)*86400000-9*3600000-Date.now()+50));
  }

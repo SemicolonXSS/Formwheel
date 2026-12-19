@@ -88,13 +88,13 @@ export function aggregateRank(raw,at,minUnique=5){
   if(!user||typeof user!=="object"||Array.isArray(user))continue;
   for(const [id,days] of Object.entries(user)){
    if(!valid.has(id)||!days||typeof days!=="object"||Array.isArray(days))continue;
-   const p=data.get(id)||{unique:0,visits:0,month:0,week:0,today:0,previous:0,returning:0,engaged:0,active:new Set()};
+   const p=data.get(id)||{unique:0,visits:0,month:0,week:0,today:0,previous:0,returning:0,engaged:0,active:new Set(),byDay:new Map()};
    let total=0,engaged=false,month=false,week=false,previous=false,daily=false;
    for(const [key,d] of Object.entries(days)){
     if(!d||!Number.isSafeInteger(d.count)||d.count<1||d.count>48||!Number.isSafeInteger(d.lastAt)||d.lastAt>at+60000||d.lastAt<0||String(dayKey(d.lastAt))!==key)continue;
     const age=today-Number(key);if(age<0)continue;
     total+=d.count;engaged ||= d.engaged===true;
-    if(age<30){month=true;p.active.add(Number(key))}
+    if(age<30){month=true;p.active.add(Number(key));p.byDay.set(Number(key),(p.byDay.get(Number(key))||0)+1)}
     if(age<7)week=true;
     else if(age<14)previous=true;
     if(age===0)daily=true;
@@ -114,5 +114,20 @@ export function aggregateRank(raw,at,minUnique=5){
   const score=Math.round(Object.values(parts).reduce((s,n)=>s+n,0)*100)/100;
   result[id]={score,unique:p.unique,visits:p.visits,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,Math.round(v*100)/100]))};
  }
- return {schema:2,updatedAt:at,projects:result};
+ // Keep schema 2 legacy scores intact; the Hub's additive league uses separate, coarse signals.
+ const league={day:today,snapshotAt:at,projects:{}};
+ const weekly=rows.filter(([,p])=>p.week>=minUnique).sort((a,b)=>b[1].week-a[1].week);
+ for(const [id,p] of rows){
+  const rank=p.week>=minUnique?weekly.filter(([,other])=>other.week>=p.week).length:0;
+  const bonuses={};
+  if(rank&&weekly.length>=10&&rank<=Math.floor(weekly.length*.1))bonuses.weekly=5;
+  else if(rank&&weekly.length>=4&&rank<=Math.floor(weekly.length*.3))bonuses.weekly=3;
+  // Both windows must be large enough to avoid exposing small-group activity.
+  if(p.week>=minUnique&&p.previous>=minUnique&&p.week>=p.previous*1.5)bonuses.growth=4;
+  // Use completed KST days only; four observations establish three consecutive rises.
+  const trend=[4,3,2,1].map(age=>p.byDay.get(today-age)||0);
+  if(trend.every((count,i)=>count>=minUnique&&(i===0||count>trend[i-1])))bonuses.streak=3;
+  league.projects[id]={activityQualified:true,bonuses};
+ }
+ return {schema:2,updatedAt:at,projects:result,league};
 }

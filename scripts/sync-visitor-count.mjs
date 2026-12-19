@@ -6,6 +6,7 @@
 import { initializeApp, cert, getApps, deleteApp } from "firebase-admin/app";
 import { getDatabase, ServerValue } from "firebase-admin/database";
 import { aggregateRank } from "../shared/form-rank-core.mjs";
+import { projectUpdates, externalUpdates, liveBonuses, mergeLeague } from "./form-rank-metadata.mjs";
 
 const json = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!json) throw new Error("Missing FIREBASE_SERVICE_ACCOUNT GitHub Actions secret.");
@@ -108,9 +109,19 @@ async function publishUniqueTotal() {
 
 async function publishFormRank(){
  const at=Date.now(),snapshot=await db.ref(root+"/formRankActivity").get();
- if(!snapshot.exists())return;
  const aggregate=aggregateRank(snapshot.val(),at);
- await db.ref(root+"/publicVisitorCounts/formRank").transaction(current=>Number(current?.updatedAt)>=at?undefined:aggregate,undefined,false);
+ const rankRef=db.ref(root+"/publicVisitorCounts/formRank");
+ const currentSnapshot=(await rankRef.get()).val();
+ const external=await externalUpdates(at,currentSnapshot,process.env.GITHUB_TOKEN);
+ const updates={...projectUpdates(at),...external.updates};
+ let live={};
+ try{live=liveBonuses((await db.ref(root+"/liveHubSessions").get()).val(),at);}
+ catch{console.warn("FORM RANK live signal unavailable; left neutral");}
+ await rankRef.transaction(current=>{
+  if(Number(current?.updatedAt)>=at)return;
+  // Transaction callbacks may retry; do not mutate a reused aggregate.
+  return mergeLeague(structuredClone(aggregate),updates,live,current,external.checkedAt);
+ },undefined,false);
  console.log(JSON.stringify({formRankProjects:Object.keys(aggregate.projects).length}));
 }
 async function retryTransient(label, operation) {
