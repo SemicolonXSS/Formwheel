@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Formwheel CTF: 암호, 비트 연산, 코드 추리, 가상 보안 기록 분석을 연습하는 교육용 퍼즐.">
+<link rel="canonical" href="https://semicolonxss.github.io/Formwheel/CTF.html">
+<link rel="icon" href="./assets/formwheel-favicon.svg">
+<title>Formwheel CTF · Security Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1019;--panel:#131e2b;--line:#2a3b4a;--text:#e6f2f2;--muted:#abbfca;--mint:#73edc5;--danger:#ffb3ac;font:16px/1.6 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}a{color:var(--mint)}a,button,input,select{touch-action:manipulation}button,input,select{font:inherit}button,select,input{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#172534;color:var(--text)}button{cursor:pointer}button:hover{border-color:var(--mint)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:3px}header{border-bottom:1px solid var(--line)}nav,main{max-width:1100px;margin:auto;padding:16px 22px}nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}nav strong{margin-right:auto;letter-spacing:.08em}nav a{text-decoration:none}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05;margin:10px 0}h2,h3,p{margin:0 0 10px}.muted{color:var(--muted)}.hero{padding:28px 0 20px;background:radial-gradient(ellipse at top right,#153c3c80,transparent 65%)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.stat,.panel{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:16px}.stat strong{display:block;font-size:1.65rem;color:var(--mint);line-height:1.2}.progress{height:7px;background:#263846;border-radius:20px;overflow:hidden;margin-bottom:20px}.progress span{display:block;background:var(--mint);height:100%}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar label{display:flex;flex-direction:column;flex:1;min-width:130px;font-size:.86rem;color:var(--muted)}.toolbar select{width:100%}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}.list{display:grid;gap:8px;max-height:650px;overflow:auto;padding:2px}.challenge{text-align:left;display:flex;align-items:center;gap:10px;width:100%;min-height:70px}.challenge[aria-current=true]{border-color:var(--mint);background:#173832}.challenge .copy{flex:1;min-width:0}.challenge strong,.challenge small{display:block}.challenge small{color:var(--muted)}.status{color:var(--mint);font-weight:bold}.tag{font-size:.78rem;color:var(--mint);letter-spacing:.06em}pre{margin:14px 0;background:#090f17;border:1px solid var(--line);border-radius:10px;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;color:#c4fbe9}.answer{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.answer input{flex:1;min-width:160px}.primary{background:var(--mint);color:#10271f;border-color:var(--mint);font-weight:bold}.links{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}.feedback{min-height:1.5em;font-weight:650}.wrong{color:var(--danger)}.right{color:var(--mint)}.hint{padding:10px;border-left:3px solid var(--mint);background:#0d1822;margin:10px 0}.foot{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} [hidden]{display:none!important}@media(max-width:720px){nav,main{padding:12px 14px}.layout{grid-template-columns:1fr}.list{max-height:320px}.stat{padding:10px}.stat strong{font-size:1.3rem}.stat small{font-size:.73rem}.panel{padding:13px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><nav><strong>FORMWHEEL / CTF</strong><a href="./index.html">허브</a><a href="./edu.html?subject=coding">EDU</a><a href="./code.html">Code</a></nav></header>
+<main>
+<section class="hero"><p class="tag">SECURITY LEARNING LAB</p><h1>Capture the Flag</h1><p>암호와 코드, 디지털 기록 속 단서를 풀어 <strong>FW{...}</strong> 플래그를 찾아보세요.</p><p class="muted">모든 문제는 이 페이지 안의 가상 데이터로 진행합니다. 외부 사이트나 실제 계정은 조사하지 않습니다.</p></section>
+<section class="stats" aria-label="나의 기록"><div class="stat"><small>해결한 문제</small><strong id="solved">0 / 0</strong></div><div class="stat"><small>획득 점수</small><strong id="points">0</strong></div><div class="stat"><small>EDU 추천</small><strong id="recommended">0</strong></div></section>
+<div class="progress" role="progressbar" aria-label="CTF 해결 진도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="bar" style="width:0%"></span></div>
+<section class="panel"><h2>나의 도전 과제</h2><p class="muted" id="edu-status">EDU 학습 기록을 확인합니다.</p>
+<div class="toolbar"><label>분야<select id="category"><option value="all">전체 분야</option></select></label><label>난이도<select id="difficulty"><option value="all">전체 난이도</option></select></label><label>보기<select id="view"><option value="all">전체 문제</option><option value="recommended">EDU 맞춤 추천</option><option value="unsolved">미해결 문제</option><option value="solved">해결 완료</option></select></label></div>
+<div class="layout"><div class="list" id="list" aria-label="문제 목록"></div>
+<article class="panel" id="detail" aria-labelledby="title"><p class="tag" id="meta"></p><h2 id="title">문제 선택</h2><p id="prompt"></p><pre id="evidence"></pre><p class="muted">답만 입력하거나 FW{답} 형식으로 제출하세요. 영문 대소문자는 구분하지 않습니다.</p><form id="flag-form" class="answer"><input id="flag" aria-label="플래그" placeholder="FW{...}" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="100"><button class="primary" type="submit">제출</button></form><p id="feedback" class="feedback" role="status" aria-live="polite"></p><button id="hint-btn" type="button">힌트 보기</button><div id="hint" class="hint" hidden></div><div id="explain" class="hint" hidden></div><div class="links"><a id="edu-link" href="./edu.html">EDU 개념 복습 →</a><a id="code-link" href="./code.html">Code 실습 →</a></div><button id="next" type="button">다음 미해결 문제 →</button></article></div></section>
+<footer class="foot"><span id="save-status" class="muted">기록은 이 브라우저에 저장됩니다.</span><button id="reset" type="button">CTF 기록 초기화</button></footer>
+</main>
+<script>
+'use strict';
+const topics={
+ binary:['edu_c_binary','c',29,'진법'],bits:['edu_c_bits','c',30,'비트 연산'],shift:['edu_c_shift','c',31,'시프트'],mask:['edu_c_mask','c',32,'비트마스크'],strings:['edu_python_strings','python',39,'문자열'],loops:['edu_c_loops','c',13,'반복문'],condition:['edu_c_cond','c',22,'조건문'],html:['edu_html_semantic','html',64,'웹 구조'],links:['edu_html_links','html',65,'링크'],forms:['edu_html_forms','html',67,'웹 양식'],dict:['edu_python_dict','python',41,'딕셔너리'],java:['edu_java_flow','java',48,'Java 제어문'],errors:['edu_python_exceptions','python',44,'예외 처리']
+};
+// The data is deliberately client-side: this is a practice puzzle, not a competitive scoring service.
+const raw=[
+['cipher-1','CRYPTO','EASY','알파벳 이동','각 문자를 알파벳 순서에서 한 칸 앞으로 옮기세요.','BNCD','code','B→C, N→O','문자를 한 칸 옮기면 CODE가 됩니다.','strings'],
+['cipher-2','CRYPTO','EASY','거꾸로 메시지','문자열을 뒤집어 원래 단어를 구하세요.','LEEHWMROF','formwheel','마지막 문자부터 읽으세요.','역순 문자열은 FORMWHEEL입니다.','strings'],
+['cipher-3','CRYPTO','NORMAL','숫자 알파벳','A=1, B=2, …, Z=26일 때 단어를 복원하세요.','19 5 3 21 18 5','secure','19는 S입니다.','각 숫자를 알파벳 순서로 대응합니다.','strings'],
+['cipher-4','CRYPTO','HARD','체스판 좌표','행과 열 번호 순서대로 문자에 대응하세요.','   1 2 3 4\n1  A B C D\n2  E F G H\n3  I J K L\n4  M N O P\n\n21 42 13 43 14 21','encode','21은 E, 42는 N입니다.','행과 열을 차례대로 읽으면 ENCODE입니다.','strings'],
+['web-1','WEB','EASY','가상 문서 구조','문서에서 가장 중요한 제목에 해당하는 태그 이름을 찾으세요.','<main>\n  <h1>Mint Lab</h1>\n  <p>Practice only</p>\n</main>','h1','제목 수준은 숫자로 표시합니다.','h1은 최상위 제목입니다.','html'],
+['web-2','WEB','NORMAL','안전한 링크 선택','가상의 안내 페이지에서 같은 사이트의 학습 자료인 항목의 ID를 고르세요.','A: learn.html (학습 자료)\nB: unknown.example (확인되지 않음)\nC: 광고 이미지','a','문서 내부의 상대 경로에 집중하세요.','A는 같은 사이트의 상대 경로입니다.','links'],
+['web-3','WEB','NORMAL','폼의 이름표','입력창과 연결된 label의 for 값은 무엇인가요?','<label for="nickname">이름</label>\n<input id="nickname">','nickname','for와 id는 같은 값입니다.','label과 입력창을 연결하면 접근성이 좋아집니다.','forms'],
+['web-4','WEB','HARD','가상 페이지 설계','아래 자료 중 공개 페이지에 표시해도 되는 가상 자료 ID만 순서대로 붙이세요.','A: 공개 도움말 제목\nB: 개인 복구 코드\nC: 공개 게임 규칙\nD: 개인 연락처','ac','공개 자료와 개인 정보를 구분하세요.','공개 도움말과 게임 규칙만 표시합니다.','html'],
+['log-1','FORENSICS','EASY','기록 정렬','가상 기록을 시간순으로 나열한 ID를 붙이세요.','C 10:03 완료\nA 10:01 시작\nB 10:02 확인','abc','가장 이른 시각부터 정렬하세요.','시간순은 A, B, C입니다.','dict'],
+['log-2','FORENSICS','NORMAL','누락된 기록','순서가 1씩 증가하는 가상 기록에서 빠진 번호를 찾으세요.','101, 102, 103, 105, 106','104','103 다음 숫자를 확인하세요.','104가 기록에 없습니다.','loops'],
+['log-3','FORENSICS','NORMAL','일치하는 파일','훈련용 파일의 기준 체크값과 같은 ID를 찾으세요.','기준: 7F2A\nA: 7F2B\nB: 7F2A\nC: 7F3A','b','문자 하나씩 비교하세요.','B만 기준값과 같습니다.','strings'],
+['log-4','FORENSICS','HARD','센서 기록','가상의 온도 기록 중 3회 연속 5보다 큰 값이 처음 시작하는 번호를 찾으세요.','번호: 1 2 3 4 5 6 7 8\n값:   2 7 2 6 8 9 3 7','4','연속된 세 값이 모두 조건을 충족해야 합니다.','4~6의 값이 모두 5보다 큽니다.','loops'],
+['rev-1','REVERSE','EASY','출력 추리','C 형태의 예제에서 출력할 정수를 찾으세요.','int x = 3;\nx += 5;\nprintf("%d", x);','8','3에 5를 더합니다.','출력은 8입니다.','condition'],
+['rev-2','REVERSE','NORMAL','문자열 조각','다음 Python 예제의 출력 단어를 구하세요.','s = "FORMWHEEL"\nprint(s[4:])','wheel','인덱스는 0부터 시작합니다.','인덱스 4부터 끝까지 WHEEL입니다.','strings'],
+['rev-3','REVERSE','HARD','반복되는 숫자','다음 Java 예제의 출력 정수를 구하세요.','int s = 0;\nfor (int i=1; i<=5; i++) {\n  if (i % 2 == 1) s += i;\n}\nSystem.out.println(s);','9','홀수만 합합니다.','1+3+5=9입니다.','java'],
+['rev-4','REVERSE','EXTREME','두 단계 변환','아래 가상 점수 계산의 결과를 찾으세요.','int a=3, b=5;\nfor(int i=0;i<3;i++){\n  a=a+b;\n  b=b+1;\n}\nprintf("%d",a);','21','b는 5, 6, 7로 바뀝니다.','3+5+6+7=21입니다.','loops'],
+['bit-1','LOGIC','EASY','이진수 뱃지','이진수 1011을 십진수로 바꾸세요.','1011₂ = ?','11','8+0+2+1','8+2+1=11입니다.','binary'],
+['bit-2','LOGIC','NORMAL','AND 스위치','두 마스크를 AND한 4비트 이진수 결과를 입력하세요.','  1101\n& 1011','1001','두 비트가 모두 1일 때만 1입니다.','공통으로 켜진 위치는 8과 1입니다.','bits'],
+['bit-3','LOGIC','NORMAL','XOR 스위치','두 마스크의 XOR 결과를 4비트 이진수로 입력하세요.','  1100\n^ 1010','0110','서로 다른 비트만 1입니다.','XOR 결과는 0110입니다.','bits'],
+['bit-4','LOGIC','HARD','시프트 계산','다음 4비트 입력을 왼쪽으로 두 자리 이동한 십진수 결과는? (충분한 비트 폭)','0011 << 2','12','왼쪽 시프트 2회는 4배입니다.','3×4=12입니다.','shift'],
+['bit-5','LOGIC','EXTREME','게임 상태 마스크','다음 가상 게임의 시작 상태에 두 규칙을 순서대로 적용한 4비트 값을 구하세요.','초기: 0110\n규칙 1: OR 1001\n규칙 2: XOR 0011','1100','첫 결과는 1111입니다.','1111 XOR 0011 = 1100입니다.','mask'],
+['safe-1','DEFENSE','EASY','나만의 정보','공개 가상 프로필에 넣어도 되는 자료 ID를 고르세요.','A: 복구 코드\nB: 게임 닉네임\nC: 집 주소','b','개인정보와 비밀은 공개하지 않습니다.','게임 닉네임이 가장 적절합니다.','forms'],
+['safe-2','DEFENSE','NORMAL','수상한 요청','가상의 메시지가 비밀번호를 요구합니다. 적절한 행동의 ID는?','A: 바로 전달\nB: 공식 안내에서 따로 확인\nC: 친구 비밀번호도 전달','b','비밀번호를 다른 사람에게 보내지 않습니다.','공식 경로로 별도 확인하는 것이 안전합니다.','links'],
+['safe-3','DEFENSE','HARD','역할 분리','가상 도서관의 독자 역할에 필요한 권한 ID만 순서대로 쓰세요.','A: 책 검색\nB: 설정 변경\nC: 대출 내역 확인(본인)\nD: 다른 회원 정보 열람','ac','목적에 필요한 최소 권한만 선택하세요.','책 검색과 본인 기록 확인만 필요합니다.','condition'],
+['safe-4','DEFENSE','EXTREME','안전한 처리 순서','가상의 프로그램이 잘못된 입력을 받았습니다. 안전한 처리 순서의 ID를 붙이세요.','A: 오류 안내\nB: 입력 검증\nC: 입력이 올바르면 처리\n\n입력이 올바르지 않은 경우만 고려하세요.','ba','먼저 확인하고 잘못된 입력이면 안내합니다.','검증 후 오류를 안내하고 처리를 중단합니다.','errors']
+];
+const difficulties={EASY:100,NORMAL:200,HARD:350,EXTREME:500};
+const categories={CRYPTO:'암호 퍼즐',WEB:'웹 구조',FORENSICS:'기록 분석',REVERSE:'코드 추리',LOGIC:'비트·논리',DEFENSE:'보안 상식'};
+const challenges=raw.map(([id,category,difficulty,title,prompt,evidence,answer,hint,explanation,topic])=>({id,category,difficulty,title,prompt,evidence,answer,hint,explanation,topic,points:difficulties[difficulty]}));
+const $=id=>document.getElementById(id),KEY='fw-ctf-progress-v1';
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}}
+function getProgress(){const saved=read(KEY,[]);return new Set(Array.isArray(saved)?saved.filter(id=>challenges.some(c=>c.id===id)):[])}
+let solved=getProgress(),selected=null,learned={};
+function readEdu(){const record=read('fw-edu-math-beta-01',{});const keys=record&&record.solved&&typeof record.solved==='object'?Object.keys(record.solved).filter(k=>record.solved[k]):[];learned=Object.fromEntries(Object.entries(topics).map(([k,t])=>[k,keys.filter(id=>id.startsWith(t[0]+':')&&/^\d+$/.test(id.slice(t[0].length+1))).length]));}
+function isRecommended(c){return !solved.has(c.id)&&learned[c.topic]>0}
+function save(){try{localStorage.setItem(KEY,JSON.stringify([...solved]));$('save-status').textContent='이 브라우저에 CTF 기록 저장 완료'}catch{$('save-status').textContent='저장할 수 없습니다. 새로고침하면 진행 기록이 사라질 수 있습니다.'}}
+function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)}
+Object.entries(categories).forEach(([k,v])=>option($('category'),k,k+' · '+v));Object.keys(difficulties).forEach(d=>option($('difficulty'),d,d+' · '+difficulties[d]+'점'));
+function stats(){const recommended=challenges.filter(isRecommended).length;$('solved').textContent=solved.size+' / '+challenges.length;$('points').textContent=challenges.filter(c=>solved.has(c.id)).reduce((sum,c)=>sum+c.points,0).toLocaleString('ko-KR');$('recommended').textContent=recommended;const pct=Math.round(solved.size/challenges.length*100);$('bar').style.width=pct+'%';$('bar').parentElement.setAttribute('aria-valuenow',pct);$('edu-status').textContent=Object.values(learned).some(n=>n>0)?'EDU에서 학습한 단원과 연결된 미해결 문제 '+recommended+'개를 추천합니다.':'EDU에서 코딩 개념 문제를 풀면 관련 CTF를 추천합니다. 지금도 모든 문제에 도전할 수 있어요.'}
+function visible(){return challenges.filter(c=>($('category').value==='all'||c.category===$('category').value)&&($('difficulty').value==='all'||c.difficulty===$('difficulty').value)&&($('view').value==='all'||($('view').value==='recommended'&&isRecommended(c))||($('view').value==='unsolved'&&!solved.has(c.id))||($('view').value==='solved'&&solved.has(c.id))))}
+function renderList(){stats();const list=$('list');list.replaceChildren();const items=visible();if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent='조건에 맞는 문제가 없습니다. 필터를 변경해 보세요.';list.append(p)}for(const c of items){const b=document.createElement('button'),copy=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small'),status=document.createElement('span');b.className='challenge';b.type='button';b.setAttribute('aria-current',String(selected?.id===c.id));copy.className='copy';title.textContent=c.title;meta.textContent=c.category+' · '+c.difficulty+' · '+c.points+'점'+(isRecommended(c)?' · EDU 추천':'');status.className='status';status.textContent=solved.has(c.id)?'완료':'›';copy.append(title,meta);b.append(copy,status);b.onclick=()=>open(c,true);list.append(b)}}
+function open(c,scroll=false){selected=c;$('detail').hidden=!c;if(!c){renderList();return}const t=topics[c.topic];$('meta').textContent=c.category+' / '+c.difficulty+' / '+c.points+'점';$('title').textContent=c.title;$('prompt').textContent=c.prompt;$('evidence').textContent=c.evidence;$('flag').value='';$('feedback').className='feedback';$('feedback').textContent=solved.has(c.id)?'해결 완료한 문제입니다. 다시 연습할 수 있습니다.':'';$('hint').hidden=true;$('hint').textContent=c.hint;$('hint-btn').textContent='힌트 보기';$('explain').hidden=!solved.has(c.id);$('explain').textContent=c.explanation;$('edu-link').href='./edu.html?topic='+encodeURIComponent(t[0]);$('edu-link').textContent='EDU · '+t[3]+' 복습 →';$('code-link').href='./code.html?lang='+t[1]+'&problem='+t[2];renderList();if(scroll&&innerWidth<=720)$('detail').scrollIntoView({block:'start'});}
+function normalize(value){const s=value.trim();const m=/^FW\{([^{}]+)\}$/i.exec(s);return (m?m[1]:s).trim().toLowerCase()}
+$('flag-form').addEventListener('submit',e=>{e.preventDefault();if(!selected)return;if(normalize($('flag').value)===selected.answer){solved.add(selected.id);save();$('feedback').className='feedback right';$('feedback').textContent='정답! FW{'+selected.answer+'}';$('explain').hidden=false;renderList()}else{$('feedback').className='feedback wrong';$('feedback').textContent='아직 정답이 아니에요. 힌트나 EDU 개념을 확인해 보세요.'}});
+$('hint-btn').onclick=()=>{const h=$('hint');h.hidden=!h.hidden;$('hint-btn').textContent=h.hidden?'힌트 보기':'힌트 닫기'};
+$('next').onclick=()=>{const items=visible().filter(c=>!solved.has(c.id)&&c.id!==selected?.id);if(items.length)open(items[0],true);else{$('feedback').className='feedback';$('feedback').textContent='현재 필터에 다른 미해결 문제가 없습니다.'}};
+for(const id of ['category','difficulty','view'])$(id).addEventListener('change',()=>{const items=visible();open(items.find(c=>c.id===selected?.id)||items[0])});
+$('reset').onclick=()=>{if(!confirm('이 브라우저의 CTF 해결 기록만 초기화할까요? EDU 기록은 유지됩니다.'))return;solved.clear();save();open(visible()[0])};
+window.addEventListener('storage',()=>{solved=getProgress();readEdu();renderList()});
+window.addEventListener('pageshow',()=>{readEdu();renderList()});
+readEdu();
+const query=new URLSearchParams(location.search),requested=query.get('topic'),target=challenges.find(c=>c.id===query.get('challenge'))||challenges.find(c=>topics[c.topic][0]===requested)||challenges.find(isRecommended)||challenges[0];open(target);
+</script>
+</body>
+</html>
