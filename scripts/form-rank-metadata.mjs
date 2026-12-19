@@ -70,7 +70,7 @@ export function liveBonuses(raw,at){
   for(const id of seen)counts.set(id,(counts.get(id)||0)+1);
  }
  // Preserve existing privacy threshold: no public signal for 1–4 users.
- return Object.fromEntries([...counts].filter(([,count])=>count>=5).map(([id,count])=>[id,count>=6?5:3]));
+ return Object.fromEntries([...counts].filter(([,count])=>count>=5).map(([id,count])=>[id,count>=10?18:count>=6?12:8]));
 }
 export function mergeLeague(aggregate,updates,live,current,externalCheckedAt=null){
  const league=aggregate.league,day=dayKey(aggregate.updatedAt);
@@ -80,11 +80,11 @@ export function mergeLeague(aggregate,updates,live,current,externalCheckedAt=nul
   (league.projects[id]??={bonuses:{}}).updatedAt=updatedAt;
  }
  for(const [id,bonus] of Object.entries(live||{})){
-  if(!validIds.has(id)||![3,5].includes(bonus))continue;
-  const row=(league.projects[id]??={bonuses:{}});row.bonuses.live=bonus;
+  if(!validIds.has(id)||![8,12,18].includes(bonus))continue;
+  const row=(league.projects[id]??={bonuses:{}});row.bonuses.live=bonus===8?3:5;(row.points??={}).live=bonus;
  }
  // Store only the most recent completed day's coarse snapshot, with no per-UID data.
  const previous=current?.league?.day===day-1?current.league:current?.league?.previous;
- if(previous?.day===day-1)league.previous={day:previous.day,snapshotAt:previous.snapshotAt||((day*86400000)-9*3600000-1),projects:previous.projects||{}};
+ if(previous?.day===day-1)league.previous={model:previous.model||1,day:previous.day,snapshotAt:previous.snapshotAt||((day*86400000)-9*3600000-1),projects:previous.projects||{}};
  return aggregate;
 }

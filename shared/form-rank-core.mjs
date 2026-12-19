@@ -88,18 +88,18 @@ export function aggregateRank(raw,at,minUnique=5){
   if(!user||typeof user!=="object"||Array.isArray(user))continue;
   for(const [id,days] of Object.entries(user)){
    if(!valid.has(id)||!days||typeof days!=="object"||Array.isArray(days))continue;
-   const p=data.get(id)||{unique:0,visits:0,month:0,week:0,today:0,previous:0,returning:0,engaged:0,active:new Set(),byDay:new Map()};
-   let total=0,engaged=false,month=false,week=false,previous=false,daily=false;
+   const p=data.get(id)||{unique:0,visits:0,month:0,week:0,today:0,previous:0,returning:0,engaged:0,recentReturning:0,recentVisits:0,recentEngaged:0,active:new Set(),byDay:new Map()};
+   let total=0,recentTotal=0,recentEngaged=false,engaged=false,month=false,week=false,previous=false,daily=false;
    for(const [key,d] of Object.entries(days)){
     if(!d||!Number.isSafeInteger(d.count)||d.count<1||d.count>48||!Number.isSafeInteger(d.lastAt)||d.lastAt>at+60000||d.lastAt<0||String(dayKey(d.lastAt))!==key)continue;
     const age=today-Number(key);if(age<0)continue;
     total+=d.count;engaged ||= d.engaged===true;
-    if(age<30){month=true;p.active.add(Number(key));p.byDay.set(Number(key),(p.byDay.get(Number(key))||0)+1)}
+    if(age<30){month=true;recentTotal+=d.count;recentEngaged ||= d.engaged===true;p.active.add(Number(key));p.byDay.set(Number(key),(p.byDay.get(Number(key))||0)+1)}
     if(age<7)week=true;
     else if(age<14)previous=true;
     if(age===0)daily=true;
    }
-   if(total){p.unique++;p.visits+=total;p.month+=Number(month);p.week+=Number(week);p.previous+=Number(previous);p.today+=Number(daily);if(total>1)p.returning++;if(engaged)p.engaged++;data.set(id,p)}
+   if(total){p.unique++;p.visits+=total;p.month+=Number(month);p.week+=Number(week);p.previous+=Number(previous);p.today+=Number(daily);if(total>1)p.returning++;if(engaged)p.engaged++;p.recentVisits+=recentTotal;if(recentTotal>1)p.recentReturning++;if(recentEngaged)p.recentEngaged++;data.set(id,p)}
   }
  }
  const rows=[...data].filter(([,p])=>p.unique>=minUnique);
@@ -115,7 +115,7 @@ export function aggregateRank(raw,at,minUnique=5){
   result[id]={score,unique:p.unique,visits:p.visits,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,Math.round(v*100)/100]))};
  }
  // Keep schema 2 legacy scores intact; the Hub's additive league uses separate, coarse signals.
- const league={day:today,snapshotAt:at,projects:{}};
+ const league={model:2,day:today,snapshotAt:at,projects:{}};
  const weekly=rows.filter(([,p])=>p.week>=minUnique).sort((a,b)=>b[1].week-a[1].week);
  for(const [id,p] of rows){
   const rank=p.week>=minUnique?weekly.filter(([,other])=>other.week>=p.week).length:0;
@@ -127,7 +127,37 @@ export function aggregateRank(raw,at,minUnique=5){
   // Use completed KST days only; four observations establish three consecutive rises.
   const trend=[4,3,2,1].map(age=>p.byDay.get(today-age)||0);
   if(trend.every((count,i)=>count>=minUnique&&(i===0||count>trend[i-1])))bonuses.streak=3;
-  league.projects[id]={activityQualified:true,bonuses};
+  // Model 2 weights emphasize recent users, return visits and live activity.
+  // Keep the original bonus fields for older Hub clients; publish only score bands.
+  const points={};
+  const tier=(key,value,bands)=>{
+   for(const [threshold,score] of bands)if(value>=threshold){points[key]=score;break;}
+  };
+  const floor=Math.max(5,minUnique);
+  if(p.unique>=floor)tier("lifetime",p.unique,[[60,5],[30,4],[15,3],[5,2]]);
+  if(p.month>=floor){
+   tier("monthUsers",p.month,[[30,3],[15,2],[5,1]]);
+   tier("sessions",p.recentVisits,[[50,3],[25,2],[10,1]]);
+  }
+  if(p.week>=floor)tier("weekUsers",p.week,[[40,18],[20,14],[10,10],[5,6]]);
+  if(p.today>=floor)tier("todayUsers",p.today,[[20,9],[10,6],[5,3]]);
+  if(p.recentReturning>=floor&&p.month-p.recentReturning>=0)
+   tier("returning",p.recentReturning/p.month,[[.8,18],[.6,14],[.4,10],[0,6]]);
+  if(p.recentEngaged>=floor)tier("engagement",p.recentEngaged/p.month,[[.5,3],[.25,2],[0,1]]);
+  const activeDays=Array.from({length:7},(_,i)=>p.byDay.get(today-i-1)||0).filter(n=>n>=floor).length;
+  tier("consistency",activeDays,[[7,3],[4,2],[2,1]]);
+  if(bonuses.weekly)points.weekly=bonuses.weekly===5?8:5;
+  if(p.week>=floor&&p.previous>=floor){
+   const growth=p.week/p.previous;
+   if(growth>=2)points.growth=6;
+   else if(growth>=1.5)points.growth=4;
+   else if(growth>=1.2)points.growth=2;
+   else if(growth<=.5)points.growth=-2;
+  }
+  let rises=0;
+  for(let i=trend.length-1;i>0&&trend[i]>=floor&&trend[i-1]>=floor&&trend[i]>trend[i-1];i--)rises++;
+  if(rises)points.streak=rises;
+  league.projects[id]={activityQualified:true,bonuses,points};
  }
  return {schema:2,updatedAt:at,projects:result,league};
 }

@@ -788,26 +788,52 @@ function formRankHash(value,day){
   for(const c of String(day)+":"+value){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
   return h>>>0;
 }
-function formRankEvaluate(project,at,picks,signals){
+function formRankEvaluate(project,at,picks,signals,model=2){
   const parts=[];
   const add=(label,points)=>parts.push({label,points});
   if(picks.has(project.url))add("오늘의 4 PICK",3);
-  // Re-indexing an existing project is not a new launch.
+  // The existing Hub Firebase review notice is a status penalty, not a measured outage.
+  if(Object.hasOwn(constructionWarnings,project.name))add("Firebase 점검 공지",-18);
   const age=at-Date.parse(project.addedAt);
-  if(!project.indexedAt&&Number.isFinite(age)&&age>=0&&age<7*86400000)add("최근 허브 등록",5);
+  if(!project.indexedAt&&Number.isFinite(age)&&age>=0){
+    if(age<7*86400000)add("최근 허브 등록",5);
+    else if(age<14*86400000)add("14일 내 허브 등록",2);
+  }
   const key=formRankKey(project),row=key?signals?.[key]:null;
   const updateAge=at-row?.updatedAt;
   if(Number.isFinite(updateAge)&&updateAge>=0){
     if(updateAge<86400000)add("24시간 내 업데이트",4);
+    else if(updateAge<3*86400000)add("3일 내 업데이트",3);
     else if(updateAge<7*86400000)add("7일 내 업데이트",2);
+    else if(updateAge<14*86400000)add("14일 내 업데이트",1);
+    else if(updateAge>=90*86400000)add("90일 이상 미업데이트",-8);
     else if(updateAge>=60*86400000)add("60일 이상 미업데이트",-6);
     else if(updateAge>=30*86400000)add("30일 이상 미업데이트",-3);
+    else if(updateAge>=21*86400000)add("21일 이상 미업데이트",-1);
   }
-  const b=row?.bonuses;
-  if([3,5].includes(b?.weekly))add(b.weekly===5?"주간 활동 TOP 10%":"주간 활동 TOP 30%",b.weekly);
-  if(b?.growth===4)add("주간 활동 50% 이상 상승",4);
-  if(b?.streak===3)add("COMBO · 3일 연속 성장",3);
-  if([3,5].includes(b?.live))add("최근 5분 접속 보너스",b.live);
+  // Model 1 aggregates remain usable while the next scheduled sync publishes model 2.
+  if(model!==2){
+    const b=row?.bonuses;
+    if([3,5].includes(b?.weekly))add(b.weekly===5?"주간 활동 TOP 10%":"주간 활동 TOP 30%",b.weekly===5?8:5);
+    if(b?.growth===4)add("주간 활동 50% 이상 상승",4);
+    if(b?.streak===3)add("COMBO · 3일 연속 성장",3);
+    if([3,5].includes(b?.live))add("최근 5분 접속 보너스",b.live===5?12:8);
+  }else{
+    const b=row?.points;
+    const band=(key,label,allowed)=>{if(allowed.includes(b?.[key]))add(label,b[key])};
+    band("weekUsers","최근 7일 이용자",[6,10,14,18]);
+    band("todayUsers","오늘 이용자",[3,6,9]);
+    band("returning","최근 30일 재방문율",[6,10,14,18]);
+    band("live","최근 5분 실시간 접속",[8,12,18]);
+    if([5,8].includes(b?.weekly))add(b.weekly===8?"주간 활동 TOP 10%":"주간 활동 TOP 30%",b.weekly);
+    band("lifetime","누적 이용자",[2,3,4,5]);
+    band("monthUsers","최근 30일 이용자",[1,2,3]);
+    band("sessions","최근 30일 세션 수",[1,2,3]);
+    band("engagement","최근 30일 참여 활동",[1,2,3]);
+    band("consistency","최근 7일 이용 꾸준함",[1,2,3]);
+    if([2,4,6,-2].includes(b?.growth))add(b.growth<0?"주간 활동 감소":"주간 활동 증가",b.growth);
+    if([1,2,3].includes(b?.streak))add("COMBO · "+b.streak+"일 연속 성장",b.streak);
+  }
   return {score:100+parts.reduce((sum,p)=>sum+p.points,0),parts};
 }
 function formRankBuildView(at=Date.now()){
@@ -815,9 +841,9 @@ function formRankBuildView(at=Date.now()){
   const picks=new Set(dailyPick(projects,constructionWarnings,day).map(p=>p.url));
   const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
   const league=fresh?formRankSnapshot.league:null;
-  const previous=league?.previous?.day===day-1?league.previous:null;
-  const makeRows=(time,pickSet,signals,history=false)=>projects.filter(project=>!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time).map(project=>({
-    project,...formRankEvaluate(project,time,pickSet,signals),tie:formRankHash(project.url,kstDay(time))
+  const previous=league?.model===2&&league.previous?.model===2&&league.previous.day===day-1?league.previous:null;
+  const makeRows=(time,pickSet,signals,history=false,model=2)=>projects.filter(project=>!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time).map(project=>({
+    project,...formRankEvaluate(project,time,pickSet,signals,model),tie:formRankHash(project.url,kstDay(time))
   })).sort((a,b)=>b.score-a.score||a.tie-b.tie);
   const assignRanks=rows=>{
     let rank=0,last=null;
@@ -826,7 +852,7 @@ function formRankBuildView(at=Date.now()){
       return [row.project.url,{...row,rank}];
     }));
   };
-  const rows=makeRows(at,picks,league?.projects),current=assignRanks(rows);
+  const rows=makeRows(at,picks,league?.projects,false,league?.model||1),current=assignRanks(rows);
   const tied=new Map();
   for(const row of rows)tied.set(row.score,(tied.get(row.score)||0)+1);
   let prior=null;
@@ -849,18 +875,22 @@ function formRankBuildView(at=Date.now()){
   return current;
 }
 function formRankScore(project){return formRankView.get(project.url)?.score??100}
-function formRankCard(project){
+function formRankCard(project,expanded=false){
   const row=formRankView.get(project.url);if(!row)return "";
   const signed=n=>n>0?"+"+n:String(n);
   const delta=row.delta===null?"":` <small title="전날 마지막 집계 기준 · 현재 카탈로그로 재계산">(${signed(row.delta)})</small>`;
   const movement=row.rankDelta===null?"":` · ${row.rankDelta===0?"순위 유지":row.rankDelta>0?"▲ "+row.rankDelta:"▼ "+Math.abs(row.rankDelta)}`;
-  return `<div class="fw-rank-league" style="margin-top:7px;font-size:12px;line-height:1.5">
-    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:5px"><strong>${row.tied?"공동 ":""}${row.rank}위</strong><strong style="font-size:16px">🏆 ${row.score}점</strong>${delta}</div>
+  return `<details class="fw-rank-league" data-rank-url="${escapeHTML(project.url)}"${expanded?" open":""} style="margin-top:7px;font-size:12px;line-height:1.5">
+    <summary style="cursor:pointer;font-weight:800;font-size:16px;width:fit-content;min-height:28px" aria-label="FormRank ${row.score}점 · 상세 내역">${row.score}점</summary>
+    <div style="padding:4px 0 0">
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:5px"><strong>${row.tied?"공동 ":""}${row.rank}위</strong>${delta}</div>
     <div style="font-size:11px;opacity:.85">기본 100점${movement}</div>
     ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span>${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:0 4px;background:${p.points>0?"#e5f7e9":"#fce8e6"};color:${p.points>0?"#155724":"#922525"};white-space:nowrap">${signed(p.points)}</strong></div>`).join("")}
     ${!row.serverKnown?'<div style="font-size:11px;opacity:.75">서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div style="font-size:11px;opacity:.75">활동 데이터 부족 · 활동 지표 제외</div>':""}
+    ${row.parts.some(p=>p.label.startsWith("Firebase 점검 공지"))?'<div style="font-size:11px;opacity:.75">기존 점검 공지 기준 · 실시간 장애 감지 아님</div>':""}
     ${!row.parts.length&&row.serverKnown?'<div style="font-size:11px;opacity:.75">현재 적용된 가감점 없음</div>':""}
-  </div>`;
+    </div>
+  </details>`;
 }
 const autoOption = document.createElement("option");
 autoOption.value = "formrank";
@@ -1081,6 +1111,7 @@ const discoveryObserver=typeof IntersectionObserver==="function"?new Intersectio
 function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]"))discoveryObserver?.observe(card)}
 function render(){
   if(sortElement.value==="formrank")formRankView=formRankBuildView();
+  const expandedRanks=new Set([...cardsElement.querySelectorAll("details.fw-rank-league[open]")].map(el=>el.dataset.rankUrl));
   saveHubView();
   const appliedCount = [modeFilter, connectionFilter, difficultyFilter, firebaseFilter]
     .filter(select => select.value !== "all").length;
@@ -1291,7 +1322,7 @@ function render(){
               <div class="cardCategory">
                 ${categoryLabel[project.category]}
               </div>
-              ${sortElement.value==="formrank"?formRankCard(project):""}
+              ${sortElement.value==="formrank"?formRankCard(project,expandedRanks.has(project.url)):""}
               ${constructionNotice ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:11px;line-height:1.4;white-space:normal">🚧 일부 기능 점검 중</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
 
             </div>
