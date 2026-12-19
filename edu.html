@@ -208,6 +208,12 @@ for(const [id,items] of Object.entries(extraPractice)){
  bank[id].questions.push(...items);
  if(eduCodeLinks[id])eduCodeLinks[id].count=bank[id].questions.length;
 }
+// FINAL SPRINT 15: append-only bitwise exercises preserve saved topic/index records.
+const finalSprintBitPractice={"edu_c_binary":[["0xB4의 10진수 값은?",["180","176","184","164"],0,"B는 11이므로 11×16+4=180입니다.","choice","basic"],["10진수 73을 8비트 2진수로 쓰면?",["01001001","01010001","00101001","01001010"],0,"73=64+8+1이므로 01001001입니다.","choice","application"],["0xA0 + 0x0F의 10진수 값은?",["175"],0,"160+15=175입니다.","short","advanced"]],"edu_c_bits":[["(14u & 9u)의 10진수 값은?",["8","15","7","9"],0,"1110 & 1001 = 1000입니다.","choice","basic"],["(18u | 5u)의 10진수 값은?",["23"],0,"10010 | 00101 = 10111 = 23입니다.","short","application"],["((26u ^ 11u) & 15u)의 값은?",["1"],0,"26 ^ 11 = 17; 17 & 15 = 1입니다.","short","advanced"]],"edu_c_shift":[["(7u << 3)의 값은?",["56","21","28","3"],0,"7×2³=56입니다.","choice","basic"],["(95u >> 3)의 값은?",["11"],0,"95를 8로 나눈 몫은 11입니다.","short","application"],["((23u >> 2) << 1)의 값은?",["10"],0,"23 >> 2 = 5, 이후 왼쪽 한 칸 이동하면 10입니다.","short","advanced"]],"edu_c_mask":[["unsigned mask=0u; mask |= 1u << 5; 실행 후 mask는?",["32","5","16","64"],0,"0번부터 세어 5번 비트의 값은 32입니다.","choice","basic"],["unsigned mask=15u; mask &= ~(1u << 2); 실행 후 mask는?",["11"],0,"1111에서 2번 비트(4)를 끄면 1011 = 11입니다.","short","application"],["unsigned mask=18u; mask |= 1u << 0; mask ^= 1u << 4; 실행 후 mask는?",["3"],0,"18→19(0번 켜기)→3(4번 뒤집기)입니다.","short","advanced"]]};
+for(const [id,items] of Object.entries(finalSprintBitPractice)){
+ bank[id].questions.push(...items);
+ if(eduCodeLinks[id])eduCodeLinks[id].count=bank[id].questions.length;
+}
 const gitTab=document.createElement('button');
 gitTab.type='button';gitTab.className='course-tab hidden';gitTab.dataset.course=gitStart;gitTab.textContent='Git · GitHub';document.querySelector('.course-tabs').append(gitTab);
 const lab=$('git-lab'),gitSteps=['저장소 만들기','파일 편집','커밋','브랜치 생성','변경 커밋','PR 열기','충돌 해결','병합','배포 점검','다시 배포','완료'];
