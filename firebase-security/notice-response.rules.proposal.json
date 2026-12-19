@@ -1,0 +1,94 @@
+{
+  "rules": {
+    "formwheelV2": {
+      "noticeResponseV1": {
+        "notices": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          ".indexOn": [
+            "createdAt"
+          ],
+          "$notice": {
+            ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.admin === true || auth.token.producer === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))) && newData.exists() && (data.exists() || (root.child('formwheelV2/liveBroadcast/history').child($notice).exists() && (!root.child('formwheelV2/liveBroadcast/history').child($notice).child('target').exists() || root.child('formwheelV2/liveBroadcast/history').child($notice).child('target').val() === '*' || root.child('formwheelV2/liveBroadcast/history').child($notice).child('target').val() === '/Formwheel')))",
+            ".validate": "newData.hasChildren(['message','type','createdAt','open']) && (data.exists() ? (newData.child('message').val() === data.child('message').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('type').val() === data.child('type').val()) : (newData.child('message').val() === root.child('formwheelV2/liveBroadcast/history').child($notice).child('message').val() && newData.child('type').val() === root.child('formwheelV2/liveBroadcast/history').child($notice).child('type').val() && newData.child('createdAt').val() === root.child('formwheelV2/liveBroadcast/history').child($notice).child('createdAt').val()))",
+            "message": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+            },
+            "type": {
+              ".validate": "newData.val() === 'notice' || newData.val() === 'urgent' || newData.val() === 'event'"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "open": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "threads": {
+          "$notice": {
+            "posts": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('formwheelV2/noticeResponseV1/notices').child($notice).exists()",
+              "$post": {
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('formwheelV2/noticeResponseV1/notices').child($notice).child('open').val() === true && !data.exists() && newData.exists() && $post === auth.uid + ':' + ((now - now % 30000) + '') && newData.child('uid').val() === auth.uid && newData.child('at').val() === now && !newData.child('deleted').exists() && (newData.child('parent').val() === 'root' || (root.child('formwheelV2/noticeResponseV1/threads').child($notice).child('posts').child(newData.child('parent').val()).child('parent').val() === 'root' && root.child('formwheelV2/noticeResponseV1/threads').child($notice).child('posts').child(newData.child('parent').val()).child('deleted').val() !== true))) || ((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.admin === true || auth.token.producer === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))) && data.exists() && newData.exists() && newData.child('uid').val() === data.child('uid').val() && newData.child('at').val() === data.child('at').val() && newData.child('parent').val() === data.child('parent').val() && newData.child('text').val() === '[삭제됨]' && newData.child('deleted').val() === true)",
+                ".validate": "newData.hasChildren(['uid','text','at','parent'])",
+                "uid": {
+                  ".validate": "newData.isString() && newData.val().length <= 128"
+                },
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+                },
+                "at": {
+                  ".validate": "newData.isNumber() && newData.val() <= now"
+                },
+                "parent": {
+                  ".validate": "newData.isString() && newData.val().length <= 160"
+                },
+                "deleted": {
+                  ".validate": "newData.val() === true"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "official": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('formwheelV2/noticeResponseV1/notices').child($notice).exists()",
+              "$post": {
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.admin === true || auth.token.producer === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))) && root.child('formwheelV2/noticeResponseV1/notices').child($notice).exists() && root.child('formwheelV2/noticeResponseV1/threads').child($notice).child('posts').child($post).child('parent').val() === 'root' && root.child('formwheelV2/noticeResponseV1/threads').child($notice).child('posts').child($post).child('deleted').val() !== true && newData.exists() && newData.child('at').val() === now",
+                ".validate": "newData.hasChildren(['text','at'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+                },
+                "at": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "reactions": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('formwheelV2/noticeResponseV1/notices').child($notice).exists()",
+              "$uid": {
+                ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('formwheelV2/noticeResponseV1/notices').child($notice).child('open').val() === true && auth.uid === $uid",
+                ".validate": "newData.val() === 'like' || newData.val() === 'celebrate' || newData.val() === 'idea' || newData.val() === 'question'"
+              }
+            },
+            "reports": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.admin === true || auth.token.producer === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true)))",
+              "$post": {
+                "$uid": {
+                  ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('formwheelV2/noticeResponseV1/notices').child($notice).exists() && auth.uid === $uid && !data.exists() && newData.val() === true && root.child('formwheelV2/noticeResponseV1/threads').child($notice).child('posts').child($post).exists() && root.child('formwheelV2/noticeResponseV1/threads').child($notice).child('posts').child($post).child('uid').val() !== auth.uid && root.child('formwheelV2/noticeResponseV1/threads').child($notice).child('posts').child($post).child('deleted').val() !== true",
+                  ".validate": "newData.val() === true"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
