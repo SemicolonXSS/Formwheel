@@ -33,6 +33,7 @@ IMPORTANT:
 
 
 const projects = [
+  {"name":"FORM NEXUS","keywords":"nexus 통합 에너지 코어 합성 퀘스트 개인 세계 FormRank","icon":"✦","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"실제 게임·학습 기록으로 8종 에너지와 개인 세계를 성장시키고 코어를 합성하세요. 공개 참여 순위는 서버 연동 베타.","url":"https://semicolonxss.github.io/Formwheel/nexus.html","addedAt":"2026-12-19T10:15:00Z","recent":true},
   {"name":"FORMWHEEL CTF","keywords":"ctf capture the flag 보안 교육 암호 비트 논리 기록 분석 디지털 안전 EDU Code 퍼즐","icon":"🔐","className":"green","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"EDU 보안·코딩 학습과 연동된 60개 가상 보안·암호·코드 추리 퍼즐. 5단계 난이도와 복합 파일 분석에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/CTF.html","addedAt":"2026-12-19T06:00:00Z","recent":true},
   {"name":"억까 맞추기.io","keywords":"억까 맞추기 퀴즈 반전 상식 함정 넌센스 eokgga quiz","icon":"🤯","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"여러 그럴듯한 답 중 출제자가 고른 가장 황당한 답을 맞히는 140문제 고난도 주관식 퀴즈.","url":"https://semicolonxss.github.io/Formwheel/eokgga.html","addedAt":"2026-12-18T04:00:00Z","recent":true},
   {"name":"Escape","keywords":"이스케이프 탈출 이상현상 관찰 VEXOL LAND escape anomaly","icon":"🧭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"반복되는 3D 공간의 이상현상을 찾아 탈출하는 비공포 관찰 게임.","url":"https://semicolonxss.github.io/Formwheel/escape.html","addedAt":"2026-12-15T01:21:00Z","recent":true},

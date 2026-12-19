@@ -176,3 +176,6 @@ exports.refreshVisitorCounts=onSchedule({schedule:"every 1 minutes",region:"us-c
     publishLivePeak(live,timestamp)
   ]);
 });
+
+// FORM NEXUS participation league (separate from local achievement energy).
+exports.nexusParticipationRank=require('./nexus-rank.cjs').buildRank(db);
