@@ -2,6 +2,7 @@
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInAnonymously,getIdTokenResult} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {claimVisibleTime} from "../shared/visitor-time.js";
+import {stayProjectKey} from "../shared/form-rank-core.mjs";
 import {getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp,runTransaction} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",storageBucket:"formwheel.firebasestorage.app",messagingSenderId:"431583088241",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
 const app=getApps().find(x=>x.name==="[DEFAULT]")||initializeApp(config);
@@ -64,7 +65,7 @@ let pendingDurationMs=0;
 let durationOwnerUid=null;
 let durationRetryAfter=0;
 const DURATION_INTERVAL=15000;
-let lastActiveTick=Date.now();
+let lastActiveTick=Date.now(),lastWasVisible=document.visibilityState==="visible",durationSuspended=false;
 const projectStatsKey='Hub';
 const DURATION_MAX_GAP=45000;
 const formatDuration=ms=>{
@@ -78,10 +79,12 @@ async function accumulateDuration(uid,{allowHidden=false}={}){
   const now=Date.now();
   const elapsed=Math.min(DURATION_MAX_GAP,Math.max(0,now-lastActiveTick));
   lastActiveTick=now;
+  const wasVisible=lastWasVisible;
+  lastWasVisible=!durationSuspended&&document.visibilityState==="visible"&&!document.prerendering;
   if(durationOwnerUid!==uid){durationOwnerUid=uid;pendingDurationMs=0;durationRetryAfter=0}
   // Only foreground time counts. Visibility changes explicitly flush the last foreground slice.
-  if(allowHidden||document.visibilityState==="visible"){
-    const claimed=await claimVisibleTime(uid,elapsed,now);
+  if(wasVisible){
+    const claimed=await claimVisibleTime(uid,elapsed,now,true);
     if(durationOwnerUid!==uid||auth.currentUser?.uid!==uid)return;
     pendingDurationMs=Math.min(5*60*1000,pendingDurationMs+claimed);
   }
@@ -258,7 +261,7 @@ async function recordVisitor(user){
   if(!visitorResult.committed||!visitorResult.snapshot.exists())throw new Error("visitor_transaction_not_committed");
   if(auth.currentUser?.uid!==uid)return;
   offerCountryLookup(uid,visitorResult.snapshot.val());
-  recordedVisitorUid=uid;durationOwnerUid=uid;pendingDurationMs=0;durationRetryAfter=0;lastActiveTick=Date.now();
+  recordedVisitorUid=uid;durationOwnerUid=uid;pendingDurationMs=0;durationRetryAfter=0;lastActiveTick=Date.now();lastWasVisible=!durationSuspended&&document.visibilityState==="visible";
   if(visitorRetryTimer){clearTimeout(visitorRetryTimer);visitorRetryTimer=null;}
   visitorRetryAttempts=0;
   if(user.isAnonymous&&visitorNote){
@@ -409,12 +412,14 @@ onAuthStateChanged(auth,async user=>{
 document.addEventListener("visibilitychange",()=>{
  const uid=auth.currentUser?.uid;
  if(document.visibilityState==="hidden")accumulateDuration(uid,{allowHidden:true});
- else lastActiveTick=Date.now();
+ else {lastActiveTick=Date.now();lastWasVisible=!durationSuspended;}
 });
 window.addEventListener("pageshow",event=>{
+ durationSuspended=false;lastActiveTick=Date.now();lastWasVisible=document.visibilityState==="visible";
  if(event.persisted&&connection)void start(auth.currentUser);
 });
 window.addEventListener("pagehide",()=>{
+ durationSuspended=true;
  if(registered)remove(registered).catch(()=>{});
  accumulateDuration(auth.currentUser?.uid,{allowHidden:document.visibilityState==="visible"});
 });
@@ -693,12 +698,13 @@ function renderVisitorAdmin(){
  const chart=document.createElement("div");chart.style.cssText="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;align-items:end;height:110px;margin:12px 0 5px;border-bottom:1px solid #c9cfdd";
  buckets.forEach(b=>{const cell=document.createElement("div");cell.title=b.day+" 신규 "+b.count+"명";cell.style.cssText="display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;min-width:0";const n=document.createElement("span");n.textContent=b.count||"";n.style.cssText="font-size:9px;color:#525b74";const bar=document.createElement("div");bar.style.cssText="width:100%;max-width:28px;border-radius:4px 4px 0 0;background:#6069dc;height:"+Math.max(2,Math.round(b.count/max*83))+"px";cell.append(n,bar);chart.appendChild(cell)});root.appendChild(chart);
  const axis=document.createElement("div");axis.style.cssText="display:flex;justify-content:space-between;font-size:11px;color:#697388;margin-bottom:16px";axis.textContent=buckets[0].day+" → "+buckets[13].day;root.appendChild(axis);
- const projectTotals=new Map();all.forEach(x=>Object.entries(x.projects).forEach(([name,ms])=>{const time=safeNumber(ms);if(time)projectTotals.set(name,(projectTotals.get(name)||0)+time)}));
- const ranking=[...projectTotals].sort((a,b)=>b[1]-a[1]).slice(0,8);
- const projectTitle=document.createElement("strong");projectTitle.textContent="🏆 프로젝트별 기록 체류 시간 TOP 8";root.appendChild(projectTitle);
+ const projectTotals=new Map();all.forEach(x=>Object.entries(x.projects).forEach(([name,ms])=>{const time=safeNumber(ms);if(time){const key=stayProjectKey(name);projectTotals.set(key,(projectTotals.get(key)||0)+time)}}));
+ const ranking=[...projectTotals].sort((a,b)=>b[1]-a[1]);
+ const projectTitle=document.createElement("strong");projectTitle.textContent="🏆 프로젝트별 누적 체류 시간 ("+ranking.length+"개)";root.appendChild(projectTitle);
  const rankingEl=document.createElement("div");rankingEl.style.cssText="margin:8px 0 16px;font-size:12px";
  if(!ranking.length){rankingEl.textContent="수집된 프로젝트 체류 시간이 없습니다."}
- ranking.forEach(([name,ms],i)=>{const line=document.createElement("div");line.style.cssText="padding:6px 0;border-bottom:1px solid #edf0f6";const bar=document.createElement("div");bar.style.cssText="height:5px;background:#e8eaf5;border-radius:5px;margin-top:4px;overflow:hidden";const fill=document.createElement("div");fill.style.cssText="height:100%;background:#6069dc;width:"+Math.max(1,ms/ranking[0][1]*100)+"%";bar.appendChild(fill);const caption=document.createElement("div");caption.textContent=(i+1)+". "+name+" · "+formatDuration(ms);line.append(caption,bar);rankingEl.appendChild(line)});root.appendChild(rankingEl);
+ const more=document.createElement("details");const moreLabel=document.createElement("summary");moreLabel.textContent="나머지 프로젝트 "+Math.max(0,ranking.length-8)+"개";more.appendChild(moreLabel);
+ ranking.forEach(([name,ms],i)=>{const line=document.createElement("div");line.style.cssText="padding:6px 0;border-bottom:1px solid #edf0f6";const bar=document.createElement("div");bar.style.cssText="height:5px;background:#e8eaf5;border-radius:5px;margin-top:4px;overflow:hidden";const fill=document.createElement("div");fill.style.cssText="height:100%;background:#6069dc;width:"+Math.max(1,ms/ranking[0][1]*100)+"%";bar.appendChild(fill);const caption=document.createElement("div");caption.textContent=(i+1)+". "+name+" · "+formatDuration(ms);line.append(caption,bar);(i<8?rankingEl:more).appendChild(line)});if(ranking.length>8)rankingEl.appendChild(more);root.appendChild(rankingEl);
  const header=document.createElement("strong");header.textContent="👥 개별 방문 기록";root.appendChild(header);
  const search=document.createElement("input");search.type="search";search.placeholder="UID 일부 검색 (관리용)";search.setAttribute("aria-label","방문자 검색");search.value=visitorView.query;search.style.cssText="display:block;box-sizing:border-box;width:100%;padding:10px;margin:9px 0;border:1px solid #ccd2e2;border-radius:10px;font:inherit;font-size:12px";search.onchange=()=>{visitorView.query=search.value.trim().toLowerCase();visitorView.page=0;renderVisitorAdmin()};root.appendChild(search);
  let filtered=all.filter(x=>visitorView.period==="all"||x.last>=start||x.first>=start).filter(x=>visitorView.type==="all"||(visitorView.type==="guest"?x.v.accountType==="guest":visitorView.type==="account"?x.v.accountType!=="guest":x.visits>1)).filter(x=>!visitorView.query||x.uid.toLowerCase().includes(visitorView.query));

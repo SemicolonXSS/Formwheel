@@ -1,5 +1,5 @@
 /* Coordinate visible-time samples across tabs on this origin. No account data is changed. */
-export async function claimVisibleTime(uid,elapsed,now=Date.now()){
+export async function claimVisibleTime(uid,elapsed,now=Date.now(),allowUnfocused=false){
  if(!uid||!Number.isFinite(elapsed)||elapsed<=0)return 0;
  const claim=()=>{
   const key="fw:visitor:time-sample:"+uid;
@@ -14,7 +14,8 @@ export async function claimVisibleTime(uid,elapsed,now=Date.now()){
    return document.hasFocus()?elapsed:0;
   }
  };
- if(navigator.locks?.request)return navigator.locks.request("fw:visitor:time:"+uid,claim);
- // Synchronous storage plus focus avoids concurrent foreground writers on older browsers.
- return document.hasFocus()?claim():0;
+ if(navigator.locks?.request){try{return await navigator.locks.request("fw:visitor:time:"+uid,claim)}catch(error){if(!allowUnfocused)throw error;/* Safari may deny locks during suspension. */}}
+ // Synchronous storage coordinates older Safari even during a visibility transition.
+ // Callers must supply only previously visible intervals.
+ return allowUnfocused||document.hasFocus()?claim():0;
 }

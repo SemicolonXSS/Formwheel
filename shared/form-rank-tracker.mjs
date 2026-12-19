@@ -1,31 +1,58 @@
 import {projectId,dayKey,advanceVisit} from "./form-rank-core.mjs";
+import {claimVisibleTime} from "./visitor-time.js";
+import {createStayWriter} from "./project-stay.mjs";
 const id=projectId(location.pathname);
-const excluded=/^(chatgpt|chatgptcom|chatgpt\.com)$/i.test(new URLSearchParams(location.search).get("utm_source")||"");
-if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=="1"&&performance.getEntriesByType("navigation")[0]?.type!=="reload"){
- const [{initializeApp,getApps},{getAuth,onAuthStateChanged,signInAnonymously},{getDatabase,ref,runTransaction}]=await Promise.all([
+const excluded=/^(chatgpt|chatgptcom|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
+const guard=Symbol.for("fw.project-stay.v1");
+if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=="1"&&!window[guard]){
+ window[guard]=true;
+ const [{initializeApp,getApps},{getAuth,onAuthStateChanged,signInAnonymously},{getDatabase,ref,runTransaction,get}]=await Promise.all([
  import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js")]);
  const config={"apiKey":"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE","authDomain":"formwheel.firebaseapp.com","databaseURL":"https://formwheel-default-rtdb.firebaseio.com","projectId":"formwheel","appId":"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
  const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(config),auth=getAuth(app),db=getDatabase(app);
- let started=false,signing=false;
- const visible=()=>!document.hidden&&!document.prerendering;
- const record=async user=>{
-  if(started||!visible()||!user)return;started=true;
+
+ let owner=null,writer=null,signing=false,active=0,rankTarget=null,rankDay=null,rankBusy=false,rankDone=false,rankRetryAt=0;
+ let suspended=false;
+ const visible=()=>!suspended&&document.visibilityState==="visible"&&!document.prerendering;
+ const reload=performance.getEntriesByType("navigation")[0]?.type==="reload";
+ const rankError=error=>{console.debug("FORM RANK tracking unavailable",error.code||error.message);return /permission[_ -]?denied/i.test(String(error.code||error.message))};
+ async function registerRank(user){
   const at=Date.now(),day=dayKey(at),target=ref(db,"formwheelV2/formRankActivity/"+user.uid+"/"+id+"/"+day);
   try{
-   const tx=await runTransaction(target,old=>advanceVisit(old,at),{applyLocally:false});
-   if(!tx.snapshot.exists()||auth.currentUser?.uid!==user.uid)return;
-   let active=0,last=Date.now(),interacted=0;
-   const touch=e=>{if(e.isTrusted)interacted=Date.now()};
-   window.addEventListener("pointerdown",touch,{passive:true});window.addEventListener("keydown",touch,{passive:true});
-   const timer=setInterval(async()=>{
-    const now=Date.now();if(visible()&&interacted&&now-interacted<30000)active+=Math.min(5000,now-last);last=now;
-    if(auth.currentUser?.uid!==user.uid||dayKey(now)!==day||active>=60000){
-     clearInterval(timer);window.removeEventListener("pointerdown",touch);window.removeEventListener("keydown",touch);
-     if(active>=60000&&auth.currentUser?.uid===user.uid&&dayKey(now)===day)try{await runTransaction(target,old=>old&&!old.engaged?{...old,engaged:true}:undefined,{applyLocally:false});}catch(e){console.debug("FORM RANK engagement unavailable",e.code);}
-    }
-   },5000);
-  }catch(e){console.debug("FORM RANK tracking unavailable",e.code);}
- };
- const start=user=>{if(user){void record(user)}else if(!signing&&visible()){signing=true;signInAnonymously(auth).catch(e=>console.debug("FORM RANK auth unavailable",e.code));}};
- onAuthStateChanged(auth,start);document.addEventListener("visibilitychange",()=>{if(visible())start(auth.currentUser)});
+   const snapshot=reload?await get(target):(await runTransaction(target,old=>advanceVisit(old,at),{applyLocally:false})).snapshot;
+   if(owner!==user.uid)return;
+   if(snapshot.exists()){rankTarget=target;rankDay=day;rankDone=snapshot.val()?.engaged===true;void markEngaged();}
+  }catch(error){rankError(error);}
+ }
+ async function markEngaged(){
+  if(rankDone||rankBusy||!rankTarget||active<60000||dayKey(Date.now())!==rankDay||Date.now()<rankRetryAt)return;
+  const uid=owner,target=rankTarget;rankBusy=true;
+  try{
+   const result=await runTransaction(target,old=>old&&!old.engaged?{...old,engaged:true}:undefined,{applyLocally:false});
+   if(owner===uid){rankDone=result.snapshot.val()?.engaged===true;if(!rankDone)rankRetryAt=Date.now()+15000;}
+  }catch(error){if(owner===uid){rankDone=rankError(error);rankRetryAt=Date.now()+15000;}}
+  finally{if(owner===uid)rankBusy=false;}
+ }
+ function start(user){
+  if(!user||!visible()||owner===user.uid)return;
+  writer?.stop();owner=user.uid;active=0;rankTarget=null;rankDay=null;rankBusy=false;rankDone=false;rankRetryAt=0;
+  const uid=user.uid,target=ref(db,"formwheelV2/visitorStats/uniqueVisitors/"+uid);
+  const startedDay=dayKey(Date.now());
+  writer=createStayWriter({user,id,now:Date.now,visible,
+   claim:(...args)=>claimVisibleTime(...args,true),
+   write:updater=>auth.currentUser?.uid===uid?runTransaction(target,updater,{applyLocally:false}):Promise.reject(Error("auth changed")),
+   onSaved:ms=>{if(owner===uid&&dayKey(Date.now())===startedDay){active+=ms;void markEngaged();}},
+   onError:error=>console.warn("Formwheel project duration unavailable",error.code||error.message)});
+  void writer.sample();void registerRank(user);
+ }
+ function authChanged(user){
+  if(owner&&owner!==user?.uid){writer?.stop();writer=null;owner=null;rankTarget=null;}
+  if(user)start(user);
+  else if(!signing&&visible()){signing=true;signInAnonymously(auth).catch(error=>console.debug("FORM RANK auth unavailable",error.code)).finally(()=>{signing=false;});}
+ }
+ onAuthStateChanged(auth,authChanged);
+ setInterval(()=>{void writer?.sample();},15000);
+ document.addEventListener("visibilitychange",()=>{void writer?.sample(visible());if(visible())authChanged(auth.currentUser);});
+ window.addEventListener("pagehide",()=>{suspended=true;void writer?.sample(false);});
+ window.addEventListener("pageshow",()=>{suspended=false;void writer?.sample(visible());if(visible())authChanged(auth.currentUser);});
 }

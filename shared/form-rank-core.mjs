@@ -76,6 +76,15 @@ export const ROUTES=Object.freeze({
   "/formwheel/optical-chaos-v3.html": "optical-chaos-v4"
 });
 export const projectId=pathname=>ROUTES[String(pathname).toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")]||null;
+// Normalize only unambiguous legacy spellings; never redistribute generic "Formwheel" records.
+const projectKeys=new Set(Object.values(ROUTES));
+export function stayProjectKey(raw){
+ const key=String(raw);
+ const normalized=key.replace(/^Formwheel_/i,"").toLowerCase();
+ if(["optical-chaos","optical-chaos-v2","optical-chaos-v3"].includes(normalized))return "optical-chaos-v4";
+ if(projectKeys.has(normalized))return normalized;
+ return key;
+}
 export const dayKey=ms=>Math.floor((ms+9*3600000)/86400000);
 export const WEIGHTS=Object.freeze({unique:10,visits:10,month:10,week:10,today:10,returning:20,growth:10,engagement:10,consistency:10});
 export function advanceVisit(old,at){
