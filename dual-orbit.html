@@ -125,31 +125,23 @@ function perfectWindow(){return isExtremeBeat()?.025:.055;}
 function tap(){if(['idle','fail','clear'].includes(state)){if(!window.orbitRace?.active())start();return;}if(state!=='play'||elapsed()<0)return;let err=elapsed()-times[idx+1];if(err>=-hitWindow()&&err<=hitWindow(true))advance(err);else if(err<-hitWindow()){if(practice){combo=0;$('status').textContent='EARLY';stats();}else{miss++;combo=0;stats();finish(false);}}else advance(null);}
 function toggle(){if(window.orbitRace?.active())return;if(state==='play'){paused=performance.now();state='pause';$('pause').textContent='계속';}else if(state==='pause'){t0+=performance.now()-paused;state='play';$('pause').textContent='일시정지';}}
 $('start').onclick=start;$('pause').onclick=toggle;$('practice').onclick=()=>{if(state==='play'||state==='pause')return;practice=!practice;$('practice').textContent='연습 '+(practice?'ON':'OFF');};$('level').onchange=()=>{$('level').blur();state='idle';$('pause').textContent='일시정지';setup();$('status').textContent='SPACE / X / N 또는 화면 터치로 시작하세요.';};$('hit').addEventListener('pointerdown',e=>{e.preventDefault();tap();});cv.addEventListener('pointerdown',e=>{e.preventDefault();tap();});$('hit').addEventListener('click',e=>{if(e.detail===0)tap();});document.addEventListener('keydown',e=>{if(e.target?.matches('input,textarea'))return;if(e.code==='Escape'){e.preventDefault();toggle();return;}if(!['Space','KeyN','KeyX'].includes(e.code))return;e.preventDefault();e.stopPropagation();if(e.repeat)return;const focused=document.activeElement;if(focused&&/^(BUTTON|SELECT)$/.test(focused.tagName))focused.blur();tap();},true);document.addEventListener('keyup',e=>{if(!e.target?.matches('input,textarea')&&['Space','KeyN','KeyX'].includes(e.code)){e.preventDefault();e.stopPropagation();}},true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')toggle();});
-// Event badges sit above the numbered landing, not inside its number.
-function drawEventLabels(visible,X,Y,s,w,h){
- const labels=[],font=Math.max(11,Math.min(15,s*.27)),height=font+5;
- ctx.save();ctx.font='bold '+font+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+// Paint event symbols over the tile number at the same coordinates (higher draw layer).
+function drawEventLabels(visible,X,Y,s){
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
  for(let j=idx+1;j<=Math.min(idx+3,pts.length-1);j++){
   const ev=activeEvents[j];if(!ev||!visible.includes(j))continue;
-  const q=pts[j],x=X(q),y=Y(q);if(x<0||x>w||y<0||y>h)continue;
-  const label=[ev.flip?(directions[j]===-1?'↶':'↷'):'',ev.bpm?'⚡ '+ev.bpm+' BPM':''].filter(Boolean).join(' ');
-  const width=ctx.measureText(label).width+10;
-  let left=0,top=y-s*.36-height,placed=false;
-  for(let step=0;step<4&&top>=2&&!placed;step++){
-   for(const offset of [0,-s*.45,s*.45,-s*.8,s*.8]){
-    left=Math.max(2,Math.min(w-width-2,x-width/2+offset));
-    const overlapsLabel=labels.some(l=>left<l.left+l.width+3&&left+width+3>l.left&&top<l.top+height+3&&top+height+3>l.top);
-    const overlapsTile=[idx, ...visible.filter(i=>i>idx&&i<=idx+3)].some(i=>{const px=X(pts[i]),py=Y(pts[i]),dx=px-Math.max(left,Math.min(left+width,px)),dy=py-Math.max(top,Math.min(top+height,py));return dx*dx+dy*dy<(s*.29)**2;});
-    if(!overlapsLabel&&!overlapsTile){placed=true;break;}
-   }
-   if(!placed)top-=height+3;
+  const q=pts[j],x=X(q),y=Y(q),arrow=ev.flip?(directions[j]===-1?'↶':'↷'):'';
+  ctx.fillStyle='#111a30';ctx.beginPath();ctx.arc(x,y,s*.235,0,TAU);ctx.fill();
+  if(ev.bpm){
+   ctx.font='bold '+Math.max(9,Math.min(14,s*.22))+'px system-ui';
+   ctx.fillStyle=ev.flip?'#e6aaff':'#ffd78a';
+   ctx.fillText(arrow+'⚡',x,y-s*.105,s*.40);
+   ctx.fillStyle='#ffd78a';ctx.font='bold '+Math.max(9,Math.min(13,s*.20))+'px system-ui';
+   ctx.fillText(String(ev.bpm),x,y+s*.10,s*.40);
+  }else{
+   ctx.fillStyle='#e6aaff';ctx.font='bold '+Math.max(12,Math.min(22,s*.35))+'px system-ui';
+   ctx.fillText(arrow,x,y,s*.40);
   }
-  if(!placed)continue; // The separate preview still shows the event if the tile is at a screen edge.
-  labels.push({left,top,width});
-  if(Math.abs(left+width/2-x)>4||y-(top+height)>s*.5){ctx.strokeStyle=ev.flip?'#e6aaff':'#ffc66d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left+width/2,top+height);ctx.lineTo(x,y-s*.29);ctx.stroke();}
-  ctx.fillStyle='#111a30';ctx.fillRect(left,top,width,height);
-  ctx.strokeStyle=ev.flip?'#e6aaff':'#ffc66d';ctx.lineWidth=1;ctx.strokeRect(left,top,width,height);
-  ctx.fillStyle=ev.bpm?'#ffd78a':'#e6aaff';ctx.fillText(label,left+width/2,top+height/2);
  }
  ctx.restore();
 }
@@ -169,8 +161,9 @@ for(let j=idx+1;j<=last;j++){const q=pts[j];if(j!==idx+1&&occupied.some(v=>Math.
 for(let j=idx-1;j>=first;j--){const q=pts[j];if(!occupied.some(v=>Math.hypot(v.x-q.x,v.y-q.y)<.67)){visible.push(j);occupied.push(q);}}
 visible.sort((a,b)=>Math.abs(b-idx)-Math.abs(a-idx));
 for(const j of visible){const q=pts[j],next=j===idx+1,highlighted=j>idx&&j<=idx+3,ev=activeEvents[j];ctx.save();ctx.globalAlpha=j<idx?.35:j>idx+3?.48:1;ctx.fillStyle=next?targetColor:highlighted?'#4ade80':j===pts.length-1?'#c49a58':j<idx?'#334155':'#657394';ctx.beginPath();ctx.arc(X(q),Y(q),s*(highlighted?.26:.28),0,TAU);ctx.fill();if(next||ev||j===pts.length-1){ctx.strokeStyle=next?'#fef2f2':ev?.flip?'#e6aaff':'#ffc66d';ctx.lineWidth=2;ctx.stroke();}if(highlighted||j===pts.length-1){ctx.fillStyle=highlighted?'#102039':'#fff';ctx.font='bold '+Math.max(11,s*.28)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(highlighted?String(j-idx):'★',X(q),Y(q));}ctx.restore();}
+drawEventLabels(visible,X,Y,s);
 if(idx<angles.length){ctx.save();ctx.strokeStyle='#cbd5e1';ctx.globalAlpha=.42;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(p),Y(p),s,0,TAU);ctx.stroke();ctx.restore();}
-for(const [x,y,color] of [[X(p),Y(p),idx%2?'#a970ff':'#ff922e'],[X(p)+Math.cos(a)*s,Y(p)+Math.sin(a)*s,idx%2?'#ff922e':'#a970ff']]){ctx.beginPath();ctx.arc(x,y,Math.max(2,s*.23),0,TAU);ctx.fillStyle=color;ctx.fill();}drawEventLabels(visible,X,Y,s,w,h);renderEffects(now,X,Y,s,w,h);}
+for(const [x,y,color] of [[X(p),Y(p),idx%2?'#a970ff':'#ff922e'],[X(p)+Math.cos(a)*s,Y(p)+Math.sin(a)*s,idx%2?'#ff922e':'#a970ff']]){ctx.beginPath();ctx.arc(x,y,Math.max(2,s*.23),0,TAU);ctx.fillStyle=color;ctx.fill();}renderEffects(now,X,Y,s,w,h);}
 window.orbitGame={prepare(level){raceFinishedAt=0;raceRetryAt=0;$('level').value=String(level);practice=false;$('practice').textContent='연습 OFF';state='idle';$('pause').textContent='일시정지';setup();},start(at){start(at)},stop(){raceFinishedAt=0;raceRetryAt=0;state='idle';$('pause').textContent='일시정지';setup();},snapshot(){return {progress:idx,score,combo,finishedAt:raceFinishedAt?Math.round(raceFinishedAt):0,state:state==='clear'?'clear':state==='fail'||state==='play'?'play':'idle'}},lock(v){for(const id of ['level','start','practice','pause'])$(id).disabled=v;}};setup();requestAnimationFrame(draw);
 </script>
 <script type="module">
