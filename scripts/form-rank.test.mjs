@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {aggregateRank,advanceVisit,dayKey,projectId,WEIGHTS} from "../shared/form-rank-core.mjs";
+const now=Date.UTC(2026,11,19,10),day=dayKey(now),rec=(count,lastAt=now,engaged=false)=>({count,lastAt,engaged});
+assert.equal(Object.values(WEIGHTS).reduce((a,b)=>a+b),100);
+assert.equal(projectId("/Blitz/"),null);assert.equal(projectId("/IWannaGetTheFlag/"),null);assert.equal(projectId("/Formwheel_Casino/"),null);assert.equal(projectId("/Formwheel/holdem.html"),null);
+assert.equal(projectId("/Formwheel_Reflex/index.html"),"reflex");
+assert.equal(advanceVisit(rec(1),now+1799999),undefined);assert.equal(advanceVisit(rec(1),now+1800000).count,2);
+const raw={};for(let i=0;i<10;i++)raw["u"+i]={reflex:{[day]:rec(i<8?2:1,now,i<6),[day-1]:rec(1,now-86400000)},escape:i<5?{[day]:rec(2)}:undefined};
+const a=aggregateRank(raw,now);assert.equal(a.projects.reflex.unique,10);assert.equal(a.projects.reflex.visits,28);assert.equal(a.projects.reflex.parts.returning,20);assert.equal(a.projects.escape.parts.returning,14.14);
+assert.equal(a.projects.reflex.parts.today,10);assert.equal(a.projects.escape.parts.today,5);assert.equal(a.projects.escape.parts.week,5);assert.equal(a.projects.escape.parts.month,5);
+assert.equal(a.projects.reflex.parts.engagement,6);assert.equal(aggregateRank({u:{reflex:{[day]:rec(99)}}},now,1).projects.reflex,undefined);
+assert.equal(aggregateRank({u:{reflex:{[day]:rec(1)}}},now).projects.reflex,undefined);
+assert.ok(Object.values(a.projects).every(p=>p.score>=0&&p.score<=100));
+console.log("FORM RANK tests passed");

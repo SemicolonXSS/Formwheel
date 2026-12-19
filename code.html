@@ -30,7 +30,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),editor=$('editor'),language=$('language'),output=$('output'),preview=$('preview'),status=$('status');
 const starters={
-html:'<!doctype html>\n<html lang="ko">\n<head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:24px;color:#333}</style></head>\n<body><h1>Hello, Formwheel!</h1><button onclick="alert(\'안녕!\')">클릭</button></body>\n</html>',
+html:'<!doctype html>\n<html lang="ko">\n<head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:24px;color:#333}</style></head>\n<body><h1>Hello, Formwheel!</h1><button onclick="alert(\'안녕!\')">클릭</button><script type="module" src="./shared/form-rank-tracker.mjs"></script></body>\n</html>',
 python:'print("Hello, Formwheel!")',
 fw:'import <basic>\n\nmain() int\n{\n    [Hello, World!];\n}',
 c:'#include <stdio.h>\nint main(void) {\n    printf("Hello, Formwheel!\\n");\n    return 0;\n}',

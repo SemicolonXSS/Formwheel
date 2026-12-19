@@ -46,4 +46,4 @@ $('reset').onclick=()=>{if(!confirm('이 브라우저의 피날레 이벤트 기
 $('certificate').onclick=async()=>{if(!missionIds.every(k=>state.done?.[k]))return;const date=new Date(state.completedAt||Date.now()).toLocaleDateString('ko-KR');const message='🎖️ Formwheel SEASON 2 · UNITE FINALE 완주증\\n5개 서비스 탐험 완료 · '+date+'\\nhttps://semicolonxss.github.io/Formwheel/unite.html';try{await navigator.clipboard.writeText(message);$('message').textContent='완주증 문구를 복사했어요!'}catch{$('message').textContent='복사를 지원하지 않는 브라우저예요.'}};
 window.addEventListener('pageshow',render);window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){state=normalize(stored());render()}else if(['formwheel.aqs.v1','formwheel.hub.next.v1','formwheel.festival.s2.v1','formwheel.rapid2.planner.v1'].includes(e.key))render()});render();
 })();
-</script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>

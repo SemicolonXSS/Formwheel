@@ -153,4 +153,4 @@ $('reset').addEventListener('click',()=>{if(!confirm('모든 도시 진행 데�
 setInterval(()=>{const now=Date.now();settle(Math.min(5,(now-last)/1000));last=now;render()},1000);
 setInterval(save,10000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);render();
 })();
-</script></body></html>
+</script><script type="module" src="../shared/form-rank-tracker.mjs"></script></body></html>

@@ -171,4 +171,4 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&running&&!e.repeat)do
 document.querySelectorAll('.touch button').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||paused||b.disabled)return;if(!keys.has(k))beginAction(k);keys.add(k);b.setPointerCapture?.(e.pointerId)});b.addEventListener('pointerup',()=>{keys.delete(k);endAction(k)});for(const event of ['pointercancel','lostpointercapture'])b.addEventListener(event,()=>{keys.delete(k);jumpCharge.delete(k);shotCharges.delete(k);if(chargeKey===k){chargeKey=null;chargeStart=0}})});
 document.getElementById('opponent').addEventListener('change',e=>{opponent=e.target.value;document.querySelector('.touch').hidden=opponent==='local';document.getElementById('difficultyLabel').hidden=opponent!=='cpu';setSport(sport)});
 setSport('soccer');
-})();</script></body></html>
+})();</script><script type="module" src="../shared/form-rank-tracker.mjs"></script></body></html>

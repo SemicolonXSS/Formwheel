@@ -49,4 +49,4 @@ $('cancel').onclick=()=>{armed=false;snoozed=0;finish('예약 취소')};
 $('stop').onclick=()=>finish('알람 종료');
 $('snooze').onclick=()=>{snoozed=Date.now()+300000;finish('5분 뒤 다시 알림')};
 setInterval(()=>{let d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),key=d.toDateString()+hm;if(snoozed&&Date.now()>=snoozed){snoozed=0;start()}if(armed&&hm===$('time').value&&checks().some(c=>c.checked&&+c.value===d.getDay())&&last!==key){last=key;start()}},500);
-</script></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></html>

@@ -1,0 +1,118 @@
+// Shared route allowlist and deterministic, privacy-preserving scoring.
+export const ROUTES=Object.freeze({
+  "/formwheel/ctf.html": "ctf",
+  "/formwheel/eokgga.html": "eokgga",
+  "/formwheel/escape.html": "escape",
+  "/formwheel/prompt.html": "prompt",
+  "/formwheel/two.html": "two",
+  "/formwheel/dual-orbit.html": "dual-orbit",
+  "/formwheel/loop.html": "loop",
+  "/formwheel/polyrhythm.html": "polyrhythm",
+  "/formwheel/pulse.html": "pulse",
+  "/formwheel/fork-lab.html": "fork-lab",
+  "/formwheel/impact-map.html": "impact-map",
+  "/formwheel/project-rush.html": "project-rush",
+  "/formwheel/unite.html": "unite",
+  "/formwheel/secol-lab.html": "secol-lab",
+  "/formwheel/afterbeat.html": "afterbeat",
+  "/formwheel/workshop": "workshop",
+  "/formwheel/typing.html": "typing",
+  "/formwheel/tycoon": "tycoon",
+  "/formwheel_ruletory": "ruletory",
+  "/formwheel/grid.html": "grid",
+  "/formwheel/pixel-war.html": "pixel-war",
+  "/formwheel/atom.html": "atom",
+  "/formwheel/optical-chaos-v4.html": "optical-chaos-v4",
+  "/formwheel/alarm.html": "alarm",
+  "/formwheel/random-lab.html": "random-lab",
+  "/formwheel/code.html": "code",
+  "/formwheel/daily-challenge.html": "daily-challenge",
+  "/formwheel/beta-lab.html": "beta-lab",
+  "/formwheel/festival.html": "festival",
+  "/formwheel/party.html": "party",
+  "/formwheel/sudoku.html": "sudoku",
+  "/formwheel/calendar.html": "calendar",
+  "/formwheel/edu.html": "edu",
+  "/formwheel/sports": "sports",
+  "/formwheel/board": "board",
+  "/formwheel_sync": "sync",
+  "/formwheel_scribble": "scribble",
+  "/formwheel_whiteboard": "whiteboard",
+  "/formwheel_paint": "paint",
+  "/formwheel_animation": "animation",
+  "/formwheel_mix": "mix",
+  "/formwheel_glitch": "glitch",
+  "/formwheel_maze": "maze",
+  "/formwheel_wheel": "wheel",
+  "/formwheel_quiz": "quiz",
+  "/formwheel_decode": "decode",
+  "/formwheel_edit": "edit",
+  "/formwheel_tool": "tool",
+  "/formwheel_vote": "vote",
+  "/formwheel_check": "check",
+  "/formwheel_ai": "ai",
+  "/formwheel_wiki": "wiki",
+  "/formwheel_aqs": "aqs",
+  "/formwheel_spotlight": "spotlight",
+  "/formwheel_story": "story",
+  "/formwheel_pvp": "pvp",
+  "/formwheel_territory": "territory",
+  "/formwheel_cook": "cook",
+  "/formwheel_button": "button",
+  "/formwheel_battle": "battle",
+  "/formwheel_bomb": "bomb",
+  "/formwheel_reflex": "reflex",
+  "/formwheel_spy": "spy",
+  "/formwheel_clicker": "clicker",
+  "/formwheel_marble": "marble",
+  "/formwheel_gcrown": "gcrown",
+  "/formwheel_time": "time",
+  "/formwheel_music": "music",
+  "/formwheel_piano": "piano",
+  "/formwheel_balance": "balance",
+  "/formwheel_vault": "vault",
+  "/formwheel/optical-chaos.html": "optical-chaos-v4",
+  "/formwheel/optical-chaos-v2.html": "optical-chaos-v4",
+  "/formwheel/optical-chaos-v3.html": "optical-chaos-v4"
+});
+export const projectId=pathname=>ROUTES[String(pathname).toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")]||null;
+export const dayKey=ms=>Math.floor((ms+9*3600000)/86400000);
+export const WEIGHTS=Object.freeze({unique:10,visits:10,month:10,week:10,today:10,returning:20,growth:10,engagement:10,consistency:10});
+export function advanceVisit(old,at){
+ if(old && at-old.lastAt<1800000)return;
+ return {count:(old?.count||0)+1,lastAt:at,engaged:old?.engaged===true};
+}
+export function aggregateRank(raw,at,minUnique=5){
+ const today=dayKey(at),valid=new Set(Object.values(ROUTES)),data=new Map();
+ for(const user of Object.values(raw||{})){
+  if(!user||typeof user!=="object"||Array.isArray(user))continue;
+  for(const [id,days] of Object.entries(user)){
+   if(!valid.has(id)||!days||typeof days!=="object"||Array.isArray(days))continue;
+   const p=data.get(id)||{unique:0,visits:0,month:0,week:0,today:0,previous:0,returning:0,engaged:0,active:new Set()};
+   let total=0,engaged=false,month=false,week=false,previous=false,daily=false;
+   for(const [key,d] of Object.entries(days)){
+    if(!d||!Number.isSafeInteger(d.count)||d.count<1||d.count>48||!Number.isSafeInteger(d.lastAt)||d.lastAt>at+60000||d.lastAt<0||String(dayKey(d.lastAt))!==key)continue;
+    const age=today-Number(key);if(age<0)continue;
+    total+=d.count;engaged ||= d.engaged===true;
+    if(age<30){month=true;p.active.add(Number(key))}
+    if(age<7)week=true;
+    else if(age<14)previous=true;
+    if(age===0)daily=true;
+   }
+   if(total){p.unique++;p.visits+=total;p.month+=Number(month);p.week+=Number(week);p.previous+=Number(previous);p.today+=Number(daily);if(total>1)p.returning++;if(engaged)p.engaged++;data.set(id,p)}
+  }
+ }
+ const rows=[...data].filter(([,p])=>p.unique>=minUnique);
+ const max=key=>Math.max(1,...rows.map(([,p])=>p[key]));
+ const clamp=n=>Math.max(0,Math.min(1,n));
+ const result={};
+ for(const [id,p] of rows){
+  const volume=p.unique/max("unique");
+  // Growth needs at least five recent distinct visitors; smoothing prevents tiny baselines exploding.
+  const growth=p.week>=5?clamp((p.week-p.previous)/Math.max(5,p.previous)):0;
+  const parts={unique:10*volume,visits:10*p.visits/max("visits"),month:10*p.month/max("month"),week:10*p.week/max("week"),today:10*p.today/max("today"),returning:20*Math.sqrt(volume*p.returning/p.unique),growth:10*growth,engagement:10*p.engaged/p.unique,consistency:10*p.active.size/30};
+  const score=Math.round(Object.values(parts).reduce((s,n)=>s+n,0)*100)/100;
+  result[id]={score,unique:p.unique,visits:p.visits,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,Math.round(v*100)/100]))};
+ }
+ return {schema:2,updatedAt:at,projects:result};
+}

@@ -3,6 +3,31 @@
     ".read": false,
     ".write": false,
     "formwheelV2": {
+      "formRankActivity": {
+        ".read": false,
+        ".write": false,
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$project": {
+            "$day": {
+              ".write": "auth != null && auth.uid === $uid && $project.matches(/^(ctf|eokgga|escape|prompt|two|dual-orbit|loop|polyrhythm|pulse|fork-lab|impact-map|project-rush|unite|secol-lab|afterbeat|workshop|typing|tycoon|ruletory|grid|pixel-war|atom|optical-chaos-v4|alarm|random-lab|code|daily-challenge|beta-lab|festival|party|sudoku|calendar|edu|sports|board|sync|scribble|whiteboard|paint|animation|mix|glitch|maze|wheel|quiz|decode|edit|tool|vote|check|ai|wiki|aqs|spotlight|story|pvp|territory|cook|button|battle|bomb|reflex|spy|clicker|marble|gcrown|time|music|piano|balance|vault)$/) && $day.matches(/^[0-9]{5}$/) && newData.exists() && ((!data.exists() && newData.child('count').val() === 1 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === false) || (data.exists() && newData.child('count').val() === data.child('count').val()+1 && newData.child('lastAt').val() >= data.child('lastAt').val()+1800000 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === data.child('engaged').val()) || (data.exists() && newData.child('count').val() === data.child('count').val() && newData.child('lastAt').val() === data.child('lastAt').val() && data.child('engaged').val() === false && newData.child('engaged').val() === true && now >= data.child('lastAt').val()+60000))",
+              ".validate": "newData.hasChildren(['count','lastAt','engaged'])",
+              "count": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 48 && newData.val() % 1 === 0"
+              },
+              "lastAt": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() > 0 && newData.val() <= now+60000"
+              },
+              "engaged": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      },
       "pixelWar": {
         "v1": {
           "players": {
@@ -41,6 +66,10 @@
         }
       },
       "publicVisitorCounts": {
+        "formRank": {
+          ".read": true,
+          ".write": false
+        },
         "live": {
           ".read": true,
           ".write": "auth != null && (auth.token.producer === true || auth.token.admin === true || (auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true))",

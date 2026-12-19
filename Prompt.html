@@ -88,4 +88,4 @@ renderDiff(input,r,kind,mode,rounds);
 result.hidden=false;status.textContent=kind==='local'?'로컬 처리 완료':'AI 요청 생성 완료. 외부 AI는 아직 실행되지 않았습니다.';});
 form.addEventListener('reset',()=>{output.value='';byId('pd-rows').replaceChildren();byId('pd-note').textContent='';diffPanel.open=false;byId('report').textContent='';result.hidden=true;status.textContent='';});
 byId('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='복사 완료';}catch{output.focus();output.select();status.textContent='자동 복사가 불가능합니다. 선택된 텍스트를 직접 복사하세요.';}});
-</script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>

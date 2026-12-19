@@ -776,9 +776,12 @@ const sortElement =
   document.getElementById("sort");
 const sortDirectionButton = document.getElementById("sortDirection");
 // FORM RANK: default automatic recommendation; unknown metrics stay neutral.
+const formRankRoutes={"/formwheel/ctf.html":"ctf","/formwheel/eokgga.html":"eokgga","/formwheel/escape.html":"escape","/formwheel/prompt.html":"prompt","/formwheel/two.html":"two","/formwheel/dual-orbit.html":"dual-orbit","/formwheel/loop.html":"loop","/formwheel/polyrhythm.html":"polyrhythm","/formwheel/pulse.html":"pulse","/formwheel/fork-lab.html":"fork-lab","/formwheel/impact-map.html":"impact-map","/formwheel/project-rush.html":"project-rush","/formwheel/unite.html":"unite","/formwheel/secol-lab.html":"secol-lab","/formwheel/afterbeat.html":"afterbeat","/formwheel/workshop":"workshop","/formwheel/typing.html":"typing","/formwheel/tycoon":"tycoon","/formwheel_ruletory":"ruletory","/formwheel/grid.html":"grid","/formwheel/pixel-war.html":"pixel-war","/formwheel/atom.html":"atom","/formwheel/optical-chaos-v4.html":"optical-chaos-v4","/formwheel/alarm.html":"alarm","/formwheel/random-lab.html":"random-lab","/formwheel/code.html":"code","/formwheel/daily-challenge.html":"daily-challenge","/formwheel/beta-lab.html":"beta-lab","/formwheel/festival.html":"festival","/formwheel/party.html":"party","/formwheel/sudoku.html":"sudoku","/formwheel/calendar.html":"calendar","/formwheel/edu.html":"edu","/formwheel/sports":"sports","/formwheel/board":"board","/formwheel_sync":"sync","/formwheel_scribble":"scribble","/formwheel_whiteboard":"whiteboard","/formwheel_paint":"paint","/formwheel_animation":"animation","/formwheel_mix":"mix","/formwheel_glitch":"glitch","/formwheel_maze":"maze","/formwheel_wheel":"wheel","/formwheel_quiz":"quiz","/formwheel_decode":"decode","/formwheel_edit":"edit","/formwheel_tool":"tool","/formwheel_vote":"vote","/formwheel_check":"check","/formwheel_ai":"ai","/formwheel_wiki":"wiki","/formwheel_aqs":"aqs","/formwheel_spotlight":"spotlight","/formwheel_story":"story","/formwheel_pvp":"pvp","/formwheel_territory":"territory","/formwheel_cook":"cook","/formwheel_button":"button","/formwheel_battle":"battle","/formwheel_bomb":"bomb","/formwheel_reflex":"reflex","/formwheel_spy":"spy","/formwheel_clicker":"clicker","/formwheel_marble":"marble","/formwheel_gcrown":"gcrown","/formwheel_time":"time","/formwheel_music":"music","/formwheel_piano":"piano","/formwheel_balance":"balance","/formwheel_vault":"vault","/formwheel/optical-chaos.html":"optical-chaos-v4","/formwheel/optical-chaos-v2.html":"optical-chaos-v4","/formwheel/optical-chaos-v3.html":"optical-chaos-v4"};
+let formRankSnapshot=null;
+function formRankScore(project){try{const key=formRankRoutes[new URL(project.url).pathname.toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")];const x=formRankSnapshot?.projects?.[key]?.score;return typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=100?x:null}catch{return null}}
 const autoOption = document.createElement("option");
 autoOption.value = "formrank";
-autoOption.textContent = "자동 추천순 (FORM RANK)";
+autoOption.textContent = "FORM RANK · 집계 대기";
 sortElement.prepend(autoOption);
 sortElement.value = "formrank";
 let sortAscending = false;
@@ -1067,27 +1070,8 @@ function render(){
   );
 
   if (sortElement.value === "formrank") {
-    const now = Date.now();
-    const visits = window.FormwheelHubHome?.read?.().visits || {};
-    const metrics = window.FormwheelRankMetrics || {};
-    const clamp = (n) => Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50;
-    const freshness = (date, days) => {
-      const age = (now - Date.parse(date)) / 86400000;
-      return Number.isFinite(age) && age >= 0 ? Math.max(0, 100 * (1 - age / days)) : 50;
-    };
-    const maxOpens = Math.max(1, ...projects.map(p => Math.max(0, Number(visits[p.name.toLowerCase()]?.count) || 0)));
-    const score = p => {
-      const m = metrics[p.name] || {};
-      const local = visits[p.name.toLowerCase()];
-      const localScore = local ? 100 * Math.log1p(Math.max(0, Number(local.count) || 0)) / Math.log1p(maxOpens) : 50;
-      const base = .20 * clamp(m.popularity24h) + .10 * clamp(m.popularity7d)
-        + .20 * clamp(m.returnRate) + .15 * clamp(m.engagement ?? localScore)
-        + .10 * clamp(m.trend) + .10 * clamp(m.activeDwell)
-        + .05 * freshness(p.addedAt, 3) + .05 * freshness(m.updatedAt ?? p.updatedAt, 7)
-        + .05 * clamp(maturityScore(p.name));
-      return base + (discoveryObserver ? 8/(1+discoveryCount(p.name)) : 0);
-    };
-    list.sort((a,b) => score(b) - score(a) || a.name.localeCompare(b.name,"ko"));
+    // Global verified aggregates only; missing projects are unranked, not fake 50-point entries.
+    list.sort((a,b)=>(formRankScore(b)??-1)-(formRankScore(a)??-1)||a.name.localeCompare(b.name,"ko"));
   }
 
   /* SORT: creator-managed list with fallback for new projects. */
@@ -1223,6 +1207,7 @@ function render(){
               <div class="cardCategory">
                 ${categoryLabel[project.category]}
               </div>
+              ${sortElement.value==="formrank"&&formRankScore(project)!==null?`<div style="font-size:12px;font-weight:700">FORM RANK ${formRankScore(project).toFixed(2)} / 100</div>`:""}
               ${constructionNotice ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:11px;line-height:1.4;white-space:normal">🚧 일부 기능 점검 중</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
 
             </div>
@@ -1417,6 +1402,25 @@ function refreshFormRank() {
       cardsElement.contains(document.activeElement)) return;
   render();
 }
+let formRankRequestAt=0;
+async function loadFormRank(){
+  if(document.hidden||Date.now()-formRankRequestAt<30000)return;
+  formRankRequestAt=Date.now();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch("https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/formRank.json",{signal:controller.signal,cache:"no-store",credentials:"omit"});
+    if(!response.ok)throw Error("rank unavailable");
+    const data=await response.json();
+    if(!data||data.schema!==2||!Number.isFinite(data.updatedAt)||data.updatedAt>Date.now()+60000)throw Error("rank pending");
+    formRankSnapshot=data;
+    autoOption.textContent=Date.now()-data.updatedAt>3600000?"FORM RANK · 이전 집계":"FORM RANK · Firebase";
+    refreshFormRank();
+  }catch{autoOption.textContent=formRankSnapshot?"FORM RANK · 이전 집계":"FORM RANK · 집계 대기";}
+  finally{clearTimeout(timer);}
+}
+void loadFormRank();
+setInterval(loadFormRank,300000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void loadFormRank()});
 setInterval(refreshFormRank, 60000);
 window.addEventListener("formwheel-rank-metrics-updated", refreshFormRank);
 

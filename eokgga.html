@@ -62,4 +62,4 @@ function finish(){const total=history.filter(h=>!h.unavailable).length,skipped=h
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));
 $('answerForm').addEventListener('submit',e=>{e.preventDefault();answer($('answer').value)});
 $('weatherLoad').onclick=loadWeather;$('weatherSearch').onclick=searchWeatherCities;$('weatherQuery').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();searchWeatherCities()}});$('skip').onclick=()=>answer('',true);$('next').onclick=advance;$('again').onclick=()=>start(mode);$('home').onclick=openStart;$('quit').onclick=openStart;updateBest();
-</script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
