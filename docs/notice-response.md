@@ -3,6 +3,9 @@
 ## Existing system
 The hub loads assets/live-broadcast.js. Operators write the existing current and history records under formwheelV2/liveBroadcast. The hub toast is temporary; its history uses a stable push ID. The checked-in firebase-security/database.rules.json does not define liveBroadcast or noticeResponseV1. The live project's rules have not been read or changed; actual deployment may differ.
 
+## Release gate
+The hub shows the menu immediately, but `data-enabled="false"` prevents initializing discussion reads/writes until production rule review and emulator authorization tests are complete. Change the flag to true only in a reviewed activation commit after the rules have been approved and verified. Existing LIVE BROADCAST remains unchanged.
+
 ## Workflow
 1. Open the hub's "공지 · 답변 및 의견" panel after signing in with the existing hub login.
 2. An operator (admin/producer claim or existing verified operator email) loads the last 30 broadcast history records and explicitly publishes a hub/global broadcast. Its existing push ID, text, type and time are copied without editing the original. The proposal independently checks the copy against history. Other project-targeted broadcasts are excluded.
