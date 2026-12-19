@@ -38,7 +38,7 @@ window.addEventListener('error', function(event) {
 
 
 <link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
-<link rel="preload" href="./assets/app.js?v=20261219-form-rank-weighted-league" as="script">
+<link rel="preload" href="./assets/app.js?v=20261219-form-rank-popup-maturity" as="script">
 <link rel="preload" href="./shared/settings-state.js?v=20261203-merge" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=20261108-settings3"></script>
@@ -770,7 +770,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
   });
 });
 </script>
-<script src="./assets/app.js?v=20261219-form-rank-weighted-league" id="fw43-app"></script>
+<script src="./assets/app.js?v=20261219-form-rank-popup-maturity" id="fw43-app"></script>
 <script>
 /* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
 (()=>{
@@ -1149,7 +1149,7 @@ if(data?.slug&&(new URLSearchParams(location.search).get('fwFind10')==='1'||data
  document.addEventListener('click',e=>{
   if(finished||panel.contains(e.target))return;
   let link=e.target.closest('a[href]');
-  if(!link){const card=e.target.closest('#projects .card');if(card&&!e.target.closest('button,input,select,textarea,label'))link=card.querySelector('a[href*="Formwheel_"]')||card.querySelector('a[href]');}
+  if(!link){const card=e.target.closest('#projects .card');if(card&&!e.target.closest('button,input,select,textarea,label,summary,details,[data-rank-url]'))link=card.querySelector('a[href*="Formwheel_"]')||card.querySelector('a[href]');}
   if(!link)return;
   let u;try{u=new URL(link.href,location.href)}catch{return}
   if(u.hostname!==location.hostname)return;
@@ -1178,7 +1178,7 @@ if(data?.slug&&(new URLSearchParams(location.search).get('fwFind10')==='1'||data
 </script>
 <script id="fw-card-click-20261025">
 document.addEventListener('click',function(e){
- if(e.defaultPrevented||e.target.closest('a,button,input,select,textarea,label,[role="button"]'))return;
+ if(e.defaultPrevented||e.target.closest('a,button,input,select,textarea,label,summary,details,[data-rank-url],[role="button"]'))return;
  const card=e.target.closest('#projects .card');
  if(!card)return;
  const link=card.querySelector('a[href*="Formwheel_"]')||card.querySelector('a[href]');

@@ -788,10 +788,16 @@ function formRankHash(value,day){
   for(const c of String(day)+":"+value){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
   return h>>>0;
 }
+function formRankMaturityPoints(value){
+  if(value==null||!Number.isFinite(value)||value<0||value>100)return -1;
+  return value>=50?Math.min(5,Math.floor((value-50)/10)+1):-Math.min(5,Math.ceil((50-value)/10));
+}
 function formRankEvaluate(project,at,picks,signals,model=2){
   const parts=[];
   const add=(label,points)=>parts.push({label,points});
   if(picks.has(project.url))add("오늘의 4 PICK",3);
+  const maturity=maturityScore(project.name);
+  add(maturity==null?"개발 진행률 평가 대기":"개발 진행률 추정 · "+maturity+"%",formRankMaturityPoints(maturity));
   // The existing Hub Firebase review notice is a status penalty, not a measured outage.
   if(Object.hasOwn(constructionWarnings,project.name))add("Firebase 점검 공지",-18);
   const age=at-Date.parse(project.addedAt);
@@ -875,22 +881,61 @@ function formRankBuildView(at=Date.now()){
   return current;
 }
 function formRankScore(project){return formRankView.get(project.url)?.score??100}
-function formRankCard(project,expanded=false){
+function formRankCard(project){
   const row=formRankView.get(project.url);if(!row)return "";
+  return `<button type="button" class="fw-rank-league" data-rank-url="${escapeHTML(project.url)}" aria-haspopup="dialog" aria-label="FormRank ${row.score}점 · 상세 내역" style="display:block;margin-top:4px;padding:4px 0;min-height:36px;width:fit-content;max-width:100%;border:0;border-radius:6px;background:transparent;color:inherit;font:800 16px/1.4 system-ui,sans-serif;cursor:pointer;text-align:left">${row.score}점</button>`;
+}
+function formRankPopupContent(row){
   const signed=n=>n>0?"+"+n:String(n);
-  const delta=row.delta===null?"":` <small title="전날 마지막 집계 기준 · 현재 카탈로그로 재계산">(${signed(row.delta)})</small>`;
-  const movement=row.rankDelta===null?"":` · ${row.rankDelta===0?"순위 유지":row.rankDelta>0?"▲ "+row.rankDelta:"▼ "+Math.abs(row.rankDelta)}`;
-  return `<details class="fw-rank-league" data-rank-url="${escapeHTML(project.url)}"${expanded?" open":""} style="margin-top:7px;font-size:12px;line-height:1.5">
-    <summary style="cursor:pointer;font-weight:800;font-size:16px;width:fit-content;min-height:28px" aria-label="FormRank ${row.score}점 · 상세 내역">${row.score}점</summary>
-    <div style="padding:4px 0 0">
-    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:5px"><strong>${row.tied?"공동 ":""}${row.rank}위</strong>${delta}</div>
-    <div style="font-size:11px;opacity:.85">기본 100점${movement}</div>
-    ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span>${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:0 4px;background:${p.points>0?"#e5f7e9":"#fce8e6"};color:${p.points>0?"#155724":"#922525"};white-space:nowrap">${signed(p.points)}</strong></div>`).join("")}
-    ${!row.serverKnown?'<div style="font-size:11px;opacity:.75">서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div style="font-size:11px;opacity:.75">활동 데이터 부족 · 활동 지표 제외</div>':""}
-    ${row.parts.some(p=>p.label.startsWith("Firebase 점검 공지"))?'<div style="font-size:11px;opacity:.75">기존 점검 공지 기준 · 실시간 장애 감지 아님</div>':""}
-    ${!row.parts.length&&row.serverKnown?'<div style="font-size:11px;opacity:.75">현재 적용된 가감점 없음</div>':""}
+  const delta=row.delta==null?"":` <small title="전날 마지막 집계 기준 · 현재 카탈로그로 재계산">(${signed(row.delta)})</small>`;
+  const movement=row.rankDelta==null?"":` · ${row.rankDelta===0?"순위 유지":row.rankDelta>0?"▲ "+row.rankDelta:"▼ "+Math.abs(row.rankDelta)}`;
+  return `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+    <div style="min-width:0"><div style="font-size:12px;font-weight:700;color:#606780">FORM RANK</div>
+      <h2 id="fw-rank-dialog-title" style="margin:4px 0;font-size:20px;line-height:1.3;overflow-wrap:anywhere">${escapeHTML(row.project.name)}</h2>
+      <strong style="font-size:32px;font-variant-numeric:tabular-nums">${row.score}점</strong>${delta}
+      <div style="font-size:13px;margin:2px 0 8px">${row.tied?"공동 ":""}${row.rank}위${movement}</div>
     </div>
-  </details>`;
+    <button type="button" data-rank-close aria-label="순위 상세 닫기" autofocus style="flex:none;width:44px;height:44px;padding:0;border:1px solid #d9dce8;border-radius:12px;background:#f3f5fa;color:#202438;font-size:25px;line-height:1;cursor:pointer">×</button>
+  </div>
+  <div style="border-top:1px solid #d9dce8;border-bottom:1px solid #d9dce8;padding:10px 0;display:grid;gap:7px;font-size:14px">
+    <div style="display:flex;justify-content:space-between;gap:12px"><span>기본 점수</span><strong>100</strong></div>
+    ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="overflow-wrap:anywhere">${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:1px 6px;background:${p.points>0?"#e5f7e9":"#fce8e6"};color:${p.points>0?"#155724":"#922525"};white-space:nowrap;font-variant-numeric:tabular-nums">${signed(p.points)}</strong></div>`).join("")}
+  </div>
+  <div style="margin-top:10px;font-size:12px;line-height:1.6;color:#606780">
+    ${!row.serverKnown?'<div>서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div>활동 데이터 부족 · 활동 지표 제외</div>':""}
+    ${row.parts.some(p=>p.label.startsWith("Firebase 점검 공지"))?'<div>Firebase: 기존 점검 공지 기준 · 실시간 장애 감지 아님</div>':""}
+    <div>개발 진행률은 허브의 기존 추정값이며 실행 검증 결과가 아닙니다.</div>
+  </div>`;
+}
+function openFormRankPopup(trigger){
+  const row=formRankView.get(trigger.dataset.rankUrl);if(!row)return;
+  const old=document.getElementById("fw-rank-dialog");if(old)return;
+  const dialog=document.createElement("dialog");
+  dialog.id="fw-rank-dialog";dialog.setAttribute("aria-labelledby","fw-rank-dialog-title");
+  dialog.style.cssText="position:fixed;inset:0;margin:auto;width:min(92vw,420px);max-width:calc(100vw - 24px);max-height:85vh;max-height:85dvh;overflow:auto;box-sizing:border-box;padding:20px;border:1px solid #d9dce8;border-radius:18px;background:#fff;color:#202438;box-shadow:0 16px 60px #1115;font:14px/1.5 system-ui,sans-serif;z-index:2147483646";
+  dialog.innerHTML=formRankPopupContent(row);
+  document.body.append(dialog);
+  const cleanup=()=>{
+    dialog.remove();
+    if(trigger.isConnected)trigger.focus({preventScroll:true});
+    else [...cardsElement.querySelectorAll(".fw-rank-league")].find(el=>el.dataset.rankUrl===trigger.dataset.rankUrl)?.focus({preventScroll:true});
+  };
+  const close=()=>{if(typeof dialog.close==="function"&&dialog.open)dialog.close();else cleanup()};
+  dialog.querySelector("[data-rank-close]").addEventListener("click",close);
+  dialog.addEventListener("close",cleanup,{once:true});
+  dialog.addEventListener("click",e=>{if(e.target===dialog)close()});
+  dialog.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();close()}});
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else {dialog.setAttribute("open","");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.querySelector("[data-rank-close]").focus()}
+}
+function bindFormRankPopup(container){
+  container.addEventListener("click",event=>{
+    const trigger=event.target.closest("button.fw-rank-league");
+    if(!trigger||!container.contains(trigger))return;
+    event.preventDefault();
+    event.stopPropagation();
+    openFormRankPopup(trigger);
+  });
 }
 const autoOption = document.createElement("option");
 autoOption.value = "formrank";
@@ -1111,7 +1156,6 @@ const discoveryObserver=typeof IntersectionObserver==="function"?new Intersectio
 function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]"))discoveryObserver?.observe(card)}
 function render(){
   if(sortElement.value==="formrank")formRankView=formRankBuildView();
-  const expandedRanks=new Set([...cardsElement.querySelectorAll("details.fw-rank-league[open]")].map(el=>el.dataset.rankUrl));
   saveHubView();
   const appliedCount = [modeFilter, connectionFilter, difficultyFilter, firebaseFilter]
     .filter(select => select.value !== "all").length;
@@ -1322,7 +1366,7 @@ function render(){
               <div class="cardCategory">
                 ${categoryLabel[project.category]}
               </div>
-              ${sortElement.value==="formrank"?formRankCard(project,expandedRanks.has(project.url)):""}
+              ${sortElement.value==="formrank"?formRankCard(project):""}
               ${constructionNotice ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:11px;line-height:1.4;white-space:normal">🚧 일부 기능 점검 중</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
 
             </div>
@@ -1376,6 +1420,7 @@ function render(){
 }
 
 
+bindFormRankPopup(cardsElement);
 cardsElement.addEventListener('click',event => {
   const button=event.target.closest('.fw-category-toggle');
   if(!button)return;
@@ -1512,7 +1557,7 @@ for (const event of ["pointerdown","keydown","scroll","pointermove"]) {
   window.addEventListener(event, () => { rankLastInteraction = Date.now(); }, {passive:true});
 }
 function refreshFormRank() {
-  if (sortElement.value !== "formrank" || document.hidden ||
+  if (sortElement.value !== "formrank" || document.hidden || document.getElementById("fw-rank-dialog") ||
       Date.now() - rankLastInteraction < 15000 ||
       cardsElement.contains(document.activeElement)) return;
   render();
