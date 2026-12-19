@@ -3,7 +3,11 @@ import {getAuth,onIdTokenChanged} from "https://www.gstatic.com/firebasejs/10.14
 import {getDatabase,ref,get,onValue,query,orderByChild,limitToLast,set,remove,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import {REACTIONS,keyFor,operator,eligibleNotice,cleanMessage,threadRows,unreadAnswers} from "./notice-response-model.mjs";
 const root=document.getElementById("fw-notice-response");
-if(root) root.addEventListener("toggle",()=>{if(root.open&&!root.dataset.started){root.dataset.started="true";start()}});
+if(root?.dataset.enabled==="true"){
+ root.querySelector("[data-content]").textContent="열면 공지 답변을 불러옵니다.";
+ const activate=()=>{if(root.open&&!root.dataset.started){root.dataset.started="true";start()}};
+ root.addEventListener("toggle",activate);activate();
+}
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
 function button(text,fn){const b=el("button",text);b.type="button";b.onclick=fn;return b}
 function start(){
