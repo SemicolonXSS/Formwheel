@@ -860,15 +860,22 @@ function formRankTieMetrics(parts){
 function formRankCompare(a,b){
   return b.score-a.score||a.penalty-b.penalty||a.positiveCount-b.positiveCount;
 }
+// Random display order is assigned once per page load, and never decides the rank.
+const formRankDisplayKeys=new Map();
+function formRankDisplayKey(url){
+  if(!formRankDisplayKeys.has(url))formRankDisplayKeys.set(url,Math.random());
+  return formRankDisplayKeys.get(url);
+}
 function formRankAssignRanks(rows){
-  // Stable sort preserves input order for fully equal ranks.
-  const sorted=rows.map(row=>({...row,...formRankTieMetrics(row.parts)})).sort(formRankCompare);
+  const sorted=rows.map(row=>({...row,...formRankTieMetrics(row.parts),
+    displayKey:formRankDisplayKey(row.project?.url??row.url)
+  })).sort((a,b)=>formRankCompare(a,b)||a.displayKey-b.displayKey);
   let rank=0;
   return sorted.map((row,i)=>{
     if(i===0||formRankCompare(sorted[i-1],row)!==0)rank=i+1;
     const tied=(i>0&&formRankCompare(sorted[i-1],row)===0)||
       (i+1<sorted.length&&formRankCompare(row,sorted[i+1])===0);
-    return {...row,rank,tied};
+    return {...row,rank,tied,displayOrder:i};
   });
 }
 function formRankBuildView(at=Date.now()){
@@ -1257,7 +1264,7 @@ function render(){
   );
 
   if (sortElement.value === "formrank") {
-    list.sort((a,b)=>(formRankView.get(a.url)?.rank??Infinity)-(formRankView.get(b.url)?.rank??Infinity));
+    list.sort((a,b)=>(formRankView.get(a.url)?.displayOrder??Infinity)-(formRankView.get(b.url)?.displayOrder??Infinity));
   }
 
   /* SORT: creator-managed list with fallback for new projects. */

@@ -146,8 +146,10 @@ console.log("60 KST days of picks, retries and previous totals passed");
 vm.runInContext(hub.slice(hub.indexOf("function formRankLabGroup("),hub.indexOf("window.FormwheelOpenRankLab=")),ctx);
 const make=(name,points)=>({project:{name,url:name},parts:points.map(points=>({label:"other",points})),score:100+points.reduce((a,b)=>a+b,0)});
 ctx.fixture=[make("D",[-30,15]),make("C",[-25,5,5]),make("B",[-20,2,3]),make("A",[-20,5]),make("A2",[-10,-10,5,0]),make("High",[-40,30]),make("Low",[-16])];
+// Fix the test keys to avoid random expectations; A2 appears before A but shares rank 2.
+evalIn("formRankDisplayKeys.set('A',0.9);formRankDisplayKeys.set('A2',0.1)");
 const ranked=JSON.parse(evalIn("JSON.stringify(formRankAssignRanks(fixture).map(r=>[r.project.name,r.rank,r.tied,r.penalty,r.positiveCount]))"));
-assert.deepEqual(ranked,[["High",1,false,40,1],["A",2,true,20,1],["A2",2,true,20,1],["B",4,false,20,2],["C",5,false,25,2],["D",6,false,30,1],["Low",7,false,16,0]]);
+assert.deepEqual(ranked,[["High",1,false,40,1],["A2",2,true,20,1],["A",2,true,20,1],["B",4,false,20,2],["C",5,false,25,2],["D",6,false,30,1],["Low",7,false,16,0]]);
 assert.equal(evalIn("JSON.stringify(formRankLabSimulate(formRankAssignRanks(fixture),{}).map(r=>[r.name,r.rank,r.tied,r.penalty,r.positiveCount]))"),JSON.stringify(ranked));
 assert.ok(evalIn("formRankLabSimulate(formRankAssignRanks(fixture),{other:0}).every(r=>r.score===100&&r.rank===1&&r.tied&&r.penalty===0&&r.positiveCount===0)"));
 assert.equal(evalIn("JSON.stringify(formRankLabSimulate(formRankAssignRanks(fixture),{other:50}).map(r=>r.rank))"),JSON.stringify(ranked.map(r=>r[1])));
@@ -177,4 +179,10 @@ console.log("FormRank tie criteria, competition ranks, Rank Lab and prior-day re
 assert.equal(evalIn("delete dayTwo.previous;formRankSnapshot.picks=dayTwo;[...formRankBuildView(nextAt).values()].every(r=>r.rankDelta===null)"),true);
 // Exercise the Hub's actual sort statement with a reversed input and compare rank tiers.
 const hubSort=hub.match(/if \(sortElement.value === "formrank"\) \{\s*list\.sort\(.*?\);\s*\}/s)[0];
-assert.equal(evalIn("formRankView=formRankBuildView(nextAt);var sortElement={value:'formrank'},list=projects.filter(p=>!p.mergedInto).reverse();"+hubSort+";list.every((p,i)=>i===0||formRankView.get(list[i-1].url).rank<=formRankView.get(p.url).rank)"),true);
+assert.equal(evalIn("formRankView=formRankBuildView(nextAt);var sortElement={value:'formrank'},list=projects.filter(p=>!p.mergedInto).reverse();"+hubSort+";list.every((p,i)=>i===0||formRankView.get(list[i-1].url).displayOrder<formRankView.get(p.url).displayOrder)"),true);
+
+// Swapping display keys moves only the fully tied projects, without changing rank numbers.
+assert.equal(evalIn("formRankDisplayKeys.set('A',0.1);formRankDisplayKeys.set('A2',0.9);JSON.stringify(formRankAssignRanks(fixture).slice(1,3).map(r=>[r.project.name,r.rank]))"),JSON.stringify([["A",2],["A2",2]]));
+assert.equal(evalIn("formRankDisplayKey('new-url')===formRankDisplayKey('new-url')"),true);
+assert.equal(evalIn("JSON.stringify(formRankAssignRanks(fixture).map(r=>[r.project.name,r.rank]))"),evalIn("JSON.stringify(formRankAssignRanks([...fixture].reverse()).map(r=>[r.project.name,r.rank]))"));
+console.log("Fully tied display randomization is stable during a page load and independent of rank");
