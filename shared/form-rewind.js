@@ -21,6 +21,10 @@
   if(value===null||value===undefined||value==="")return years[0]??null;
   return /^\d{4}$/.test(String(value))&&years.includes(Number(value))?Number(value):null;
  }
+ function countdown(target,now=Date.now()){
+  const seconds=Math.max(0,Math.ceil((target-now)/1000));
+  return {days:Math.floor(seconds/86400),hours:Math.floor(seconds/3600)%24,minutes:Math.floor(seconds/60)%60,seconds:seconds%60};
+ }
  function count(v){return Number.isSafeInteger(v)&&v>=0?v:null}
  function yearlyRows(analytics,year,now=Date.now()){
   if(analytics?.schema!==1||!analytics.daily||typeof analytics.daily!=="object")return [];
@@ -36,5 +40,5 @@
   for(const [date,n] of rows){const month=date.slice(0,7);months.set(month,(months.get(month)||0)+n)}
   return [...months];
  }
- return Object.freeze({firstYear,schedule,availableYears,selectYear,count,yearlyRows,monthlyRows});
+ return Object.freeze({firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
 });

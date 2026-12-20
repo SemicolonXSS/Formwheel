@@ -1,7 +1,7 @@
 (()=>{
 "use strict";
 const api=window.FormRewind, $=id=>document.getElementById(id), story=$("story"), controls=$("controls"), archive=$("archive");
-const requested=new URLSearchParams(location.search).get("year"), now=Date.now(), year=api.selectYear(requested,now);
+const requested=new URLSearchParams(location.search).get("year"), now=Date.now(), year=api.selectYear(requested??String(api.schedule(now).year),now);
 const season=api.schedule(now), years=api.availableYears(now), live=season.open&&year===season.year;
 const fmt=n=>n===null?"미집계":n.toLocaleString("ko-KR");
 const dateFmt=t=>new Date(t).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"});
@@ -16,8 +16,28 @@ if(years.length){
  archive.onchange=()=>location.assign("./rewind.html?year="+encodeURIComponent(archive.value));
 }
 if(!year){
- heading("FORM REWIND","아직 공개되지 않았어요.");
- story.append(el("p","새 결산은 매년 12월 22일 00:00 (한국 시간)에 시작합니다."),el("p","공개 예정: "+dateFmt(season.open?season.next:season.start),"muted"));
+ const targetYear=season.year, target=season.start;
+ if(season.open|| (requested!==null&&requested!==String(targetYear))){
+  heading("FORM REWIND","이 결산은 아직 열 수 없어요.");
+  const link=el("a","올해 결산 보기");link.href="./rewind.html?year="+targetYear;story.append(link);
+  return;
+ }
+ heading("FORM REWIND",targetYear+" 공개까지");
+ const clock=el("div",undefined,"countdown");clock.setAttribute("role","timer");clock.setAttribute("aria-live","off");
+ const units=["일","시간","분","초"],digits=[];
+ for(const unit of units){const part=el("div",undefined,"countdown-part"),digit=el("strong","00");digits.push(digit);part.append(digit,el("span",unit));clock.append(part)}
+ story.append(clock,el("p","공개 예정: "+dateFmt(target)+" KST","muted"),el("p","공개 시 자동으로 결산 화면이 열립니다."));
+ let timer,opening=false;
+ function tick(){
+  if(opening)return;
+  const current=Date.now();
+  if(current>=target){opening=true;clearInterval(timer);location.replace("./rewind.html?year="+targetYear);return}
+  const remaining=api.countdown(target,current);
+  [remaining.days,remaining.hours,remaining.minutes,remaining.seconds].forEach((n,i)=>{const value=String(n).padStart(2,"0");if(digits[i].textContent!==value)digits[i].textContent=value});
+ }
+ tick();if(!opening)timer=setInterval(tick,250);
+ window.addEventListener("pageshow",tick);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
  return;
 }
 document.title="FORM REWIND "+year+" · Formwheel";

@@ -22,3 +22,10 @@ assert.deepEqual(r.monthlyRows(rows),[["2026-01",10],["2026-02",6]]);
 assert.deepEqual(r.yearlyRows(null,2026),[]);
 assert.equal(r.count(null),null);assert.equal(r.count(0),0);
 console.log("FORM REWIND: annual KST boundaries, archive gating, invalid dates and suppressed counts passed.");
+
+const release=time("2026-12-21T15:00:00Z");
+assert.deepEqual(r.countdown(release,release-90061000),{days:1,hours:1,minutes:1,seconds:1});
+assert.deepEqual(r.countdown(release,release-1),{days:0,hours:0,minutes:0,seconds:1});
+assert.deepEqual(r.countdown(release,release),{days:0,hours:0,minutes:0,seconds:0});
+assert.deepEqual(r.countdown(release,release+5000),{days:0,hours:0,minutes:0,seconds:0});
+console.log("Countdown boundaries passed.");
