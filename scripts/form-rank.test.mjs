@@ -76,8 +76,15 @@ assert.ok(evalIn("formRankView=formRankBuildView(now);formRankPopupContent(formR
 assert.ok(evalIn("formRankCard(projects[0]).startsWith('<button')"));
 assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')"));
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),81);
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),144);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),97);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),160);
+for(const [name,stage,points] of [["TWO","test",-2],["Reflex","yellow",-7],["Piano","red",-15],["Escape","clear",0]]){
+ const penalty=evalIn(`formRankEvaluate({name:'${name}',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.filter(p=>p.label.startsWith('Firebase 점검 공지'))`);
+ assert.equal(penalty.length,points?1:0);
+ assert.equal(penalty[0]?.points??0,points);
+ for(const filter of ["all","review","test","yellow","red","clear"])
+  assert.equal(evalIn(`matchesReview('${name}','${filter}')`),filter==="all"||filter===stage||(filter==="review"&&stage!=="clear"));
+}
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{bonuses:{live:5}}},1).score"),111);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{points:{live:999,weekUsers:-20}}}).score"),99);
 for(const [value,want] of [[null,-1],[undefined,-1],[0,-5],[9,-5],[10,-4],[39,-2],[40,-1],[49,-1],[50,1],[59,1],[60,2],[70,3],[80,4],[90,5],[100,5],[101,-1],[-1,-1]])

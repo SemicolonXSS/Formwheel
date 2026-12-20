@@ -794,6 +794,21 @@ function formRankMaturityPoints(value){
   if(value==null||!Number.isFinite(value)||value<0||value>100)return -1;
   return value>=50?Math.min(5,Math.floor((value-50)/10)+1):-Math.min(5,Math.ceil((50-value)/10));
 }
+const reviewStages={
+  test:{label:"실전 테스트",points:-2,bg:"#e6f8f4",ink:"#075c51",border:"#70c3b3"},
+  yellow:{label:"노랑 · 검증 중",points:-7,bg:"#fff8dc",ink:"#694600",border:"#dbb440"},
+  red:{label:"빨강 · 수정 필요",points:-15,bg:"#fff0f0",ink:"#962332",border:"#e88f98"}
+};
+function reviewStage(name){
+  if(!Object.hasOwn(constructionWarnings,name))return "clear";
+  if(name==="TWO")return "test";
+  if(["Piano","Balance","Form","Check"].includes(name))return "red";
+  return "yellow";
+}
+function matchesReview(name,filter){
+  const stage=reviewStage(name);
+  return filter==="all" || (filter==="review" ? stage!=="clear" : stage===filter);
+}
 function formRankEvaluate(project,at,picks,signals,model=2){
   const parts=[];
   const add=(label,points)=>parts.push({label,points});
@@ -803,7 +818,8 @@ function formRankEvaluate(project,at,picks,signals,model=2){
   const maturity=maturityScore(project.name);
   add(maturity==null?"개발 진행률 평가 대기":"개발 진행률 추정 · "+maturity+"%",formRankMaturityPoints(maturity));
   // The existing Hub Firebase review notice is a status penalty, not a measured outage.
-  if(Object.hasOwn(constructionWarnings,project.name))add("Firebase 점검 공지",-18);
+  const review=reviewStages[reviewStage(project.name)];
+  if(review)add("Firebase 점검 공지 · "+review.label,review.points);
   const age=at-Date.parse(project.addedAt);
   if(!project.indexedAt&&Number.isFinite(age)&&age>=0){
     if(age<7*86400000)add("최근 허브 등록",5);
@@ -1011,7 +1027,7 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 }
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
-  "TWO": "온라인 방 생성·참가·메시지 전송 권한 검증 필요",
+  "TWO": "온라인 방 생성·참가·메시지 전송 테스트",
     "Battle": "온라인 방 만들기·참가와 퀴즈 목록 불러오기",
   "Risk": "온라인 방 만들기·참가",
   "GCrown": "온라인 방 만들기·참가",
@@ -1042,7 +1058,7 @@ const modeFilter = document.getElementById("modeFilter");
 const firebaseFilter = document.createElement("select");
 firebaseFilter.id = "firebaseFilter";
 firebaseFilter.setAttribute("aria-label", "Firebase 연동 상태");
-for (const [value,label] of [["all","전체 Firebase 상태"],["review","공사 중·검증 필요"],["clear","공사 중 표시 없음"]]) { const option = document.createElement("option"); option.value = value; option.textContent = label; firebaseFilter.append(option); }
+for (const [value,label] of [["all","전체 Firebase 상태"],["review","전체 점검 대상"],["test","실전 테스트 (-2점)"],["yellow","노랑 · 검증 중 (-7점)"],["red","빨강 · 수정 필요 (-15점)"],["clear","공사 중 표시 없음"]]) { const option = document.createElement("option"); option.value = value; option.textContent = label; firebaseFilter.append(option); }
 const firebaseLabel = document.createElement("label"); firebaseLabel.append("Firebase ", firebaseFilter); document.getElementById("difficultyFilter").closest("label").after(firebaseLabel);
 
 const connectionFilter = document.getElementById("connectionFilter");
@@ -1231,7 +1247,7 @@ function render(){
     (modeFilter.value === "all" || project.mode === modeFilter.value || (project.mode === "both" && modeFilter.value !== "both")) &&
     (connectionFilter.value === "all" || project.connection === connectionFilter.value) &&
     (difficultyFilter.value === "all" || project.difficulty === difficultyFilter.value) &&
-    (firebaseFilter.value === "all" || (firebaseFilter.value === "review" ? Object.prototype.hasOwnProperty.call(constructionWarnings, project.name) : !Object.prototype.hasOwnProperty.call(constructionWarnings, project.name)))
+    matchesReview(project.name,firebaseFilter.value)
   );
 
   if (sortElement.value === "formrank") {
@@ -1335,6 +1351,7 @@ function render(){
             : "⭐⭐⭐";
 
 
+      const review=reviewStages[reviewStage(project.name)];
       const constructionNotice = constructionWarnings[project.name] || "";
 
       const newBadge =
@@ -1373,7 +1390,7 @@ function render(){
                 ${categoryLabel[project.category]}
               </div>
               ${sortElement.value==="formrank"?formRankCard(project):""}
-              ${constructionNotice ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid #dbbb72;background:#fff8e9;color:#684817;font-size:11px;line-height:1.4;white-space:normal">🚧 일부 기능 점검 중</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
+              ${review ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid ${review.border};background:${review.bg};color:${review.ink};font-size:11px;line-height:1.4;white-space:normal">${review.label} · ${review.points}점</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
 
             </div>
 
