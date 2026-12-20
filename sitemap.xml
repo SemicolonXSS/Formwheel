@@ -187,6 +187,12 @@
     <loc>https://semicolonxss.github.io/Formwheel/about.html</loc>
   </url>
   <url>
+    <loc>https://semicolonxss.github.io/Formwheel/about/brand-en.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel/about/brand.html</loc>
+  </url>
+  <url>
     <loc>https://semicolonxss.github.io/Formwheel/achievement.html</loc>
   </url>
   <url>
@@ -233,6 +239,9 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel/duck.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel/edu-atom.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel/edu.html</loc>
@@ -317,6 +326,9 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel/optical-chaos.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel/parking.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel/party.html</loc>
@@ -430,7 +442,16 @@
     <loc>https://semicolonxss.github.io/Formwheel_AI/</loc>
   </url>
   <url>
+    <loc>https://semicolonxss.github.io/Formwheel_AI/prompt.html</loc>
+  </url>
+  <url>
     <loc>https://semicolonxss.github.io/Formwheel_AQS/</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_AQS/project-rush.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_AQS/spotlight.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Animation/</loc>
@@ -449,6 +470,12 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Check/</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Check/fork-lab.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Check/impact-map.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Clicker/</loc>
@@ -490,6 +517,9 @@
     <loc>https://semicolonxss.github.io/Formwheel_Form/</loc>
   </url>
   <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Form/vote.html</loc>
+  </url>
+  <url>
     <loc>https://semicolonxss.github.io/Formwheel_GCrown/</loc>
   </url>
   <url>
@@ -520,6 +550,9 @@
     <loc>https://semicolonxss.github.io/Formwheel_Music/battle.html</loc>
   </url>
   <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Music/loop.html</loc>
+  </url>
+  <url>
     <loc>https://semicolonxss.github.io/Formwheel_Note/</loc>
   </url>
   <url>
@@ -532,6 +565,12 @@
     <loc>https://semicolonxss.github.io/Formwheel_Paint/</loc>
   </url>
   <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Paint/animation.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Paint/whiteboard.html</loc>
+  </url>
+  <url>
     <loc>https://semicolonxss.github.io/Formwheel_Piano/</loc>
   </url>
   <url>
@@ -539,6 +578,9 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Quiz/battle.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Quiz/classic-battle.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Quiz/echo.html</loc>
@@ -578,6 +620,12 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Tool/</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Tool/alarm.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Tool/decode.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Vault/</loc>
@@ -755,14 +803,5 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/semicolon/timeline/</loc>
-  </url>
-  <url>
-    <loc>https://semicolonxss.github.io/Formwheel/parking.html</loc>
-  </url>
-  <url>
-    <loc>https://semicolonxss.github.io/Formwheel/about/brand.html</loc>
-  </url>
-  <url>
-    <loc>https://semicolonxss.github.io/Formwheel/about/brand-en.html</loc>
   </url>
 </urlset>
