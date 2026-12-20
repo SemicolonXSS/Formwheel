@@ -7,7 +7,7 @@ function appScript(name){
  return blocks[0][2];
 }
 class Element{
- constructor(tag='div',value=''){this.tagName=tag;this.value=value;this.children=[];this.hidden=false;this.disabled=false;this.readOnly=false;this.checked=false;this.style={};this.listeners={};this.textContent='';this.parentElement={hidden:false};this.classList={add(){},toggle(){},contains(){return false}}}
+ constructor(tag='div',value=''){this.tagName=tag;this.value=value;this.children=[];this.hidden=false;this.disabled=false;this.readOnly=false;this.checked=false;this.style={};this.listeners={};this.textContent='';this.parentElement={hidden:false};this.selectionStart=0;this.selectionEnd=0;this.maxLength=3000;const classes=new Set();this.classList={add(name){classes.add(name)},toggle(name,on){if(on)classes.add(name);else classes.delete(name)},contains(name){return classes.has(name)}}}
  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn)}
  dispatchEvent(event){event.target=this;for(const fn of this.listeners[event.type]||[])fn(event);this['on'+event.type]?.(event);return true}
  click(){this.dispatchEvent({type:'click'})}
@@ -17,11 +17,12 @@ class Element{
  replaceChildren(...els){this.children=[];this.textContent='';if(this.tagName==='select')this.value='';this.append(...els)}
  setAttribute(){}
  focus(){}
+ setRangeText(text,start,end){this.value=this.value.slice(0,start)+text+this.value.slice(end);this.selectionStart=this.selectionEnd=start+text.length}
  querySelectorAll(tag){return this.children.flatMap(c=>[...(c.tagName===tag?[c]:[]),...c.querySelectorAll(tag)])}
  set selectedIndex(i){this.value=String(this.children[i]?.value??'')}
  get selectedIndex(){return this.children.findIndex(c=>String(c.value)===String(this.value))}
 }
-function harness(name,{now=new Date(2026,11,19,6,59,0).getTime(),storage={}}={}){
+function harness(name,{now=new Date(2026,11,19,6,59,0).getTime(),storage={},storageWritesFail=false}={}){
  const clock={now},data=new Map(Object.entries(storage)),ids={};
  const defaults=name==='typing'?{mode:'general',lang:'ko',level:'easy',duration:'60',snippet:'',answer:'',customText:''}:name==='alarm'?{time:'07:00',mode:'',difficulty:'2'}:{difficulty:'normal'};
  for(const [id,value] of Object.entries(defaults))ids[id]=new Element(['mode','lang','level','duration','snippet','difficulty'].includes(id)?'select':'input',value);
@@ -30,7 +31,7 @@ function harness(name,{now=new Date(2026,11,19,6,59,0).getTime(),storage={}}={})
  const document=new Element(),window=new Element();document.getElementById=el;document.createElement=tag=>new Element(tag);document.createDocumentFragment=()=>new Element();document.querySelectorAll=()=>Object.values(ids).filter(x=>['input','select'].includes(x.tagName)).concat(name==='alarm'?el('days').querySelectorAll('input'):[]);document.hidden=false;
  class FakeDate extends Date{constructor(...args){super(...(args.length?args:[clock.now]))}static now(){return clock.now}}
  let seq=0;const intervals=new Map();
- const context=vm.createContext({document,window,Option:function(txt,value){const e=new Element('option',String(value));e.textContent=txt;return e},Date:FakeDate,performance:{now:()=>clock.now-now},localStorage:{getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)},setInterval:fn=>{const k=++seq;intervals.set(k,fn);return k},clearInterval:k=>intervals.delete(k),setTimeout:()=>++seq,clearTimeout(){},confirm:()=>true,console,Event:function(type,props={}){return {type,...props}}});
+ const context=vm.createContext({document,window,Option:function(txt,value){const e=new Element('option',String(value));e.textContent=txt;return e},Date:FakeDate,performance:{now:()=>clock.now-now},localStorage:{getItem:key=>data.get(key)??null,setItem:(key,value)=>{if(storageWritesFail)throw new Error('quota');data.set(key,value)},removeItem:key=>{if(storageWritesFail)throw new Error('denied');data.delete(key)}},setInterval:fn=>{const k=++seq;intervals.set(k,fn);return k},clearInterval:k=>intervals.delete(k),setTimeout:()=>++seq,clearTimeout(){},confirm:()=>true,console,Event:function(type,props={}){return {type,...props}}});
  vm.runInContext(appScript(name),context,{filename:name+'.html'});
  return {el,clock,data,document,window,run:code=>vm.runInContext(code,context),tick:()=>{for(const fn of [...intervals.values()])fn()}};
 }
@@ -58,6 +59,42 @@ test('Typing does not save absurd one-frame scores or accept a late input before
  assert.equal(el('speed').textContent,0);assert.equal(data.has('fw-typing-lab-best-v1'),false);
  el('restart').click();el('duration').value='30';event(el('duration'),'change');event(answer,'beforeinput',{inputType:'insertText'});clock.now+=31000;answer.value='A';event(answer,'input');
  assert.equal(answer.value,'');assert.equal(answer.disabled,true);assert.equal(el('progress').textContent,'0%');assert.equal(data.has('fw-typing-lab-best-v1'),false);
+});
+test('Typing can change a selected example without disabling repeat mode',()=>{
+ const {el}=harness('typing');el('mode').value='python';event(el('mode'),'change');
+ assert.equal(el('repeat').checked,true);assert.equal(el('next').disabled,false);
+ const old=el('snippet').value;el('answer').value='x';event(el('answer'),'input');el('next').click();
+ assert.notEqual(el('snippet').value,old);assert.equal(el('repeat').checked,true);assert.equal(el('answer').value,'');assert.equal(el('remaining').textContent,'60초');
+});
+test('Typing code indentation allows keyboard focus to move after Escape',()=>{
+ const {el}=harness('typing');el('mode').value='python';event(el('mode'),'change');
+ const a=el('answer');let blocked=false;const key=(k,props={})=>{blocked=false;event(a,'keydown',{key:k,preventDefault(){blocked=true},...props});return blocked};
+ assert.equal(key('Tab'),true);assert.equal(a.value,'    ');
+ key('Escape');assert.equal(key('Tab'),false);assert.equal(a.value,'    ');
+ assert.equal(key('Tab'),true);assert.equal(a.value,'        ');assert.equal(key('Tab',{shiftKey:true}),false);
+});
+test('Typing preserves unreadable best-record data until the user explicitly clears it',()=>{
+ const key='fw-typing-lab-best-v1',raw='{broken';const {el,clock,data}=harness('typing',{storage:{[key]:raw}});
+ assert.match(el('best').textContent,/읽을 수 없/);
+ el('mode').value='custom';event(el('mode'),'change');el('customText').value='AB';event(el('customText'),'input');
+ const a=el('answer');a.value='A';event(a,'input');clock.now+=2000;a.value='AB';event(a,'input');
+ assert.equal(data.get(key),raw);assert.match(el('best').textContent,/읽을 수 없/);
+ el('clearBest').click();assert.equal(data.has(key),false);
+});
+test('Typing reports best-record save and clear failures instead of silently succeeding',()=>{
+ const {el,clock,data}=harness('typing',{storageWritesFail:true});
+ el('mode').value='custom';event(el('mode'),'change');el('customText').value='AB';event(el('customText'),'input');
+ const a=el('answer');a.value='A';event(a,'input');clock.now+=2000;a.value='AB';event(a,'input');
+ assert.match(el('best').textContent,/저장하지 못/);assert.equal(data.size,0);
+ el('clearBest').click();assert.match(el('best').textContent,/초기화하지 못/);
+});
+test('Typing keeps other valid best records while saving a new valid result',()=>{
+ const key='fw-typing-lab-best-v1',previous={'general-ko-easy-60':{cpm:100,accuracy:95}};
+ const {el,clock,data}=harness('typing',{storage:{[key]:JSON.stringify(previous)}});
+ el('mode').value='custom';event(el('mode'),'change');el('customText').value='AB';event(el('customText'),'input');
+ const a=el('answer');a.value='A';event(a,'input');clock.now+=2000;a.value='AB';event(a,'input');
+ const saved=JSON.parse(data.get(key));assert.deepEqual(saved['general-ko-easy-60'],previous['general-ko-easy-60']);
+ assert.equal(Object.keys(saved).length,2);assert.match(el('best').textContent,/60타\/분/);
 });
 test('Alarm maze can be solved by actual movement controls',()=>{
  const h=harness('alarm'),{el}=h;el('mode').value='1';el('test').click();
