@@ -92,7 +92,8 @@
     {
       "name": "Decode",
       "category": "tool",
-      "url": "https://semicolonxss.github.io/Formwheel_Decode/"
+      "url": "https://semicolonxss.github.io/Formwheel_Decode/",
+      "mergedInto": "Tool"
     },
     {
       "name": "Edit",
@@ -107,7 +108,8 @@
     {
       "name": "Vote",
       "category": "tool",
-      "url": "https://semicolonxss.github.io/Formwheel_Vote/"
+      "url": "https://semicolonxss.github.io/Formwheel_Vote/",
+      "mergedInto": "Form"
     },
     {
       "name": "Check",
@@ -142,7 +144,8 @@
     {
       "name": "Spotlight",
       "category": "tool",
-      "url": "https://semicolonxss.github.io/Formwheel_Spotlight/"
+      "url": "https://semicolonxss.github.io/Formwheel_Spotlight/",
+      "mergedInto": "AQS"
     },
     {
       "name": "Story",
