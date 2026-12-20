@@ -756,4 +756,10 @@
   <url>
     <loc>https://semicolonxss.github.io/Formwheel/parking.html</loc>
   </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel/about/brand.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel/about/brand-en.html</loc>
+  </url>
 </urlset>

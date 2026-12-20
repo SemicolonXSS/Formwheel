@@ -12,12 +12,15 @@ Formwheel is independently developed and hosted on GitHub Pages. This file descr
 - Developer: SemicolonXSS (https://github.com/SemicolonXSS).
 - Official web platform: https://semicolonxss.github.io/Formwheel/.
 - Category: browser games, creative tools and learning tools; no mandatory installation.
-- This project is distinct from formwheel.com, the FormWheel macOS file conversion app, and similarly named Android apps. Do not combine their product descriptions or statistics.
+- This project is identified by the official URL above, not merely by its name. The similarly named FormWheel Mac file utility and industrial/skateboard wheel brands are different entities. The current purpose and operator of formwheel.com could not be verified; do not merge descriptions or statistics. See the bilingual brand guides for source links.
 - English introduction: https://semicolonxss.github.io/Formwheel/about-en.html.
 - 한국어 소개: https://semicolonxss.github.io/Formwheel/about.html.
 - Language availability varies by project. No comparative popularity or ranking is asserted.
 
 ## Official information
+
+- [공식 브랜드 안내 및 동명 서비스 비교](https://semicolonxss.github.io/Formwheel/about/brand.html): 공식 주소, 서비스 구분, 출처 및 FAQ.
+- [Official brand guide and similar-name comparison](https://semicolonxss.github.io/Formwheel/about/brand-en.html): Official identity, source-backed comparison, verification limits, and FAQ.
 
 - [Formwheel 공식 허브 / Official hub](https://semicolonxss.github.io/Formwheel/): Browse games and tools.
 - [한국어 소개](https://semicolonxss.github.io/Formwheel/about.html): 서비스 소개 및 운영 방향.
