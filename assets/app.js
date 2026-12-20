@@ -48,7 +48,7 @@ const projects = [
   {"name":"TIME CAPSULE","keywords":"타임캡슐 메시지 봉인 미래 공개 편지 예약","icon":"⏳","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"메시지를 시간에 맞춰 봉인하고 나중에 열어보는 타임캡슐.","url":"https://semicolonxss.github.io/Formwheel/time-capsule.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"FORK LAB","keywords":"포크랩 A/B 테스트 비교 실험 선택 비교분석","icon":"🧪","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"두 가지 아이디어를 비교하고 실험할 수 있는 A/B 실험실.","url":"https://semicolonxss.github.io/Formwheel/fork-lab.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"IMPACT MAP","keywords":"임팩트맵 영향도 시각화 연결 프로젝트 관계도","icon":"🗺️","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"프로젝트와 활동의 영향을 지도처럼 살펴보는 도구.","url":"https://semicolonxss.github.io/Formwheel/impact-map.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
-  {"name":"PROJECT RUSH","keywords":"프로젝트 러시 탐험 미션 비밀 퀴즈 프로젝트러시 탐색","icon":"🚀","className":"purple","category":"game","mode":"solo","connection":"online","difficulty":"보통","description":"Formwheel 곳곳을 탐험하며 15개 미션과 비밀 퀴즈에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/project-rush.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
+  {"name":"PROJECT RUSH","mergedInto":"AQS","keywords":"프로젝트 러시 탐험 미션 비밀 퀴즈 프로젝트러시 탐색","icon":"🚀","className":"purple","category":"game","mode":"solo","connection":"online","difficulty":"보통","description":"Formwheel 곳곳을 탐험하며 15개 미션과 비밀 퀴즈에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/project-rush.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"UNITE FINALE","keywords":"유나이트 피날레 스토리 이벤트 행사","icon":"✨","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"Formwheel UNITE FINALE 이벤트 페이지.","url":"https://semicolonxss.github.io/Formwheel/unite.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"SECOL LAB","keywords":"세콜 랩 실험실 기능 세콜랩 테스트","icon":"🔬","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"SECOL LAB에서 실험적인 기능을 만나보세요.","url":"https://semicolonxss.github.io/Formwheel/secol-lab.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"PLAY PASSPORT","keywords":"플레이 패스포트 여권 도장 활동 플레이패스포트 수집","icon":"🛂","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"플레이 기록과 탐험의 흔적을 모으는 패스포트.","url":"https://semicolonxss.github.io/Formwheel/passport.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
@@ -64,7 +64,7 @@ const projects = [
   {"name":"Atom","keywords":"원소 주기율표 원자번호 주기 자연원소 인공원소 발견자 원소비교 혼합물 화합물 합금 화학 atom periodic table 아톰 과학","icon":"⚛️","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"118개 원소 주기율표·비교·5문제 학습·오답 복습·발견 도감·전자껍질 모형과 EDU 과학 연계.","url":"https://semicolonxss.github.io/Formwheel/atom.html","addedAt":"2026-11-14T00:00:00Z","recent":true},
 
   {"name":"Optical Chaos","keywords":"광학 빛 거울 반사 굴절 프리즘 레이저 퍼즐 optical chaos 옵티컬카오스 광학퍼즐","icon":"🌈","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"최신 버전 V4 Nightmare에서 광학 퍼즐에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html","addedAt":"2026-11-09T00:00:00Z","recent":true},
-  {"name":"ALARM","keywords":"알람 시계 시간 알람시계 알림 alarm","icon":"⏰","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"알람 시계 시간 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/alarm.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
+  {"name":"ALARM","mergedInto":"Tool","keywords":"알람 시계 시간 알람시계 알림 alarm","icon":"⏰","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"알람 시계 시간 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/alarm.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
   {"name":"Random Lab","keywords":"랜덤 무작위 실험 랜덤랩 확률 random","icon":"🎲","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"DAILY EXPERIMENTS: 날짜별 시드로 8종 규칙 미니게임과 5문제 믹스에 도전.","url":"https://semicolonxss.github.io/Formwheel/random-lab.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
   {"name":"CODE","keywords":"코드 프로그래밍 코딩 개발 FW 언어 coding","icon":"💻","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"보통","description":"코드 프로그래밍 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/code.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
   {"name":"DAILY CHALLENGE","keywords":"일일 도전 데일리챌린지 매일 미션","icon":"📅","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"일일 도전 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/daily-challenge.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
@@ -109,14 +109,14 @@ const projects = [
   ===================== */
 
   {
-    name:"Form",keywords:"폼 돌림판 QR 생성 설문조사 응답 양식",
+    name:"Form",keywords:"폼 돌림판 QR 생성 설문조사 응답 양식 Vote 보트 투표 실시간 voting",
     icon:"📝",
     className:"blue",
     category:"create",
     mode:"multi",
     connection:"online",
     difficulty:"쉬움",
-    description:"질문을 추가해 설문을 만들고 링크로 공유하며 응답을 확인하는 도구.",
+    description:"설문 제작·응답 확인·링크 공유와 Vote 실시간 투표 모드를 한곳에서.",
     url:"https://semicolonxss.github.io/Formwheel_Form/",
     addedAt:"2026-09-07T10:49:23Z",
     recent:false
@@ -154,7 +154,7 @@ const projects = [
 
 
   {
-    name:"Decode",keywords:"암호 해독 인코딩 변환 디코드 암호변환 base64",
+    name:"Decode",mergedInto:"Tool",keywords:"암호 해독 인코딩 변환 디코드 암호변환 base64",
     icon:"🔐",
     className:"gray",
     category:"tool",
@@ -184,14 +184,14 @@ const projects = [
 
 
   {
-    name:"Tool",keywords:"툴 도구 계산기 인수분해 팩터랩 자리배치 텍스트 정렬",
+    name:"Tool",keywords:"툴 도구 계산기 인수분해 팩터랩 자리배치 텍스트 정렬 ALARM 알람 미션 Decode 디코드 인코딩 진법 Base64",
     icon:"🛠️",
     className:"indigo",
     category:"tool",
     mode:"solo",
     connection:"offline",
     difficulty:"쉬움",
-    description:"계산기·타이머·12차식 인수분해(Factor Lab)·텍스트 정렬(Text Sorter)·자리 배치 등 생활 도구 모음.",
+    description:"계산기·타이머·인수분해·텍스트 정렬·자리 배치와 미션 ALARM·Decode까지 생활 도구 통합.",
     url:"https://semicolonxss.github.io/Formwheel_Tool/?v=20261008-logo2",
     addedAt:"2026-09-30T00:12:47Z",
     recent:false
@@ -199,7 +199,7 @@ const projects = [
 
 
   {
-    name:"Vote",keywords:"보트 투표 설문 선택 voting",
+    name:"Vote",mergedInto:"Form",keywords:"보트 투표 설문 선택 voting",
     icon:"🗳️",
     className:"blue",
     category:"tool",
@@ -292,21 +292,21 @@ const projects = [
   },
 
   {
-    name:"AQS",keywords:"업적 퀘스트 비밀 achievement quest",
+    name:"AQS",keywords:"업적 퀘스트 비밀 achievement quest Spotlight 스포트라이트 추천 PROJECT RUSH 프로젝트러시 프로젝트 러시 탐험 미션",
     icon:"🏆",
     className:"purple",
     category:"tool",
     mode:"solo",
     connection:"online",
     difficulty:"보통",
-    description:"기존 업적·퀘스트·비밀에 Mix·Atom 연계 업적 6종과 주간 프로젝트 탐험 미션을 추가한 통합 공간.",
+    description:"업적·퀘스트·시크릿·주간 탐험과 Spotlight 일일 추천·PROJECT RUSH 15개 탐험 미션 통합.",
     url:"https://semicolonxss.github.io/Formwheel_AQS/",
     addedAt:"2026-10-17T00:00:00Z",
     recent:true
   },
 
   {
-    name:"Spotlight",keywords:"스포트라이트 오늘의 추천 미션",
+    name:"Spotlight",mergedInto:"AQS",keywords:"스포트라이트 오늘의 추천 미션",
     icon:"🌟",
     className:"purple",
     category:"tool",
