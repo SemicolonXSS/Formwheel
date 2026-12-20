@@ -734,9 +734,9 @@
               ".validate": "newData.isString() && newData.val().length <= 128"
             },
             "hostBuild": {
-              ".validate": "newData.hasChildren(['weapon','skill','speedPoints'])",
+              ".validate": "newData.hasChildren(['weapon','skill','speedPoints']) && (!newData.child('weapon').val().beginsWith('legacy:') || newData.child('speedPoints').val() <= (newData.child('skill').val() === 'dash' || newData.child('skill').val() === 'slow' ? 2 : (newData.child('skill').val() === 'barrier' ? 0 : 1)))",
               "weapon": {
-                ".validate": "newData.isString() && newData.val().matches(/^(orb|wave|spark|cannon|swift|frost|burst|arc|heavy|needle)$/)"
+                ".validate": "newData.isString() && newData.val().matches(/^(orb|wave|spark|cannon|swift|frost|burst|arc|heavy|needle|legacy:(titan|phantom|chaos|overlord|glitch|null|omega|prism|summoner|virus|chronos|hydra|eclipse|singularity|firebase|github))$/)"
               },
               "skill": {
                 ".validate": "newData.isString() && newData.val().matches(/^(dream|dash|shield|heal|blink|boost|slow|barrier)$/)"
@@ -778,9 +778,9 @@
                 ".validate": "newData.isString() && newData.val().length <= 128"
               },
               "build": {
-                ".validate": "newData.hasChildren(['weapon','skill','speedPoints'])",
+                ".validate": "newData.hasChildren(['weapon','skill','speedPoints']) && (!newData.child('weapon').val().beginsWith('legacy:') || newData.child('speedPoints').val() <= (newData.child('skill').val() === 'dash' || newData.child('skill').val() === 'slow' ? 2 : (newData.child('skill').val() === 'barrier' ? 0 : 1)))",
                 "weapon": {
-                  ".validate": "newData.isString() && newData.val().matches(/^(orb|wave|spark|cannon|swift|frost|burst|arc|heavy|needle)$/)"
+                  ".validate": "newData.isString() && newData.val().matches(/^(orb|wave|spark|cannon|swift|frost|burst|arc|heavy|needle|legacy:(titan|phantom|chaos|overlord|glitch|null|omega|prism|summoner|virus|chronos|hydra|eclipse|singularity|firebase|github))$/)"
                 },
                 "skill": {
                   ".validate": "newData.isString() && newData.val().matches(/^(dream|dash|shield|heal|blink|boost|slow|barrier)$/)"

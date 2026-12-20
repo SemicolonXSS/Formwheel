@@ -31,3 +31,16 @@ test('PVP invites admit one guest and keep state and input separated',async()=>{
  await assertSucceeds(set(at(g,'/status'),'ended'));
  await assertFails(set(at(h,'/state'),frame));
 });
+
+test('PVP accepts only known legacy weapons within point budget',async()=>{
+ const h=env.authenticatedContext('loot-host').database(),g=env.authenticatedContext('loot-guest').database();
+ const r=ref(h,'formwheelV2/pvpRooms/v2/ABC235');
+ const build={weapon:'legacy:titan',skill:'dash',speedPoints:2};
+ const room={hostUid:'loot-host',status:'waiting',readyHost:false,readyGuest:false,createdAt:Date.now(),updatedAt:Date.now(),hostBuild:build,map:'classic'};
+ await assertFails(set(r,{...room,hostBuild:{...build,weapon:'legacy:unknown'}}));
+ await assertFails(set(r,{...room,hostBuild:{...build,speedPoints:3}}));
+ await assertSucceeds(set(r,room));
+ const guest=ref(g,'formwheelV2/pvpRooms/v2/ABC235/guest');
+ await assertFails(set(guest,{uid:'loot-guest',build:{...build,skill:'barrier'}}));
+ await assertSucceeds(set(guest,{uid:'loot-guest',build:{...build,weapon:'legacy:github'}}));
+});
