@@ -43,4 +43,4 @@ async function start(){try{firebase.initializeApp(config);db=firebase.database()
 db.ref(root+'/players').on('value',s=>{players=s.val()||{};last=(players[uid]||{}).lastAt||0;rebuild();ready=true;status(connected?'연결됨 · 모두가 같은 그림을 보고 있어요':'연결 끊김 · 재연결 대기 중');tick()},e=>{ready=false;status('읽기 권한 오류: '+e.message);tick()});
 }catch(e){ready=false;status('연결 실패: '+e.message+' · Firebase Auth 및 Rules를 확인해 주세요');tick()}}draw();start();setInterval(tick,500);
 })();
-</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script type="module" src="./shared/interlink-page.mjs"></script></body></html>
