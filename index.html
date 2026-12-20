@@ -109,7 +109,7 @@ body[data-fw-global-theme] #fw-live-presence,body[data-fw-global-theme] #fw-live
   main .hero h2{margin:5px 0!important;font-size:clamp(16px,4.6vw,21px)!important}
   main .hero > p:not(:first-child):not(.fw-brand-subtitle){display:none!important}
   main .heroButtons{margin-top:12px!important;margin-bottom:2px!important}
-  main .heroBadge{display:none!important}
+  main .heroBadge{display:inline-flex!important}
   #projects{scroll-margin-top:75px}
 }
 </style>
@@ -482,6 +482,7 @@ body:not([data-fw-global-theme]) footer a[href="./secol-lab.html"]{color:#68528d
   <span class="heroDot"></span>
   HUB 4.8 · FORM REFINEMENT II
 </div>
+<div id="fw-presence-slot"><div id="fw-live-presence" aria-live="polite" style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px;background:#fff;border:1px solid #dfe7f0;border-radius:999px;padding:10px 14px;margin-bottom:16px;box-shadow:0 5px 20px #1d26530c"><span style="width:9px;height:9px;border-radius:50%;background:#24b47e;display:inline-block"></span><strong>Formwheel 전체 실시간 접속자 <span id="fw-live-count">—</span></strong><small id="fw-live-note" style="color:#6b7280">모든 게임 포함 · Firebase 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>🏆 최고 동접 <span id="fw-live-peak">—</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>📈 누적 방문자 <span id="fw-total-visitor-count">—</span></strong><small id="fw-total-visitor-note" style="color:#6b7280">집계 시작 이후</small></div></div>
 
 <h1>Formwheel</h1>
 
@@ -495,7 +496,6 @@ body:not([data-fw-global-theme]) footer a[href="./secol-lab.html"]{color:#68528d
 <strong style="font-size:14px">A21 · ADVENTURE 2 10000</strong>
 <p style="margin:3px 0;font-size:12px" id="fw-a21-status">T21 달성! · 누적 방문자 확인 중…</p><progress id="fw-a21-progress" max="10000" aria-label="A21 누적 방문자 목표" style="width:100%;accent-color:#ffad55"></progress>
 <p style="margin:3px 0;font-size:12px" id="fw-a21-next">다음 체크포인트 확인 중…</p></section></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0"><a href="./100120.html" style="padding:18px;border-radius:12px;background:#682b37;color:white;text-decoration:none;font-weight:700">🌀 100120 · FORM RUSH ›</a><a href="./winter.html" style="padding:18px;border-radius:12px;background:#245c72;color:white;text-decoration:none;font-weight:700">🎄 WINTER FESTIVAL ›</a></div><p><a href="./calendar.html">글로벌 이벤트 캘린더</a></p></section>
-<div id="fw-presence-slot"><div id="fw-live-presence" aria-live="polite" style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px;background:#fff;border:1px solid #dfe7f0;border-radius:999px;padding:10px 14px;margin-bottom:16px;box-shadow:0 5px 20px #1d26530c"><span style="width:9px;height:9px;border-radius:50%;background:#24b47e;display:inline-block"></span><strong>Formwheel 전체 실시간 접속자 <span id="fw-live-count">—</span></strong><small id="fw-live-note" style="color:#6b7280">모든 게임 포함 · Firebase 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>🏆 최고 동접 <span id="fw-live-peak">—</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>📈 누적 방문자 <span id="fw-total-visitor-count">—</span></strong><small id="fw-total-visitor-note" style="color:#6b7280">집계 시작 이후</small></div></div>
 <section id="fw4-featured" aria-labelledby="fw-focus-heading">
 <h2 id="fw-focus-heading">오늘의 추천</h2>
 <p class="fw-focus-intro">새로운 재미를 발견해 보세요.</p>
