@@ -159,7 +159,8 @@ function publishCount(key,count){
 const analyticsPath="formwheelV2/publicVisitorCounts/analytics";
 let publicAnalytics=null,publicAnalyticsError="";
 // Anonymous analytics are published exclusively by the scheduled service-account job.
-const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
+const watchVisitors=()=>{const ticket=authGeneration;return onValue(ref(db,visitorBase),snapshot=>{
+ if(ticket!==authGeneration||!canPublish)return;
  latestVisitors=snapshot.val()||{};visitorDetailsReady=true;visitorDetailsError="";
  detailTotal=visitorEntries().length;
  // Never replace a previously confirmed public count with an unexplained empty result.
@@ -169,7 +170,7 @@ const watchVisitors=()=>onValue(ref(db,visitorBase),snapshot=>{
  if(!mismatch&&detailTotal>0&&detailTotal!==lastPublishedTotal){lastPublishedTotal=detailTotal;publishCount("total",detailTotal)}
  if(visitorNote)visitorNote.textContent="집계 시작 이후 · UID당 1명";
  if(adminUnlocked)renderAdmin();
-},error=>{visitorDetailsReady=false;visitorDetailsError=error.code||"읽기 실패";if(adminUnlocked)renderAdmin();reportCount("total","원본 읽기 실패 ("+error.code+")");detailTotal=null;renderTotal();console.debug("방문 상세 조회",error.code)});
+},error=>{if(ticket!==authGeneration||!canPublish)return;visitorDetailsReady=false;visitorDetailsError=error.code||"읽기 실패";if(adminUnlocked)renderAdmin();reportCount("total","원본 읽기 실패 ("+error.code+")");detailTotal=null;renderTotal();console.debug("방문 상세 조회",error.code)});};
 function getEntryChannel(){
  const q=new URLSearchParams(location.search);
  const source=(q.get("utm_source")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,32);
@@ -300,7 +301,7 @@ const say=(message)=>{if(note)note.textContent=message};
 function renderLive(){
  if(!label)return;
  const count=publicLive??detailLive;
- if(!connection)label.textContent="연결 대기 중";
+ if(!connection)label.textContent=count===null?"연결 대기 중":"마지막 집계 "+count.toLocaleString("ko-KR")+"명";
  else if(detailLive===null&&publicLiveAt&&Date.now()-publicLiveAt>120000)label.textContent="마지막 집계 "+count.toLocaleString("ko-KR")+"명";
  else if(count!==null)label.textContent=count.toLocaleString("ko-KR")+"명";
  else label.textContent=liveStatus;
@@ -314,7 +315,8 @@ setInterval(()=>{
  }
  renderLive();
 },60000);
-const watchSessions=()=>onValue(ref(db,base),snapshot=>{
+const watchSessions=()=>{const ticket=authGeneration;return onValue(ref(db,base),snapshot=>{
+ if(ticket!==authGeneration||!canPublish)return;
  const val=snapshot.val()||{},unique=new Set();
  latestSessions=val;
  if(adminUnlocked)renderAdmin();
@@ -324,7 +326,7 @@ const watchSessions=()=>onValue(ref(db,base),snapshot=>{
   peakCandidate=Math.max(peakCandidate,unique.size);
   if(peakLoaded&&peakCandidate>recordedPeak)void savePeak();
  say("최근 5분 내 접속 확인 · 공통 게임 포함");
-},error=>{reportCount("live","원본 읽기 실패 ("+error.code+")");detailLive=null;renderLive();console.debug("접속 상세 조회",error.code)});
+},error=>{if(ticket!==authGeneration||!canPublish)return;reportCount("live","원본 읽기 실패 ("+error.code+")");detailLive=null;renderLive();console.debug("접속 상세 조회",error.code)});};
 onValue(ref(db,".info/connected"),snapshot=>{connection=snapshot.val()===true;renderLive();if(connection)start(auth.currentUser);else say("연결 재시도 중…")});
 async function clear(){if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=null;const old=registered,d=disconnect;registered=null;disconnect=null;confirmedAt=0;renderLive();if(presenceRetryTimer)clearTimeout(presenceRetryTimer);presenceRetryTimer=null;if(old)try{await remove(old)}catch{}if(d)try{await d.cancel()}catch{}}
 async function start(user){
@@ -387,6 +389,7 @@ onValue(ref(db,analyticsPath),snapshot=>{
 let stopDetails=[];
 onAuthStateChanged(auth,async user=>{
  const ticket=++authGeneration;canPublish=false;presenceRetries=0;
+ lockInspector();
  if(visitorRetryTimer){clearTimeout(visitorRetryTimer);visitorRetryTimer=null;}
  visitorRetryAttempts=0;
  for(const key of ["live","total"])reportCount(key,"공개 집계 구독 중");
@@ -427,13 +430,24 @@ window.addEventListener("pagehide",()=>{
 /* Administrator presence inspector: UI gate only, not a Firebase security boundary. */
 const presenceRoot=document.getElementById("fw-live-presence");
 let adminUnlocked=false,profileCache=new Map(),profileLoad=0;
+function lockInspector(){
+ adminUnlocked=false;profileLoad++;profileCache.clear();
+ const panel=document.getElementById("presence-inspector");
+ if(panel)panel.hidden=true;
+ const form=document.getElementById("presence-code-form");if(form)form.hidden=false;
+ const code=document.getElementById("presence-code");if(code)code.value="";
+ const message=document.getElementById("presence-message");if(message)message.textContent="";
+ for(const id of ["presence-list","visitor-list"]){
+  const list=document.getElementById(id);if(list){list.hidden=true;list.replaceChildren()}
+ }
+}
 setInterval(()=>{if(adminUnlocked)renderAdmin();},30000);
 if(presenceRoot){
  const trigger=document.createElement("button");
  trigger.type="button";trigger.textContent="확인";trigger.title="접속자와 누적 방문 통계 확인";trigger.setAttribute("aria-label","접속자와 누적 방문 통계 확인");
  trigger.style.cssText="border:0;background:#eef0ff;color:#3439bd;border-radius:999px;padding:3px 6px;font:inherit;font-size:10px;line-height:1.3;font-weight:650;cursor:pointer;white-space:nowrap";
  presenceRoot.appendChild(trigger);
- const panel=document.createElement("section");panel.hidden=true;
+ const panel=document.createElement("section");panel.id="presence-inspector";panel.hidden=true;
  panel.style.cssText="position:fixed;z-index:10002;top:10vh;left:50%;transform:translateX(-50%);width:min(92vw,540px);max-height:80vh;overflow:auto;padding:22px;background:white;color:#242842;border:1px solid #dce1ee;border-radius:20px;box-shadow:0 20px 75px #15204055;text-align:left";
  panel.innerHTML='<button type="button" id="presence-close" style="float:right;border:0;background:transparent;font-size:23px;cursor:pointer" aria-label="닫기">×</button><h2 style="margin:0 0 10px">📊 접속 통계</h2><form id="presence-code-form"><label for="presence-code">확인 코드</label><input id="presence-code" type="password" autocomplete="off" required style="display:block;margin:8px 0;padding:12px;width:100%;box-sizing:border-box;border:1px solid #ccd2e2;border-radius:10px"><button type="submit" style="background:#3439bd;color:white;border:0;border-radius:10px;padding:10px 18px;cursor:pointer">확인</button></form><p id="presence-message" role="status" style="font-size:13px;color:#64708a"></p><div id="presence-list" hidden></div><div id="visitor-list" hidden></div><p style="font-size:11px;color:#687388">공통 접속 기록이 활성화된 게임 기준 · 마지막 갱신 10분 초과 시 확인 목록에서 자동 제외 · 누적 방문 기록은 유지됩니다.</p>';
  const report=document.createElement("p");report.id="fw-count-report";panel.appendChild(report);
@@ -441,7 +455,7 @@ if(presenceRoot){
  reportCount("live",countsReport.live);
  const codeForm=panel.querySelector("#presence-code-form"),message=panel.querySelector("#presence-message"),list=panel.querySelector("#presence-list");
  trigger.addEventListener("click",()=>{panel.hidden=false;if(adminUnlocked)renderAdmin();else panel.querySelector("#presence-code").focus()});
- panel.querySelector("#presence-close").addEventListener("click",()=>{panel.hidden=true;adminUnlocked=false;codeForm.hidden=false;list.hidden=true;panel.querySelector("#visitor-list").hidden=true;panel.querySelector("#presence-code").value="";profileLoad++});
+ panel.querySelector("#presence-close").addEventListener("click",()=>{lockInspector();trigger.focus()});
  codeForm.addEventListener("submit",event=>{
   event.preventDefault();
   if(panel.querySelector("#presence-code").value!=="asdf1340"){message.textContent="확인 코드가 올바르지 않습니다.";return}
@@ -479,15 +493,17 @@ function renderAdmin(){
  });
 }
 async function loadName(uid){
- if(profileCache.has(uid))return;
+ if(!canPublish||!adminUnlocked||profileCache.has(uid))return;
+ const ticket=profileLoad;
  profileCache.set(uid,"게스트 / 비공개 사용자");
  try{
   const snap=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js").then(m=>m.get(ref(db,"formwheelV2/hubProfiles/"+uid)));
+  if(ticket!==profileLoad||!canPublish||!adminUnlocked)return;
   const data=snap.val();
   const display=typeof data?.nickname==="string"?data.nickname:typeof data?.displayName==="string"?data.displayName:typeof data?.name==="string"?data.name:"";
   if(display)profileCache.set(uid,display.slice(0,40));
  }catch{}
- if(adminUnlocked)renderAdmin();
+ if(ticket===profileLoad&&canPublish&&adminUnlocked)renderAdmin();
 }
 
 
