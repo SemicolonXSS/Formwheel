@@ -1732,3 +1732,45 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
  window.addEventListener("fw-picks-loaded",refresh);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});window.addEventListener("pageshow",refresh);refresh();
 })();
+
+
+// FORM RANK LAB #092 — pure read-only comparison of the same published score parts.
+function formRankLabGroup(label){
+ if(/^(4 PICK|오늘의 4 PICK)/.test(label))return "pick";
+ if(label.startsWith("Firebase 점검 공지"))return "firebase";
+ if(label.includes("재방문율"))return "returning";
+ if(label.includes("참여 활동"))return "engagement";
+ if(/이용자|세션 수|실시간 접속|5분 접속|주간 활동 TOP/.test(label))return "visitors";
+ return "other";
+}
+function formRankLabSimulate(rows,weights){
+ const scaled=rows.map(row=>({name:row.project.name,url:row.project.url,oldRank:row.rank,oldScore:row.score,tie:row.tie,known:row.serverKnown,activity:row.activityKnown,
+ score:Math.round((100+row.parts.reduce((sum,p)=>sum+p.points*(weights[formRankLabGroup(p.label)]??100)/100,0))*100)/100}));
+ scaled.sort((a,b)=>b.score-a.score||a.tie-b.tie);let rank=0,last=null;
+ return scaled.map((r,i)=>{if(r.score!==last){rank=i+1;last=r.score}return {...r,rank,delta:r.oldRank-rank}});
+}
+window.FormwheelOpenRankLab=function(root){
+ if(!root)return;
+ root.replaceChildren();
+ const groups={visitors:"방문자 · 실시간",returning:"재방문율",engagement:"참여 활동 (체류 시간 대리지표)",other:"기타 · 성장 · 개발 상태",firebase:"Firebase 점검 감점",pick:"4 PICK 보너스"};
+ const weights=Object.fromEntries(Object.keys(groups).map(k=>[k,100]));
+ const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
+ const title=el("h3","FORM RANK LAB · 순위 실험");
+ const note=el("p","현재 공개 집계의 점수 항목에 배율을 적용합니다. 100%는 운영 기준과 동일하며, 미집계 지표는 만들지 않습니다. 실제 점수·가중치·4픽·Firebase에는 저장하지 않습니다.");
+ const stamp=el("p"), form=el("div"), results=el("div");results.style.cssText="overflow:auto;max-height:420px"; 
+ const controls={};let rows=[];
+ function refresh(){rows=[...formRankBuildView().values()];stamp.textContent="기준: "+new Date().toLocaleString("ko-KR")+" · "+rows.filter(r=>r.activityKnown).length+"/"+rows.length+"개 활동 집계 확인 · 집계 대기는 기존 기본 점수 유지";draw();}
+ function draw(){
+  const simulated=formRankLabSimulate(rows,weights);const table=el("table");table.style.cssText="border-collapse:collapse;width:100%;font-size:12px;text-align:left";
+  const head=el("tr");for(const s of ["프로젝트","현재","예상","변동","예상 점수"])head.append(el("th",s));table.append(head);
+  for(const r of simulated){const tr=el("tr");for(const s of [r.name,String(r.oldRank),String(r.rank),r.delta>0?"+"+r.delta:String(r.delta),String(r.score)]){const td=el("td",s);td.style.cssText="padding:7px 4px;border-bottom:1px solid #9994;overflow-wrap:anywhere";tr.append(td)}table.append(tr);}
+  results.replaceChildren(table);
+ }
+ for(const [key,label] of Object.entries(groups)){
+  const line=el("label");line.style.cssText="display:grid;gap:4px;margin:10px 0";const val=el("strong",label+" · 100%"),slider=el("input");slider.type="range";slider.min="0";slider.max="200";slider.step="5";slider.value="100";slider.setAttribute("aria-label",label+" 배율");controls[key]={slider,val,label};
+  slider.oninput=()=>{weights[key]=Number(slider.value);val.textContent=label+" · "+weights[key]+"%";draw();};line.append(val,slider);form.append(line);
+ }
+ const reset=el("button","배율 초기화");reset.type="button";reset.onclick=()=>{for(const [key,c] of Object.entries(controls)){weights[key]=100;c.slider.value="100";c.val.textContent=c.label+" · 100%";}draw()};
+ const update=el("button","현재 집계 다시 읽기");update.type="button";update.onclick=refresh;
+ const bar=el("div");bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0";bar.append(reset,update);root.append(title,note,stamp,form,bar,results);refresh();
+};

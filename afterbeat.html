@@ -62,7 +62,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <meta name="twitter:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/afterbeat.html">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"AFTERBEAT | 무료 4레인 리듬게임 · Formwheel","description":"탭, 홀드, 플릭을 조합하는 4레인 리듬게임. 다양한 난이도와 튜토리얼을 브라우저에서 무료로 즐겨 보세요.","url":"https://semicolonxss.github.io/Formwheel/afterbeat.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
-</head><body><main>
+<script src="./shared/form-signal.js?v=091"></script></head><body><main>
 <header>
 <a class="hub-link" href="./index.html" aria-label="Formwheel 메인 허브로 돌아가기">← Formwheel 허브</a>
 <h1>AFTERBEAT</h1>
@@ -604,6 +604,7 @@ function frame(){
    if(note.kind==="flick"){
     pen.font="bold 23px system-ui";pen.fillText("↑",x+(laneWidth-14)/2,y-8);
    }
+   window.FormSignal?.mark(pen,x+(laneWidth-14)/2,y,note.kind,Math.min(15,laneWidth*.25));
   }
   for(let i=effects.length-1;i>=0;i--){
    const fx=effects[i],age=(nowFrame-fx.at)/450;
@@ -627,6 +628,7 @@ function frame(){
 }
 if(window.ResizeObserver)new ResizeObserver(requestFrame).observe(canvas);
 addEventListener("resize",requestFrame);
+addEventListener('fw-signal-change',requestFrame);
 requestFrame();
 </script>
 

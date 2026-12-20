@@ -55,6 +55,11 @@ auto.onclick=()=>{if(!editing||save.disabled)return;beforeOptimize=[...pending];
 undo.onclick=()=>{if(!editing||save.disabled||!beforeOptimize)return;pending=beforeOptimize;beforeOptimize=null;undo.hidden=true;paint();status.textContent="최적화 전 순서로 복원했습니다."};
 editor.prepend(auto,undo);
 const help=document.createElement("p");help.className="sort-help";help.textContent="☰ 손잡이를 잡고 이동하거나 화살표로 순서를 변경하세요.";editor.prepend(help);
+const rankLabButton=document.createElement("button");rankLabButton.type="button";rankLabButton.textContent="FORM RANK LAB · 순위 실험";rankLabButton.style.cssText="width:100%;min-height:44px;margin:8px 0;border:1px solid var(--sort-line);border-radius:10px;background:transparent;color:inherit;font-weight:700";
+const rankLabPanel=document.createElement("div");rankLabPanel.hidden=true;
+rankLabButton.onclick=()=>{if(!editing||auth.currentUser?.email?.toLowerCase()!=="not404spam@gmail.com"||!auth.currentUser.emailVerified)return;rankLabPanel.hidden=!rankLabPanel.hidden;if(!rankLabPanel.hidden){if(typeof window.FormwheelOpenRankLab==="function")window.FormwheelOpenRankLab(rankLabPanel);else rankLabPanel.textContent="순위 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.";}};editor.prepend(rankLabButton,rankLabPanel);
+auth.onAuthStateChanged(user=>{if(!user?.emailVerified||user.email?.toLowerCase()!=="not404spam@gmail.com"){rankLabPanel.hidden=true;rankLabPanel.replaceChildren();}});
+
 function paint(){
  if(!editing)return;
  pending=clean([...pending,...names]);rows.replaceChildren();
