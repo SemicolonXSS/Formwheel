@@ -779,6 +779,8 @@ const sortElement =
 const sortDirectionButton = document.getElementById("sortDirection");
 // FORM RANK: default automatic recommendation; unknown metrics stay neutral.
 const formRankRoutes={"/formwheel/parking.html":"parking","/formwheel/ctf.html":"ctf","/formwheel/eokgga.html":"eokgga","/formwheel/escape.html":"escape","/formwheel/prompt.html":"prompt","/formwheel/two.html":"two","/formwheel/dual-orbit.html":"dual-orbit","/formwheel/loop.html":"loop","/formwheel/polyrhythm.html":"polyrhythm","/formwheel/pulse.html":"pulse","/formwheel/fork-lab.html":"fork-lab","/formwheel/impact-map.html":"impact-map","/formwheel/project-rush.html":"project-rush","/formwheel/unite.html":"unite","/formwheel/secol-lab.html":"secol-lab","/formwheel/afterbeat.html":"afterbeat","/formwheel/workshop":"workshop","/formwheel/typing.html":"typing","/formwheel/tycoon":"tycoon","/formwheel_ruletory":"ruletory","/formwheel/grid.html":"grid","/formwheel/pixel-war.html":"pixel-war","/formwheel/atom.html":"atom","/formwheel/optical-chaos-v4.html":"optical-chaos-v4","/formwheel/alarm.html":"alarm","/formwheel/random-lab.html":"random-lab","/formwheel/code.html":"code","/formwheel/daily-challenge.html":"daily-challenge","/formwheel/beta-lab.html":"beta-lab","/formwheel/festival.html":"festival","/formwheel/party.html":"party","/formwheel/sudoku.html":"sudoku","/formwheel/calendar.html":"calendar","/formwheel/edu.html":"edu","/formwheel/sports":"sports","/formwheel/board":"board","/formwheel_sync":"sync","/formwheel_scribble":"scribble","/formwheel_whiteboard":"whiteboard","/formwheel_paint":"paint","/formwheel_animation":"animation","/formwheel_mix":"mix","/formwheel_glitch":"glitch","/formwheel_maze":"maze","/formwheel_wheel":"wheel","/formwheel_quiz":"quiz","/formwheel_decode":"decode","/formwheel_edit":"edit","/formwheel_tool":"tool","/formwheel_vote":"vote","/formwheel_check":"check","/formwheel_ai":"ai","/formwheel_wiki":"wiki","/formwheel_aqs":"aqs","/formwheel_spotlight":"spotlight","/formwheel_story":"story","/formwheel_pvp":"pvp","/formwheel_territory":"territory","/formwheel_cook":"cook","/formwheel_button":"button","/formwheel_battle":"battle","/formwheel_bomb":"bomb","/formwheel_reflex":"reflex","/formwheel_spy":"spy","/formwheel_clicker":"clicker","/formwheel_marble":"marble","/formwheel_gcrown":"gcrown","/formwheel_time":"time","/formwheel_music":"music","/formwheel_piano":"piano","/formwheel_balance":"balance","/formwheel_vault":"vault","/formwheel/optical-chaos.html":"optical-chaos-v4","/formwheel/optical-chaos-v2.html":"optical-chaos-v4","/formwheel/optical-chaos-v3.html":"optical-chaos-v4"};
+// Score weights must exist before the first guest/default FormRank render.
+const pickWeights=[3,2,2,1];
 let formRankSnapshot=null;
 let formRankView=new Map();
 function formRankKey(project){
@@ -1176,7 +1178,15 @@ function discoveryRecord(name){if(discoverySeen.has(name))return;discoverySeen.a
 const discoveryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const e of entries){clearTimeout(discoveryTimers.get(e.target));discoveryTimers.delete(e.target);if(e.isIntersecting&&e.intersectionRatio>=.5&&!document.hidden){const name=e.target.dataset.discoveryName;discoveryTimers.set(e.target,setTimeout(()=>{discoveryTimers.delete(e.target);if(e.target.isConnected&&!document.hidden)discoveryRecord(name)},1000))}}},{threshold:.5}):null;
 function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]"))discoveryObserver?.observe(card)}
 function render(){
-  if(sortElement.value==="formrank")formRankView=formRankBuildView();
+  if(sortElement.value==="formrank"){
+    try{formRankView=formRankBuildView();}
+    catch(error){
+      // Rank data is optional; retain the bundled catalogue.
+      console.warn("FormRank fallback",error);
+      formRankView=new Map();
+      autoOption.textContent="FORM RANK · 기본 목록";
+    }
+  }
   saveHubView();
   const appliedCount = [modeFilter, connectionFilter, difficultyFilter, firebaseFilter]
     .filter(select => select.value !== "all").length;
@@ -1595,6 +1605,7 @@ async function loadFormRank(){
     if(!response.ok)throw Error("rank unavailable");
     const data=await response.json();
     if(!data||data.schema!==2||!Number.isFinite(data.updatedAt)||data.updatedAt>Date.now()+60000)throw Error("rank pending");
+    if(data.picks!=null&&(!Number.isSafeInteger(data.picks.day)||!Array.isArray(data.picks.ids)||data.picks.ids.length!==4||new Set(data.picks.ids).size!==4||data.picks.ids.some(id=>typeof id!=="string")))throw Error("invalid pick snapshot");
     formRankSnapshot=data;
     window.dispatchEvent(new Event("fw-picks-loaded"));
     autoOption.textContent=Date.now()-data.updatedAt>3600000||data.league?.day!==kstDay(Date.now())?"FORM RANK · 기본 점수":"FORM RANK · SCORE LEAGUE";
@@ -1638,13 +1649,15 @@ function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=fo
   seen.add(id);
   eligible.push({p,id,count:book?.counts?.[id]||0,score:formRankEvaluate(p,at,new Map(),signals).score});
  }
- if(book?.day===day)return (book.ids||[]).map(id=>eligible.find(x=>x.id===id)?.p).filter(Boolean);
+ if(book?.day===day){
+  const published=(Array.isArray(book.ids)?book.ids:[]).map(id=>eligible.find(x=>x.id===id)?.p).filter(Boolean);
+  if(published.length===4&&new Set(published).size===4)return published;
+ }
  eligible.sort((a,b)=>a.count-b.count||b.score-a.score);
  const take=(category,n)=>eligible.filter(x=>x.p.category===category).slice(0,n);
  const selected=[...take("game",2),...take("tool",1),...take("create",1)];
  return [...selected,...eligible.filter(x=>!selected.includes(x))].slice(0,4).map(x=>x.p);
 }
-const pickWeights=[3,2,2,1];
 function nextPickBook(old,at,signals){
  const day=kstDay(at);
  if(old?.day>=day)return old;
@@ -1658,7 +1671,7 @@ function nextPickBook(old,at,signals){
 }
 function pickScores(day){
  const book=formRankSnapshot?.picks;
- const ids=book?.day===day?book.ids||[]:book?.day>day?[]:dailyPick(projects,constructionWarnings,day).map(formRankKey);
+ const ids=book?.day>day?[]:dailyPick(projects,constructionWarnings,day).map(formRankKey);
  return new Map(projects.map(p=>{
   const id=formRankKey(p),total=book?.totals?.[id]||0;
   const past=total-(book?.day>=day?pickWeights[book.ids?.indexOf(id)]||0:0);
@@ -1672,11 +1685,13 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
  function refresh(){
   clearTimeout(timer);const now=Date.now(),day=kstDay(now);
   const picks=dailyPick(projects,constructionWarnings,day);
-  const key=day+":"+picks.map(formRankKey).join(",");
+  const serverBook=formRankSnapshot?.picks;
+  const published=serverBook?.day===day&&picks.map(formRankKey).join(",")===serverBook.ids.join(",");
+  const key=day+":"+picks.map(formRankKey).join(",")+":"+published;
   if(key!==last){
    last=key;list.replaceChildren();
-   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");const slot=formRankSnapshot?.picks?.day===day?formRankSnapshot.picks.ids.indexOf(formRankKey(p)):picks.indexOf(p);name.textContent=(slot+1)+"픽 · "+p.name+" (+"+pickWeights[slot]+")";icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
-   date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST";
+   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");const slot=picks.indexOf(p);name.textContent=(slot+1)+"픽 · "+p.name+" (+"+pickWeights[slot]+")";icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
+   date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST"+(published?"":" · 로컬 추천");
    if(sortElement.value==="formrank")refreshFormRank();
   }
   timer=setTimeout(refresh,Math.max(50,(day+1)*86400000-9*3600000-Date.now()+50));
