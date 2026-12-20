@@ -71,7 +71,8 @@ assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formw
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map([['https://semicolonxss.github.io/Formwheel/escape.html',{today:3}]]),{escape:{updatedAt:now-1000,points:{growth:4,live:12}}}).score"),122);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{updatedAt:now-61*86400000}}).score"),93);
 assert.ok(evalIn("[...formRankBuildView(now).values()].every((r,i,rows)=>!rows.some(other=>other.score===r.score&&other.rank!==r.rank))"));
-assert.ok(evalIn("dailyPick(projects,constructionWarnings,kstDay(now)).every((p,i)=>formRankBuildView(now).get(p.url).parts.some(x=>x.label==='오늘의 4 PICK'&&x.points===[3,2,2,1][i]))"));
+assert.ok(evalIn("[...pickScores(kstDay(now)).values()].every(x=>x.today===0&&x.past===0)"));
+assert.ok(evalIn("[...formRankBuildView(now).values()].every(row=>!row.parts.some(x=>x.label==='오늘의 4 PICK'))"));
 assert.ok(evalIn("formRankView=formRankBuildView(now);formRankPopupContent(formRankView.get(projects[0].url)).includes('기본 점수')"));
 assert.ok(evalIn("formRankCard(projects[0]).startsWith('<button')"));
 assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')"));
@@ -94,16 +95,32 @@ assert.equal(evalIn("formRankEvaluate({name:'FORMWHEEL CTF',url:'https://semicol
 console.log("FORM RANK score league, metadata, daily picks and shared ranks passed");
 
 import {updatePicks} from "./pick-book.mjs";
+// Recommendations are deterministic, independent of catalog order and earned points.
+const select=(old,at=now,signals={})=>updatePicks(old,at,signals).ids;
+const oldBook={day:day-1,ids:["parking","escape","code","workshop"],counts:{parking:2,escape:2,code:2,workshop:2},totals:{parking:9,escape:8,code:7,workshop:6}};
+assert.deepEqual(select(oldBook),select({...oldBook,totals:{parking:999999,escape:99999}}));
+ctx.oldBook=oldBook;
+assert.equal(evalIn("JSON.stringify(dailyPick(projects,constructionWarnings,kstDay(now),oldBook,{},now).map(formRankKey))"),evalIn("JSON.stringify(dailyPick([...projects].reverse(),constructionWarnings,kstDay(now),oldBook,{},now).map(formRankKey))"));
+assert.ok(select(oldBook).every(id=>!oldBook.ids.includes(id)));
+const migrated=updatePicks(oldBook,now,{});
+assert.equal(migrated.lastPicked.parking,day-1);
+assert.ok(migrated.ids.every(id=>migrated.lastPicked[id]===day));
+assert.equal(Object.values(migrated.totals).reduce((a,b)=>a+b,0),38);
 let book=null;
+const recent=[];
 for(let d=0;d<60;d++){
  const at=now+d*86400000;
  book=updatePicks(book,at,{});
  assert.equal(new Set(book.ids).size,4);
+ assert.ok(book.ids.every(id=>book.lastPicked[id]===day+d));
+ assert.ok(book.ids.every(id=>!recent.flat().includes(id)));
+ recent.push(book.ids);if(recent.length>3)recent.shift();
  assert.deepEqual(updatePicks(book,at+300000,{parking:{points:{live:18}}}),book);
  assert.equal(Object.values(book.totals).reduce((a,b)=>a+b,0),8*(d+1));
  ctx.book=book;
  ctx.at=at;
  assert.equal(evalIn("formRankSnapshot={picks:book};[...pickScores(kstDay(at)).values()].reduce((s,b)=>s+b.past+b.today,0)"),8*(d+1));
+ assert.ok(evalIn("dailyPick(projects,constructionWarnings,kstDay(at)).every((p,i)=>pickScores(kstDay(at)).get(p.url).today===[3,2,2,1][i])"));
  assert.equal(evalIn("[...pickScores(kstDay(at)-1).values()].reduce((s,b)=>s+b.past+b.today,0)"),8*d);
 }
 console.log("60 KST days of picks, retries and previous totals passed");

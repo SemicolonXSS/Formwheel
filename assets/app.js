@@ -1639,39 +1639,72 @@ window.addEventListener("formwheel-rank-metrics-updated", refreshFormRank);
 
 window.addEventListener('storage',event=>{if(event.key===favoriteStorageKey||event.key===null){pinnedGames=readPinnedGames();updateFavoriteControls();render();}});
 
-/* DAILY PICK: deterministic KST rotation, no network or Firebase. */
-function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=formRankSnapshot?.league?.projects,at=day*86400000-32400000){
- const seen=new Set(),eligible=[];
+/* DAILY PICK: independent recommendation score, shared by the Hub and trusted sync. */
+function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=formRankSnapshot?.league?.day===day?formRankSnapshot.league.projects:null,at=day*86400000-32400000){
+ const seen=new Set(),eligible=[],last=pickLastDays(book);
  for(const p of projects){
   const id=formRankKey(p);
   if(!id||seen.has(id)||p.mergedInto||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
   if(!["game","create","tool"].includes(p.category))continue;
   seen.add(id);
-  eligible.push({p,id,count:book?.counts?.[id]||0,score:formRankEvaluate(p,at,new Map(),signals).score});
+  const count=Number.isSafeInteger(book?.counts?.[id])?Math.max(0,book.counts[id]):0;
+  const age=Number.isSafeInteger(last[id])&&last[id]<day?day-last[id]:Infinity;
+  const base=formRankEvaluate(p,at,new Map(),signals).score;
+  const metadata=formRankEvaluate(p,at,new Map(),{[id]:{updatedAt:signals?.[id]?.updatedAt}}).score;
+  const maturity=maturityScore(p.name);
+  eligible.push({p,id,count,age,base,activity:base-metadata,maturity,random:pickRandom(id,day)});
  }
  if(book?.day===day){
   const published=(Array.isArray(book.ids)?book.ids:[]).map(id=>eligible.find(x=>x.id===id)?.p).filter(Boolean);
   if(published.length===4&&new Set(published).size===4)return published;
  }
- eligible.sort((a,b)=>a.count-b.count||b.score-a.score);
- const take=(category,n)=>eligible.filter(x=>x.p.category===category).slice(0,n);
+ const maxCount=Math.max(0,...eligible.map(x=>x.count));
+ for(const x of eligible){
+  const rank=pickClamp((x.base-75)/130);
+  const activity=pickClamp(x.activity/97);
+  const stability=x.maturity==null ? .5 : pickClamp(x.maturity/100);
+  const rotation=.6*pickClamp(x.age/14)+.4*(maxCount?1-x.count/maxCount:1);
+  x.score=35*rank+25*activity+20*stability+15*rotation+5*x.random;
+ }
+ // Prefer projects not picked in the previous 3 KST days. Relax only to fill slots.
+ eligible.sort((a,b)=>Number(a.age<=3)-Number(b.age<=3)||b.score-a.score||b.random-a.random||a.id.localeCompare(b.id));
+ const fresh=eligible.filter(x=>x.age>3);
+ const take=(category,n)=>fresh.filter(x=>x.p.category===category).slice(0,n);
  const selected=[...take("game",2),...take("tool",1),...take("create",1)];
- return [...selected,...eligible.filter(x=>!selected.includes(x))].slice(0,4).map(x=>x.p);
+ return [...selected,...fresh.filter(x=>!selected.includes(x)),...eligible.filter(x=>x.age<=3)].slice(0,4).map(x=>x.p);
+}
+function pickClamp(n){return Math.max(0,Math.min(1,n))}
+function pickLastDays(book){
+ const last={...book?.lastPicked};
+ // Migrate old books without rewriting earned totals. Only the last published day is known.
+ if(Number.isSafeInteger(book?.day)&&Array.isArray(book.ids)){
+  for(const id of book.ids)last[id]=Math.max(last[id]||0,book.day);
+ }
+ return last;
+}
+function pickRandom(id,day){
+ // Avalanche the existing deterministic hash so adjacent dates/IDs do not cluster.
+ let h=formRankHash(id,day);
+ h=Math.imul(h^(h>>>16),0x7feb352d);
+ h=Math.imul(h^(h>>>15),0x846ca68b);
+ return ((h^(h>>>16))>>>0)/4294967296;
 }
 function nextPickBook(old,at,signals){
  const day=kstDay(at);
  if(old?.day>=day)return old;
  const ids=dailyPick(projects,constructionWarnings,day,old,signals,at).map(formRankKey);
- const totals={...old?.totals},counts={...old?.counts};
+ const totals={...old?.totals},counts={...old?.counts},lastPicked=pickLastDays(old);
  ids.forEach((id,i)=>{
   totals[id]=(totals[id]||0)+pickWeights[i];
   counts[id]=(counts[id]||0)+1;
+  lastPicked[id]=day;
  });
- return {day,ids,totals,counts};
+ return {day,ids,totals,counts,lastPicked};
 }
 function pickScores(day){
  const book=formRankSnapshot?.picks;
- const ids=book?.day>day?[]:dailyPick(projects,constructionWarnings,day).map(formRankKey);
+ // A local suggestion is not an earned award; only the trusted published book counts.
+ const ids=book?.day===day&&Array.isArray(book.ids)?book.ids:[];
  return new Map(projects.map(p=>{
   const id=formRankKey(p),total=book?.totals?.[id]||0;
   const past=total-(book?.day>=day?pickWeights[book.ids?.indexOf(id)]||0:0);
@@ -1686,12 +1719,12 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
   clearTimeout(timer);const now=Date.now(),day=kstDay(now);
   const picks=dailyPick(projects,constructionWarnings,day);
   const serverBook=formRankSnapshot?.picks;
-  const published=serverBook?.day===day&&picks.map(formRankKey).join(",")===serverBook.ids.join(",");
+  const published=serverBook?.day===day&&Array.isArray(serverBook.ids)&&picks.map(formRankKey).join(",")===serverBook.ids.join(",");
   const key=day+":"+picks.map(formRankKey).join(",")+":"+published;
   if(key!==last){
    last=key;list.replaceChildren();
-   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");const slot=picks.indexOf(p);name.textContent=(slot+1)+"픽 · "+p.name+" (+"+pickWeights[slot]+")";icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
-   date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST"+(published?"":" · 로컬 추천");
+   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");const slot=picks.indexOf(p);name.textContent=(slot+1)+"픽 · "+p.name+" (+"+pickWeights[slot]+(published?")":" 예정)");icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
+   date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST"+(published?"":" · 로컬 추천 · 가산점 확정 대기");
    if(sortElement.value==="formrank")refreshFormRank();
   }
   timer=setTimeout(refresh,Math.max(50,(day+1)*86400000-9*3600000-Date.now()+50));
