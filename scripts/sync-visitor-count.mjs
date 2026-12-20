@@ -5,6 +5,7 @@
  */
 import { initializeApp, cert, getApps, deleteApp } from "firebase-admin/app";
 import { getDatabase, ServerValue } from "firebase-admin/database";
+import { updatePicks } from "./pick-book.mjs";
 import { aggregateRank } from "../shared/form-rank-core.mjs";
 import { projectUpdates, externalUpdates, liveBonuses, mergeLeague } from "./form-rank-metadata.mjs";
 
@@ -120,7 +121,9 @@ async function publishFormRank(){
  await rankRef.transaction(current=>{
   if(Number(current?.updatedAt)>=at)return;
   // Transaction callbacks may retry; do not mutate a reused aggregate.
-  return mergeLeague(structuredClone(aggregate),updates,live,current,external.checkedAt);
+  const next=mergeLeague(structuredClone(aggregate),updates,live,current,external.checkedAt);
+  next.picks=updatePicks(current?.picks,at,next.league.projects);
+  return next;
  },undefined,false);
  console.log(JSON.stringify({formRankProjects:Object.keys(aggregate.projects).length}));
 }

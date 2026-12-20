@@ -797,7 +797,9 @@ function formRankMaturityPoints(value){
 function formRankEvaluate(project,at,picks,signals,model=2){
   const parts=[];
   const add=(label,points)=>parts.push({label,points});
-  if(picks.has(project.url))add("오늘의 4 PICK",3);
+  const bonus=picks.get?.(project.url);
+  if(bonus?.past)add("4 PICK 누적 · 어제까지",bonus.past);
+  if(bonus?.today)add("오늘의 4 PICK",bonus.today);
   const maturity=maturityScore(project.name);
   add(maturity==null?"개발 진행률 평가 대기":"개발 진행률 추정 · "+maturity+"%",formRankMaturityPoints(maturity));
   // The existing Hub Firebase review notice is a status penalty, not a measured outage.
@@ -846,7 +848,7 @@ function formRankEvaluate(project,at,picks,signals,model=2){
 }
 function formRankBuildView(at=Date.now()){
   const day=kstDay(at);
-  const picks=new Set(dailyPick(projects,constructionWarnings,day).map(p=>p.url));
+  const picks=pickScores(day);
   const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
   const league=fresh?formRankSnapshot.league:null;
   const previous=league?.model===2&&league.previous?.model===2&&league.previous.day===day-1?league.previous:null;
@@ -867,7 +869,7 @@ function formRankBuildView(at=Date.now()){
   if(previous){
     const end=(day*86400000)-9*3600000-1;
     const priorAt=Number.isFinite(previous.snapshotAt)&&kstDay(previous.snapshotAt)===day-1?previous.snapshotAt:end;
-    const priorPicks=new Set(dailyPick(projects,constructionWarnings,day-1).map(p=>p.url));
+    const priorPicks=pickScores(day-1);
     prior=assignRanks(makeRows(priorAt,priorPicks,previous.projects,true));
   }
   for(const [key,row] of current){
@@ -1577,6 +1579,7 @@ async function loadFormRank(){
     const data=await response.json();
     if(!data||data.schema!==2||!Number.isFinite(data.updatedAt)||data.updatedAt>Date.now()+60000)throw Error("rank pending");
     formRankSnapshot=data;
+    window.dispatchEvent(new Event("fw-picks-loaded"));
     autoOption.textContent=Date.now()-data.updatedAt>3600000||data.league?.day!==kstDay(Date.now())?"FORM RANK · 기본 점수":"FORM RANK · SCORE LEAGUE";
     refreshFormRank();
   }catch{autoOption.textContent="FORM RANK · 자동 집계 대기";}
@@ -1609,16 +1612,41 @@ window.addEventListener("formwheel-rank-metrics-updated", refreshFormRank);
 window.addEventListener('storage',event=>{if(event.key===favoriteStorageKey||event.key===null){pinnedGames=readPinnedGames();updateFavoriteControls();render();}});
 
 /* DAILY PICK: deterministic KST rotation, no network or Firebase. */
-function dailyPick(projects,warnings,day){
+function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=formRankSnapshot?.league?.projects,at=day*86400000-32400000){
  const seen=new Set(),eligible=[];
- for(const p of [...projects].sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0)){
-  if(p.mergedInto||!p.url||seen.has(p.url)||Object.prototype.hasOwnProperty.call(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
+ for(const p of projects){
+  const id=formRankKey(p);
+  if(!id||seen.has(id)||p.mergedInto||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
   if(!["game","create","tool"].includes(p.category))continue;
-  seen.add(p.url);eligible.push(p);
+  seen.add(id);
+  eligible.push({p,id,count:book?.counts?.[id]||0,score:formRankEvaluate(p,at,new Map(),signals).score});
  }
- const games=eligible.filter(p=>p.category==="game"),tools=eligible.filter(p=>p.category==="tool"),apps=eligible.filter(p=>p.category==="create");
- const take=(pool,n,offset)=>Array.from({length:Math.min(n,pool.length)},(_,i)=>pool[((day*n+offset+i)%pool.length+pool.length)%pool.length]);
- return [...take(games,2,0),...take(tools,1,7),...take(apps,1,11)];
+ if(book?.day===day)return (book.ids||[]).map(id=>eligible.find(x=>x.id===id)?.p).filter(Boolean);
+ eligible.sort((a,b)=>a.count-b.count||b.score-a.score);
+ const take=(category,n)=>eligible.filter(x=>x.p.category===category).slice(0,n);
+ const selected=[...take("game",2),...take("tool",1),...take("create",1)];
+ return [...selected,...eligible.filter(x=>!selected.includes(x))].slice(0,4).map(x=>x.p);
+}
+const pickWeights=[3,2,2,1];
+function nextPickBook(old,at,signals){
+ const day=kstDay(at);
+ if(old?.day>=day)return old;
+ const ids=dailyPick(projects,constructionWarnings,day,old,signals,at).map(formRankKey);
+ const totals={...old?.totals},counts={...old?.counts};
+ ids.forEach((id,i)=>{
+  totals[id]=(totals[id]||0)+pickWeights[i];
+  counts[id]=(counts[id]||0)+1;
+ });
+ return {day,ids,totals,counts};
+}
+function pickScores(day){
+ const book=formRankSnapshot?.picks;
+ const ids=book?.day===day?book.ids||[]:book?.day>day?[]:dailyPick(projects,constructionWarnings,day).map(formRankKey);
+ return new Map(projects.map(p=>{
+  const id=formRankKey(p),total=book?.totals?.[id]||0;
+  const past=total-(book?.day>=day?pickWeights[book.ids?.indexOf(id)]||0:0);
+  return [p.url,{past,today:pickWeights[ids.indexOf(id)]||0}];
+ }));
 }
 function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
 (()=>{
@@ -1626,13 +1654,16 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
  const list=root.querySelector("[data-daily-list]"),date=root.querySelector("[data-daily-date]");let last=null,timer;
  function refresh(){
   clearTimeout(timer);const now=Date.now(),day=kstDay(now);
-  if(day!==last){
-   last=day;const picks=dailyPick(projects,constructionWarnings,day);list.replaceChildren();
-   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");name.textContent=p.name;icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
+  const picks=dailyPick(projects,constructionWarnings,day);
+  const key=day+":"+picks.map(formRankKey).join(",");
+  if(key!==last){
+   last=key;list.replaceChildren();
+   for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");const slot=formRankSnapshot?.picks?.day===day?formRankSnapshot.picks.ids.indexOf(formRankKey(p)):picks.indexOf(p);name.textContent=(slot+1)+"픽 · "+p.name+" (+"+pickWeights[slot]+")";icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
    date.textContent=new Date(day*86400000).toISOString().slice(0,10)+" · 매일 00:00 KST";
    if(sortElement.value==="formrank")refreshFormRank();
   }
   timer=setTimeout(refresh,Math.max(50,(day+1)*86400000-9*3600000-Date.now()+50));
  }
+ window.addEventListener("fw-picks-loaded",refresh);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});window.addEventListener("pageshow",refresh);refresh();
 })();
