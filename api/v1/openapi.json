@@ -48,6 +48,10 @@
                           "url": {
                             "type": "string",
                             "format": "uri"
+                          },
+                          "mergedInto": {
+                            "type": "string",
+                            "description": "Name of the active parent project for a merged legacy mode. Omitted for standalone projects."
                           }
                         },
                         "required": [
