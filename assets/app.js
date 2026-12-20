@@ -42,7 +42,7 @@ const projects = [
   {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"tool","mode":"multi","connection":"online","difficulty":"쉬움","description":"두 글자씩 번갈아 대화하는 로컬·온라인 체험. 로컬 협동 미션 6종과 3인 참여 진행률을 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
   {"name":"DUAL ORBIT","keywords":"얼불춤 두 행성 회전 리듬게임 dual orbit 듀얼오빗 박자 타이밍","icon":"🪐","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"두 행성을 회전시키며 박자에 맞춰 착지하는 리듬게임. 6개 레벨과 연습 모드.","url":"https://semicolonxss.github.io/Formwheel/dual-orbit.html","addedAt":"2026-12-03T00:00:00Z","recent":true},
   // Newly indexed public projects (existing links and cards remain unchanged).
-  {"name":"LOOP","keywords":"순환 음악 32개 리듬 네모 반복 루프 샌드박스 비트 작곡","icon":"🔁","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"쉬움","description":"32개 리듬 박스와 LOOP STUDIO의 독립 트랙·정밀 스텝 편곡·장면 저장·공유 코드.","url":"https://semicolonxss.github.io/Formwheel/loop.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
+  {"name":"LOOP","mergedInto":"Music","keywords":"순환 음악 32개 리듬 네모 반복 루프 샌드박스 비트 작곡","icon":"🔁","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"쉬움","description":"32개 리듬 박스와 LOOP STUDIO의 독립 트랙·정밀 스텝 편곡·장면 저장·공유 코드.","url":"https://semicolonxss.github.io/Formwheel/loop.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"Polyrhythm","keywords":"폴리리듬 회전 타일 리듬 역방향 정방향 맵 박자 타이밍","icon":"🌀","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"회전하는 리듬과 타일을 타이밍에 맞춰 연주하는 리듬게임.","url":"https://semicolonxss.github.io/Formwheel/polyrhythm.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"Pulse","keywords":"펄스 지오메트리 대시 리듬 플랫포머 점프 가시 맵 제작 2인 온라인 지메 geometry dash 장애물","icon":"⚡","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"자동 전진 리듬 플랫포머. 공식 12레벨, 연습 모드, 로컬 2인 플레이, 맵 에디터와 온라인 베타.","url":"https://semicolonxss.github.io/Formwheel/pulse.html","addedAt":"2026-12-02T00:00:00Z","recent":true},
   {"name":"TIME CAPSULE","keywords":"타임캡슐 메시지 봉인 미래 공개 편지 예약","icon":"⏳","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"메시지를 시간에 맞춰 봉인하고 나중에 열어보는 타임캡슐.","url":"https://semicolonxss.github.io/Formwheel/time-capsule.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
@@ -80,8 +80,8 @@ const projects = [
   {name:"Board",keywords:"체스 바둑 오목 오델로 보드게임 보드",icon:"♟️",className:"purple",category:"game",mode:"both",connection:"online",difficulty:"보통",description:"체스·바둑·오목·오델로 4종! 규칙을 읽고 로컬 2인 대전 또는 방 코드로 친구와 온라인 플레이.",url:"https://semicolonxss.github.io/Formwheel/board/",addedAt:"2026-10-24T05:30:00Z",recent:true},
   {name:"SYNC",keywords:"텔레파시 같은답 파티 싱크 같은 답",icon:"🧠",className:"purple",category:"game",mode:"both",connection:"online",difficulty:"쉬움",description:"친구들과 텔레파시가 통할까? 같은 답을 고르는 6라운드 싱크 파티 게임! 한 기기 파티와 온라인 방 코드.",url:"https://semicolonxss.github.io/Formwheel_Sync/",addedAt:"2026-10-22T06:00:00Z",recent:true},
   {name:"Scribble",keywords:"그림 릴레이 낙서 전달 스크리블",icon:"🎨",className:"purple",category:"game",mode:"multi",connection:"online",difficulty:"쉬움",description:"친구와 문장·그림을 번갈아 전달하는 낙서 릴레이! 2~8인 방 코드, 실시간 턴 진행과 앨범 공개.",url:"https://semicolonxss.github.io/Formwheel_Scribble/",addedAt:"2026-10-22T04:00:00Z",recent:true},
-  {name:"Whiteboard",keywords:"화이트보드 협업 그림 공유 칠판 공동작업",icon:"🖌️",className:"purple",category:"create",mode:"multi",connection:"online",difficulty:"쉬움",description:"친구와 같은 캔버스에서 실시간으로 함께 그리는 협업 화이트보드! 방 코드와 초대 링크, 그림 저장 지원.",url:"https://semicolonxss.github.io/Formwheel_Whiteboard/",addedAt:"2026-10-22T06:00:00Z",recent:true},
-  {name:"Paint",keywords:"그림판 드로잉 페인트 그림 그리기 브러시",icon:"🎨",className:"purple",category:"create",mode:"solo",connection:"offline",difficulty:"쉬움",description:"펜·도형·페인트통으로 자유롭게 그리는 그림판! PNG 저장, 이미지 불러오기, 자동 임시 저장 지원.",url:"https://semicolonxss.github.io/Formwheel_Paint/",addedAt:"2026-10-21T04:26:00Z",recent:true},
+  {name:"Whiteboard",mergedInto:"Paint",keywords:"화이트보드 협업 그림 공유 칠판 공동작업",icon:"🖌️",className:"purple",category:"create",mode:"multi",connection:"online",difficulty:"쉬움",description:"친구와 같은 캔버스에서 실시간으로 함께 그리는 협업 화이트보드! 방 코드와 초대 링크, 그림 저장 지원.",url:"https://semicolonxss.github.io/Formwheel_Whiteboard/",addedAt:"2026-10-22T06:00:00Z",recent:true},
+  {name:"Paint",keywords:"그림판 드로잉 페인트 그림 그리기 브러시 Whiteboard 화이트보드 협업 공동작업",icon:"🎨",className:"purple",category:"create",mode:"both",connection:"online",difficulty:"쉬움",description:"개인 그림판과 Whiteboard 협업 모드. 그리기·PNG 저장·이미지 불러오기·친구와 함께 그리기 지원.",url:"https://semicolonxss.github.io/Formwheel_Paint/",addedAt:"2026-10-21T04:26:00Z",recent:true},
   {name:"Animation",keywords:"애니메이션 움직이는그림 GIF 움짤 프레임",icon:"🎬",className:"purple",category:"create",mode:"solo",connection:"offline",difficulty:"보통",description:"프레임별 그림과 타임라인으로 애니메이션 제작! 어니언 스킨, GIF·WebM 내보내기 지원.",url:"https://semicolonxss.github.io/Formwheel_Animation/",addedAt:"2026-10-21T04:15:00Z",recent:true},
 
   {name:"Mix",keywords:"랜덤 추천 연속 게임 믹스 랜덤게임",icon:"🎲",className:"purple",category:"game",mode:"solo",connection:"offline",difficulty:"쉬움",description:"5·10·20게임을 장르별로 중복 없이 뽑아 연속 도전! 완주 기록과 AQS 탐험 업적 연계.",url:"https://semicolonxss.github.io/Formwheel_Mix/",addedAt:"2026-10-21T00:30:00Z",recent:true},
@@ -139,14 +139,14 @@ const projects = [
 
 
   {
-    name:"Quiz",keywords:"퀴즈 문제 정답 문제제작",
+    name:"Quiz",keywords:"퀴즈 문제 정답 문제제작 Battle 배틀 실시간 대결 1대1 팀전",
     icon:"🧠",
     className:"purple",
     category:"create",
     mode:"multi",
     connection:"online",
     difficulty:"보통",
-    description:"문제를 직접 만들고 다른 사람과 공유해 풀 수 있는 퀴즈 도구.",
+    description:"퀴즈 제작·일반 플레이·8문제 배틀·클래식 Battle(1대1·팀전)을 한곳에서.",
     url:"https://semicolonxss.github.io/Formwheel_Quiz/",
     addedAt:"2026-09-08T05:27:28Z",
     recent:false
@@ -402,7 +402,7 @@ const projects = [
 
 
   {
-    name:"Battle",keywords:"퀴즈 대결 문제 배틀 퀴즈대전",
+    name:"Battle",mergedInto:"Quiz",keywords:"퀴즈 대결 문제 배틀 퀴즈대전",
     icon:"⚔️",
     className:"orange",
     category:"game",
@@ -567,14 +567,14 @@ const projects = [
 
 
   {
-    name:"Music",keywords:"음악 리듬 악기 뮤직 작곡 연주",
+    name:"Music",keywords:"음악 리듬 악기 뮤직 작곡 연주 LOOP 루프 32박스 스텝 편곡 스튜디오",
     icon:"🎵",
     className:"pink",
     category:"game",
     mode:"solo",
     connection:"online",
     difficulty:"어려움",
-    description:"음악을 만들고 재생하고 직접 연주하는 프로젝트. 음악 플레이와 배틀 모드도 지원.",
+    description:"음악 제작·재생·플레이·배틀과 LOOP STUDIO의 32개 리듬 박스·스텝 편곡을 한곳에서.",
     url:"https://semicolonxss.github.io/Formwheel_Music/",
     addedAt:"2026-09-26T09:38:35Z",
     recent:false
@@ -850,7 +850,7 @@ function formRankBuildView(at=Date.now()){
   const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
   const league=fresh?formRankSnapshot.league:null;
   const previous=league?.model===2&&league.previous?.model===2&&league.previous.day===day-1?league.previous:null;
-  const makeRows=(time,pickSet,signals,history=false,model=2)=>projects.filter(project=>!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time).map(project=>({
+  const makeRows=(time,pickSet,signals,history=false,model=2)=>projects.filter(project=>!project.mergedInto&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
     project,...formRankEvaluate(project,time,pickSet,signals,model),tie:formRankHash(project.url,kstDay(time))
   })).sort((a,b)=>b.score-a.score||a.tie-b.tie);
   const assignRanks=rows=>{
@@ -1018,7 +1018,7 @@ const constructionWarnings = {
   "Dice Duel": "온라인 대결 방 만들기·참가",
   "Fate": "온라인 대전과 전체 선택 통계",
   "Piano": "온라인 합주 방 만들기·참가",
-  "Quiz": "일반 퀴즈 기록 저장·공유",
+  "Quiz": "일반 퀴즈 기록 저장·공유 및 클래식 Battle 방 연결",
   "Spy": "온라인 방 만들기·참가",
   "Balance": "온라인 공유 방과 투표 저장",
   "Check": "체크리스트 클라우드 동기화",
@@ -1031,6 +1031,7 @@ const constructionWarnings = {
   "Marble": "온라인 구슬 대전",
   "PVP": "온라인 방 종료·준비 상태 및 조이스틱 동기화 검증 중",
   "Whiteboard": "온라인 접속 등록·퇴장 규칙 검증 중",
+  "Paint": "Whiteboard 모드 온라인 접속 등록·퇴장 규칙 검증 중",
   "Reflex": "온라인 방장 승계 검증 중",
   "Pulse": "온라인 베타 방 연결·진행도 동기화 검증 중"
 };
@@ -1166,8 +1167,9 @@ function render(){
 
 
 
+  // MERGER W1: merged modes retain legacy routes and data; one visible card per suite.
   let list =
-    [...projects];
+    projects.filter(project => !project.mergedInto);
 
 
   /* SEARCH */
@@ -1610,7 +1612,7 @@ window.addEventListener('storage',event=>{if(event.key===favoriteStorageKey||eve
 function dailyPick(projects,warnings,day){
  const seen=new Set(),eligible=[];
  for(const p of [...projects].sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0)){
-  if(!p.url||seen.has(p.url)||Object.prototype.hasOwnProperty.call(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
+  if(p.mergedInto||!p.url||seen.has(p.url)||Object.prototype.hasOwnProperty.call(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
   if(!["game","create","tool"].includes(p.category))continue;
   seen.add(p.url);eligible.push(p);
  }
