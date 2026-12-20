@@ -2,6 +2,59 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "twoRooms": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[0-9]{6}$/) && data.child('members').child(auth.uid).val() === true",
+        "meta": {
+          ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['ownerUid','createdAt'])",
+          "ownerUid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "createdAt": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && auth.uid === $uid && (!newData.exists() || (newData.val() === true && data.parent().parent().child('meta/createdAt').val() >= now - 86400000 && !root.child('formwheelV2/bans').child(auth.uid).exists()))"
+          }
+        },
+        "state": {
+          ".validate": "newData.hasChildren(['seq','lastUid','messages']) && newData.child('lastUid').val() === auth.uid && data.child('lastUid').val() !== auth.uid && newData.child('seq').isNumber() && newData.child('seq').val() === (data.child('seq').exists() ? data.child('seq').val()+1 : 1) && newData.child('seq').val() <= 10000 && !data.child('messages').child(newData.child('seq').val()+'').exists() && newData.child('messages').child(newData.child('seq').val()+'').child('uid').val() === auth.uid",
+          "seq": {
+            ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && root.child('twoRooms').child($code).child('members').child(auth.uid).val() === true && !root.child('formwheelV2/bans').child(auth.uid).exists() && newData.exists()"
+          },
+          "lastUid": {
+            ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && root.child('twoRooms').child($code).child('members').child(auth.uid).val() === true && !root.child('formwheelV2/bans').child(auth.uid).exists() && newData.exists()"
+          },
+          "messages": {
+            "$index": {
+              ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && root.child('twoRooms').child($code).child('members').child(auth.uid).val() === true && !root.child('formwheelV2/bans').child(auth.uid).exists() && newData.exists() && !data.exists() && $index === (newData.parent().parent().child('seq').val()+'')",
+              ".validate": "newData.hasChildren(['uid','text','at'])",
+              "uid": {
+                ".validate": "newData.val() === auth.uid"
+              },
+              "text": {
+                ".validate": "newData.isString() && newData.val().matches(/^\\S{2}$/)"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "formwheelV2": {
       "formRankActivity": {
         ".read": false,
@@ -10,7 +63,7 @@
           ".read": "auth != null && auth.uid === $uid",
           "$project": {
             "$day": {
-              ".write": "auth != null && auth.uid === $uid && $project.matches(/^(ctf|eokgga|escape|prompt|two|dual-orbit|loop|polyrhythm|pulse|fork-lab|impact-map|project-rush|unite|secol-lab|afterbeat|workshop|typing|tycoon|ruletory|grid|pixel-war|atom|optical-chaos-v4|alarm|random-lab|code|daily-challenge|beta-lab|festival|party|sudoku|calendar|edu|sports|board|sync|scribble|whiteboard|paint|animation|mix|glitch|maze|wheel|quiz|decode|edit|tool|vote|check|ai|wiki|aqs|spotlight|story|pvp|territory|cook|button|battle|bomb|reflex|spy|clicker|marble|gcrown|time|music|piano|balance|vault)$/) && $day.matches(/^[0-9]{5}$/) && newData.exists() && ((!data.exists() && newData.child('count').val() === 1 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === false) || (data.exists() && newData.child('count').val() === data.child('count').val()+1 && newData.child('lastAt').val() >= data.child('lastAt').val()+1800000 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === data.child('engaged').val()) || (data.exists() && newData.child('count').val() === data.child('count').val() && newData.child('lastAt').val() === data.child('lastAt').val() && data.child('engaged').val() === false && newData.child('engaged').val() === true && now >= data.child('lastAt').val()+60000))",
+              ".write": "auth != null && auth.uid === $uid && $project.matches(/^(parking|ctf|eokgga|escape|prompt|two|dual-orbit|loop|polyrhythm|pulse|fork-lab|impact-map|project-rush|unite|secol-lab|afterbeat|workshop|typing|tycoon|ruletory|grid|pixel-war|atom|optical-chaos-v4|alarm|random-lab|code|daily-challenge|beta-lab|festival|party|sudoku|calendar|edu|sports|board|sync|scribble|whiteboard|paint|animation|mix|glitch|maze|wheel|quiz|decode|edit|tool|vote|check|ai|wiki|aqs|spotlight|story|pvp|territory|cook|button|battle|bomb|reflex|spy|clicker|marble|gcrown|time|music|piano|balance|vault)$/) && $day.matches(/^[0-9]{5}$/) && newData.exists() && ((!data.exists() && newData.child('count').val() === 1 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === false) || (data.exists() && newData.child('count').val() === data.child('count').val()+1 && newData.child('lastAt').val() >= data.child('lastAt').val()+1800000 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === data.child('engaged').val()) || (data.exists() && newData.child('count').val() === data.child('count').val() && newData.child('lastAt').val() === data.child('lastAt').val() && data.child('engaged').val() === false && newData.child('engaged').val() === true && now >= data.child('lastAt').val()+60000))",
               ".validate": "newData.hasChildren(['count','lastAt','engaged'])",
               "count": {
                 ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 48 && newData.val() % 1 === 0"
