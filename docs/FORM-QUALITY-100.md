@@ -77,3 +77,26 @@
 - 읽을 수 없는 저장값은 자동 복구·삭제하지 않는다. CODE 이동은 저장 실패 시 보수적으로 중단하고 파일 내려받기를 안내한다. ATOM 임시 기록은 탭 종료 시 사라질 수 있으며, LOOP 보호 상태에서는 공유 코드를 이용할 수 있지만 해당 기존 저장값을 덮어쓸 수 없다.
 - 기존 CODE 코드/표준 입력은 별도 키로 저장된다. 다중 키 쓰기 자체의 원자성이나 여러 탭 간 충돌 방지를 보장하지 않는다.
 - 이번 작업은 HUB 5.0 출시 승인 또는 전체 품질 평가 점수의 상승을 입증하지 않는다.
+
+## Wave 4 — VERIFICATION (2026-12-21)
+
+기준 SHA: `ad41f51ae6099cbd74e21aab6f241996d2e32e69`. 첨부 독립 평가 V2(6.62/10, 추정치)의 출시 보류 기준을 유지한다.
+
+| 우선순위 | 확인한 결함 및 변경 |
+| --- | --- |
+| P1 CODE 부분 쓰기 | 코드와 표준 입력을 각각 쓰면 두 번째 쓰기 실패 시 불일치가 발생할 수 있었다. 작업별 단일 버전 스냅샷을 사용해 코드·입력을 함께 쓰고, 기존 키는 읽기 전용 호환 데이터로 보존한다. 초기화도 단일 스냅샷으로 처리한다. 작업 위치는 별도 비필수 환경설정으로 저장하며 실패를 명시한다. |
+| P1 CODE 다중 탭 | 뒤늦게 저장하는 탭이 더 최신 저장본을 덮어쓸 수 있었다. 저장 전 마지막 읽은 스냅샷과 현재 저장값을 비교하고 차이가 있으면 덮어쓰기를 중지한다. 편집창에 남은 코드를 내려받고 입력을 복사할 수 있도록 안내한다. |
+| P1 CODE 접근성 | 편집기가 Tab과 Shift+Tab을 모두 소비했다. 일반 Tab 들여쓰기는 유지하고 Esc 후 Tab, Shift+Tab은 브라우저 기본 탐색에 맡긴다. 안내를 편집기에 연결한다. |
+
+### 검증 결과
+- 기준 SHA의 실제 GitHub Actions: [quality checks #2142](https://github.com/SemicolonXSS/Formwheel/actions/runs/50696322585) 실패. Hub catalog 검사는 PROMPT의 category 불일치에서 실패하고 이후 검사 일부가 skip. Chromium UI 검사에서 FormRank 팝업은 성공, browser-smoke는 production UI scripts 탐색 단언에서 실패. [Active social Rules emulator](https://github.com/SemicolonXSS/Formwheel/actions/runs/50696322585/job/156434823578)는 성공(격리된 기존 CI 결과이며 운영 권한 통과가 아님).
+- 기준 SHA의 [Pages build and deployment #2299](https://github.com/SemicolonXSS/Formwheel/actions/runs/50696321276) dynamic 실행 및 build/deploy/report 작업 완료 성공. 공개 페이지의 실제 바이트나 현재 제공 SHA는 별도 확인하지 못함.
+- 기준 Wave 3 테스트 11/11 통과. 변경 후 `node --test tests/form-quality-100-wave3.test.cjs` 17/17 통과(저장 실패/스냅샷 복원, stale tab, 손상 레코드, 위치 저장 실패, 원자적 초기화, 키보드 이동 포함).
+- `node --test tests/form-quality-100-wave2.test.cjs` 9/9 통과(지연 응답, 타임아웃, 권한 변경 후 표시 차단, 설정 탭, 저장소 차단 포함). `node --test --test-name-pattern='Typing' tests/form-quality-wave1.test.cjs` 8/8 통과. CODE 일반 인라인 스크립트 3개 구문 검사 통과.
+- 총 34개 Node 모의 테스트 통과; 실제 브라우저 레이아웃/기기 검증과 구분. 실행 환경 Chromium 바이너리 부재로 브라우저 실측 실패.
+
+### 출시 게이트 — 보류
+- 스냅샷의 단일 쓰기는 코드·입력에만 적용. 작업 선택 위치는 별도 설정이다. 비교 후 쓰기는 엄밀한 원자적 compare-and-swap이 아니므로 완전히 동시에 쓰는 경우, 오래된 버전의 열린 탭, 저장소 초기화/브라우저 차원의 데이터 소실까지 보장하지 않는다. 레거시 키를 삭제하지 않았으나 구버전으로 롤백할 때 신규 작업은 자동 반영되지 않는다.
+- 거래 무결성 신규 테스트, 운영 Firebase 권한, 운영 데이터, 실제 저속/오프라인 전체 탐색, iOS/Android/PC 실기기, 스크린리더, CWV, 오디오 실측은 미검증. 기존 제한 유지.
+- 보호 대상 Blitz, IWannaGetTheFlag 및 Firebase 운영 Rules 변경 없음. Catalog/브라우저 CI 실패는 미해결이며 품질 검사 전체 통과를 주장하지 않는다. 새 커밋 CI 및 배포 완료는 별도 확인 필요. 점수 및 HUB 5.0 승인 상태 변경 없음.
+- 커밋 준비 중 HEAD가 `bd6161679547ad6c5604604581e3958b40265c08`로 전진했다. 비교 결과 변경은 REWIND 카운트다운 색상의 index.html 한 줄뿐으로 수정 대상 3파일과 무관했다. 최신 index.html로 Wave 2 9/9 재검증. 해당 SHA의 [품질 검사 #2144](https://github.com/SemicolonXSS/Formwheel/actions/runs/50697607481)도 실패, [Pages #2300](https://github.com/SemicolonXSS/Formwheel/actions/runs/50697606825) 성공.

@@ -3,14 +3,16 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const between=(s,a,b)=>{const i=s.indexOf(a);assert(i>=0,a);const j=s.indexOf(b,i);assert(j>i,b);return s.slice(i,j)};
 const code=read('code.html'),atom=read('atom.html');
-function codeHarness(initial={}){
- const data=new Map(Object.entries(initial)),nodes=new Map(),faults={read:null,write:false};
+function codeHarness(initial={},sharedData=null){
+ const data=sharedData??new Map(Object.entries(initial)),nodes=new Map(),faults={read:null,write:false,writeKey:null};
  const node=()=>({value:'',textContent:'',hidden:false,events:{},addEventListener(k,fn){this.events[k]=fn},focus(){}});
  const $=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
  const language=node(),editor=node(),status=node();language.value='html';
- const ctx=vm.createContext({$,language,editor,status,current:-1,preview:node(),output:node(),fwGuide:node(),problems:[{langs:['html'],starter:'problem HTML'},{langs:['python'],starter:'problem Python'}],starters:{html:'starter HTML',python:'starter Python'},localStorage:{getItem:k=>{if(faults.read===k||faults.read==='*')throw Error('read blocked');return data.get(k)??null},setItem:(k,v)=>{if(faults.write)throw Error('quota');data.set(k,v)},removeItem:k=>data.delete(k)},highlightCode(){},renderProblem(){},renderList(){},checkHtmlExample(){return false},problemChoice:{value:'1'},problemLanguage:{value:'python'},problemDialog:{close(){}}});
+ const ctx=vm.createContext({$,language,editor,status,confirm:()=>true,current:-1,preview:node(),output:node(),fwGuide:node(),problems:[{langs:['html'],starter:'problem HTML'},{langs:['python'],starter:'problem Python'}],starters:{html:'starter HTML',python:'starter Python'},localStorage:{getItem:k=>{if(faults.read===k||faults.read==='*')throw Error('read blocked');return data.get(k)??null},setItem:(k,v)=>{if(faults.write||faults.writeKey===k)throw Error('quota');data.set(k,v)},removeItem:k=>data.delete(k)},highlightCode(){},renderProblem(){},renderList(){},checkHtmlExample(){return false},problemChoice:{value:'1'},problemLanguage:{value:'python'},problemDialog:{close(){}}});
  vm.runInContext(between(code,"const key=lang=>","editor.addEventListener('keydown'"),ctx);
  vm.runInContext(between(code,"$('startProblem').onclick=","function runHtml()"),ctx);
+ vm.runInContext(between(code,"editor.addEventListener('keydown'","function renderProblem()"),ctx);
+ vm.runInContext(between(code,"$('reset').onclick=","$('download').onclick="),ctx);
  return {ctx,language,editor,status,$,data,faults,run:s=>vm.runInContext(s,ctx)};
 }
 test('Code retains unsaved editor and stdin when language change cannot save',()=>{
@@ -31,7 +33,7 @@ test('Code does not overwrite an existing target draft when reading it fails',()
 });
 function atomHarness(raw){
  const key='formwheel.revival.atom.v1',data=new Map(raw===undefined?[]:[[key,raw]]),faults={write:false};
- const ctx=vm.createContext({document:{},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(faults.write)throw Error('quota');data.set(k,v)}}});
+ const ctx=vm.createContext({document:{},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(faults.write||faults.writeKey===k)throw Error('quota');data.set(k,v)}}});
  vm.runInContext(between(atom,"const KEY='formwheel.revival.atom.v1'","const shuffle=a=>"),ctx);
  return {data,key,faults,run:s=>vm.runInContext(s,ctx)};
 }
@@ -71,7 +73,7 @@ test('Code normal language switching saves original draft and input under origin
  const h=codeHarness({'fw-code-v1-python':'saved Python','fw-code-stdin-v1-python--1':'old input'});h.run('load()');
  h.editor.value='HTML work';h.$('stdin').value='HTML input';h.language.value='python';h.language.events.change();
  assert.equal(h.editor.value,'saved Python');assert.equal(h.$('stdin').value,'old input');
- assert.equal(h.data.get('fw-code-v1-html'),'HTML work');assert.equal(h.data.get('fw-code-stdin-v1-html--1'),'HTML input');
+ assert.deepEqual(JSON.parse(h.data.get('fw-code-snapshot-v1-html--1')),{v:1,code:'HTML work',stdin:'HTML input'});
  assert.equal(h.data.get('fw-code-v1-python'),'saved Python');assert.equal(JSON.parse(h.data.get('fw-code-workspace-v1')).language,'python');
  h.language.value='html';h.language.events.change();assert.equal(h.editor.value,'HTML work');
 });
@@ -89,4 +91,44 @@ test('Loop damaged current composition does not block saving a separate intact s
  const state='fw-loop-studio-v1',scenes='fw-loop-studio-scenes-v1';
  const h=loopHarness({[state]:'{broken',[scenes]:'[null,null,null,null]'});
  h.$('scene').value=2;h.$('store-scene').onclick();assert.equal(JSON.parse(h.data.get(scenes))[2].v,1);assert.equal(h.data.get(state),'{broken');
+});
+
+test('Code snapshot write failure preserves the entire previously saved draft and input',()=>{
+ const h=codeHarness({'fw-code-v1-html':'legacy code','fw-code-stdin-v1-html--1':'legacy stdin'});h.run('load()');
+ h.editor.value='first code';h.$('stdin').value='first input';assert.equal(h.run('save()'),true);
+ const k='fw-code-snapshot-v1-html--1',before=h.data.get(k);assert.ok(before);
+ h.editor.value='second code';h.$('stdin').value='second input';h.faults.writeKey=k;
+ assert.equal(h.run('save()'),false);assert.equal(h.data.get(k),before);assert.equal(h.data.get('fw-code-v1-html'),'legacy code');
+ const restored=codeHarness({},h.data);restored.run('load()');assert.equal(restored.editor.value,'first code');assert.equal(restored.$('stdin').value,'first input');
+});
+test('Code stale tab preserves its own editor and refuses to overwrite a more recent snapshot',()=>{
+ const first=codeHarness(),second=codeHarness({},first.data);first.run('load()');second.run('load()');
+ first.editor.value='first tab';first.$('stdin').value='first input';assert.equal(first.run('save()'),true);
+ second.editor.value='second tab';second.$('stdin').value='second input';assert.equal(second.run('save()'),false);
+ assert.equal(second.editor.value,'second tab');assert.equal(second.$('stdin').value,'second input');assert.match(second.$('saveState').textContent,/다른 탭/);
+ assert.equal(JSON.parse(first.data.get('fw-code-snapshot-v1-html--1')).code,'first tab');
+});
+test('Code corrupt snapshot is not replaced by legacy or new editor content',()=>{
+ const k='fw-code-snapshot-v1-html--1',h=codeHarness({[k]:'{broken','fw-code-v1-html':'legacy'});
+ h.run('load(true)');h.editor.value='new';assert.equal(h.run('save()'),false);assert.equal(h.data.get(k),'{broken');
+});
+test('Code workspace preference failure does not split or discard a saved snapshot',()=>{
+ const h=codeHarness();h.run('load()');h.editor.value='code';h.$('stdin').value='input';h.faults.writeKey='fw-code-workspace-v1';
+ assert.equal(h.run('save()'),true);assert.match(h.$('saveState').textContent,/위치 저장 실패/);
+ assert.deepEqual(JSON.parse(h.data.get('fw-code-snapshot-v1-html--1')),{v:1,code:'code',stdin:'input'});
+});
+
+test('Code reset is atomic and does not revive legacy state after reloading',()=>{
+ const k='fw-code-snapshot-v1-html--1',h=codeHarness({'fw-code-v1-html':'legacy','fw-code-stdin-v1-html--1':'legacy stdin'});
+ h.run('load()');h.faults.writeKey=k;h.$('reset').onclick();assert.equal(h.editor.value,'legacy');assert.equal(h.$('stdin').value,'legacy stdin');
+ h.faults.writeKey=null;h.$('reset').onclick();assert.deepEqual(JSON.parse(h.data.get(k)),{v:1,code:null,stdin:null});
+ const restored=codeHarness({},h.data);restored.run('load()');assert.equal(restored.editor.value,'starter HTML');assert.equal(restored.$('stdin').value,'');
+ assert.equal(h.data.get('fw-code-v1-html'),'legacy');
+});
+test('Code keyboard escape and shift-tab do not consume focus navigation',()=>{
+ const h=codeHarness();h.run('load()');h.editor.selectionStart=h.editor.selectionEnd=0;
+ h.editor.setRangeText=t=>{h.editor.value=t+h.editor.value};h.editor.setSelectionRange=()=>{};
+ function key(key,shiftKey=false){let prevented=false;h.editor.events.keydown({key,shiftKey,preventDefault(){prevented=true}});return prevented}
+ assert.equal(key('Tab'),true);assert.match(h.editor.value,/^  /);assert.equal(key('Escape'),false);assert.equal(key('Tab'),false);assert.equal(key('Shift'),false);assert.equal(key('Tab',true),false);assert.equal(key('Tab'),true);
+ assert.match(code,/aria-describedby="code-keyboard-help"/);assert.match(code,/id="code-keyboard-help"/);
 });
