@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {after,before,test} from 'node:test';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {get,ref,set,update,remove,serverTimestamp} from 'firebase/database';
+import {get,ref,set,update,remove,onDisconnect,runTransaction,serverTimestamp} from 'firebase/database';
 import assert from 'node:assert/strict';
 let env;
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-formwheel',database:{host:'127.0.0.1',port:9000,rules:await readFile(new URL('../database.rules.json',import.meta.url),'utf8')}});});
@@ -142,3 +142,97 @@ test('Quiz Battle has two seats, isolated scores, rejoin and guest exit',async()
  await assertFails(remove(at(o)));
  await assertSucceeds(remove(at(h)));
 });
+
+// Hub online recovery fixtures. Each room uses an isolated path.
+{
+const stamp=serverTimestamp;
+
+test('TWO creation, membership, Korean alternating turns and validation',async()=>{
+ const [h,g,o]=['alpha','beta','outside'].map(db);
+ const p='twoRooms/734518/';
+ await set(ref(h,p+'meta'),{ownerUid:'alpha',createdAt:stamp()});
+ await set(ref(h,p+'members/alpha'),true);
+ await assertFails(get(ref(o,p)));
+ await set(ref(g,p+'members/beta'),true);
+ await get(ref(g,p));
+ const send=(db,uid,seq,text)=>update(ref(db,p+'state'),{seq,lastUid:uid,['messages/'+seq]:{uid,text,at:stamp()}});
+ await send(h,'alpha',1,'수박');
+ await assertFails(send(h,'alpha',2,'사과'));
+ await assertFails(send(g,'beta',2,'사 '));
+ await assertFails(send(g,'beta',2,'우유병'));
+ await assertFails(send(g,'beta',2,'사\t'));
+ await assertFails(send(g,'beta',2,'사\n'));
+ await send(g,'beta',2,'사과');
+ await send(h,'alpha',3,'tr');
+ await remove(ref(g,p+'members/beta'));
+ await assertFails(get(ref(g,p)));
+});
+test('Pulse progress, owner isolation and cleanup',async()=>{
+ const [h,g,o]=['alpha','beta','outside'].map(db);
+ const p='pulseRooms/ABCDEF0123/';
+ await set(ref(h,p+'meta'),{host:'alpha',level:'11',createdAt:stamp()});
+ await get(ref(g,p+'meta'));
+ const a=ref(g,p+'players/beta');
+ await onDisconnect(a).remove();
+ await set(a,{progress:0,state:'idle',updatedAt:stamp()});
+ await get(ref(g,p+'players'));
+ await assertFails(get(ref(o,p+'players')));
+ await set(a,{progress:52,state:'play',updatedAt:stamp()});
+ await assertFails(set(a,{progress:101,state:'play',updatedAt:stamp()}));
+ await assertFails(remove(ref(o,p+'players/beta')));
+ await remove(a);
+});
+test('Scribble capacity, host transitions, single submissions and reset',async()=>{
+ const [h,g,o]=['alpha','beta','outside'].map(db);
+ const p='scribbleRooms/AB12CD',a=ref(h,p),b=ref(g,p);
+ const player={name:'one',joined:Date.now()};
+ await set(a,{host:'alpha',created:Date.now(),status:'lobby',round:0,size:1,seconds:60,players:{alpha:player}});
+ await get(b);
+ await assertFails(update(b,{'players/beta':player,size:8}));
+ await update(b,{'players/beta':player,size:2});
+ await assertFails(update(b,{status:'playing',round:0,deadline:Date.now()+60000}));
+ await update(a,{status:'playing',round:0,deadline:Date.now()+60000});
+ await assertFails(get(ref(o,p)));
+ const t=ref(g,p+'/turns/0/beta'),answer={type:'text',value:'사과',at:Date.now()};
+ await runTransaction(t,x=>x||answer);
+ await assertFails(set(t,{...answer,value:'changed'}));
+ await update(a,{round:1,deadline:Date.now()+60000});
+ await set(ref(h,p+'/turns/1/alpha'),{type:'image',value:'data:image/jpeg;base64,AAAA',at:Date.now()});
+ await update(a,{round:2,status:'done'});
+ await update(a,{status:'lobby',round:0,turns:null,deadline:null});
+});
+test('Button lobby, role isolation, round and results',async()=>{
+ const [h,g,o]=['alpha','beta','outside'].map(db);
+ const p='buttonRooms/5729',a=ref(h,p),b=ref(g,p),player={name:'one',joinedAt:Date.now(),score:0};
+ await runTransaction(a,x=>x?undefined:{status:'lobby',host:'alpha',createdAt:Date.now(),players:{alpha:player}});
+ await assertFails(get(ref(o,p)));
+ await set(ref(g,p+'/players/beta'),player);
+ await get(b);
+ const start={status:'playing',round:1,startedAt:Date.now()};
+ await assertFails(update(b,start));await update(a,start);
+ await update(ref(h,p+'/roundData'),{round:1,rule:'late',text:'press',startedAt:Date.now(),spawnX:12,spawnY:20,secondX:6,secondY:11});
+ const ans={name:'one',pressed:true,correct:true,time:2.5,points:120,at:Date.now()};
+ await update(ref(g,p+'/answers/1/beta'),ans);
+ await assertFails(update(ref(g,p+'/answers/1/beta'),{points:150}));
+ await update(a,{round:2,roundData:null});
+ await update(a,{status:'result',results:{beta:{name:'one',score:120}}});
+ await remove(ref(g,p+'/players/beta'));
+});
+test('Check shared stages are admin-only and bounded',async()=>{
+ const [h,g,o]=['alpha','beta','outside'].map(db);
+ const r=ref(env.authenticatedContext('producer',{producer:true}).database(),'formwheelChecklist');
+ await set(r,{__verified:true,'게임::1':true});
+ await update(r,{'__stages/게임::1':4});
+ await assertFails(update(r,{'__stages/게임::1':5}));
+ await assertFails(get(ref(g,'formwheelChecklist')));
+});
+test('Whiteboard presence starts and ends with same user',async()=>{
+ const [h,g,o]=['alpha','beta','outside'].map(db);
+ const p='whiteboardRooms/ABC234/';
+ await set(ref(h,p+'meta'),{owner:'alpha',createdAt:Date.now()});
+ const a=ref(g,p+'presence/beta');
+ await onDisconnect(a).remove();await set(a,{name:'two',joinedAt:stamp()});
+ await assertFails(remove(ref(h,p+'presence/beta')));
+ await remove(a);
+});
+}

@@ -26,6 +26,8 @@ test('PVP invites admit one guest and keep state and input separated',async()=>{
  const input={dx:0,dy:0,fireSeq:1,special:false,at:Date.now()};
  await assertFails(set(at(o,'/guestInput'),input));
  await assertSucceeds(set(at(g,'/guestInput'),input));
+ await assertSucceeds(set(at(g,'/guestInput'),{...input,dx:0.55,dy:-0.25}));
+ await assertFails(set(at(g,'/guestInput'),{...input,dx:1.1}));
  await assertSucceeds(set(at(g,'/status'),'ended'));
  await assertFails(set(at(h,'/state'),frame));
 });
