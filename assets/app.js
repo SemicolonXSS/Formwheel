@@ -803,8 +803,8 @@ const reviewStages={
 };
 function reviewStage(name){
   if(!Object.hasOwn(constructionWarnings,name))return "clear";
-  if(name==="TWO")return "test";
-  if(["Piano","Balance","Form","Check"].includes(name))return "red";
+  if(["TWO","Pulse","PVP","Scribble","Button","Music","Check","Whiteboard","Paint","Reflex"].includes(name))return "test";
+  if(["Piano","Balance","Form"].includes(name))return "red";
   return "yellow";
 }
 function matchesReview(name,filter){
@@ -1029,7 +1029,7 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 }
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
-  "TWO": "온라인 방 생성·참가·메시지 전송 테스트",
+  "TWO": "방 생성·참가와 두 글자 교대 전송",
     "Battle": "온라인 방 만들기·참가와 퀴즈 목록 불러오기",
   "Risk": "온라인 방 만들기·참가",
   "GCrown": "온라인 방 만들기·참가",
@@ -1041,19 +1041,19 @@ const constructionWarnings = {
   "Quiz": "일반 퀴즈 기록 저장·공유 및 클래식 Battle 방 연결",
   "Spy": "온라인 방 만들기·참가",
   "Balance": "온라인 공유 방과 투표 저장",
-  "Check": "체크리스트 클라우드 동기화",
+  "Check": "제작자·관리자용 공유 개선 목록 동기화",
   "Form": "폼 저장과 공유 링크에서 불러오기",
-  "Music": "일반 온라인 순위표 점수 등록",
+  "Music": "공개 곡의 온라인 순위표 점수 등록",
   "Wheel Battle": "온라인 방 만들기·참가",
-  "Scribble": "온라인 그림 릴레이 방 연결",
+  "Scribble": "방 참가·그림 제출과 다음 라운드 진행",
   "Vault": "온라인 금고 조회·저장",
-  "Button": "온라인 방 만들기·참가",
+  "Button": "방 참가·응답 제출과 결과 표시",
   "Marble": "온라인 구슬 대전",
-  "PVP": "온라인 방 종료·준비 상태 및 조이스틱 동기화 검증 중",
-  "Whiteboard": "온라인 접속 등록·퇴장 규칙 검증 중",
-  "Paint": "Whiteboard 모드 온라인 접속 등록·퇴장 규칙 검증 중",
-  "Reflex": "온라인 방장 승계 검증 중",
-  "Pulse": "온라인 베타 방 연결·진행도 동기화 검증 중"
+  "PVP": "준비·종료와 조이스틱 움직임 동기화",
+  "Whiteboard": "공동 작업 입장·퇴장",
+  "Paint": "Whiteboard 모드의 공동 작업 입장·퇴장",
+  "Reflex": "방장 연결이 끊겼을 때 방장 승계",
+  "Pulse": "온라인 방 접속과 진행도 동기화"
 };
 
 const modeFilter = document.getElementById("modeFilter");

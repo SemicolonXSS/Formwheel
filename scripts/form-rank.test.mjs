@@ -79,7 +79,20 @@ assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),97);
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),160);
-for(const [name,stage,points] of [["TWO","test",-2],["Reflex","yellow",-7],["Piano","red",-15],["Escape","clear",0]]){
+for(const [name,stage,points] of [["TWO","test",-2],
+ ["Pulse","test",-2],
+ ["PVP","test",-2],
+ ["Scribble","test",-2],
+ ["Button","test",-2],
+ ["Music","test",-2],
+ ["Check","test",-2],
+ ["Whiteboard","test",-2],
+ ["Paint","test",-2],
+ ["Reflex","test",-2],
+ ["Quiz","yellow",-7],
+ ["Piano","red",-15],
+ ["Balance","red",-15],
+ ["Form","red",-15],["Escape","clear",0]]){
  const penalty=evalIn(`formRankEvaluate({name:'${name}',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.filter(p=>p.label.startsWith('Firebase 점검 공지'))`);
  assert.equal(penalty.length,points?1:0);
  assert.equal(penalty[0]?.points??0,points);
