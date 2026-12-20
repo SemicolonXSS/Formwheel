@@ -77,18 +77,18 @@ assert.ok(evalIn("formRankView=formRankBuildView(now);formRankPopupContent(formR
 assert.ok(evalIn("formRankCard(projects[0]).startsWith('<button')"));
 assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')"));
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),97);
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),160);
-for(const [name,stage,points] of [["TWO","test",-2],
- ["Pulse","test",-2],
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),99);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),162);
+for(const [name,stage,points] of [["TWO","clear",0],
+ ["Pulse","clear",0],
  ["PVP","test",-2],
  ["Scribble","test",-2],
  ["Button","test",-2],
- ["Music","test",-2],
- ["Check","test",-2],
- ["Whiteboard","test",-2],
- ["Paint","test",-2],
- ["Reflex","test",-2],
+ ["Music","clear",0],
+ ["Check","clear",0],
+ ["Whiteboard","clear",0],
+ ["Paint","clear",0],
+ ["Reflex","clear",0],
  ["Quiz","yellow",-7],
  ["Piano","red",-15],
  ["Balance","red",-15],
