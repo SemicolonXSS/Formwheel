@@ -5,9 +5,196 @@
   "source": "assets/app.js projects array",
   "projects": [
     {
+      "name": "FORM PARKING",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/parking.html"
+    },
+    {
+      "name": "FORM NEXUS",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/nexus.html"
+    },
+    {
+      "name": "FORMWHEEL CTF",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/CTF.html"
+    },
+    {
+      "name": "억까 맞추기.io",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/eokgga.html"
+    },
+    {
+      "name": "Escape",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/escape.html"
+    },
+    {
+      "name": "PROMPT",
+      "category": "create",
+      "url": "https://semicolonxss.github.io/Formwheel/Prompt.html",
+      "mergedInto": "AI"
+    },
+    {
+      "name": "TWO",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/two.html"
+    },
+    {
+      "name": "DUAL ORBIT",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/dual-orbit.html"
+    },
+    {
+      "name": "LOOP",
+      "category": "create",
+      "url": "https://semicolonxss.github.io/Formwheel/loop.html",
+      "mergedInto": "Music"
+    },
+    {
+      "name": "Polyrhythm",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/polyrhythm.html"
+    },
+    {
+      "name": "Pulse",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/pulse.html"
+    },
+    {
+      "name": "TIME CAPSULE",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/time-capsule.html"
+    },
+    {
+      "name": "FORK LAB",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/fork-lab.html",
+      "mergedInto": "Check"
+    },
+    {
+      "name": "IMPACT MAP",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/impact-map.html",
+      "mergedInto": "Check"
+    },
+    {
+      "name": "PROJECT RUSH",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/project-rush.html",
+      "mergedInto": "AQS"
+    },
+    {
+      "name": "UNITE FINALE",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/unite.html"
+    },
+    {
+      "name": "SECOL LAB",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/secol-lab.html"
+    },
+    {
+      "name": "PLAY PASSPORT",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/passport.html"
+    },
+    {
+      "name": "명예의 전당",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/hall-of-fame.html"
+    },
+    {
+      "name": "AFTERBEAT",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/afterbeat.html"
+    },
+    {
       "name": "Workshop",
       "category": "create",
       "url": "https://semicolonxss.github.io/Formwheel/workshop/"
+    },
+    {
+      "name": "Typing Lab",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/typing.html"
+    },
+    {
+      "name": "CITY TYCOON",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/tycoon/"
+    },
+    {
+      "name": "RULETORY",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel_Ruletory/"
+    },
+    {
+      "name": "Grid",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/grid.html"
+    },
+    {
+      "name": "PIXEL WAR",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/pixel-war.html"
+    },
+    {
+      "name": "Atom",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/atom.html",
+      "mergedInto": "EDU"
+    },
+    {
+      "name": "Optical Chaos",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html"
+    },
+    {
+      "name": "ALARM",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/alarm.html",
+      "mergedInto": "Tool"
+    },
+    {
+      "name": "Random Lab",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/random-lab.html"
+    },
+    {
+      "name": "CODE",
+      "category": "create",
+      "url": "https://semicolonxss.github.io/Formwheel/code.html"
+    },
+    {
+      "name": "DAILY CHALLENGE",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/daily-challenge.html"
+    },
+    {
+      "name": "Formwheel SNS",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/sns.html"
+    },
+    {
+      "name": "BETA LAB",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/beta-lab.html"
+    },
+    {
+      "name": "Rapid 2.0",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/rapid-2.html"
+    },
+    {
+      "name": "Game Festival",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/festival.html"
+    },
+    {
+      "name": "Party",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/party.html"
     },
     {
       "name": "Sudoku",
@@ -47,7 +234,8 @@
     {
       "name": "Whiteboard",
       "category": "create",
-      "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/"
+      "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/",
+      "mergedInto": "Paint"
     },
     {
       "name": "Paint",
@@ -57,7 +245,8 @@
     {
       "name": "Animation",
       "category": "create",
-      "url": "https://semicolonxss.github.io/Formwheel_Animation/"
+      "url": "https://semicolonxss.github.io/Formwheel_Animation/",
+      "mergedInto": "Paint"
     },
     {
       "name": "Mix",
@@ -92,7 +281,8 @@
     {
       "name": "Decode",
       "category": "tool",
-      "url": "https://semicolonxss.github.io/Formwheel_Decode/"
+      "url": "https://semicolonxss.github.io/Formwheel_Decode/",
+      "mergedInto": "Tool"
     },
     {
       "name": "Edit",
@@ -107,7 +297,8 @@
     {
       "name": "Vote",
       "category": "tool",
-      "url": "https://semicolonxss.github.io/Formwheel_Vote/"
+      "url": "https://semicolonxss.github.io/Formwheel_Vote/",
+      "mergedInto": "Form"
     },
     {
       "name": "Check",
@@ -142,7 +333,8 @@
     {
       "name": "Spotlight",
       "category": "tool",
-      "url": "https://semicolonxss.github.io/Formwheel_Spotlight/"
+      "url": "https://semicolonxss.github.io/Formwheel_Spotlight/",
+      "mergedInto": "AQS"
     },
     {
       "name": "Story",
@@ -172,7 +364,8 @@
     {
       "name": "Battle",
       "category": "game",
-      "url": "https://semicolonxss.github.io/Formwheel_Battle/"
+      "url": "https://semicolonxss.github.io/Formwheel_Battle/",
+      "mergedInto": "Quiz"
     },
     {
       "name": "Bomb",
