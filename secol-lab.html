@@ -97,4 +97,4 @@ $('secol-freeze').addEventListener('click',()=>{if(frozen)return;tick();frozen=t
 clockTimer=setInterval(tick,250);window.addEventListener('pagehide',()=>{if(timeout!==null)clearTimeout(timeout);if(clockTimer!==null)clearInterval(clockTimer);clockTimer=null;});window.addEventListener('pageshow',()=>{if(clockTimer===null){unfreeze();clockTimer=setInterval(tick,250)}});
 tick();
 })();
-</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script type="module" src="./shared/interlink-page.mjs"></script></body></html>
