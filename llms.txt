@@ -24,7 +24,7 @@ Formwheel is independently developed and hosted on GitHub Pages. This file descr
 
 - [Formwheel 공식 허브 / Official hub](https://semicolonxss.github.io/Formwheel/): Browse games and tools.
 - [한국어 소개](https://semicolonxss.github.io/Formwheel/about.html): 서비스 소개 및 운영 방향.
-- [English overview](https://semicolonxss.github.io/Formwheel/about-en.html): Platform overview in English.
+- [English overview](https://semicolonxss.github.io/Formwheel/about-en.html): Static English official platform overview, developer, selected products, access requirements and original reference links.
 - [Formwheel Wiki](https://semicolonxss.github.io/Formwheel_Wiki/): Project documentation.
 
 - [Project catalogue](https://semicolonxss.github.io/Formwheel/catalogue.html): Static list of selected games, tools and apps.
@@ -49,11 +49,16 @@ Formwheel is independently developed and hosted on GitHub Pages. This file descr
 - [Wheel](https://semicolonxss.github.io/Formwheel_Wheel/): Random selection wheel.
 - [Maker](https://semicolonxss.github.io/Formwheel/maker/): Creative projects.
 
+- [Form](https://semicolonxss.github.io/Formwheel_Form/): Survey-question creation tool inside the broader Formwheel ecosystem; its project page is the source for current availability and limitations.
+
 ## Learning
 
 - [History](https://semicolonxss.github.io/Formwheel/history.html): History quizzes.
 - [Code](https://semicolonxss.github.io/Formwheel/code.html): Coding learning and experimentation.
 - [Quiz](https://semicolonxss.github.io/Formwheel_Quiz/): Quiz project.
+
+- [EDU](https://semicolonxss.github.io/Formwheel/edu.html): School-level learning activities.
+- [Typing Lab](https://semicolonxss.github.io/Formwheel/typing.html): Typing and code-input practice.
 
 ## Optional
 
