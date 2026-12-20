@@ -47,7 +47,8 @@
     {
       "name": "Whiteboard",
       "category": "create",
-      "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/"
+      "url": "https://semicolonxss.github.io/Formwheel_Whiteboard/",
+      "mergedInto": "Paint"
     },
     {
       "name": "Paint",
@@ -172,7 +173,8 @@
     {
       "name": "Battle",
       "category": "game",
-      "url": "https://semicolonxss.github.io/Formwheel_Battle/"
+      "url": "https://semicolonxss.github.io/Formwheel_Battle/",
+      "mergedInto": "Quiz"
     },
     {
       "name": "Bomb",
