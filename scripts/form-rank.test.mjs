@@ -70,7 +70,7 @@ assert.equal(evalIn("formRankBuildView(now).size"),evalIn("projects.filter(p=>!p
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{}).score"),99);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map([['https://semicolonxss.github.io/Formwheel/escape.html',{today:3}]]),{escape:{updatedAt:now-1000,points:{growth:4,live:12}}}).score"),122);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{updatedAt:now-61*86400000}}).score"),93);
-assert.ok(evalIn("[...formRankBuildView(now).values()].every((r,i,rows)=>!rows.some(other=>other.score===r.score&&other.rank!==r.rank))"));
+assert.ok(evalIn("[...formRankBuildView(now).values()].every((r,i,rows)=>rows.every(other=>(formRankCompare(r,other)===0)===(r.rank===other.rank)))"));
 assert.ok(evalIn("[...pickScores(kstDay(now)).values()].every(x=>x.today===0&&x.past===0)"));
 assert.ok(evalIn("[...formRankBuildView(now).values()].every(row=>!row.parts.some(x=>x.label==='오늘의 4 PICK'))"));
 assert.ok(evalIn("formRankView=formRankBuildView(now);formRankPopupContent(formRankView.get(projects[0].url)).includes('기본 점수')"));
@@ -141,3 +141,40 @@ for(let d=0;d<60;d++){
  assert.equal(evalIn("[...pickScores(kstDay(at)-1).values()].reduce((s,b)=>s+b.past+b.today,0)"),8*d);
 }
 console.log("60 KST days of picks, retries and previous totals passed");
+
+// Exact production comparator and Rank Lab, including weighted/zeroed parts.
+vm.runInContext(hub.slice(hub.indexOf("function formRankLabGroup("),hub.indexOf("window.FormwheelOpenRankLab=")),ctx);
+const make=(name,points)=>({project:{name,url:name},parts:points.map(points=>({label:"other",points})),score:100+points.reduce((a,b)=>a+b,0)});
+ctx.fixture=[make("D",[-30,15]),make("C",[-25,5,5]),make("B",[-20,2,3]),make("A",[-20,5]),make("A2",[-10,-10,5,0]),make("High",[-40,30]),make("Low",[-16])];
+const ranked=JSON.parse(evalIn("JSON.stringify(formRankAssignRanks(fixture).map(r=>[r.project.name,r.rank,r.tied,r.penalty,r.positiveCount]))"));
+assert.deepEqual(ranked,[["High",1,false,40,1],["A",2,true,20,1],["A2",2,true,20,1],["B",4,false,20,2],["C",5,false,25,2],["D",6,false,30,1],["Low",7,false,16,0]]);
+assert.equal(evalIn("JSON.stringify(formRankLabSimulate(formRankAssignRanks(fixture),{}).map(r=>[r.name,r.rank,r.tied,r.penalty,r.positiveCount]))"),JSON.stringify(ranked));
+assert.ok(evalIn("formRankLabSimulate(formRankAssignRanks(fixture),{other:0}).every(r=>r.score===100&&r.rank===1&&r.tied&&r.penalty===0&&r.positiveCount===0)"));
+assert.equal(evalIn("JSON.stringify(formRankLabSimulate(formRankAssignRanks(fixture),{other:50}).map(r=>r.rank))"),JSON.stringify(ranked.map(r=>r[1])));
+assert.ok(evalIn("(()=>{const rows=[...formRankBuildView(now).values()];return formRankLabSimulate(rows,{}).every((r,i)=>r.score===rows[i].score&&r.rank===rows[i].rank&&r.tied===rows[i].tied)})()"));
+
+// Yesterday's per-slot positive count is preserved in the roll-over book.
+const dayOne=updatePicks(null,now,{});
+const dayTwo=updatePicks(dayOne,now+86400000,{});
+assert.deepEqual(dayTwo.previous,{day:dayOne.day,ids:dayOne.ids});
+ctx.dayOne=dayOne;ctx.dayTwo=dayTwo;
+assert.equal(evalIn("formRankSnapshot={picks:dayOne};var yesterday=JSON.stringify([...pickScores(kstDay(now))]);formRankSnapshot={picks:dayTwo};JSON.stringify([...pickScores(kstDay(now))])"),evalIn("yesterday"));
+// Rank history uses the same comparator and reconstructs yesterday's pick parts.
+ctx.signals={escape:{points:{growth:4}},parking:{points:{live:8}}};
+ctx.historyAt=Math.max(now,Date.UTC(2026,11,22));
+ctx.nextAt=ctx.historyAt+86400000;
+ctx.dayOne=updatePicks(null,ctx.historyAt,{});
+ctx.dayTwo=updatePicks(ctx.dayOne,ctx.nextAt,{});
+assert.equal(evalIn(`(()=>{
+ formRankSnapshot={updatedAt:historyAt,picks:dayOne,league:{day:kstDay(historyAt),model:2,projects:signals}};
+ const prior=formRankBuildView(historyAt);
+ formRankSnapshot={updatedAt:nextAt,picks:dayTwo,league:{day:kstDay(nextAt),model:2,projects:signals,previous:{day:kstDay(historyAt),model:2,snapshotAt:historyAt,projects:signals}}};
+ return [...formRankBuildView(nextAt)].every(([url,r])=>r.rankDelta===prior.get(url).rank-r.rank);
+})()`),true);
+console.log("FormRank tie criteria, competition ranks, Rank Lab and prior-day reconstruction passed");
+
+// Older published books cannot reconstruct yesterday's bonus item count precisely.
+assert.equal(evalIn("delete dayTwo.previous;formRankSnapshot.picks=dayTwo;[...formRankBuildView(nextAt).values()].every(r=>r.rankDelta===null)"),true);
+// Exercise the Hub's actual sort statement with a reversed input and compare rank tiers.
+const hubSort=hub.match(/if \(sortElement.value === "formrank"\) \{\s*list\.sort\(.*?\);\s*\}/s)[0];
+assert.equal(evalIn("formRankView=formRankBuildView(nextAt);var sortElement={value:'formrank'},list=projects.filter(p=>!p.mergedInto).reverse();"+hubSort+";list.every((p,i)=>i===0||formRankView.get(list[i-1].url).rank<=formRankView.get(p.url).rank)"),true);

@@ -772,8 +772,8 @@ let formRankView=new Map();
 function formRankKey(project){
   try{return formRankRoutes[new URL(project.url).pathname.toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")]||null}catch{return null}
 }
-function formRankHash(value,day){
-  // Stable daily rotation within tied scores, independent of name or visitor identity.
+function dailyPickHash(value,day){
+  // Deterministic daily recommendation seed; independent of FormRank ordering.
   let h=2166136261;
   for(const c of String(day)+":"+value){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
   return h>>>0;
@@ -850,6 +850,27 @@ function formRankEvaluate(project,at,picks,signals,model=2){
   }
   return {score:100+parts.reduce((sum,p)=>sum+p.points,0),parts};
 }
+// Score parts, excluding the base 100, are the only tie-break inputs.
+function formRankTieMetrics(parts){
+  return {
+    penalty:Math.round(parts.reduce((sum,p)=>sum+Math.max(0,-p.points),0)*100)/100,
+    positiveCount:parts.filter(p=>p.points>0).length
+  };
+}
+function formRankCompare(a,b){
+  return b.score-a.score||a.penalty-b.penalty||a.positiveCount-b.positiveCount;
+}
+function formRankAssignRanks(rows){
+  // Stable sort preserves input order for fully equal ranks.
+  const sorted=rows.map(row=>({...row,...formRankTieMetrics(row.parts)})).sort(formRankCompare);
+  let rank=0;
+  return sorted.map((row,i)=>{
+    if(i===0||formRankCompare(sorted[i-1],row)!==0)rank=i+1;
+    const tied=(i>0&&formRankCompare(sorted[i-1],row)===0)||
+      (i+1<sorted.length&&formRankCompare(row,sorted[i+1])===0);
+    return {...row,rank,tied};
+  });
+}
 function formRankBuildView(at=Date.now()){
   const day=kstDay(at);
   const picks=pickScores(day);
@@ -857,18 +878,10 @@ function formRankBuildView(at=Date.now()){
   const league=fresh?formRankSnapshot.league:null;
   const previous=league?.model===2&&league.previous?.model===2&&league.previous.day===day-1?league.previous:null;
   const makeRows=(time,pickSet,signals,history=false,model=2)=>projects.filter(project=>!project.mergedInto&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
-    project,...formRankEvaluate(project,time,pickSet,signals,model),tie:formRankHash(project.url,kstDay(time))
-  })).sort((a,b)=>b.score-a.score||a.tie-b.tie);
-  const assignRanks=rows=>{
-    let rank=0,last=null;
-    return new Map(rows.map((row,i)=>{
-      if(row.score!==last){rank=i+1;last=row.score}
-      return [row.project.url,{...row,rank}];
-    }));
-  };
-  const rows=makeRows(at,picks,league?.projects,false,league?.model||1),current=assignRanks(rows);
-  const tied=new Map();
-  for(const row of rows)tied.set(row.score,(tied.get(row.score)||0)+1);
+    project,...formRankEvaluate(project,time,pickSet,signals,model)
+  }));
+  const assignRanks=rows=>new Map(formRankAssignRanks(rows).map(row=>[row.project.url,row]));
+  const current=assignRanks(makeRows(at,picks,league?.projects,false,league?.model||1));
   let prior=null;
   if(previous){
     const end=(day*86400000)-9*3600000-1;
@@ -876,13 +889,17 @@ function formRankBuildView(at=Date.now()){
     const priorPicks=pickScores(day-1);
     prior=assignRanks(makeRows(priorAt,priorPicks,previous.projects,true));
   }
+  const book=formRankSnapshot?.picks;
+  const priorPickKnown=book?.day!==day||book.previous?.day===day-1||
+    !Array.from(pickScores(day-1).values()).some(b=>b.past>0);
   for(const [key,row] of current){
     const old=prior?.get(key);
     // Do not claim day-over-day change for a project not yet in the Hub yesterday.
     const existed=Date.parse(row.project.addedAt)<day*86400000-9*3600000;
-    row.tied=tied.get(row.score)>1;
     row.delta=old&&existed?row.score-old.score:null;
-    row.rankDelta=old&&existed?old.rank-row.rank:null;
+    // A legacy pick book has no previous-day slot breakdown. Wait for a verified
+    // breakdown before claiming movement that depends on the positive-item count.
+    row.rankDelta=old&&existed&&priorPickKnown?old.rank-row.rank:null;
     row.serverKnown=!!(league&&formRankKey(row.project)&&league.projects?.[formRankKey(row.project)]);
     row.activityKnown=league?.projects?.[formRankKey(row.project)]?.activityQualified===true;
   }
@@ -905,6 +922,7 @@ function formRankPopupContent(row){
     </div>
     <button type="button" data-rank-close aria-label="순위 상세 닫기" autofocus style="flex:none;width:44px;height:44px;padding:0;border:1px solid #d9dce8;border-radius:12px;background:#f3f5fa;color:#202438;font-size:25px;line-height:1;cursor:pointer">×</button>
   </div>
+  <div style="font-size:12px;margin-bottom:8px;color:#606780">동점 기준 · 감점 합계 −${row.penalty}점 · 가산점 ${row.positiveCount}개</div>
   <div style="border-top:1px solid #d9dce8;border-bottom:1px solid #d9dce8;padding:10px 0;display:grid;gap:7px;font-size:14px">
     <div style="display:flex;justify-content:space-between;gap:12px"><span>기본 점수</span><strong>100</strong></div>
     ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="overflow-wrap:anywhere">${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:1px 6px;background:${p.points>0?"#e5f7e9":"#fce8e6"};color:${p.points>0?"#155724":"#922525"};white-space:nowrap;font-variant-numeric:tabular-nums">${signed(p.points)}</strong></div>`).join("")}
@@ -1239,8 +1257,7 @@ function render(){
   );
 
   if (sortElement.value === "formrank") {
-    list.sort((a,b)=>formRankScore(b)-formRankScore(a)||
-      (formRankView.get(a.url)?.tie??0)-(formRankView.get(b.url)?.tie??0));
+    list.sort((a,b)=>(formRankView.get(a.url)?.rank??Infinity)-(formRankView.get(b.url)?.rank??Infinity));
   }
 
   /* SORT: creator-managed list with fallback for new projects. */
@@ -1662,7 +1679,7 @@ function pickLastDays(book){
 }
 function pickRandom(id,day){
  // Avalanche the existing deterministic hash so adjacent dates/IDs do not cluster.
- let h=formRankHash(id,day);
+ let h=dailyPickHash(id,day);
  h=Math.imul(h^(h>>>16),0x7feb352d);
  h=Math.imul(h^(h>>>15),0x846ca68b);
  return ((h^(h>>>16))>>>0)/4294967296;
@@ -1677,16 +1694,19 @@ function nextPickBook(old,at,signals){
   counts[id]=(counts[id]||0)+1;
   lastPicked[id]=day;
  });
- return {day,ids,totals,counts,lastPicked};
+ const previous=old?.day===day-1&&Array.isArray(old.ids)?{day:old.day,ids:old.ids}:null;
+ return {day,ids,totals,counts,lastPicked,...(previous?{previous}:{})};
 }
 function pickScores(day){
  const book=formRankSnapshot?.picks;
  // A local suggestion is not an earned award; only the trusted published book counts.
- const ids=book?.day===day&&Array.isArray(book.ids)?book.ids:[];
+ const ids=book?.day===day&&Array.isArray(book.ids)?book.ids:
+   book?.previous?.day===day&&Array.isArray(book.previous.ids)?book.previous.ids:[];
  return new Map(projects.map(p=>{
   const id=formRankKey(p),total=book?.totals?.[id]||0;
-  const past=total-(book?.day>=day?pickWeights[book.ids?.indexOf(id)]||0:0);
-  return [p.url,{past,today:pickWeights[ids.indexOf(id)]||0}];
+  const today=pickWeights[ids.indexOf(id)]||0;
+  const later=book?.day>day?pickWeights[book.ids?.indexOf(id)]||0:0;
+  return [p.url,{past:total-later-today,today}];
  }));
 }
 function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
@@ -1722,10 +1742,12 @@ function formRankLabGroup(label){
  return "other";
 }
 function formRankLabSimulate(rows,weights){
- const scaled=rows.map(row=>({name:row.project.name,url:row.project.url,oldRank:row.rank,oldScore:row.score,tie:row.tie,known:row.serverKnown,activity:row.activityKnown,
- score:Math.round((100+row.parts.reduce((sum,p)=>sum+p.points*(weights[formRankLabGroup(p.label)]??100)/100,0))*100)/100}));
- scaled.sort((a,b)=>b.score-a.score||a.tie-b.tie);let rank=0,last=null;
- return scaled.map((r,i)=>{if(r.score!==last){rank=i+1;last=r.score}return {...r,rank,delta:r.oldRank-rank}});
+ const scaled=rows.map(row=>{
+  const parts=row.parts.map(p=>({...p,points:Math.round(p.points*(weights[formRankLabGroup(p.label)]??100))/100}));
+  return {name:row.project.name,url:row.project.url,oldRank:row.rank,oldScore:row.score,known:row.serverKnown,activity:row.activityKnown,parts,
+   score:Math.round((100+parts.reduce((sum,p)=>sum+p.points,0))*100)/100};
+ });
+ return formRankAssignRanks(scaled).map(r=>({...r,delta:r.oldRank-r.rank}));
 }
 window.FormwheelOpenRankLab=function(root){
  if(!root)return;
@@ -1741,7 +1763,7 @@ window.FormwheelOpenRankLab=function(root){
  function draw(){
   const simulated=formRankLabSimulate(rows,weights);const table=el("table");table.style.cssText="border-collapse:collapse;width:100%;font-size:12px;text-align:left";
   const head=el("tr");for(const s of ["프로젝트","현재","예상","변동","예상 점수"])head.append(el("th",s));table.append(head);
-  for(const r of simulated){const tr=el("tr");for(const s of [r.name,String(r.oldRank),String(r.rank),r.delta>0?"+"+r.delta:String(r.delta),String(r.score)]){const td=el("td",s);td.style.cssText="padding:7px 4px;border-bottom:1px solid #9994;overflow-wrap:anywhere";tr.append(td)}table.append(tr);}
+  for(const r of simulated){const tr=el("tr");for(const s of [r.name,String(r.oldRank),(r.tied?"공동 ":"")+r.rank,r.delta>0?"+"+r.delta:String(r.delta),String(r.score)]){const td=el("td",s);td.style.cssText="padding:7px 4px;border-bottom:1px solid #9994;overflow-wrap:anywhere";tr.append(td)}table.append(tr);}
   results.replaceChildren(table);
  }
  for(const [key,label] of Object.entries(groups)){
