@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Formwheel의 한 해를 돌아보는 연말 결산">
+<meta name="theme-color" content="#102822">
+<title>FORM REWIND · Formwheel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#0a1b18;color:#effcf6}main{max-width:680px;margin:auto;padding:24px 18px 48px}a{color:#9ff5d4}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}select,button{font:inherit;color:#effcf6;background:#173a31;border:1px solid #4e8774;border-radius:12px;padding:10px 14px;min-height:44px}button:disabled{opacity:.45}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #9ff5d4;outline-offset:3px}.story{min-height:440px;border:1px solid #427565;border-radius:28px;background:radial-gradient(ellipse at 100% 0,#245b49,transparent 65%),#102822;padding:clamp(22px,6vw,48px);touch-action:pan-y}.story h1,.story h2{line-height:1.13;overflow-wrap:anywhere;margin:10px 0 24px;font-size:clamp(28px,8vw,56px)}.eyebrow{letter-spacing:.12em;font-weight:750;color:#a7f8d8;font-size:13px}.big{font-size:clamp(36px,12vw,76px);line-height:1.1;font-weight:900;color:#a7f8d8;overflow-wrap:anywhere}.muted,small{color:#b9d4ca}.meter{width:100%;height:10px;accent-color:#83eec5}.row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0}.controls button{flex:1}.action{display:flex;gap:12px;flex-wrap:wrap}.bar{margin-bottom:12px}[hidden]{display:none!important}
+</style>
+<script defer src="./shared/form-rewind.js"></script>
+<script defer src="./assets/rewind-page.js"></script>
+</head>
+<body><main>
+<header><a href="./">← Formwheel</a><label id="archive-label" hidden>결산 연도 <select id="archive" aria-label="결산 연도"></select></label></header>
+<div id="story" class="story" tabindex="-1" aria-live="polite"><p class="eyebrow">FORM REWIND</p><h1>연말 결산</h1><p>공개 일정을 확인하는 중…</p></div>
+<div id="controls" class="controls" hidden><button id="prev" type="button">← 이전</button><span id="step" aria-live="polite"></span><button id="next" type="button">다음 →</button></div>
+<div id="actions" class="action" hidden><button id="share" type="button">결산 링크 공유</button><span id="share-status" role="status"></span></div>
+<noscript><p>연말 결산을 보려면 JavaScript가 필요합니다.</p></noscript>
+</main></body></html>
