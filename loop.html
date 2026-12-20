@@ -49,9 +49,9 @@ const waves=['sine','triangle','square','sawtooth'], labels=['BASS','PULSE','TON
 const clone=x=>JSON.parse(JSON.stringify(x));
 const fresh=()=>({v:1,length:16,bpm:120,tracks:labels.map((_,i)=>({period:16,wave:waves[i%4],pitch:[43,55,67,72][i],gain:0.25,steps:Array.from({length:64},(_,j)=>j<16&&[4,8,2,7][i]&&j%[4,8,2,7][i]===(i===1?4:0))}))});
 function valid(x){return x&&x.v===1&&[16,32,64].includes(x.length)&&Number.isInteger(x.bpm)&&x.bpm>=40&&x.bpm<=240&&Array.isArray(x.tracks)&&x.tracks.length===4&&x.tracks.every(t=>t&&Number.isInteger(t.period)&&t.period>=1&&t.period<=x.length&&waves.includes(t.wave)&&Number.isInteger(t.pitch)&&t.pitch>=36&&t.pitch<=84&&Number.isFinite(t.gain)&&t.gain>=0&&t.gain<=1&&Array.isArray(t.steps)&&t.steps.length===64&&t.steps.every(y=>typeof y==='boolean'))}
-let state=fresh(),scenes=[null,null,null,null];
-try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))state=d}catch{}
-try{const s=JSON.parse(localStorage.getItem(SCENES));if(Array.isArray(s))scenes=scenes.map((_,i)=>valid(s[i])?s[i]:null)}catch{}
+let state=fresh(),scenes=[null,null,null,null],stateProtected=false,scenesProtected=false;
+try{const raw=localStorage.getItem(KEY);if(raw!==null){const d=JSON.parse(raw);if(valid(d))state=d;else stateProtected=true}}catch{stateProtected=true}
+try{const raw=localStorage.getItem(SCENES);if(raw!==null){const s=JSON.parse(raw);if(Array.isArray(s)){scenes=s.slice();while(scenes.length<4)scenes.push(null)}else scenesProtected=true}}catch{scenesProtected=true}
 let audio=null,master=null,timer=null,playing=false,starting=false,generation=0,nextAt=0,step=0,visualTimers=new Set(),voices=new Set(),buttons=[];
 const say=s=>$('status').textContent=s;
 function analysis(){const gcd=(a,b)=>b?gcd(b,a%b):a;const periods=state.tracks.map(t=>t.period);const lcm=periods.reduce((a,b)=>a/gcd(a,b)*b,1);$('analysis').textContent='트랙 반복 주기: '+periods.join(' : ')+' 스텝 · 전체 반복 '+lcm+' 스텝 · '+(60/state.bpm/4*lcm).toFixed(2)+'초'}
@@ -92,13 +92,13 @@ document.getElementById('play')?.addEventListener('click',()=>{if(playing||start
 $('length').onchange=()=>{stop();state.length=Number($('length').value);state.tracks.forEach(t=>t.period=Math.min(t.period,state.length));render()};
 $('bpm').onchange=()=>{state.bpm=Math.max(40,Math.min(240,Math.round(Number($('bpm').value)||120)));$('bpm').value=state.bpm;analysis()};
 $('clear').onclick=()=>{state.tracks.forEach(t=>t.steps.fill(false));render();say('스텝 모두 끔')};
-$('save').onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));say('Studio 편곡 저장 완료')}catch{say('저장 실패')}};
-$('store-scene').onclick=()=>{const i=Number($('scene').value);if(scenes[i]&&!confirm('이 장면을 덮어쓸까요?'))return;const next=scenes.slice();next[i]=clone(state);try{localStorage.setItem(SCENES,JSON.stringify(next));scenes=next;say('장면 저장 완료')}catch{say('장면 저장 실패')}};
-$('load-scene').onclick=()=>{const x=scenes[Number($('scene').value)];if(!valid(x)){say('비어 있는 장면입니다.');return}stop();state=clone(x);render();say('장면 불러오기 완료')};
+$('save').onclick=()=>{if(stateProtected){say('기존 편곡을 읽지 못해 원본을 유지합니다. 새 편곡은 공유 코드로 보관하세요.');return}try{localStorage.setItem(KEY,JSON.stringify(state));say('Studio 편곡 저장 완료')}catch{say('저장 실패')}};
+$('store-scene').onclick=()=>{if(scenesProtected){say('기존 장면 목록을 읽지 못해 원본을 유지합니다.');return}const i=Number($('scene').value);if(!Number.isInteger(i)||i<0||i>=4)return;if(scenes[i]!=null&&!confirm(valid(scenes[i])?'이 장면을 덮어쓸까요?':'지원하지 않는 기존 장면을 덮어쓸까요? 기존 데이터가 삭제됩니다.'))return;const next=scenes.slice();next[i]=clone(state);try{localStorage.setItem(SCENES,JSON.stringify(next));scenes=next;say('장면 저장 완료')}catch{say('장면 저장 실패')}};
+$('load-scene').onclick=()=>{const x=scenes[Number($('scene').value)];if(!valid(x)){say(scenesProtected?'장면 목록을 읽을 수 없습니다.':x==null?'비어 있는 장면입니다.':'지원하지 않는 장면입니다. 원본을 유지합니다.');return}stop();state=clone(x);render();say('장면 불러오기 완료')};
 $('export').onclick=()=>{$('code').value=JSON.stringify(state);say('공유 코드 생성 완료')};
 $('copy').onclick=async()=>{if(!$('code').value)$('export').click();try{await navigator.clipboard.writeText($('code').value);say('코드 복사 완료')}catch{say('직접 코드를 선택해 복사하세요.')}};
 $('import').onclick=()=>{try{const raw=$('code').value;if(raw.length>12000)throw Error();const x=JSON.parse(raw);if(!valid(x))throw Error();stop();state=clone(x);render();say('편곡 불러오기 완료 · 저장을 눌러 보관')}catch{say('지원하지 않는 Studio 편곡 코드입니다.')}};
-render();say('원본 LOOP와 별도로 저장됩니다.');
+render();say(stateProtected||scenesProtected?'일부 기존 저장값을 읽지 못해 보호 중입니다. 공유 코드로 현재 편곡을 보관할 수 있어요.':'원본 LOOP와 별도로 저장됩니다.');
 })();
 </script>
 </main>
