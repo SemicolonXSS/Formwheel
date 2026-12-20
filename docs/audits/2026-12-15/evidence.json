@@ -1,0 +1,154 @@
+{
+  "source_commit": "5353c06e72019376f345ca3791cde8b4b6db9058",
+  "node_version": "v24.22.3",
+  "ci_node_version": "22",
+  "checks": [
+    {
+      "command": "node scripts/check-syntax.cjs",
+      "exit_code": 0,
+      "elapsed_seconds": 8.1,
+      "output": "PASS 201 JavaScript blocks/files; relative and same-origin local links\n"
+    },
+    {
+      "command": "node scripts/check-hub-catalog.cjs",
+      "exit_code": 1,
+      "elapsed_seconds": 0.05,
+      "output": "node:internal/assert/utils:77\n    throw err;\n    ^\n\nAssertionError [ERR_ASSERTION]: project #2 (PROMPT): invalid category\n    at Object.<anonymous> (/workspace/Formwheel/scripts/check-hub-catalog.cjs:38:3)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14)\n    at Object..js (node:internal/modules/cjs/loader:2060:10)\n    at Module.load (node:internal/modules/cjs/loader:1651:32)\n    at Module._load (node:internal/modules/cjs/loader:1443:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+    },
+    {
+      "command": "node scripts/check-hub-accessibility.cjs",
+      "exit_code": 1,
+      "elapsed_seconds": 0.06,
+      "output": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: event-calendar.html: expected one skip link\n\n0 !== 1\n\n    at Object.<anonymous> (/workspace/Formwheel/scripts/check-hub-accessibility.cjs:65:10)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14)\n    at Object..js (node:internal/modules/cjs/loader:2060:10)\n    at Module.load (node:internal/modules/cjs/loader:1651:32)\n    at Module._load (node:internal/modules/cjs/loader:1443:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+    },
+    {
+      "command": "node --test tests/account-races.test.cjs tests/command-palette.test.cjs tests/deploy-status.test.cjs tests/hub-fixes.test.cjs tests/hub-home.test.cjs tests/pixel-war-smoke.test.cjs tests/profile-refresh.test.cjs tests/service-worker.test.cjs tests/settings-recovery.test.cjs tests/shortcuts-favorites.test.cjs tests/social-client.test.cjs",
+      "exit_code": 1,
+      "elapsed_seconds": 1.49,
+      "output": "✔ tests/account-races.test.cjs (85.064637ms)\n✔ tests/command-palette.test.cjs (73.57052ms)\n✔ tests/deploy-status.test.cjs (69.697616ms)\n✔ tests/hub-fixes.test.cjs (143.890512ms)\n✔ tests/hub-home.test.cjs (107.937225ms)\n✔ tests/pixel-war-smoke.test.cjs (74.654388ms)\n✔ tests/profile-refresh.test.cjs (91.546867ms)\n✔ tests/service-worker.test.cjs (146.028603ms)\n✖ tests/settings-recovery.test.cjs (220.94107ms)\n✖ tests/shortcuts-favorites.test.cjs (88.584183ms)\n✔ tests/social-client.test.cjs (296.705192ms)\nℹ tests 11\nℹ suites 0\nℹ pass 9\nℹ fail 2\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1417.955011\n\n✖ failing tests:\n\ntest at tests/settings-recovery.test.cjs:1:1\n✖ tests/settings-recovery.test.cjs (220.94107ms)\n  'test failed'\n\ntest at tests/shortcuts-favorites.test.cjs:1:1\n✖ tests/shortcuts-favorites.test.cjs (88.584183ms)\n  'test failed'\n"
+    },
+    {
+      "command": "node tests/localization-theme-regression.cjs",
+      "exit_code": 1,
+      "elapsed_seconds": 0.05,
+      "output": "evalmachine.<anonymous>:115\nfunction language(){const value=preference();return value===\"auto\"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):value}\n                                                                                  ^\n\nReferenceError: navigator is not defined\n    at language (evalmachine.<anonymous>:115:83)\n    at mount (evalmachine.<anonymous>:155:8)\n    at evalmachine.<anonymous>:173:93\n    at evalmachine.<anonymous>:176:3\n    at Script.runInContext (node:vm:149:12)\n    at Object.runInContext (node:vm:301:6)\n    at Object.<anonymous> (/workspace/Formwheel/tests/localization-theme-regression.cjs:6:646)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14)\n    at Object..js (node:internal/modules/cjs/loader:2060:10)\n    at Module.load (node:internal/modules/cjs/loader:1651:32)\n\nNode.js v24.22.3\n"
+    },
+    {
+      "command": "node tests/browser-smoke.cjs",
+      "exit_code": 1,
+      "elapsed_seconds": 0.49,
+      "output": "node:internal/assert/utils:77\n    throw err;\n    ^\n\nAssertionError [ERR_ASSERTION]: Production UI scripts must be found\n    at Object.<anonymous> (/workspace/Formwheel/tests/browser-smoke.cjs:12:1)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14)\n    at Object..js (node:internal/modules/cjs/loader:2060:10)\n    at Module.load (node:internal/modules/cjs/loader:1651:32)\n    at Module._load (node:internal/modules/cjs/loader:1443:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: undefined,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+    },
+    {
+      "command": "node firebase-security/tests/core.test.cjs",
+      "exit_code": 0,
+      "elapsed_seconds": 0.06,
+      "output": "PASS secure server core: UID/member/claim guards, hidden-answer scoring, replay, voting, wallet tampering and private Spy roles (not a deployed-Rules test)\n"
+    },
+    {
+      "command": "node scripts/check-combined-rules.cjs",
+      "exit_code": 0,
+      "elapsed_seconds": 0.04,
+      "output": "PASS staged combined Rules JSON and conservative structural checks (not an emulator / deployment test).\n"
+    },
+    {
+      "command": "node rapid-server/wallet.test.mjs",
+      "exit_code": 0,
+      "elapsed_seconds": 0.07,
+      "output": "✔ public requests cannot grant scores or set balances (2.862915ms)\n✔ verified score and Rapid update atomically and receipt replay is idempotent (1.403082ms)\n✔ catalog price, purchase ownership, refund window and replay use stored receipts (0.447197ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 11.90338\n"
+    },
+    {
+      "command": "node --test tests/migration-guard.cjs",
+      "exit_code": 0,
+      "elapsed_seconds": 0.16,
+      "output": "✔ tests/migration-guard.cjs (97.316488ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 108.054197\n"
+    }
+  ],
+  "isolated_reproductions": [
+    {
+      "id": 181,
+      "name": "FW logical operator precedence",
+      "reproduced": true,
+      "actual": {
+        "expected": "result1 (C-style precedence)",
+        "actual": "resultfalse"
+      }
+    },
+    {
+      "id": 182,
+      "name": "FW end in nested block",
+      "reproduced": true,
+      "actual": {
+        "expected": "",
+        "actual": "after"
+      }
+    },
+    {
+      "id": 185,
+      "name": "FW while with nested if/else",
+      "reproduced": true,
+      "actual": {
+        "expected": "a",
+        "actual": "반복문 중괄호 오류"
+      }
+    },
+    {
+      "id": 229,
+      "name": "Maker inherited tile name accepted",
+      "reproduced": true,
+      "actual": {
+        "expected": false,
+        "actual": true
+      }
+    },
+    {
+      "id": 265,
+      "name": "FORMAPI catalog completeness mismatch",
+      "reproduced": true,
+      "actual": {
+        "hub": 81,
+        "api": 49,
+        "complete": true,
+        "missing": [
+          "Escape",
+          "PROMPT",
+          "TWO",
+          "DUAL ORBIT",
+          "LOOP",
+          "Polyrhythm",
+          "Pulse",
+          "TIME CAPSULE",
+          "FORK LAB",
+          "IMPACT MAP",
+          "PROJECT RUSH",
+          "UNITE FINALE",
+          "SECOL LAB",
+          "PLAY PASSPORT",
+          "명예의 전당",
+          "AFTERBEAT",
+          "Typing Lab",
+          "CITY TYCOON",
+          "RULETORY",
+          "Grid",
+          "PIXEL WAR",
+          "Atom",
+          "Optical Chaos",
+          "ALARM",
+          "Random Lab",
+          "CODE",
+          "DAILY CHALLENGE",
+          "Formwheel SNS",
+          "BETA LAB",
+          "Rapid 2.0",
+          "Game Festival",
+          "Party"
+        ]
+      }
+    }
+  ],
+  "limits": [
+    "Node 24 실행 결과이며 CI Node 22와 동일하다고 단정하지 않음",
+    "Firebase Emulator·실서비스 Rules·실제 두 기기 온라인 재현은 수행하지 않음",
+    "브라우저 스모크는 fixture assertion에서 중단되어 실제 브라우저 통과 결과가 아님"
+  ]
+}
