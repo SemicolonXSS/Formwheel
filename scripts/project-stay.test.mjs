@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createVisibleClock,addProjectTime,createStayWriter} from "../shared/project-stay.mjs";
-import {projectId,stayProjectKey} from "../shared/form-rank-core.mjs";
+import {ROUTES,projectId,stayProjectKey} from "../shared/form-rank-core.mjs";
 import {readFileSync} from "node:fs";
 const clock=createVisibleClock(0,true);
 assert.equal(clock(15000,true),15000);
@@ -43,6 +43,10 @@ await denied.sample();now+=15000;await denied.sample();assert.equal(denies,1);
 const rules=JSON.parse(readFileSync(new URL("../firebase-security/database.rules.json",import.meta.url))).rules.formwheelV2;
 assert.ok(rules.visitorStats.uniqueVisitors.$uid.projectMs.$project[".validate"]);
 assert.ok(rules.formRankActivity.$uid.$project.$day.engaged[".validate"]);
+const writeRule=rules.formRankActivity.$uid.$project.$day[".write"];
+const allowed=new RegExp(writeRule.split("$project.matches(/")[1].split("/)")[0]);
+for(const id of new Set(Object.values(ROUTES)))assert.ok(allowed.test(id),id);
+assert.ok(!allowed.test("unregistered-project"));
 const tracker=readFileSync(new URL("../shared/form-rank-tracker.mjs",import.meta.url),"utf8");
 for(const marker of ["15000","pagehide","pageshow","visibilitychange","active<60000","visitorStats/uniqueVisitors/","formRankActivity/","Symbol.for"])assert.ok(tracker.includes(marker),marker);
 console.log("FORM STAY regression tests passed");
