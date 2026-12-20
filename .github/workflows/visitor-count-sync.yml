@@ -52,13 +52,23 @@ jobs:
           echo "Runner UTC: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
       - name: Validate FormRank score calculations
+        id: validate_form_rank
+        continue-on-error: true
         run: node scripts/form-rank.test.mjs
 
       - name: Publish verified unique visitor total
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GITHUB_TOKEN: ${{ github.token }}
+          FORMRANK_SKIP: ${{ steps.validate_form_rank.outcome != 'success' }}
         run: node scripts/sync-visitor-count.mjs
+
+      # Visitors still sync on a ranking test failure, but do not publish unverified ranks.
+      - name: Report FormRank validation failure
+        if: ${{ !cancelled() && steps.validate_form_rank.outcome == 'failure' }}
+        run: |
+          echo "::error::FormRank validation failed. Ranking publication was skipped; see visitor sync logs."
+          exit 1
 
       - name: Write run summary
         if: always()

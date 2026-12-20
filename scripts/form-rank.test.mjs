@@ -11,7 +11,7 @@ assert.equal(a.projects.reflex.parts.today,10);assert.equal(a.projects.escape.pa
 assert.equal(a.projects.reflex.parts.engagement,6);assert.equal(aggregateRank({u:{reflex:{[day]:rec(99)}}},now,1).projects.reflex,undefined);
 assert.equal(aggregateRank({u:{reflex:{[day]:rec(1)}}},now).projects.reflex,undefined);
 assert.ok(Object.values(a.projects).every(p=>p.score>=0&&p.score<=100));
-console.log("FORM RANK tests passed");
+console.log("FORM RANK core aggregation passed");
 
 // Additive league: legacy schema remains compatible and unqualified data stays neutral.
 import { readFileSync } from "node:fs";
@@ -79,11 +79,14 @@ assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),99);
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),162);
+// Button was retired from the Hub; historical visit data may still exist.
+assert.ok(evalIn("!projects.some(p=>p.name==='Button'||formRankKey(p)==='button')"),"Retired Button must not appear in the active catalog");
+assert.equal(evalIn("Object.hasOwn(constructionWarnings,'Button')"),false,"Retired Button must not carry an active review notice");
+assert.ok(evalIn("!Array.from(formRankBuildView(now).keys()).some(url=>/\\/button(?:\\.html|\\/|$)/i.test(url))"),"Retired Button must not appear in the ranking");
 for(const [name,stage,points] of [["TWO","clear",0],
  ["Pulse","clear",0],
  ["PVP","test",-2],
  ["Scribble","test",-2],
- ["Button","test",-2],
  ["Music","clear",0],
  ["Check","clear",0],
  ["Whiteboard","clear",0],
@@ -94,10 +97,10 @@ for(const [name,stage,points] of [["TWO","clear",0],
  ["Balance","red",-15],
  ["Form","red",-15],["Escape","clear",0]]){
  const penalty=evalIn(`formRankEvaluate({name:'${name}',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.filter(p=>p.label.startsWith('Firebase 점검 공지'))`);
- assert.equal(penalty.length,points?1:0);
- assert.equal(penalty[0]?.points??0,points);
+ assert.equal(penalty.length,points?1:0,`${name}: Firebase notice penalty count`);
+ assert.equal(penalty[0]?.points??0,points,`${name}: Firebase notice penalty points`);
  for(const filter of ["all","review","test","yellow","red","clear"])
-  assert.equal(evalIn(`matchesReview('${name}','${filter}')`),filter==="all"||filter===stage||(filter==="review"&&stage!=="clear"));
+  assert.equal(evalIn(`matchesReview('${name}','${filter}')`),filter==="all"||filter===stage||(filter==="review"&&stage!=="clear"),`${name}: review filter ${filter}`);
 }
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{bonuses:{live:5}}},1).score"),111);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{points:{live:999,weekUsers:-20}}}).score"),99);
@@ -125,6 +128,7 @@ for(let d=0;d<60;d++){
  const at=now+d*86400000;
  book=updatePicks(book,at,{});
  assert.equal(new Set(book.ids).size,4);
+ assert.ok(!book.ids.includes("button"),"Retired Button must not be selected");
  assert.ok(book.ids.every(id=>book.lastPicked[id]===day+d));
  assert.ok(book.ids.every(id=>!recent.flat().includes(id)));
  recent.push(book.ids);if(recent.length>3)recent.shift();

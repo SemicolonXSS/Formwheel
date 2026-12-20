@@ -5,9 +5,6 @@
  */
 import { initializeApp, cert, getApps, deleteApp } from "firebase-admin/app";
 import { getDatabase, ServerValue } from "firebase-admin/database";
-import { updatePicks } from "./pick-book.mjs";
-import { aggregateRank } from "../shared/form-rank-core.mjs";
-import { projectUpdates, externalUpdates, liveBonuses, mergeLeague } from "./form-rank-metadata.mjs";
 
 const json = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!json) throw new Error("Missing FIREBASE_SERVICE_ACCOUNT GitHub Actions secret.");
@@ -109,6 +106,12 @@ async function publishUniqueTotal() {
 }
 
 async function publishFormRank(){
+ // Load ranking dependencies only here so their failures cannot stop visitor totals.
+ const [{updatePicks},{aggregateRank},{projectUpdates,externalUpdates,liveBonuses,mergeLeague}]=await Promise.all([
+  import("./pick-book.mjs"),
+  import("../shared/form-rank-core.mjs"),
+  import("./form-rank-metadata.mjs"),
+ ]);
  const at=Date.now(),snapshot=await db.ref(root+"/formRankActivity").get();
  const aggregate=aggregateRank(snapshot.val(),at);
  const rankRef=db.ref(root+"/publicVisitorCounts/formRank");
@@ -144,11 +147,16 @@ async function retryTransient(label, operation) {
 }
 
 try {
-  const results = await Promise.allSettled([
+  const operations = [
     retryTransient("Live visitor sync", publishLiveCount),
     retryTransient("Unique visitor sync", publishUniqueTotal),
-    retryTransient("FORM RANK sync", publishFormRank),
-  ]);
+  ];
+  if (process.env.FORMRANK_SKIP === "true") {
+    console.warn("FORM RANK validation failed or was unavailable; preserving the last published ranking.");
+  } else {
+    operations.push(retryTransient("FORM RANK sync", publishFormRank));
+  }
+  const results = await Promise.allSettled(operations);
   for (const result of results) {
     if (result.status === "rejected") console.error(result.reason);
   }
