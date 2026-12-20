@@ -1,0 +1,98 @@
+// FORM PARKING: fictional arcade vehicle physics in canvas world units.
+export const WIDTH=800, HEIGHT=560;
+export const VEHICLES=Object.freeze([
+ {name:"경차",length:56,width:29,base:36,max:124,color:"#47dbc1"},
+ {name:"세단",length:70,width:34,base:43,max:120,color:"#63b7ff"},
+ {name:"SUV",length:80,width:40,base:49,max:108,color:"#ffc77d"},
+ {name:"버스",length:102,width:43,base:63,max:92,color:"#d4a6ff"}
+]);
+export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차"];
+export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+export const rect=(x,y,length,width,a=0)=>({x,y,length,width,a});
+export function corners(r){
+ const c=Math.cos(r.a),s=Math.sin(r.a);
+ return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({x:r.x+u*r.length/2*c-v*r.width/2*s,y:r.y+u*r.length/2*s+v*r.width/2*c}));
+}
+export function inside(p,r){
+ const x=p.x-r.x,y=p.y-r.y,c=Math.cos(r.a),s=Math.sin(r.a);
+ return Math.abs(x*c+y*s)<=r.length/2+.001&&Math.abs(-x*s+y*c)<=r.width/2+.001;
+}
+export function overlaps(a,b){
+ const ac=corners(a),bc=corners(b);
+ for(const t of [a.a,a.a+Math.PI/2,b.a,b.a+Math.PI/2]){
+  const x=Math.cos(t),y=Math.sin(t),p=ac.map(q=>q.x*x+q.y*y),q=bc.map(q=>q.x*x+q.y*y);
+  if(Math.max(...p)<=Math.min(...q)||Math.max(...q)<=Math.min(...p))return false;
+ }
+ return true;
+}
+export function blocked(car,stage){
+ return corners(car).some(p=>p.x<8||p.x>WIDTH-8||p.y<8||p.y>HEIGHT-8)||stage.obstacles.some(o=>overlaps(car,o));
+}
+export function seedRandom(seed){
+ let a=seed>>>0;
+ return ()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296};
+}
+export function dailyKey(at=Date.now()){return new Date(at+9*3600000).toISOString().slice(0,10)}
+export function dailySeed(key){return Number(key.replace(/-/g,""))>>>0}
+export function makeStage(index,vehicle,seed=0){
+ index=clamp(Math.trunc(index)||0,0,6);
+ const {length:L,width:W}=vehicle,random=seedRandom(seed),r=seed?Math.round((random()-.5)*56):0;
+ let target,start,obstacles=[],parallel=index===2||index===6;
+ const parked=(x,y,a)=>rect(x,y,L+4,W+3,a);
+ if(parallel){
+  const gap=index===6?22:48,cy=118+r/2,cx=410+r;
+  target=rect(cx,cy,L+gap,W+18,0);
+  for(const side of [-1,1])obstacles.push(parked(cx+side*(target.length/2+L/2+7),cy,0));
+  obstacles.push(rect(400,cy-W/2-32,780,20));
+  start=rect(cx-150,cy+130,L,W,0);
+  if(index===6){obstacles.push(rect(400,cy+225,390,24));obstacles.push(rect(690,cy+135,62,72));}
+ }else{
+  const a=index===3?-Math.PI/3:index===1?Math.PI/2:-Math.PI/2;
+  const tight=index===4||index===5, cx=400+r,cy=122+r/3;
+  target=rect(cx,cy,L+(tight?21:33),W+(tight?17:25),a);
+  const spacing=target.width/2+W/2+12;
+  for(const side of [-1,1]){
+   obstacles.push(parked(cx-Math.sin(a)*spacing*side,cy+Math.cos(a)*spacing*side,a));
+  }
+  start=rect(cx,360,L,W,index===1?Math.PI/2:a);
+  if(index===4){obstacles.push(rect(cx-135,310,210,32,Math.PI/2));obstacles.push(rect(cx+135,310,210,32,Math.PI/2));}
+  if(index===5){obstacles.push(rect(cx-185,295,70,65),rect(cx+185,295,70,65),rect(145,100,72,72),rect(655,100,72,72));}
+ }
+ return {index,name:STAGES[index],target,start,obstacles,seed,parTime:[25,30,45,35,45,45,65][index]};
+}
+export function parked(car,stage,speed){
+ return Math.abs(speed)<4&&Math.abs(angleDiff(car.a,stage.target.a))<Math.PI/12&&corners(car).every(p=>inside(p,stage.target));
+}
+export function initialState(stage){return {...stage.start,speed:0,steer:0,hits:0,contact:false,elapsed:0,hold:0,clear:false,started:false}}
+export function step(state,stage,vehicle,input,dt){
+ if(state.clear)return state;
+ dt=clamp(dt,0,1/30);
+ const s={...state};
+ const steer=clamp(input.steer||0,-1,1)*.67;
+ s.steer+=clamp(steer-s.steer,-dt*3,dt*3);
+ const gas=!!input.gas&&!input.brake,dir=input.gear===-1?-1:1;
+ const desired=gas?vehicle.max*dir*(dir<0?.72:1):0;
+ const accel=input.brake?310:gas?105:145;
+ s.speed+=clamp(desired-s.speed,-accel*dt,accel*dt);
+ if(Math.abs(s.speed)<.01)s.speed=0;
+ if(gas||Math.abs(s.speed)>0)s.started=true;
+ if(s.started)s.elapsed+=dt;
+ const da=s.speed/vehicle.base*Math.tan(s.steer)*dt,mid=s.a+da/2;
+ const next={...s,x:s.x+Math.cos(mid)*s.speed*dt,y:s.y+Math.sin(mid)*s.speed*dt,a:angleDiff(s.a+da,0)};
+ if(blocked(next,stage)){
+  if(!s.contact){s.hits++;s.contactX=s.x;s.contactY=s.y;}
+  s.speed=0;s.contact=true;
+ }else{
+  s.x=next.x;s.y=next.y;s.a=next.a;
+  if(s.contact&&Math.hypot(s.x-s.contactX,s.y-s.contactY)>3)s.contact=false;
+ }
+ s.hold=parked(s,stage,s.speed)&&!gas?s.hold+dt:0;
+ if(s.hold>=.65){s.clear=true;s.speed=0}
+ return s;
+}
+export function score(s,stage){
+ const accuracy=Math.max(0,100-Math.round(Math.hypot(s.x-stage.target.x,s.y-stage.target.y)*2+Math.abs(angleDiff(s.a,stage.target.a))*100));
+ const stars=s.hits===0&&s.elapsed<=stage.parTime&&accuracy>=80?3:s.hits<=2&&accuracy>=55?2:1;
+ return {accuracy,stars,time:Math.round(s.elapsed*10)/10,hits:s.hits};
+}

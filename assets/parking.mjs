@@ -1,0 +1,94 @@
+import {WIDTH,HEIGHT,VEHICLES,STAGES,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs";
+const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
+const input=new Map(),keyMap={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",Space:"brake"};
+let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={};
+const storageKey="fw:parking:records:v1";
+try{const data=JSON.parse(localStorage.getItem(storageKey)||"{}");if(data&&typeof data==="object"&&!Array.isArray(data))recordData=data;}catch{$("storageInfo").textContent="저장소를 사용할 수 없어 이번 실행에서만 기록을 유지합니다."}
+function options(el,names){names.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name;el.append(opt)})}
+options($("stage"),STAGES);options($("vehicle"),VEHICLES.map(v=>v.name));
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify(recordData))}catch{$("storageInfo").textContent="저장 실패: 이번 실행에서만 기록 유지"}
+}
+function validRecord(r){return r&&Number.isInteger(r.stars)&&r.stars>=1&&r.stars<=3&&Number.isFinite(r.time)&&r.time>=0}
+function renderRecords(){
+ const out=$("records");out.replaceChildren();
+ for(let i=0;i<STAGES.length;i++){
+  const records=VEHICLES.map((_,j)=>recordData["stage:"+i+":"+j]).filter(validRecord),best=records.sort((a,b)=>b.stars-a.stars||a.time-b.time)[0];
+  const chip=document.createElement("span");chip.className="record";chip.textContent=STAGES[i]+" ";const b=document.createElement("b");b.textContent=best?"★".repeat(best.stars)+"☆".repeat(3-best.stars):"☆☆☆";chip.append(b);out.append(chip)
+ }
+ const d=recordData["daily:"+dailyKey()];$("dailyInfo").textContent="오늘의 챌린지 (한국 시간): "+(validRecord(d)?"★".repeat(d.stars)+" · "+d.time+"초":"미완료");
+}
+function gearTo(g){gear=g;$("gearValue").textContent=g===1?"D":"R";$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
+function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
+function reset(newRandom=false){
+ clearInput();gearTo(1);let index=+$("stage").value,v=+$("vehicle").value,seed=0;daily=dailyKey();
+ const mode=$("mode").value;
+ if(mode==="daily"){seed=dailySeed(daily);const rng=seedRandom(seed);index=Math.floor(rng()*STAGES.length);v=Math.floor(rng()*VEHICLES.length);runKey="daily:"+daily;}
+ else if(mode==="random"){if(newRandom||!randomSeed)randomSeed=(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1;seed=randomSeed;index=Math.floor(seedRandom(seed)()*STAGES.length);runKey="";}else runKey="stage:"+index+":"+v;
+ $("stage").disabled=mode!=="stage";$("vehicle").disabled=mode==="daily";
+ $("stage").value=String(index);$("vehicle").value=String(v);
+ vehicle=VEHICLES[v];stage=makeStage(index,vehicle,seed);state=initialState(stage);acc=0;last=0;previousStatus="";
+ $("result").hidden=true;$("next").hidden=mode==="daily";$("next").textContent=mode==="random"?"새 랜덤 주차":"다음 스테이지";
+ $("restart").textContent="다시 시작";renderRecords();updateHud();draw();
+}
+function setStatus(t){if(t!==previousStatus){$("status").textContent=t;previousStatus=t}}
+function updateHud(){
+ $("time").textContent=state.elapsed.toFixed(1)+"초";$("hits").textContent=state.hits+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
+ if(state.clear)setStatus("주차 완료!");
+ else if(parked(state,stage,state.speed))setStatus("좋아요! 정차 상태를 잠깐 유지하세요.");
+ else if(state.contact)setStatus("충돌! 반대 방향으로 이동해 보세요.");
+ else setStatus(stage.name+" · 민트색 구역에 화살표 방향으로 정차");
+}
+function finish(){
+ const r=score(state,stage),old=recordData[runKey];
+ if(runKey&&(!validRecord(old)||r.stars>old.stars||r.stars===old.stars&&r.time<old.time)){
+  recordData[runKey]=r;
+  for(const key of Object.keys(recordData).filter(k=>k.startsWith("daily:")).sort().slice(0,-60))delete recordData[key];
+  save();
+ }
+ $("stars").textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);
+ $("summary").textContent=r.time+"초 · 충돌 "+r.hits+"회 · 정확도 "+r.accuracy+"%";
+ $("result").hidden=false;clearInput();renderRecords();
+}
+const active=name=>[...input.values()].includes(name);
+function frame(now){
+ const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
+ if(!document.hidden&&!state.clear){
+  acc+=dt;
+  while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);if(state.clear){finish();break}}
+ }
+ updateHud();draw();requestAnimationFrame(frame)
+}
+function shape(r,fill,stroke="#ffffff55"){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-r.length/2,-r.width/2,r.length,r.width,6);else ctx.rect(-r.length/2,-r.width/2,r.length,r.width);ctx.fill();ctx.stroke();ctx.restore()}
+function drawCar(r,color,player=false){
+ shape(r,color,"#152f32");ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);
+ const L=r.length,W=r.width;ctx.fillStyle="#214449";ctx.fillRect(-L*.21,-W*.35,L*.42,W*.7);ctx.fillStyle="#bde0dd";ctx.fillRect(L*.10,-W*.33,L*.10,W*.66);ctx.fillStyle="#f4ffff";ctx.fillRect(L*.42,-W*.38,L*.055,W*.21);ctx.fillRect(L*.42,W*.17,L*.055,W*.21);ctx.fillStyle="#d87979";ctx.fillRect(-L*.47,-W*.38,L*.055,W*.21);ctx.fillRect(-L*.47,W*.17,L*.055,W*.21);if(player){ctx.fillStyle="#fff";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("나",0,4)}ctx.restore();
+}
+function draw(){
+ ctx.fillStyle=stage.index===5?"#3f4a52":"#293e40";ctx.fillRect(0,0,WIDTH,HEIGHT);
+ ctx.strokeStyle="#ffffff13";ctx.lineWidth=1;for(let x=20;x<WIDTH;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,HEIGHT);ctx.stroke()}for(let y=20;y<HEIGHT;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WIDTH,y);ctx.stroke()}
+ ctx.strokeStyle="#acc8c2";ctx.lineWidth=3;ctx.strokeRect(8,8,WIDTH-16,HEIGHT-16);
+ ctx.setLineDash([20,18]);ctx.strokeStyle="#e7dfbd88";ctx.beginPath();ctx.moveTo(18,470);ctx.lineTo(WIDTH-18,470);ctx.stroke();ctx.setLineDash([]);
+ shape(stage.target,state.hold>0?"#357e65":"#2d5e55","#58f2c5");
+ ctx.save();ctx.translate(stage.target.x,stage.target.y);ctx.rotate(stage.target.a);ctx.strokeStyle="#6affd6";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(5,-9);ctx.moveTo(14,0);ctx.lineTo(5,9);ctx.stroke();ctx.restore();
+ stage.obstacles.forEach((o,i)=>{if(i<2)drawCar(o,i===0?"#8d9da8":"#d4b296");else shape(o,"#697c7e","#b8c5c0")});
+ drawCar(state,vehicle.color,true);
+ if(state.contact){ctx.strokeStyle="#ffaf76";ctx.lineWidth=3;const c=corners(state);ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}
+ ctx.fillStyle="#d6ece6";ctx.font="bold 17px system-ui";ctx.fillText(stage.name+"  /  "+vehicle.name,22,34);
+}
+function acceptKey(e){return !e.target.closest("select,input,textarea")&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
+window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyQ"){e.preventDefault();if(!e.repeat)gearTo(-gear)}else if(keyMap[e.code]){e.preventDefault();input.set("k"+e.code,keyMap[e.code])}});
+window.addEventListener("keyup",e=>input.delete("k"+e.code));
+document.querySelectorAll("[data-input]").forEach(b=>{
+ const release=e=>{input.delete("p"+e.pointerId);if(!active(b.dataset.input))b.classList.remove("down")};
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.set("p"+e.pointerId,b.dataset.input);b.classList.add("down")});
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,release);
+ b.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();input.set("button-"+b.dataset.input,b.dataset.input);b.classList.add("down")}});
+ b.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="Enter"){input.delete("button-"+b.dataset.input);b.classList.remove("down")}});
+ b.addEventListener("blur",()=>{input.delete("button-"+b.dataset.input);b.classList.remove("down")});
+});
+window.addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{clearInput();last=0;acc=0});
+$("drive").onclick=()=>gearTo(1);$("reverse").onclick=()=>gearTo(-1);
+$("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset();$("vehicle").onchange=()=>reset();$("restart").onclick=$("retry").onclick=()=>reset();
+$("next").onclick=()=>{if($("mode").value==="stage")$("stage").value=String((stage.index+1)%STAGES.length);reset(true)};
+reset();requestAnimationFrame(frame);
