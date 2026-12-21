@@ -40,7 +40,12 @@ async function write(){
   remoteValue=overlay(remoteValue,patch);
   for(const [k,v] of Object.entries(patch))if(pending[k]===v)delete pending[k];
   status("saved");
- }catch(e){if(ticket===session){console.warn("Formwheel theme sync failed",e);status("error");}return;}
+ }catch(e){if(ticket===session){
+  // Edits made during the write are relative to its optimistic patch.
+  // If it fails, keep that patch too; newer edits win on overlapping keys.
+  pending={...patch,...pending};
+  console.warn("Formwheel theme sync failed",e);status("error");
+ }return;}
  finally{if(ticket===session){writing=false;inFlight=null;}}
  if(ticket===session&&Object.keys(pending).length)writeTimer=setTimeout(write,500);
 }
@@ -49,6 +54,10 @@ const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.rem
 Storage.prototype.setItem=function(k,v){originalSet.call(this,k,v);if(this===localStorage&&(k===MAIN||k===BULK))schedule();};
 Storage.prototype.removeItem=function(k){originalRemove.call(this,k);if(this===localStorage&&(k===MAIN||k===BULK))schedule();};
 window.FormwheelAccountThemes={save:schedule,status:()=>({signedIn:!!user,loading})};
+window.addEventListener("online",()=>{
+ if(!user||loading||!Object.keys(pending).length)return;
+ clearTimeout(writeTimer);writeTimer=setTimeout(write,500);
+});
 onAuthStateChanged(auth,async next=>{
  const ticket=++session;
  clearTimeout(writeTimer);unsubscribe?.();unsubscribe=null;user=next&&!next.isAnonymous?next:null;loading=true;remoteValue=null;pending={};writing=false;inFlight=null;

@@ -152,3 +152,37 @@
 - 실제 격리 Chromium: CODE 경쟁 탭/키보드/터치 차단 저장소, FormRank 팝업, HUB 설정·단축키·터치 스크롤·차단 저장소 성공. 실제 사용자 기기 및 운영 인증 검증은 아님.
 - [Pages 배포](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928516154), [호환성 계약](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518174), [SEO audit](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518114), [FORM BUDGET](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518129) 성공.
 - 운영 Firebase Rules/거래, 실기기 접근성/CWV, 전체 프로젝트 핵심 기능 및 연계 경험은 여전히 N/V. FWES 점수와 출시 승인 판단은 독립 평가에 남긴다. 이 기록 이후 문서만 수정한 커밋의 CI는 별도로 판단한다.
+
+## 2026-12-22 — 품질 12항목 후속: 언어·테마 복구
+
+검토 기준은 처음 `92e3163295089901ac0f9414749c37d27c57cecb`였으나, 검증 중 main이 `2af5160b62a8e9e38e0e483603dc9b3c48ce6b9d`까지 전진했다. 비교 결과 설정 레이블, 설정 데이터 보존, navigator fixture 및 Hub 검색 브라우저 fixture는 병행 작업에서 이미 해결되었다. 해당 수정은 되돌리거나 중복 적용하지 않았다. [선행 코드 SHA의 quality #2191](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518151)에서 세 작업(source-checks, browser-smoke, 격리 소셜 Rules emulator)이 실제 모두 성공함을 독립 재조회했다. 이후 현재 main을 기준으로 아래 두 신규 결함만 수정했다.
+
+### 확인된 결함과 변경
+| 우선순위 | 실제 재현 | 변경 파일 및 내용 |
+| --- | --- | --- |
+| P1 | 저장소 차단 상태에서 영어를 선택해도 getLanguage()가 자동 언어를 돌려주고 다음 DOM 변경에 선택이 유지되지 않았다. | `shared/formwheel-i18n.js`: 저장 불가 시 현재 페이지 내 선택 유지, 다른 탭 저장소 전체 초기화 처리. 기존 저장 키와 정상 저장 방식 유지. |
+| P1 | 테마 저장 중 다른 항목 변경 후 최초 쓰기 실패 시 원래 변경이 pending에서 사라져 다음 실시간 응답에 이전 테마로 되돌아갔다. | `shared/account-theme-sync.js`: 실패한 변경과 최신 pending 병합(최신값 우선), online 이벤트에서 남은 변경 재전송. 인증 세대 검사 유지, 무한 재시도 없음. 기존 설정 경로/키 유지. |
+| 검증 | 잘못된 기본 언어 복귀, 실패한 쓰기, 이후 편집 및 계정 변경 중 지연 실패 재현. | `tests/localization-theme-regression.cjs`, `tests/account-races.test.cjs`에 회귀 추가. `index.html`은 변경된 공용 JS 2개의 캐시 식별자만 갱신. |
+
+### 12항목 점검 범위와 잔여 문제
+| 번호 | 확인 범위 / 잔여 항목 |
+| --- | --- |
+| 1 | 선행 설정 UI 동작/레이블 일관성 개선 확인. 전체 프로젝트 디자인 및 이동 방식 실사용 비교 미완료. |
+| 2 | 선행 Chromium CODE·FormRank·Hub 터치 검사 성공. 모든 프로젝트에서 320~430px 가로 넘침·실기기 버튼 겹침 확인은 미완료. |
+| 3 | 테마 오류 상태를 유지하고 연결 복귀 재전송. 기존 Hub 공개 집계/오프라인 회귀 성공. 전체 프로젝트별 빈 결과·성공 상태 검증 미완료. |
+| 4 | 선행 카탈로그·로컬 리소스 검사 성공. 외부 저장소와 모든 버튼의 실제 동작·미완성 기능은 별도 검증 필요. |
+| 5 | 테마 쓰기 실패 중 변경 유실 재현 및 수정. 선행 CODE 다중 탭·설정 손상 보존 테스트 통과. 다른 저장 형식/실기기 새로고침 미검증. |
+| 6 | 격리 Active social Rules emulator 및 Rules JSON/combined 검사 선행 성공. 운영 Rules·계정·데이터 미변경, 운영 사용자별 권한 전수 검증 미완료. |
+| 7 | 선행 50페이지 키보드 정적 검사 및 Hub 설정 레이블 Chromium 성공; 중복 수정 없음. 스크린리더·명암 대비 측정 미완료. |
+| 8 | 선행 리소스·구문 검사 성공. 측정 근거 없이 공통 리소스를 제거하지 않음. 전수 중복·성능 측정 미완료. |
+| 9 | 공통 언어·계정 테마의 실패 처리 보완. 전체 별도 저장소 인증 설정 비교 미완료. |
+| 10 | 신규 언어/계정 동기화 회귀 추가, 기존 테스트 유지. 최신 수정 SHA의 전체 원격 CI 확인 필요. |
+| 11 | 실패 쓰기 및 연결 복귀 모의 검증. 브라우저 online 이벤트 없이 Firebase 단독 연결이 끊긴 경우 다음 편집/명시적 save가 필요할 수 있음. 저장소 사용 불가 언어는 새로고침 후 유지할 수 없음. |
+| 12 | 선행 배포·전체 CI 성공 증빙과 이전 실패 구분, 새 수정은 별도 PR CI 검증 후 병합 예정. 실서비스/전수 출시 승인 보류. |
+
+### 로컬 검증
+- 두 신규 재현은 각각 이전 소스에서 실패하고 수정 후 통과했다. 변경된 main의 관련 소스와 기존 신규 테스트를 보존해 재검증했다.
+- `node tests/localization-theme-regression.cjs`: 기존 번역/테마 및 신규 저장 차단/연결 실패 회복 4개 시나리오 통과.
+- `node --test tests/account-races.test.cjs tests/settings-recovery.test.cjs tests/shortcuts-favorites.test.cjs tests/form-quality-100-wave2.test.cjs`: 32/32 통과. 수정된 두 JS 구문 검사 통과. 의도적으로 재현한 네트워크 실패 경고는 예상 결과이며 테스트 실패가 아니다.
+- 로컬 Chromium은 래퍼만 있고 실제 바이너리가 없어 수정 SHA의 실측 불가. 기존 코드 SHA의 원격 Chromium 성공은 새 수정의 원격 결과를 대체하지 않는다.
+- Blitz, IWannaGetTheFlag, Firebase 운영 Rules, 기존 사용자 데이터, 프로젝트 경로 및 디자인 변경 없음. 전수 검증·FWES 새 점수 또는 출시 승인을 의미하지 않는다.

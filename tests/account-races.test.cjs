@@ -10,16 +10,16 @@ class Storage{
  removeItem(k){this.data.delete(k);}
 }
 function theme(){
- const store=new Storage(),timers=[],writes=[];let authCallback,liveCallback;
+ const store=new Storage(),timers=[],writes=[],listeners=new Map();let authCallback,liveCallback;
  const auth={currentUser:null};
  const snapshot=v=>({exists:()=>v!==null,val:()=>v});
  const ctx={console,Storage,localStorage:store,auth,db:{},Event:class{},CustomEvent:class{constructor(t,o){this.detail=o.detail;}},
-  window:{dispatchEvent(){}},ref:(_,p)=>p,get:async()=>snapshot({selected:'ocean',projects:{}}),
+  window:{dispatchEvent(){},addEventListener:(name,fn)=>listeners.set(name,fn)},ref:(_,p)=>p,get:async()=>snapshot({selected:'ocean',projects:{}}),
   update:(path,value)=>new Promise((resolve,reject)=>writes.push({path,value,resolve,reject})),
   onValue:(_,fn)=>{liveCallback=fn;return()=>{};},onAuthStateChanged:(_,fn)=>authCallback=fn,
   setTimeout:fn=>{const timer={fn,active:true};timers.push(timer);return timer;},clearTimeout:timer=>{if(timer)timer.active=false;}};
  vm.createContext(ctx);vm.runInContext(strip(read('shared/account-theme-sync.js')),ctx);
- return {store,writes,login:async()=>{auth.currentUser={uid:'a'};await authCallback(auth.currentUser);},emit:v=>liveCallback(snapshot(v)),
+ return {store,writes,login:async(uid='a')=>{auth.currentUser={uid};await authCallback(auth.currentUser);},online:()=>listeners.get('online')(),emit:v=>liveCallback(snapshot(v)),
   run:()=>{const timer=timers.find(t=>t.active);assert(timer);timer.active=false;return timer.fn();}};
 }
 test('reverting a theme while its previous save is in flight persists the final choice',async()=>{
@@ -35,6 +35,24 @@ test('reverting a theme while its previous save is in flight persists the final 
  h.writes[0].resolve();await first;
  const second=h.run();assert.equal(h.writes[1].value.selected,'ocean');
  h.writes[1].resolve();await second;
+});
+test('a failed theme write preserves the latest edit and retries only for the active user',async()=>{
+ const h=theme();await h.login();
+ h.store.setItem('fw-global-theme-v1','forest');const first=h.run();
+ h.store.setItem('fw-global-theme-v1','sunset');
+ h.store.setItem('fw-project-themes-v1',JSON.stringify({Editor:'ocean'}));
+ h.writes[0].reject(Error('simulated offline write'));await first;
+ h.emit({selected:'ocean',projects:{Notes:'forest'}});
+ assert.equal(h.store.getItem('fw-global-theme-v1'),'sunset');
+ assert.deepEqual(JSON.parse(h.store.getItem('fw-project-themes-v1')),{Notes:'forest',Editor:'ocean'});
+ h.online();const second=h.run();assert.equal(h.writes[1].path,'formwheelV2/themePreferences/a');
+ assert.deepEqual(JSON.parse(JSON.stringify(h.writes[1].value)),{selected:'sunset','projects/Editor':'ocean'});
+ await h.login('b');
+ h.store.setItem('fw-global-theme-v1','galaxy');
+ h.writes[1].reject(Error('old account write failed'));await second;
+ const third=h.run();assert.equal(h.writes[2].path,'formwheelV2/themePreferences/b');
+ assert.deepEqual(JSON.parse(JSON.stringify(h.writes[2].value)),{selected:'galaxy'});
+ h.writes[2].resolve();await third;
 });
 function core(){
  const pending=[],writes=[],nodes=new Map(),storage=new Storage(),callbacks=new Map();let authCallback;
