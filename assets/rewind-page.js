@@ -59,6 +59,7 @@ showRewind();
 function showRewind(){
 document.title="FORM REWIND "+year+" · Formwheel";
 let analytics=null,total=null,loaded=false,step=0,loadSequence=0;
+let analyticsError=false,totalError=false;
 function note(s){story.append(el("p",s,"muted"))}
 function metric(label,value){story.append(el("p",label),el("div",fmt(value),"big"))}
 
@@ -76,7 +77,7 @@ function bars(rows,suffix="회",limit=7){
  }
 }
 function annual(){return api.yearlyRows(analytics,year)}
-function noPublic(){note(loaded?"공개된 집계가 없어요.":"공개 통계를 불러오는 중…")}
+function noPublic(){note(!loaded?"공개 통계를 불러오는 중…":analyticsError?"공개 통계 조회 실패 · 자동 재시도 예정":"공개된 집계가 없어요.")}
 function publicGroup(key){return rank(Object.entries(analytics?.[key]||{}).filter(([k,v])=>k.length<=32&&api.count(v)!==null&&v>=5))}
 function snapshotNote(){note("연간 수치가 아닌 사이트 전체 누적 공개 통계입니다."+(analytics?.updatedAt?" 갱신: "+dateFmt(analytics.updatedAt)+" KST":""))}
 function localHistory(){
@@ -285,8 +286,8 @@ const slides=[
  ()=>{heading("FORM REWIND",year+";");story.append(el("p","Formwheel의 한 해를 돌아보세요."));note(preview?"공개 전 미리보기 · 집계는 12월 31일까지 계속됩니다.":live?"연말 프리뷰 · 집계는 12월 31일까지 계속됩니다.":"지난 연도 결산 · 현재 공개 데이터에서 해당 연도의 기록을 조회합니다.");},
  ()=>{heading("VISITOR RECORD","우리의 발자취");const rows=api.yearlyRows(analytics,year);
  metric("공개된 날짜의 신규 고유 방문자 합계",rows.length?rows.reduce((s,r)=>s+r[1],0):null);
- note(!loaded?"공개 통계를 불러오는 중…":rows.length?"5명 미만인 날짜는 원본에서 비공개입니다. 연간 전체 방문자 수가 아닌 확인 가능한 최소 합계예요.":"해당 연도 공개 데이터가 없거나 아직 집계되지 않았어요.");
- if(live){metric("현재 사이트 전체 누적 고유 방문자 (연간 수치 아님)",total)}
+ note(!loaded?"공개 통계를 불러오는 중…":rows.length?"5명 미만인 날짜는 원본에서 비공개입니다. 연간 전체 방문자 수가 아닌 확인 가능한 최소 합계예요.":analyticsError?"연간 공개 통계 조회 실패 · 자동 재시도 예정":"해당 연도 공개 데이터가 없거나 아직 집계되지 않았어요.");
+ if(live){metric("현재 사이트 전체 누적 고유 방문자 (연간 수치 아님)",total);if(totalError)note(total===null?"누적 방문자 조회 실패 · 자동 재시도 예정":"마지막으로 확인한 누적 방문자 수입니다.")}
  if(Number.isFinite(analytics?.updatedAt)&&analytics.updatedAt>0)note("공개 통계 갱신: "+dateFmt(analytics.updatedAt)+" KST");
  },
  ()=>{heading("THE YEAR IN MONTHS","월별 방문 기록");const rows=api.monthlyRows(api.yearlyRows(analytics,year));
@@ -368,19 +369,23 @@ $("share-image").onclick=shareImage;
 const endpoint="https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/";
 async function read(path){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
- try{const r=await fetch(endpoint+path+".json",{credentials:"omit",cache:"no-store",signal:controller.signal});return r.ok?await r.json():null}catch{return null}finally{clearTimeout(timer)}
+ try{const r=await fetch(endpoint+path+".json",{credentials:"omit",cache:"no-store",signal:controller.signal});if(!r.ok)throw Error("HTTP "+r.status);return {ok:true,value:await r.json()}}catch{return {ok:false,value:null}}finally{clearTimeout(timer)}
 }
 async function refresh(){
  const seq=++loadSequence;
- const [a,t]=await Promise.all([read("analytics"),live?read("total"):Promise.resolve(null)]);
+ const [a,t]=await Promise.all([read("analytics"),live?read("total"):Promise.resolve({ok:true,value:null})]);
  if(seq!==loadSequence)return;
- analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if((step>0&&step<10)||step===adventureStep)render();
+ analyticsError=!a.ok||(a.value!==null&&a.value?.schema!==1);totalError=!t.ok;
+ if(!analyticsError)analytics=a.value;
+ if(t.ok){const n=api.count(t.value?.count??t.value);totalError=t.value!==null&&n===null;if(!totalError)total=n;}
+ loaded=true;if((step>0&&step<10)||step===adventureStep)render();
 }
 function refreshAll(){
  void refresh();
  if(step>=15&&step<goalStep)render();
 }
 render();refreshAll();
+setInterval(()=>{if(!document.hidden&&(analyticsError||totalError))void refresh()},15000);
 setInterval(()=>{if(!document.hidden)refreshAll()},300000);
 window.addEventListener("pageshow",e=>{if(api.schedule().open!==season.open||api.schedule().year!==season.year)location.reload();else if(e.persisted)refreshAll()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload();else refreshAll()});
