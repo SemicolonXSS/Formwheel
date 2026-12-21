@@ -1,6 +1,6 @@
 import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261221-r4";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
-const input=new Map(),keyMap={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",Space:"brake"};
+const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
 const storageKey="fw:parking:records:v1";
 try{const data=JSON.parse(localStorage.getItem(storageKey)||"{}");if(data&&typeof data==="object"&&!Array.isArray(data))recordData=data;}catch{$("storageInfo").textContent="저장소를 사용할 수 없어 이번 실행에서만 기록을 유지합니다."}
@@ -119,7 +119,7 @@ function releasePointerSelect(e){
  if(e.target!==pointerSelect)return false;
  // A native menu can close without a change when the same option is selected.
  // On browsers with :open, resume gameplay on the next driving key.
- if((keyMap[e.code]||e.code==="KeyQ"||e.code==="KeyR")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ if((keyMap[e.code]||e.code==="KeyD"||e.code==="KeyR"||e.code==="KeyX")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   try{if(!pointerSelect.matches(":open")){
    pointerSelect=null;e.target.blur();return true;
   }}catch{} // Older browsers retain native selection behavior.
@@ -128,7 +128,7 @@ function releasePointerSelect(e){
  return false;
 }
 function acceptKey(e){const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
-window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyQ"){e.preventDefault();if(!e.repeat)gearTo(-gear)}else if(e.code==="KeyR"){e.preventDefault();if(!e.repeat)reset()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
+window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyD"||e.code==="KeyR"){e.preventDefault();if(!e.repeat)gearTo(e.code==="KeyD"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
 document.querySelectorAll("[data-input]").forEach(b=>{
  const release=e=>{input.delete("p"+e.pointerId);if(!active(b.dataset.input))b.classList.remove("down")};
