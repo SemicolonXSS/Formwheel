@@ -6,7 +6,35 @@ export const VEHICLES=Object.freeze([
  {name:"SUV",length:80,width:40,base:49,max:108,color:"#ffc77d"},
  {name:"버스",length:102,width:43,base:63,max:92,color:"#d4a6ff"}
 ]);
-export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차"];
+// New layouts are appended: the original seven stage IDs and record keys stay stable.
+// [name, target x/y, heading degrees, approach distance, lateral offset, angle offset, clearance, obstacle rectangles]
+const EXTRA_STAGES=[
+ ["쇼핑몰 전면",400,120,-90,235,-95,0,30,[[140,300,55,70],[660,300,55,70]]],
+ ["쇼핑몰 후면",400,135,90,-230,90,0,28,[[150,285,70,60],[650,285,70,60]]],
+ ["좌측 사선 주차",255,150,-135,235,0,0,28,[[100,360,45,110],[690,145,85,85]]],
+ ["우측 사선 주차",545,150,-45,235,0,0,28,[[700,360,45,110],[110,145,85,85]]],
+ ["남쪽 전면 주차",400,420,90,235,0,0,26,[[160,170,80,60],[640,170,80,60]]],
+ ["남쪽 후면 주차",400,420,-90,-235,85,0,26,[[160,260,65,70],[640,260,65,70]]],
+ ["서쪽 골목 주차",170,280,180,245,0,0,24,[[425,170,250,30],[425,390,250,30]]],
+ ["동쪽 골목 주차",630,280,0,245,0,0,24,[[375,170,250,30],[375,390,250,30]]],
+ ["주차 타워 1층",400,130,-90,235,0,0,22,[[310,320,36,150],[490,320,36,150]]],
+ ["주차 타워 2층",400,135,90,-230,0,0,20,[[300,330,42,135],[500,330,42,135]]],
+ ["정원 옆 주차",400,425,90,230,-100,0,30,[[175,270,115,110],[625,270,115,110]]],
+ ["좁은 중앙 통로",400,120,-90,245,0,0,20,[[320,300,28,220],[480,300,28,220]]],
+ ["코너 진입",225,135,-90,235,-0,25,25,[[590,260,100,100],[700,400,85,65]]],
+ ["반대편 코너",575,135,90,-235,0,-25,25,[[210,260,100,100],[100,400,85,65]]],
+ ["대각선 후진",245,135,45,-255,0,0,24,[[100,360,60,80],[660,190,80,90]]],
+ ["역대각선 후진",555,135,135,-255,0,0,24,[[700,360,60,80],[140,190,80,90]]],
+ ["섬 주차장",400,125,-90,235,125,0,24,[[205,300,70,100],[595,230,85,55]]],
+ ["물류센터 후면",630,280,180,-250,0,0,24,[[380,165,220,30],[380,395,220,30]]],
+ ["물류센터 전면",170,280,180,250,0,0,22,[[425,170,260,36],[425,390,260,36]]],
+ ["정밀 사선 주차",255,150,-135,250,0,0,18,[[110,395,55,100],[665,170,95,75]]],
+ ["좁은 후진 통로",400,145,90,-225,0,0,16,[[320,330,30,170],[480,330,30,170]]],
+ ["극한 코너 주차",575,140,-45,235,40,0,18,[[180,200,95,90],[120,380,80,110]]],
+ ["FINAL · 마스터 주차",400,125,90,-245,95,0,14,[[205,305,80,150],[595,305,80,150],[400,470,180,28]]]
+];
+export const LEGACY_STAGE_COUNT=7;
+export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0])];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const rect=(x,y,length,width,a=0)=>({x,y,length,width,a});
@@ -36,8 +64,19 @@ export function seedRandom(seed){
 export function dailyKey(at=Date.now()){return new Date(at+9*3600000).toISOString().slice(0,10)}
 export function dailySeed(key){return Number(key.replace(/-/g,""))>>>0}
 export function makeStage(index,vehicle,seed=0){
- index=clamp(Math.trunc(index)||0,0,6);
+ index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
  const {length:L,width:W}=vehicle,random=seedRandom(seed),r=seed?Math.round((random()-.5)*56):0;
+ if(index>=LEGACY_STAGE_COUNT){
+  const [name,x,y,degrees,distance,offset,turn,gap,blocks]=EXTRA_STAGES[index-LEGACY_STAGE_COUNT];
+  const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  const cx=x+r,cy=y;
+  const target=rect(cx,cy,L+gap+8,W+gap,a);
+  const start=rect(cx-c*distance-s*offset,cy-s*distance+c*offset,L,W,a+turn*Math.PI/180);
+  const spacing=target.width/2+W/2+14;
+  const obstacles=[-1,1].map(side=>rect(cx-s*spacing*side,cy+c*spacing*side,L+4,W+3,a));
+  obstacles.push(...blocks.map(b=>rect(...b)));
+  return {index,name,target,start,obstacles,seed,parTime:35+Math.floor((index-LEGACY_STAGE_COUNT)/4)*7};
+ }
  let target,start,obstacles=[],parallel=index===2||index===6;
  const parked=(x,y,a)=>rect(x,y,L+4,W+3,a);
  if(parallel){
