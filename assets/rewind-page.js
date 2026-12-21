@@ -165,13 +165,49 @@ const slides=[
  ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("개인 기록은 공유 링크에 포함되지 않으며, 새로운 통계 저장은 하지 않습니다. 미집계 수치는 만들지 않습니다.")}
 
 ];
-function render(focus=false){slides[step]();$("step").textContent=(step+1)+" / "+slides.length;const progress=$("rewind-progress");if(progress){progress.max=slides.length;progress.value=step+1;progress.hidden=false;}const jump=$("rewind-jump");if(jump)jump.value=String(step>=20?20:step>=17?17:step>=10?10:step>=1?1:0);$("prev").disabled=step===0;$("next").disabled=step===slides.length-1;if(focus)story.focus()}
-function change(delta){const next=Math.min(slides.length-1,Math.max(0,step+delta));if(next!==step){step=next;render(true)}}
-controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,17,20].includes(i)){step=i;render(true)}}}$("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
-document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,button,input,textarea,a"))return;if(e.key==="ArrowLeft"){e.preventDefault();change(-1)}if(e.key==="ArrowRight"){e.preventDefault();change(1)}});
-let swipe=null;story.addEventListener("touchstart",e=>{swipe=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
-story.addEventListener("touchend",e=>{if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe[0],dy=t.clientY-swipe[1];swipe=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)change(dx<0?1:-1)},{passive:true});
-story.addEventListener("touchcancel",()=>{swipe=null});
+const motion=window.matchMedia?.("(prefers-reduced-motion: reduce)"),playButton=$("rewind-play"),segments=$("rewind-segments");
+let playing=!motion?.matches,elapsed=0,lastTick=performance.now(),shown=-1,touching=false,segmentFills=[];
+const slideDuration=()=>[2,4,5,8,9,11,12,14,18,19].includes(step)?14000:9500;
+if(segments){segments.hidden=false;for(let i=0;i<slides.length;i++){const track=el("span",undefined,"segment"),fill=el("span",undefined,"segment-fill");track.append(fill);segments.append(track);segmentFills.push(fill)}}
+function syncPlayback(){
+ const done=step===slides.length-1;if(done)playing=false;
+ if(playButton){playButton.textContent=done?"↻ 처음부터":playing?"Ⅱ 일시정지":"▶ 자동재생";playButton.setAttribute("aria-pressed",String(playing));playButton.setAttribute("aria-label",done?"처음부터 다시 재생":playing?"자동재생 일시정지":"자동재생 시작")}
+ story.setAttribute("aria-live",playing?"off":"polite");$("step").setAttribute("aria-live",playing?"off":"polite");
+}
+function paintProgress(){
+ const fraction=step===slides.length-1?1:Math.min(1,elapsed/slideDuration());
+ segmentFills.forEach((fill,i)=>{const value=i<step?1:i===step?fraction:0;fill.style.width=(value*100)+"%"});
+ const progress=$("rewind-progress");if(progress){progress.max=slides.length;progress.value=step+fraction;progress.hidden=false}
+}
+function render(focus=false){
+ const changed=shown!==step;
+ if(changed){shown=step;elapsed=0;lastTick=performance.now();story.dataset.scene=step===0?"intro":step<10?"world":step<17?"personal":step<20?"browser":"final"}
+ slides[step]();$("step").textContent=(step+1)+" / "+slides.length;
+ const jump=$("rewind-jump");if(jump)jump.value=String(step>=20?20:step>=17?17:step>=10?10:step>=1?1:0);
+ $("prev").disabled=step===0;$("next").disabled=step===slides.length-1;syncPlayback();paintProgress();
+ if(changed&&!motion?.matches&&story.animate)story.animate([{opacity:.72,transform:"translateY(9px) scale(.99)"},{opacity:1,transform:"translateY(0) scale(1)"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"});
+ if(focus)story.focus();
+}
+function change(delta,focus=true){const next=Math.min(slides.length-1,Math.max(0,step+delta));if(next!==step){step=next;render(focus)}}
+function togglePlayback(){
+ if(step===slides.length-1){step=0;playing=true;render();return}
+ playing=!playing;lastTick=performance.now();syncPlayback();paintProgress();
+}
+function tickStory(){
+ const t=performance.now(),delta=Math.max(0,Math.min(250,t-lastTick));lastTick=t;
+ if(!playing||document.hidden||touching||(step>0&&step<10&&!loaded)||(step>=10&&step<17&&busy))return;
+ elapsed+=delta;paintProgress();if(elapsed>=slideDuration())change(1,false);
+}
+if(playButton)playButton.onclick=togglePlayback;
+motion?.addEventListener?.("change",event=>{if(event.matches&&playing){playing=false;syncPlayback()}});
+controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,17,20].includes(i)){step=i;render(true)}}}
+$("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
+document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,button,input,textarea,a"))return;if(e.key==="ArrowLeft"){e.preventDefault();change(-1)}if(e.key==="ArrowRight"){e.preventDefault();change(1)}if(e.code==="Space"){e.preventDefault();togglePlayback()}});
+setInterval(tickStory,100);
+document.addEventListener("visibilitychange",()=>{lastTick=performance.now()});
+let swipe=null;story.addEventListener("touchstart",e=>{touching=true;swipe=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+story.addEventListener("touchend",e=>{touching=false;lastTick=performance.now();if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe[0],dy=t.clientY-swipe[1];swipe=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)change(dx<0?1:-1)},{passive:true});
+story.addEventListener("touchcancel",()=>{swipe=null;touching=false;lastTick=performance.now()});
 $("share").onclick=async()=>{const url=new URL("./rewind.html?year="+year,location.href).href;try{if(navigator.share){await navigator.share({title:document.title,url});$("share-status").textContent="공유 메뉴 완료";}else{await navigator.clipboard.writeText(url);$("share-status").textContent="링크 복사 완료";}}catch(e){if(e.name!=="AbortError")$("share-status").textContent="공유할 수 없어요. 주소창의 링크를 복사해 주세요."}};
 const endpoint="https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/";
 async function read(path){
