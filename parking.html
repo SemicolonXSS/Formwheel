@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FORM PARKING | 주차 게임 · Formwheel</title>
-<meta name="description" content="전면, 후면, 평행, 사선 주차 30개 스테이지. 차량 6종, 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
+<meta name="description" content="전면, 후면, 평행, 사선 주차 30개 스테이지. 차량 4종, 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/parking.html">
 <meta name="theme-color" content="#e4f7f1">
 <style>
@@ -21,7 +21,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 </section>
 <section class="panel" aria-label="주차 게임">
 <div class="stagebar"><span id="stageTitle"></span><span id="stageSub"></span></div>
-<div class="hud"><div class="metric">시간<strong id="time">0.0초</strong></div><div class="metric">충돌<strong id="hits">0회</strong></div><div class="metric">속도<strong id="speed">0</strong></div><div class="metric">기어<strong id="gearValue">D</strong></div></div>
+<div class="hud"><div class="metric">시간<strong id="time">0.0초</strong></div><div class="metric">재시도<strong id="hits">0회</strong></div><div class="metric">속도<strong id="speed">0</strong></div><div class="metric">기어<strong id="gearValue">D</strong></div></div>
 <div class="canvas-wrap"><canvas id="map" width="800" height="560" role="img" aria-label="위에서 내려다보는 주차장과 민트색 목표 구역">2D 주차장 게임</canvas></div>
 <p id="status" class="notice" role="status">민트색 주차 칸에 차량을 맞추세요.</p>
 <div class="controls">
@@ -29,8 +29,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 <div class="gear"><button id="drive" aria-pressed="true">D</button><button id="reverse" aria-pressed="false">R</button></div>
 <div class="cluster"><button class="drive" data-input="gas">가속</button><button class="drive" data-input="brake">브레이크</button></div>
 </div>
-<p class="helper">PC: ← → / A D 조향 · ↑ / W 가속 · ↓ / S / Space 브레이크 · Q 기어 전환 · R 재시작 · M 소리 끄기/켜기. 목표 칸의 화살표 방향으로 정차하면 완료됩니다.</p>
-<div id="result" class="result" hidden><h2>주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
+<p class="helper">PC: ← → / A D 조향 · ↑ / W 가속 · ↓ / S / Space 브레이크 · Q 기어 전환 · R 재시작. 충돌하면 즉시 재시작하고, 주차에 성공하면 다음 코스로 자동 이동합니다.</p>
+<div id="result" class="result" hidden><h2>주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
 <section class="panel"><h2>내 기록</h2><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
 </main><script type="module" src="./assets/parking.mjs"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
