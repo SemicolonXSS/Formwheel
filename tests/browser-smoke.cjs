@@ -7,11 +7,12 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const original=read('index.html'),scripts=[...original.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
 const inline=code=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>';
 const settings=scripts.find(s=>s.includes("const KEY='fw.settings.v2'")&&s.includes('window.FormwheelSettings.read()'));
+const skip=scripts.find(s=>s.includes("document.getElementById('fw-hub-keyboard-skip').addEventListener"));
 const panel=scripts.find(s=>s.includes('/* Keep existing language and opt-in Smart Return controls'));
-assert(settings&&panel,'Production UI scripts must be found');
+assert(settings&&panel&&skip,'Production UI scripts must be found');
 const shared=read('shared/formwheel-ui.js'),keyboard=shared.slice(shared.indexOf('/* Hub keyboard shortcuts'));
 const fixture=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>',[
- inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(read('assets/formwheel-virtual-keyboard.js')),'</body>'
+ inline(skip),inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(read('assets/formwheel-virtual-keyboard.js')),'</body>'
 ].join('\n'));
 const types={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.html':'text/html'};
 const server=http.createServer((req,res)=>{
@@ -33,6 +34,11 @@ const server=http.createServer((req,res)=>{
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(url,{waitUntil:'networkidle'});return {page,context,errors};
   }
   const desktop=await page();
+  const skipLink=desktop.page.locator('#fw-hub-keyboard-skip');
+  assert.notEqual(await skipLink.evaluate(el=>getComputedStyle(el).clipPath),'none');
+  await skipLink.focus();assert.equal(await skipLink.evaluate(el=>getComputedStyle(el).clipPath),'none');
+  await desktop.page.keyboard.press('Enter');
+  assert.equal(await desktop.page.locator('#fw-main-content').evaluate(el=>el===document.activeElement),true);
   await desktop.page.click('#fw-settings-button');await desktop.page.click('[data-fw21="appearance"]');
   await desktop.page.getByLabel('글자 크기',{exact:true}).selectOption('large');
   assert.equal(await desktop.page.evaluate(()=>document.documentElement.style.fontSize),'18px');

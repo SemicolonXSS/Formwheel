@@ -27,6 +27,10 @@ jobs:
           node-version: '22'
       - name: Validate JavaScript and local assets
         run: node scripts/check-syntax.cjs
+      - name: CODE, Hub recovery and prior learning regressions
+        run: |
+          node --test tests/form-quality-100-wave2.test.cjs tests/form-quality-100-wave3.test.cjs
+          node --test --test-name-pattern='Typing' tests/form-quality-wave1.test.cjs
       - name: Validate Hub catalog and sitemap
         run: node scripts/check-hub-catalog.cjs
       - name: Validate keyboard skip navigation across 50 pages

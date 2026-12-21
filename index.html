@@ -414,8 +414,11 @@ body:not([data-fw-global-theme]) footer a[href="./secol-lab.html"]{color:#68528d
 #fw4-featured .fw-focus-pastel-3{--focus-bg:#faece3;--focus-ink:#80573f}
 @media(max-width:760px){#fw4-featured .fw-focus-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#fw4-featured .fw-focus-grid>a{padding:12px;min-height:132px}#fw4-featured .fw-focus-grid strong{font-size:16px}}
 </style>
+<style id="fw-hub-keyboard-skip-style">#fw-hub-keyboard-skip{position:fixed;top:8px;left:8px;z-index:2147483646;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#fw-hub-keyboard-skip:focus{width:auto;height:auto;overflow:visible;clip-path:none;padding:12px 16px;border-radius:8px;background:#142c40;color:#fff;outline:3px solid #39c6b4;outline-offset:2px}</style>
 </head>
 <body>
+<a id="fw-hub-keyboard-skip" href="#fw-main-content">주 콘텐츠로 건너뛰기</a>
+<script id="fw-hub-keyboard-skip-handler">document.getElementById('fw-hub-keyboard-skip').addEventListener('click',e=>{const main=document.getElementById('fw-main-content');if(!main)return;e.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start'})});</script>
 <script id="fw-horizon-first-paint">(()=>{const key=location.hash.slice(9);document.body.dataset.horizonView=location.hash.startsWith("#horizon-")&&["home","game","create","tool","events"].includes(key)?key:"home"})();</script>
 
 <!-- =========================
@@ -475,7 +478,7 @@ body:not([data-fw-global-theme]) footer a[href="./secol-lab.html"]{color:#68528d
      MAIN
 ========================= -->
 
-<main id="fw-main-content">
+<main id="fw-main-content" tabindex="-1">
 <section class="hero">
 
 

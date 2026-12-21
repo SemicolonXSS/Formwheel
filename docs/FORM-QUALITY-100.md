@@ -119,3 +119,9 @@
 - 이행 중 저장 위치는 비필수 설정이며 저장 키/레거시 원본은 그대로 유지한다. Web Locks 미지원 브라우저는 기존 stale 비교만 가능; 완전 동시 쓰기 보호를 보장하지 않는다. 구버전 탭은 잠금에 참여하지 않으며 잠금 실패/탭 강제 종료/브라우저 데이터 삭제도 별도 한계다. 저장 완료 후 탭 닫기 안내 추가.
 - 운영 Firebase, 실제 거래 무결성(기존 제한 유지), 운영 권한/계정, 실기기 iOS/Android/PC, 스크린리더, 실제 네트워크 및 CWV, 실제 오디오 미검증. 이전 및 신규 emulator 통과는 격리된 테스트 범위만 의미한다. Blitz, IWannaGetTheFlag, Firebase 운영 Rules 수정 없음. 출시 승인 및 평가 점수 변경 없음.
 - 커밋 준비 중 HEAD가 `d8bf573bf283c62f4e4f9115d2783863c6e17c30`로 전진했다. 신규 FormRank 회귀 CI 단계는 유지한 채 CODE 단계만 병합했다. 최신 index/app 및 완전한 tree(473 entries)로 Wave 2 + Wave 3 33/33, 카탈로그 84/268을 재검증했다. 최신 기준 [품질 검사](https://github.com/SemicolonXSS/Formwheel/actions/runs/50923710679)도 기존 두 단계 실패, [Pages](https://github.com/SemicolonXSS/Formwheel/actions/runs/50923707516)는 조회 당시 진행 중이었다.
+
+### Wave 4 검증 후속 — 접근성 게이트
+- 커밋 `de362f51420267db557b513a6cb861f0ef8c337c`의 [Pages #2344](https://github.com/SemicolonXSS/Formwheel/actions/runs/50924363696) 배포 성공. [quality #2188](https://github.com/SemicolonXSS/Formwheel/actions/runs/50924365310)에서 실제 카탈로그 검사와 Active social Rules emulator 통과. 다음 단계가 event-calendar.html에 별도 main/skip link를 요구하면서 실패했기 때문에 전체 CI 성공 아님.
+- 현재 체크리스트 중 8개는 별도 본문이 없는 기존 리디렉션이다. 정확한 기존 목적지와 폴백 링크를 검사하고, 같은 저장소 목적지를 체크리스트에 포함한 상태로 유지한다(외부 Tool 목적지 2개 자체의 접근성 미검증).
+- Hub에는 과거의 상시 보이는 본문 복귀 버튼을 재도입하지 않고, 키보드 포커스 때만 보이는 별도 건너뛰기 링크와 focus 가능한 main을 추가했다. 실제 fixture 브라우저 포커스 단언과 독립된 CODE·Hub 회귀 CI 단계도 추가했다.
+- 48개 안전한 체크리스트 항목의 고정 원격 소스/수정된 Hub 정적 검사 통과(redirect 8개 포함); 나머지 2개 항목의 기존 검사는 건드리지 않았으며 전체 CI 결과는 후속 실행에서 확인해야 한다. Wave 2 11/11 재통과. Chromium 단계는 조회 시 설치 중이므로 실제 브라우저 검증 완료로 기록하지 않는다.
