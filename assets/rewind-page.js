@@ -271,7 +271,7 @@ const slides=[
 ];
 const motion=window.matchMedia?.("(prefers-reduced-motion: reduce)"),playButton=$("rewind-play"),segments=$("rewind-segments");
 let playing=!motion?.matches,elapsed=0,lastTick=performance.now(),shown=-1,touching=false,segmentFills=[];
-const slideDuration=()=>[2,4,5,8,9,16,17,18,21,22,24,25,26,27,28,29,30,31,32].includes(step)?14000:9500;
+const slideDuration=()=>[2,4,5,8,9,16,17,18,21,22,24,25,26,27,28,29,30,31,32].includes(step)?7000:4750;
 if(segments){segments.hidden=false;for(let i=0;i<slides.length;i++){const track=el("span",undefined,"segment"),fill=el("span",undefined,"segment-fill");track.append(fill);segments.append(track);segmentFills.push(fill)}}
 function syncPlayback(){
  const done=step===slides.length-1;if(done)playing=false;

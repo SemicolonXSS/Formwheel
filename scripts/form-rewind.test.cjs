@@ -79,3 +79,6 @@ vm.runInContext("browserSlides.forEach(slide=>slide())",cardCtx);
 sampleRows.splice(0,sampleRows.length);
 vm.runInContext("browserSlides.forEach(slide=>slide())",cardCtx);
 console.log("All expanded cards render with one or zero recorded projects.");
+
+const durationLine=page.split("\n").find(s=>s.startsWith("const slideDuration="));
+const timing={step:0};vm.createContext(timing);vm.runInContext(durationLine,timing);assert.equal(vm.runInContext("slideDuration()",timing),4750);timing.step=2;assert.equal(vm.runInContext("slideDuration()",timing),7000);assert.match(page,/\|\|quizWaiting\)return;/);console.log("Double-speed playback and unanswered quiz pause passed.");
