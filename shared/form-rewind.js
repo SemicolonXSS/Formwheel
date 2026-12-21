@@ -40,16 +40,21 @@
   for(const [date,n] of rows){const month=date.slice(0,7);months.set(month,(months.get(month)||0)+n)}
   return [...months];
  }
- function legacyData(home,visitor,names,now=Date.now()){
-  // Historical counters overlap with FormRank and each other. Never add sources.
-  const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+ function projectAliases(names){
+  const key=s=>String(s).toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"");
   const aliases=new Map();
   for(const [id,[name]] of Object.entries(names)){aliases.set(key(id),name);aliases.set(key(name),name)}
   if(names["optical-chaos-v4"])aliases.set("opticalchaos",names["optical-chaos-v4"][0]);
+  if(names.typing)aliases.set("typinglab",names.typing[0]);
+  return id=>aliases.get(key(id))||aliases.get(key(id).replace(/^formwheel(?=.+)/,""));
+ }
+ function legacyData(home,visitor,names,now=Date.now()){
+  // Historical counters overlap with FormRank and each other. Never add sources.
+  const resolve=projectAliases(names);
   const rows=(raw,limit,extract=v=>v)=>{
    const result=new Map();
    for(const [id,v] of Object.entries(raw||{})){
-    const name=aliases.get(key(id)),n=extract(v);
+    const name=resolve(id),n=extract(v);
     if(name&&Number.isSafeInteger(n)&&n>0&&n<=limit)result.set(name,Math.max(result.get(name)||0,n));
    }
    return [...result].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
@@ -61,5 +66,20 @@
    firstSeen:validDate(visitor?.firstSeen),totalMs:bounded(visitor?.totalMs,315360000000),
    visitCount:bounded(visitor?.visitCount,Number.MAX_SAFE_INTEGER)};
  }
- return Object.freeze({legacyData,firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
+ function browserHistory(active,guest,names,now=Date.now()){
+  const resolve=projectAliases(names),groups=new Map(Object.values(names));
+  const parse=raw=>{
+   const found=new Map();
+   for(const [id,v] of Object.entries(raw?.visits||{})){
+    const name=resolve(id);
+    if(!name||!Number.isSafeInteger(v?.count)||v.count<1||v.count>100000||!Number.isSafeInteger(v.last)||v.last<1||v.last>now)continue;
+    const old=found.get(name);
+    if(!old||v.count>old.count||(v.count===old.count&&v.last>old.last))found.set(name,{name,group:groups.get(name),count:v.count,last:v.last});
+   }
+   return [...found.values()];
+  };
+  const current=parse(active),saved=parse(guest);
+  return current.length?{rows:current,source:"현재 브라우저 저장본"}:{rows:saved,source:"보관된 게스트 저장본"};
+ }
+ return Object.freeze({browserHistory,legacyData,firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
 });

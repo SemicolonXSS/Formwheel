@@ -58,3 +58,15 @@ assert.equal(vm.runInContext("buildQuiz()",ctx).questions[3].correct[0],"12월")
 ctx.live=false;ctx.personal=null;
 assert.match(vm.runInContext("buildQuiz()",ctx).source,/상식 퀴즈/);
 console.log("Quiz uses legacy totals, preserves actual dated month and excludes cumulative data from archives.");
+
+const active={visits:{escape:{count:24,last:before},paint:{count:2,last:before}}};
+const guest={visits:{escape:{count:3,last:before}}};
+assert.equal(r.browserHistory(active,guest,names,now).rows[0].count,24);
+assert.equal(r.browserHistory(null,guest,names,now).rows[0].count,3);
+assert.equal(r.browserHistory({visits:{}},guest,names,now).rows[0].count,3);
+assert.deepEqual(r.legacyData(null,{projectVisits:{"Formwheel_Escape":7}},names,now).visits,[["Escape",7]]);
+assert.deepEqual(r.legacyData(null,{projectVisits:{"억까 맞추기.io":7}},{"eokgga":["억까 맞추기.io","퍼즐"]},now).visits,[["억까 맞추기.io",7]]);
+ctx.live=true;ctx.legacy=null;ctx.personal={visits:2,months:[["2026-12",2]]};ctx.localRows=()=>[{name:"Escape",group:"퍼즐",count:24,last:before}];
+const recovered=vm.runInContext("buildQuiz()",ctx);
+assert.equal(recovered.questions[1].correct[0],"24회");assert.match(recovered.source,/이 브라우저/);
+console.log("Active browser history priority, aliases, and browser history quiz recovery passed.");

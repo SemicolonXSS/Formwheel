@@ -63,6 +63,7 @@ function note(s){story.append(el("p",s,"muted"))}
 function metric(label,value){story.append(el("p",label),el("div",fmt(value),"big"))}
 
 const names={"parking":["FORM PARKING","퍼즐"],"escape":["Escape","퍼즐"],"dual-orbit":["DUAL ORBIT","리듬"],"polyrhythm":["Polyrhythm","리듬"],"afterbeat":["Afterbeat","리듬"],"pulse":["Pulse","리듬"],"reflex":["Reflex","반응"],"sudoku":["Sudoku","퍼즐"],"maze":["Maze","퍼즐"],"quiz":["Quiz","학습"],"edu":["EDU","학습"],"code":["Code","학습"],"typing":["Typing","학습"],"optical-chaos-v4":["Optical Chaos","퍼즐"],"loop":["LOOP","창작"],"music":["Music","창작"],"piano":["Piano","리듬"],"paint":["Paint","창작"],"whiteboard":["Whiteboard","창작"],"animation":["Animation","창작"],"scribble":["Scribble","창작"],"mix":["Mix","창작"],"story":["Story","창작"],"grid":["Grid","퍼즐"],"calendar":["Calendar","도구"]};
+Object.assign(names,{"nexus":["FORM NEXUS","게임"],"eokgga":["억까 맞추기.io","퍼즐"],"prompt":["PROMPT","창작"],"two":["TWO","도구"],"time-capsule":["TIME CAPSULE","도구"],"fork-lab":["FORK LAB","도구"],"impact-map":["IMPACT MAP","도구"],"project-rush":["PROJECT RUSH","게임"],"unite":["UNITE FINALE","도구"],"secol-lab":["SECOL LAB","도구"],"passport":["PLAY PASSPORT","도구"],"hall-of-fame":["명예의 전당","도구"],"workshop":["Workshop","창작"],"tycoon":["CITY TYCOON","게임"],"pixel-war":["PIXEL WAR","게임"],"atom":["Atom","도구"],"alarm":["ALARM","도구"],"daily-challenge":["DAILY CHALLENGE","게임"],"sns":["Formwheel SNS","도구"],"beta-lab":["BETA LAB","도구"],"festival":["Game Festival","게임"],"party":["Party","도구"],"sports":["Sports","게임"],"board":["Board","게임"],"sync":["SYNC","게임"],"glitch":["Glitch","게임"],"form":["Form","창작"],"decode":["Decode","도구"],"edit":["Edit","창작"],"tool":["Tool","도구"],"vote":["Vote","도구"],"check":["Check","도구"],"note":["Note","창작"],"chat":["Chat","도구"],"ai":["AI","도구"],"wiki":["Wiki","도구"],"aqs":["AQS","도구"],"spotlight":["Spotlight","도구"],"territory":["Territory","게임"],"cook":["Cook","게임"],"spy":["Spy","게임"],"clicker":["Clicker","게임"],"time":["Time","게임"],"balance":["Balance","게임"],"vault":["Vault","도구"]});
 const rank=rows=>[...rows].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0])));
 const sum=rows=>rows.reduce((n,r)=>n+r[1],0);
 const days=86400000,kst=9*3600000,dayKey=t=>Math.floor((t+kst)/days),dayLabel=k=>new Date(k*days).toISOString().slice(0,10);
@@ -78,12 +79,11 @@ function annual(){return api.yearlyRows(analytics,year)}
 function noPublic(){note(loaded?"공개된 집계가 없어요.":"공개 통계를 불러오는 중…")}
 function publicGroup(key){return rank(Object.entries(analytics?.[key]||{}).filter(([k,v])=>k.length<=32&&api.count(v)!==null&&v>=5))}
 function snapshotNote(){note("연간 수치가 아닌 사이트 전체 누적 공개 통계입니다."+(analytics?.updatedAt?" 갱신: "+dateFmt(analytics.updatedAt)+" KST":""))}
-function localRows(){
- try{
- const raw=JSON.parse(localStorage.getItem("fw:hub:guest:v1")||localStorage.getItem("fw:hub:home:v1")||"null");
- return Object.entries(names).flatMap(([id,[name,group]])=>{const v=raw?.visits?.[name.toLowerCase()]??raw?.visits?.[id];return v&&Number.isSafeInteger(v.count)&&v.count>0&&v.count<=100000&&Number.isSafeInteger(v.last)&&v.last>0&&v.last<=Date.now()?[{name,group,count:v.count,last:v.last}]:[]});
- }catch{return []}
+function localHistory(){
+ const read=key=>{try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}};
+ return api.browserHistory(read("fw:hub:home:v1"),read("fw:hub:guest:v1"),names);
 }
+function localRows(){return localHistory().rows}
 function personalData(raw){
  const start=dayKey(Date.UTC(year,0,1)-kst),end=dayKey(Date.UTC(year+1,0,1)-kst),today=dayKey(Date.now());
  const projects=[],active=new Map(),months=new Map(),groups=new Map();let engaged=0,visits=0;
@@ -146,6 +146,16 @@ function mySlide(label,title,body,history){return ()=>{
  if(history&&live){
   if(legacy){history(legacy);if(legacyStatus)note(legacyStatus)}
   else if(!busy)note("누적 계정 기록을 확인할 수 없어요.");
+  if(history===historySummary||history===historyFavorites){
+   const local=localHistory();
+   if(local.rows.length){
+    story.append(el("h3","이 브라우저의 누적 기록"));
+    note(local.source+" · 계정과 별도 표시 · 중복 가능");
+    if(history===historySummary)metric("저장된 프로젝트 열기",sum(local.rows.map(r=>[r.name,r.count])));
+    else bars(rank(local.rows.map(r=>[r.name,r.count])),"회",5);
+   }
+   if(history===historySummary&&!busy)note("집계 출처 확인: FormRank "+(personal?.visits??"조회 불가")+"회 · 계정 허브 "+(legacy?.opens.length??"조회 불가")+"개 · 기존 방문 "+(legacy?.visits.length??"조회 불가")+"개 · 브라우저 "+local.rows.length+"개");
+  }
  }
  if(!personal?.visits&&!busy){const b=el("button","브라우저 기록 보기");b.type="button";b.onclick=()=>{step=22;render(true)};story.append(b)}
 }}
@@ -190,12 +200,13 @@ function countQuestion(title,n,unit){
 }
 function buildQuiz(){
  const allNames=Object.values(names).map(x=>x[0]),allGroups=[...new Set(Object.values(names).map(x=>x[1]))];
- const historical=live&&legacy&&(legacy.opens.length?legacy.opens:legacy.visits);
- if(historical?.length){
-  const isOpen=legacy.opens.length>0,source=isOpen?"허브 열기":"기존 프로젝트 방문";
+ const local=localRows(),cloud=live&&legacy&&(legacy.opens.length?legacy.opens:legacy.visits);
+ const historical=cloud?.length?cloud:live?local.map(r=>[r.name,r.count]):[];
+ if(historical.length){
+  const isBrowser=!cloud?.length,isOpen=isBrowser||legacy.opens.length>0,source=isOpen?"허브 열기":"기존 프로젝트 방문";
   const p=personal,groups=new Map();
   for(const [name,n] of historical){const g=Object.values(names).find(x=>x[0]===name)?.[1];if(g)groups.set(g,(groups.get(g)||0)+n)}
-  return {source:personalMode+" · 누적 "+source+" 기록 (연간 수치 아님)"+(p?.visits?" · 날짜별 문항은 "+year+"년 FormRank 기준":""),questions:[
+  return {source:(isBrowser?"이 브라우저":personalMode)+" · 누적 "+source+" 기록 (연간 수치 아님)"+(p?.visits?" · 날짜별 문항은 "+year+"년 FormRank 기준":""),questions:[
    topQuestion("누적 "+source+"가 가장 많았던 프로젝트는?",historical,allNames,"회"),
    countQuestion("누적 "+source+" 횟수는?",sum(historical),"회"),
    topQuestion("누적 기록에서 가장 자주 탐색한 분야는?",[...groups],allGroups,"회"),
@@ -211,7 +222,6 @@ function buildQuiz(){
    topQuestion("방문 횟수가 가장 많았던 달은?",p.months.map(([m,n])=>[Number(m.slice(5))+"월",n]),Array.from({length:12},(_,i)=>(i+1)+"월"),"회")
   ]};
  }
- const local=localRows();
  if(local.length){
   const groups=new Map();for(const r of local)groups.set(r.group,(groups.get(r.group)||0)+r.count);
   const recent=Math.max(...local.map(r=>r.last));
@@ -292,7 +302,7 @@ const slides=[
  mySlide("MY GENRE","내가 탐색한 분야",p=>{bars(p.groups,"회",6)}),
  mySlide("MY PEAK","가장 많이 방문한 날",p=>{const best=rank(p.days)[0];metric(dayLabel(best[0]),best[1]);note("방문 횟수 기준이며 플레이 시간은 아닙니다.")}),
  mySlide("MY FOCUS","집계된 참여 기록",p=>{metric("60초 이상 활동 확인 프로젝트·일",p.engaged);note("정확한 플레이 시간이나 실력 점수가 아닙니다.")},historyDuration),
- ()=>{heading("THIS BROWSER","이 브라우저의 발자취");const r=localRows();if(!r.length)return note("이 브라우저에 저장된 지원 프로젝트 기록이 없어요.");metric("저장된 누적 프로젝트 열기 횟수",r.reduce((n,v)=>n+v.count,0));metric("기록된 프로젝트",r.length);note("브라우저 저장 기록은 계정과 동기화됐을 수 있으며 연간 합계는 아닙니다.")},
+ ()=>{heading("THIS BROWSER","이 브라우저의 발자취");const r=localRows();if(!r.length)return note("이 브라우저에 저장된 지원 프로젝트 기록이 없어요.");metric("저장된 누적 프로젝트 열기 횟수",r.reduce((n,v)=>n+v.count,0));metric("기록된 프로젝트",r.length);note(localHistory().source+" · 브라우저 저장 기록은 계정과 동기화됐을 수 있으며 연간 합계는 아닙니다.")},
  ()=>{heading("BROWSER FAVORITES","자주 연 프로젝트");const r=rank(localRows().map(x=>[x.name,x.count]));if(!r.length)return note("브라우저에 저장된 지원 프로젝트 기록이 없어요.");bars(r,"회",6);note("브라우저의 누적 기록 기준입니다.")},
  ()=>{heading("BROWSER RECENT","최근에 만난 프로젝트");const r=localRows().filter(x=>new Date(x.last+kst).getUTCFullYear()===year).sort((a,b)=>b.last-a.last).slice(0,5);if(!r.length)return note("선택 연도에 마지막으로 연 프로젝트 기록이 없어요.");for(const x of r)story.append(el("p",x.name+" · "+dateFmt(x.last)));note("마지막 열기 기록 기준입니다.")},
  ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("개인 기록은 공유 링크에 포함되지 않으며, 새로운 통계 저장은 하지 않습니다. 미집계 수치는 만들지 않습니다.")}
