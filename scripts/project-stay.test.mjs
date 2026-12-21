@@ -50,3 +50,47 @@ assert.ok(!allowed.test("unregistered-project"));
 const tracker=readFileSync(new URL("../shared/form-rank-tracker.mjs",import.meta.url),"utf8");
 for(const marker of ["15000","pagehide","pageshow","visibilitychange","active<60000","visitorStats/uniqueVisitors/","formRankActivity/","Symbol.for"])assert.ok(tracker.includes(marker),marker);
 console.log("FORM STAY regression tests passed");
+
+
+// Exercise the actual tracker with isolated Firebase/browser mocks.
+// No production data or credentials are used.
+const {advanceVisit,dayKey}=await import("../shared/form-rank-core.mjs");
+const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+const source=tracker.replace(/^import .*;\n/gm,"").replace(/import\("https:[^"]+firebase-(app|auth|database)\.js"\)/g,(_,name)=>"sdk."+name);
+const execute=new AsyncFunction("projectId","dayKey","advanceVisit","claimVisibleTime","createStayWriter","location","navigator","window","document","performance","Date","setInterval","sdk","console",source);
+async function rankFixture({mode="network",reload=false,previous=null}={}){
+ let time=Date.UTC(2026,11,22,1),value=previous,calls=0,tick,authObserver;
+ const auth={currentUser:{uid:"mock"}};
+ const document={visibilityState:"visible",addEventListener(){}};
+ const window={addEventListener(){}};
+ const snapshot=()=>({exists:()=>value!==null,val:()=>value});
+ const runTransaction=async(path,update)=>{
+  assert.match(path,/^formwheelV2\/formRankActivity\/mock\/edu\/\d+$/);
+  calls++;
+  if(calls===1&&mode==="permission")throw Error("PERMISSION_DENIED");
+  if(calls===1&&mode==="network")throw Error("network");
+  const next=update(value);
+  if(next!==undefined)value=next;
+  if(calls===1&&mode==="uncertain")throw Error("network");
+  return {snapshot:snapshot()};
+ };
+ const sdk={app:{getApps:()=>[],initializeApp:()=>({})},
+  auth:{getAuth:()=>auth,onAuthStateChanged:(_,cb)=>{authObserver=cb;cb(auth.currentUser)},signInAnonymously:async()=>{}},
+  database:{getDatabase:()=>({}),ref:(_,path)=>path,runTransaction,get:async()=>{calls++;return snapshot()}}};
+ await execute(projectId,dayKey,advanceVisit,()=>0,()=>({sample:async()=>{},stop(){}}),
+ {pathname:"/Formwheel/edu.html",hostname:"semicolonxss.github.io",search:""}, {},window,document,
+ {getEntriesByType:()=>[{type:reload?"reload":"navigate"}]}, {now:()=>time},cb=>{tick=cb},sdk,{debug(){},warn(){}});
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ await flush();
+ return {get value(){return value},get calls(){return calls},async tick(ms=15000){time+=ms;tick();await flush()},
+  signOut(){auth.currentUser=null;authObserver(null)},document};
+}
+const retry=await rankFixture();assert.equal(retry.value,null);await retry.tick();assert.equal(retry.value.count,1);await retry.tick();assert.equal(retry.calls,2);
+const uncertain=await rankFixture({mode:"uncertain"});await uncertain.tick();assert.equal(uncertain.value.count,1);
+const noPermission=await rankFixture({mode:"permission"});await noPermission.tick();assert.equal(noPermission.calls,1);
+const reloaded=await rankFixture({reload:true});await reloaded.tick();assert.equal(reloaded.value,null);assert.equal(reloaded.calls,1);
+const cooldown=await rankFixture({previous:{count:2,lastAt:Date.UTC(2026,11,22,1)-1795000,engaged:true}});await cooldown.tick();assert.equal(cooldown.value.count,2);assert.equal(cooldown.value.engaged,true);
+const hidden=await rankFixture();hidden.document.visibilityState="hidden";await hidden.tick();assert.equal(hidden.calls,1);hidden.document.visibilityState="visible";await hidden.tick();assert.equal(hidden.value.count,1);
+const expired=await rankFixture();await expired.tick(300001);assert.equal(expired.calls,1);
+const signedOut=await rankFixture();signedOut.signOut();await signedOut.tick();assert.equal(signedOut.calls,1);
+console.log("FORM RANK tracker retry, cooldown, privacy and owner regression passed");

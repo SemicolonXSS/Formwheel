@@ -909,6 +909,8 @@ function formRankBuildView(at=Date.now()){
     row.rankDelta=old&&existed&&priorPickKnown?old.rank-row.rank:null;
     row.serverKnown=!!(league&&formRankKey(row.project)&&league.projects?.[formRankKey(row.project)]);
     row.activityKnown=league?.projects?.[formRankKey(row.project)]?.activityQualified===true;
+    const metrics=fresh?formRankSnapshot.projects?.[formRankKey(row.project)]:null;
+    row.visitorCounts=row.activityKnown&&Number.isSafeInteger(metrics?.unique)&&metrics.unique>=5&&Number.isSafeInteger(metrics?.visits)&&metrics.visits>=metrics.unique?{unique:metrics.unique,visits:metrics.visits}:null;
   }
   return current;
 }
@@ -935,7 +937,8 @@ function formRankPopupContent(row){
     ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="overflow-wrap:anywhere">${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:1px 6px;background:${p.points>0?"#e5f7e9":"#fce8e6"};color:${p.points>0?"#155724":"#922525"};white-space:nowrap;font-variant-numeric:tabular-nums">${signed(p.points)}</strong></div>`).join("")}
   </div>
   <div style="margin-top:10px;font-size:12px;line-height:1.6;color:#606780">
-    ${!row.serverKnown?'<div>서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div>활동 데이터 부족 · 활동 지표 제외</div>':""}
+    ${row.visitorCounts?'<div>누적 고유 방문자 '+row.visitorCounts.unique.toLocaleString("ko-KR")+'명 · 누적 방문 '+row.visitorCounts.visits.toLocaleString("ko-KR")+'회</div>':""}
+    ${!row.serverKnown?'<div>서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div>활동 데이터 부족 · 고유 방문자 5명 미만 또는 미수집 · 활동 지표 제외</div>':""}
     ${row.parts.some(p=>p.label.startsWith("Firebase 점검 공지"))?'<div>Firebase: 기존 점검 공지 기준 · 실시간 장애 감지 아님</div>':""}
     <div>개발 진행률은 허브의 기존 추정값이며 실행 검증 결과가 아닙니다.</div>
   </div>`;

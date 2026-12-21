@@ -186,3 +186,14 @@ assert.equal(evalIn("formRankDisplayKeys.set('A',0.1);formRankDisplayKeys.set('A
 assert.equal(evalIn("formRankDisplayKey('new-url')===formRankDisplayKey('new-url')"),true);
 assert.equal(evalIn("JSON.stringify(formRankAssignRanks(fixture).map(r=>[r.project.name,r.rank]))"),evalIn("JSON.stringify(formRankAssignRanks([...fixture].reverse()).map(r=>[r.project.name,r.rank]))"));
 console.log("Fully tied display randomization is stable during a page load and independent of rank");
+
+// Public counts are available only for a fresh, qualified aggregate.
+// Feed the real aggregate into the actual Hub rendering and score logic.
+ctx.aggregate=a;
+ctx.partial=aggregateRank({u:{escape:{[day]:rec(1)}}},now);
+assert.equal(evalIn(`(()=>{formRankSnapshot=aggregate;const row=[...formRankBuildView(now).values()].find(r=>formRankKey(r.project)==='escape');
+ return row.visitorCounts.unique===5&&row.visitorCounts.visits===10&&row.activityKnown&&formRankPopupContent(row).includes('누적 고유 방문자 5명 · 누적 방문 10회')})()`),true);
+assert.equal(evalIn(`(()=>{formRankSnapshot=partial;const row=[...formRankBuildView(now).values()].find(r=>formRankKey(r.project)==='escape');
+ return row.visitorCounts===null&&!row.activityKnown&&!formRankPopupContent(row).includes('누적 고유 방문자')})()`),true);
+assert.equal(evalIn(`(()=>{formRankSnapshot=aggregate;return [...formRankBuildView(now+3600001).values()].every(r=>r.visitorCounts===null)})()`),true);
+console.log("FORM RANK public counts, privacy threshold and stale snapshot passed");

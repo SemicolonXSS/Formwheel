@@ -35,6 +35,10 @@ jobs:
         run: node --test tests/*.test.cjs
       - name: Security core regression tests
         run: node firebase-security/tests/core.test.cjs
+      - name: FormRank visitor collection and score regression
+        run: |
+          node scripts/project-stay.test.mjs
+          node scripts/form-rank.test.mjs
       - name: Validate database rules JSON syntax
         run: node -e "const fs=require('node:fs'),config=JSON.parse(fs.readFileSync('firebase.json','utf8')); JSON.parse(fs.readFileSync(config.database.rules,'utf8')); console.log('PASS configured rules JSON parse')"
       - name: Localization and account theme regression tests

@@ -12,17 +12,26 @@ if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globa
  const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(config),auth=getAuth(app),db=getDatabase(app);
 
  let owner=null,writer=null,signing=false,active=0,rankTarget=null,rankDay=null,rankBusy=false,rankDone=false,rankRetryAt=0;
- let suspended=false;
+ let suspended=false,registration=null;
  const visible=()=>!suspended&&document.visibilityState==="visible"&&!document.prerendering;
  const reload=performance.getEntriesByType("navigation")[0]?.type==="reload";
  const rankError=error=>{console.debug("FORM RANK tracking unavailable",error.code||error.message);return /permission[_ -]?denied/i.test(String(error.code||error.message))};
  async function registerRank(user){
-  const at=Date.now(),day=dayKey(at),target=ref(db,"formwheelV2/formRankActivity/"+user.uid+"/"+id+"/"+day);
+  const job=registration,at=Date.now();
+  if(!job||job.uid!==user?.uid||job.busy||job.done||!visible()||at<job.retryAt)return;
+  // Retries belong to the original navigation, not a new visit. Staying within
+  // the same day and well inside the 30-minute cooldown avoids double counts.
+  if(dayKey(at)!==job.day||at-job.startedAt>300000){job.done=true;return;}
+  const target=ref(db,"formwheelV2/formRankActivity/"+user.uid+"/"+id+"/"+job.day);
+  job.busy=true;
   try{
-   const snapshot=reload?await get(target):(await runTransaction(target,old=>advanceVisit(old,at),{applyLocally:false})).snapshot;
-   if(owner!==user.uid)return;
-   if(snapshot.exists()){rankTarget=target;rankDay=day;rankDone=snapshot.val()?.engaged===true;void markEngaged();}
-  }catch(error){rankError(error);}
+   const snapshot=reload?await get(target):(await runTransaction(target,old=>advanceVisit(old,job.startedAt)?advanceVisit(old,at):undefined,{applyLocally:false})).snapshot;
+   if(registration!==job||owner!==user.uid)return;
+   job.done=true;
+   if(snapshot.exists()){rankTarget=target;rankDay=job.day;rankDone=snapshot.val()?.engaged===true;void markEngaged();}
+  }catch(error){
+   if(registration===job){job.done=rankError(error);job.retryAt=Date.now()+15000;}
+  }finally{job.busy=false;}
  }
  async function markEngaged(){
   if(rankDone||rankBusy||!rankTarget||active<60000||dayKey(Date.now())!==rankDay||Date.now()<rankRetryAt)return;
@@ -37,7 +46,8 @@ if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globa
   if(!user||!visible()||owner===user.uid)return;
   writer?.stop();owner=user.uid;active=0;rankTarget=null;rankDay=null;rankBusy=false;rankDone=false;rankRetryAt=0;
   const uid=user.uid,target=ref(db,"formwheelV2/visitorStats/uniqueVisitors/"+uid);
-  const startedDay=dayKey(Date.now());
+  const startedAt=Date.now(),startedDay=dayKey(startedAt);
+  registration={uid,day:startedDay,startedAt,retryAt:0,busy:false,done:false};
   writer=createStayWriter({user,id,now:Date.now,visible,
    claim:(...args)=>claimVisibleTime(...args,true),
    write:updater=>auth.currentUser?.uid===uid?runTransaction(target,updater,{applyLocally:false}):Promise.reject(Error("auth changed")),
@@ -46,13 +56,14 @@ if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globa
   void writer.sample();void registerRank(user);
  }
  function authChanged(user){
-  if(owner&&owner!==user?.uid){writer?.stop();writer=null;owner=null;rankTarget=null;}
+  if(owner&&owner!==user?.uid){writer?.stop();writer=null;owner=null;rankTarget=null;registration=null;}
   if(user)start(user);
   else if(!signing&&visible()){signing=true;signInAnonymously(auth).catch(error=>console.debug("FORM RANK auth unavailable",error.code)).finally(()=>{signing=false;});}
  }
  onAuthStateChanged(auth,authChanged);
- setInterval(()=>{void writer?.sample();},15000);
+ setInterval(()=>{void writer?.sample();if(visible())void registerRank(auth.currentUser);},15000);
  document.addEventListener("visibilitychange",()=>{void writer?.sample(visible());if(visible())authChanged(auth.currentUser);});
  window.addEventListener("pagehide",()=>{suspended=true;void writer?.sample(false);});
  window.addEventListener("pageshow",()=>{suspended=false;void writer?.sample(visible());if(visible())authChanged(auth.currentUser);});
 }
+
