@@ -85,7 +85,7 @@ document.addEventListener("pointerdown",e=>{
  if(select)return; // Native menu needs focus while choosing an option.
  const focused=document.activeElement;
  if(focused instanceof HTMLElement&&focused!==document.body)focused.blur();
- if(e.target.closest("button"))e.preventDefault(); // Prevent focus, retain click.
+ // Do not cancel ordinary button clicks here; driving/gear controls handle their own pointers.
 },true);
 document.addEventListener("click",e=>{
  const button=e.target.closest("button");
@@ -119,7 +119,17 @@ document.querySelectorAll("[data-input]").forEach(b=>{
  b.addEventListener("blur",()=>{input.delete("button-"+b.dataset.input);b.classList.remove("down")});
 });
 window.addEventListener("blur",clearInput);document.addEventListener("visibilitychange",()=>{clearInput();last=0;acc=0});
-$("drive").onclick=()=>gearTo(1);$("reverse").onclick=()=>gearTo(-1);
+// Apply the gear immediately on each pointer press, including a second touch
+// while another finger holds acceleration. Keep native click for keyboard/AT.
+for(const [id,g] of [["drive",1],["reverse",-1]]){
+ const b=$(id);
+ b.addEventListener("pointerdown",e=>{
+  if(e.button!==0)return;
+  e.preventDefault();
+  gearTo(g);
+ });
+ b.addEventListener("click",()=>gearTo(g));
+}
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset();$("vehicle").onchange=()=>reset();$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=()=>{if($("mode").value==="stage")$("stage").value=String((stage.index+1)%STAGES.length);reset(true)};
 reset();requestAnimationFrame(frame);
