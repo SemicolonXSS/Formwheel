@@ -50,7 +50,7 @@ async function savePeak(){
 onValue(ref(db,peakPath),snap=>{
   const count=Math.max(0,Number(snap.val()?.count)||0);
   if(count>recordedPeak){recordedPeak=count;if(peakLoaded)showPeakToast(count);}
-  peakLoaded=true;renderPeak();
+  peakLoaded=true;renderPeak();if(adminUnlocked)renderVisitorAdmin();
   if(peakCandidate>recordedPeak)void savePeak();
 },error=>{if(peakLabel)peakLabel.textContent="조회 불가";console.warn("최고 동접 기록 읽기 실패",error.code||error)});
 
@@ -377,7 +377,7 @@ for(const [key,element] of [["live",label],["total",visitorCount]]){
   const raw=value?.count??value;
   const count=Number.isSafeInteger(raw)&&raw>=0?raw:null;
   if(key==="live")publicLiveAt=count!==null&&Number.isFinite(value?.updatedAt)?value.updatedAt:0;
-  if(key==="live"){publicLive=count;liveStatus=status;renderLive()}
+  if(key==="live"){publicLive=count;liveStatus=status;renderLive();if(adminUnlocked&&!canPublish)renderPublicPresence()}
   else{publicTotal=count;totalStatus=status;renderTotal();if(adminUnlocked)renderVisitorAdmin()}
  }
 }
@@ -386,10 +386,13 @@ onValue(ref(db,analyticsPath),snapshot=>{
  publicAnalytics=value&&value.schema===1&&typeof value.total==="number"?value:null;
  publicAnalyticsError="";if(adminUnlocked&&!visitorDetailsReady)renderVisitorAdmin();
 },error=>{publicAnalyticsError=error.code||"조회 실패";if(adminUnlocked&&!visitorDetailsReady)renderVisitorAdmin()});
-let stopDetails=[];
+let stopDetails=[],previousAuthWasGuest=true;
 onAuthStateChanged(auth,async user=>{
+ // Initial anonymous sign-in is not a privilege change: keep the public panel open.
+ const keepPublicInspector=previousAuthWasGuest&&(!user||user.isAnonymous)&&!canPublish;
+ previousAuthWasGuest=!user||user.isAnonymous;
  const ticket=++authGeneration;canPublish=false;presenceRetries=0;
- lockInspector();
+ if(!keepPublicInspector)lockInspector();
  if(visitorRetryTimer){clearTimeout(visitorRetryTimer);visitorRetryTimer=null;}
  visitorRetryAttempts=0;
  for(const key of ["live","total"])reportCount(key,"공개 집계 구독 중");
@@ -459,13 +462,23 @@ if(presenceRoot){
  codeForm.addEventListener("submit",event=>{
   event.preventDefault();
   if(panel.querySelector("#presence-code").value!=="asdf1340"){message.textContent="확인 코드가 올바르지 않습니다.";return}
-  adminUnlocked=true;codeForm.hidden=true;list.hidden=false;panel.querySelector("#visitor-list").hidden=false;message.textContent="현재 접속 및 누적 방문 통계 · 화면 종료 시 잠금";
+  adminUnlocked=true;codeForm.hidden=true;list.hidden=false;panel.querySelector("#visitor-list").hidden=false;message.textContent=canPublish?"현재 접속 및 누적 방문 통계 · 화면 종료 시 잠금":"공개 익명 통계 · 게스트도 확인 가능";
   renderAdmin();
  });
+}
+function renderPublicPresence(){
+ if(!adminUnlocked||canPublish)return;
+ const list=document.getElementById("presence-list");if(!list)return;
+ list.replaceChildren();
+ const header=document.createElement("p");header.style.fontWeight="700";
+ const stale=!connection||(publicLiveAt>0&&Date.now()-publicLiveAt>120000);
+ header.textContent=(stale&&publicLive!==null?"마지막 공개 집계 ":"현재 접속 ")+(publicLive===null?liveStatus:publicLive.toLocaleString("ko-KR")+"명");
+ list.appendChild(header);
 }
 function renderAdmin(){
  if(!adminUnlocked||!presenceRoot)return;
  const list=document.getElementById("presence-list");if(!list)return;
+ if(!canPublish){renderPublicPresence();renderVisitorAdmin();return;}
  const entries=Object.entries(latestSessions).map(([uid,sessions])=>[uid,inspectorEntries(sessions)]).filter(([,sessions])=>sessions.length);
  list.replaceChildren();
  const header=document.createElement("p");header.style.fontWeight="700";const gameCounts={};for(const [,sessions] of entries){for(const game of new Set(activeEntries(sessions).map(v=>typeof v?.project==="string"?(v.project==="Formwheel"?"Hub":v.project.replace(/^Formwheel_/i,"")):"알 수 없음"))){gameCounts[game]=(gameCounts[game]||0)+1}}header.textContent="현재 접속 "+entries.filter(([,s])=>activeEntries(s).length).length+"명 · 확인 목록 "+entries.length+"명 (마지막 갱신 10분 이내) · 위치별 "+Object.entries(gameCounts).map(([k,v])=>k+" "+v+"명").join(" / ");list.appendChild(header);
@@ -524,14 +537,14 @@ function renderVisitorAdmin(){
  if(existingDaily)visitorView.dailyOpen=existingDaily.open;
  if(existingChannels)visitorView.channelOpen=existingChannels.open;
  root.replaceChildren();
- if(!visitorDetailsReady){
+ if(!canPublish||!visitorDetailsReady){
   const status=document.createElement("section");status.setAttribute("role","status");
   status.style.cssText="padding:14px;margin:8px 0;border:1px solid #dce1ee;border-radius:12px;background:#f8f9ff";
   const total=publicTotal===null?"조회 대기 중":publicTotal.toLocaleString("ko-KR")+"명";
   const headline=document.createElement("h3");headline.textContent="📊 공개 방문자 통계";headline.style.margin="0 0 8px";
   const figures=document.createElement("p");figures.textContent="👥 누적 방문자 "+total+" · 🏆 최고 동접 "+(peakLoaded?recordedPeak.toLocaleString("ko-KR")+"명":"조회 대기 중");
   const note=document.createElement("p");note.style.cssText="font-size:12px;line-height:1.6;color:#667085";
-  note.textContent=visitorDetailsError?"상세 기록 조회 오류: "+visitorDetailsError+" · 공개 집계만 표시합니다.": "확인 코드로 공개 합계는 볼 수 있어요. 날짜별 상세 기록, 개별 체류 시간, 유입 경로별 분석은 Firebase 관리자 인증이 필요합니다.";
+  note.textContent=visitorDetailsError?"상세 기록 조회 오류: "+visitorDetailsError+" · 공개 집계만 표시합니다.": "로그인 없이 공개 집계를 확인할 수 있습니다. 개별 방문 기록은 관리자 전용입니다.";
   status.append(headline,figures,note);
   if(publicAnalytics){
    const summary=document.createElement("p");
