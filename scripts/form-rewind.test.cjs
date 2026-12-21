@@ -29,3 +29,32 @@ assert.deepEqual(r.countdown(release,release-1),{days:0,hours:0,minutes:0,second
 assert.deepEqual(r.countdown(release,release),{days:0,hours:0,minutes:0,seconds:0});
 assert.deepEqual(r.countdown(release,release+5000),{days:0,hours:0,minutes:0,seconds:0});
 console.log("Countdown boundaries passed.");
+
+const names={escape:["Escape","퍼즐"],"optical-chaos-v4":["Optical Chaos","퍼즐"],paint:["Paint","창작"]};
+const now=time("2026-12-21T10:00:00Z"),before=time("2026-10-20T10:00:00Z");
+const legacy=r.legacyData({visits:{escape:{count:14,last:before},paint:{count:3,last:before},bad:{count:99,last:before}}},{firstSeen:before,visitCount:12,totalMs:72000,projectVisits:{Escape:5,escape:7,"Optical-Chaos":2},projectMs:{paint:60000,escape:12000}},names,now);
+assert.deepEqual(legacy.opens,[["Escape",14],["Paint",3]]);
+assert.deepEqual(legacy.visits,[["Escape",7],["Optical Chaos",2]]);
+assert.deepEqual(legacy.duration,[["Paint",60000],["Escape",12000]]);
+assert.equal(legacy.firstSeen,before);assert.equal(legacy.totalMs,72000);assert.equal(legacy.visitCount,12);
+assert.deepEqual(r.legacyData(null,null,names,now),{opens:[],visits:[],duration:[],firstSeen:null,totalMs:null,visitCount:null});
+assert.deepEqual(r.legacyData({visits:{escape:{count:99,last:now+1},paint:{count:"4",last:before}}},{projectVisits:{escape:-2,paint:1000001},projectMs:{paint:Infinity},firstSeen:now+1},names,now),{opens:[],visits:[],duration:[],firstSeen:null,totalMs:null,visitCount:null});
+console.log("Legacy counters: prior dates, aliases, missing/invalid sources and independent totals passed.");
+
+const fs=require("node:fs"),vm=require("node:vm");
+const page=fs.readFileSync(require("node:path").join(__dirname,"../assets/rewind-page.js"),"utf8");
+const quizCode=page.slice(page.indexOf("function shuffle("),page.indexOf("function getQuiz("));
+const ctx={names,legacy,live:true,personal:null,personalMode:"내 계정",year:2026,fmt:String,
+ rank:rows=>[...rows].sort((a,b)=>b[1]-a[1]),sum:rows=>rows.reduce((n,v)=>n+v[1],0),localRows:()=>[],Date,Math};
+vm.createContext(ctx);vm.runInContext(quizCode,ctx);
+const quiz=vm.runInContext("buildQuiz()",ctx);
+assert.equal(quiz.questions.length,4);
+assert.equal(quiz.questions[0].correct[0],"Escape");
+assert.equal(quiz.questions[1].correct[0],"17회");
+assert.equal(quiz.questions[3].correct[0],"2개");
+assert.match(quiz.source,/연간 수치 아님/);
+ctx.personal={visits:2,months:[["2026-12",2]]};
+assert.equal(vm.runInContext("buildQuiz()",ctx).questions[3].correct[0],"12월");
+ctx.live=false;ctx.personal=null;
+assert.match(vm.runInContext("buildQuiz()",ctx).source,/상식 퀴즈/);
+console.log("Quiz uses legacy totals, preserves actual dated month and excludes cumulative data from archives.");

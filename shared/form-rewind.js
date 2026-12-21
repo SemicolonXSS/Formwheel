@@ -40,5 +40,26 @@
   for(const [date,n] of rows){const month=date.slice(0,7);months.set(month,(months.get(month)||0)+n)}
   return [...months];
  }
- return Object.freeze({firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
+ function legacyData(home,visitor,names,now=Date.now()){
+  // Historical counters overlap with FormRank and each other. Never add sources.
+  const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+  const aliases=new Map();
+  for(const [id,[name]] of Object.entries(names)){aliases.set(key(id),name);aliases.set(key(name),name)}
+  if(names["optical-chaos-v4"])aliases.set("opticalchaos",names["optical-chaos-v4"][0]);
+  const rows=(raw,limit,extract=v=>v)=>{
+   const result=new Map();
+   for(const [id,v] of Object.entries(raw||{})){
+    const name=aliases.get(key(id)),n=extract(v);
+    if(name&&Number.isSafeInteger(n)&&n>0&&n<=limit)result.set(name,Math.max(result.get(name)||0,n));
+   }
+   return [...result].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  };
+  const validDate=n=>Number.isSafeInteger(n)&&n>0&&n<=now?n:null;
+  const bounded=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:null;
+  return {opens:rows(home?.visits,100000,v=>v&&validDate(v.last)?v.count:null),
+   visits:rows(visitor?.projectVisits,1000000),duration:rows(visitor?.projectMs,315360000000),
+   firstSeen:validDate(visitor?.firstSeen),totalMs:bounded(visitor?.totalMs,315360000000),
+   visitCount:bounded(visitor?.visitCount,Number.MAX_SAFE_INTEGER)};
+ }
+ return Object.freeze({legacyData,firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
 });

@@ -99,7 +99,7 @@ function personalData(raw){
  }
  return {projects:rank(projects),days:[...active].sort((a,b)=>a[0]-b[0]),months:[...months].sort((a,b)=>a[0].localeCompare(b[0])),groups:rank([...groups]),engaged,visits};
 }
-let personal=null,personalStatus="개인 기록 자동 집계 중…",personalMode="",busy=false,ticket=0,unsub,observedUID;
+let legacy=null,legacyStatus="",personal=null,personalStatus="개인 기록 자동 집계 중…",personalMode="",busy=false,ticket=0,unsub,observedUID;
 function redrawPersonal(){if(step>=10&&step<22)render()}
 async function loadPersonal(){
  if(busy)return;busy=true;const seq=++ticket;let timeout;
@@ -110,20 +110,67 @@ async function loadPersonal(){
   const app=a.getApps().find(x=>x.name==="[DEFAULT]")||a.initializeApp({apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"});
   const auth=b.getAuth(app);await auth.authStateReady();if(seq!==ticket)return;
   const user=auth.currentUser,uid=user?.uid??null;
-  if(observedUID!==uid){personal=null;personalMode="";observedUID=uid;resetQuiz();redrawPersonal()}
+  if(observedUID!==uid){personal=null;legacy=null;legacyStatus="";personalMode="";observedUID=uid;resetQuiz();redrawPersonal()}
   if(!unsub)unsub=b.onAuthStateChanged(auth,u=>{
    const next=u?.uid??null;if(next===observedUID)return;
-   observedUID=next;ticket++;personal=null;personalMode="";busy=false;personalStatus="개인 기록 자동 갱신 중…";resetQuiz();void loadPersonal();
+   observedUID=next;ticket++;personal=null;legacy=null;legacyStatus="";personalMode="";busy=false;personalStatus="개인 기록 자동 갱신 중…";resetQuiz();void loadPersonal();
   });
   if(!uid){personalStatus="이 브라우저에 연결된 계정·익명 세션 기록이 없어요. 브라우저 기록은 자동으로 집계됩니다.";return}
-  const snap=await d.get(d.ref(d.getDatabase(app),"formwheelV2/formRankActivity/"+uid));if(seq!==ticket||auth.currentUser?.uid!==uid)return;
-  personal=personalData(snap.val());personalMode=user.isAnonymous?"게스트 익명 세션":"내 계정";personalStatus=personal.visits?"개인 기록 자동 집계 완료":"해당 연도에 집계된 기록이 없어요. 브라우저 기록을 확인해 주세요.";
+  const db=d.getDatabase(app);
+  const readOwn=async path=>{
+   let timer;
+   try{return {ok:true,value:(await Promise.race([d.get(d.ref(db,"formwheelV2/"+path+"/"+uid)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("timeout")),6500)})])).val()}}
+   catch{return {ok:false,value:null}}finally{clearTimeout(timer)}
+  };
+  const [activity,home,visitor]=await Promise.all([readOwn("formRankActivity"),
+   live&&!user.isAnonymous?readOwn("hubHomes"):Promise.resolve({ok:true,value:null}),
+   live?readOwn("visitorStats/uniqueVisitors"):Promise.resolve({ok:true,value:null})]);
+  if(seq!==ticket||auth.currentUser?.uid!==uid)return;
+  if(activity.ok)personal=personalData(activity.value);
+  if(live){
+   // Keep successful sources independently; denied reads are not treated as zero.
+   legacy=api.legacyData(home.value,visitor.value,names);
+   legacyStatus=home.ok&&visitor.ok?"":"일부 누적 기록을 읽지 못했어요. 연결 시 다시 확인합니다.";
+  }
+  personalMode=user.isAnonymous?"게스트 익명 세션":"내 계정";
+  personalStatus=!activity.ok?"FormRank 날짜별 기록 조회 실패 · 연결 시 다시 확인합니다.":personal.visits?"개인 기록 자동 집계 완료":"해당 연도에 날짜별 집계된 기록이 없어요.";
  })();
  await Promise.race([task,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("timeout")),10000)})]);
  }catch{if(seq===ticket){ticket++;busy=false;personalStatus="개인 기록 연결을 확인하는 중이에요. 연결이 복구되면 자동 갱신합니다.";if(!personal)personalMode="";redrawPersonal()}}
  finally{clearTimeout(timeout);if(seq===ticket){busy=false;redrawPersonal()}}
 }
-function mySlide(label,title,body){return ()=>{heading(label,title);if(!personal?.visits){note(personalStatus);if(!busy){const b=el("button","브라우저 기록 보기");b.type="button";b.onclick=()=>{step=22;render(true)};story.append(b)}return}body(personal);note(personalMode+" · 지원 프로젝트의 해당 연도 FormRank 기록 기준 · 미집계 활동 제외");if(personalStatus!=="개인 기록 자동 집계 완료")note(personalStatus)}}
+function mySlide(label,title,body,history){return ()=>{
+ heading(label,title);
+ if(personal?.visits){body(personal);note(personalMode+" · "+year+"년 FormRank 날짜별 기록 · 미집계 활동 제외")}
+ if(!personal?.visits||personalStatus!=="개인 기록 자동 집계 완료")note(personalStatus);
+ if(history&&live){
+  if(legacy){history(legacy);if(legacyStatus)note(legacyStatus)}
+  else if(!busy)note("누적 계정 기록을 확인할 수 없어요.");
+ }
+ if(!personal?.visits&&!busy){const b=el("button","브라우저 기록 보기");b.type="button";b.onclick=()=>{step=22;render(true)};story.append(b)}
+}}
+function durationText(ms){const minutes=Math.floor(ms/60000);return minutes>=60?Math.floor(minutes/60)+"시간 "+minutes%60+"분":minutes>0?minutes+"분":Math.floor(ms/1000)+"초"}
+function historyLabel(label){story.append(el("h3",label));note("현재 계정·익명 세션의 저장된 누적 기록 · FormRank 도입 전후 포함 가능 · 연간 횟수와 합산하지 않음")}
+function historySummary(h){
+ if(h.firstSeen||h.visitCount!==null||h.opens.length||h.visits.length){
+  historyLabel("누적 활동");
+  if(h.firstSeen)note("Formwheel 첫 방문: "+dateFmt(h.firstSeen));
+  if(h.visitCount!==null)metric("사이트 방문 세션",h.visitCount);
+  if(h.opens.length)metric("허브 프로젝트 열기 합계",sum(h.opens));
+  if(h.visits.length)metric("기존 프로젝트 방문 합계",sum(h.visits));
+ }
+}
+function historyFavorites(h){
+ if(h.opens.length){historyLabel("누적 허브 열기 TOP");bars(h.opens,"회",5)}
+ if(h.visits.length){historyLabel("기존 방문 기록 TOP");bars(h.visits,"회",5)}
+}
+function historyDuration(h){
+ if(h.totalMs!==null||h.duration.length){historyLabel("누적 보이는 화면 체류 시간");
+  if(h.totalMs!==null)story.append(el("p","사이트 누적 체류"),el("div",durationText(h.totalMs),"big"));
+  for(const [name,ms] of h.duration.slice(0,5))story.append(el("p",name+" · "+durationText(ms)));
+  note("저장된 화면 체류 시간이며 실제 게임 플레이 시간은 아닙니다.");
+ }
+}
 
 
 let quizSnapshot=null,quizAnswers=new Map(),quizWaiting=false;
@@ -143,6 +190,18 @@ function countQuestion(title,n,unit){
 }
 function buildQuiz(){
  const allNames=Object.values(names).map(x=>x[0]),allGroups=[...new Set(Object.values(names).map(x=>x[1]))];
+ const historical=live&&legacy&&(legacy.opens.length?legacy.opens:legacy.visits);
+ if(historical?.length){
+  const isOpen=legacy.opens.length>0,source=isOpen?"허브 열기":"기존 프로젝트 방문";
+  const p=personal,groups=new Map();
+  for(const [name,n] of historical){const g=Object.values(names).find(x=>x[0]===name)?.[1];if(g)groups.set(g,(groups.get(g)||0)+n)}
+  return {source:personalMode+" · 누적 "+source+" 기록 (연간 수치 아님)"+(p?.visits?" · 날짜별 문항은 "+year+"년 FormRank 기준":""),questions:[
+   topQuestion("누적 "+source+"가 가장 많았던 프로젝트는?",historical,allNames,"회"),
+   countQuestion("누적 "+source+" 횟수는?",sum(historical),"회"),
+   topQuestion("누적 기록에서 가장 자주 탐색한 분야는?",[...groups],allGroups,"회"),
+   p?.visits?topQuestion("FormRank 방문 횟수가 가장 많았던 달은?",p.months.map(([m,n])=>[Number(m.slice(5))+"월",n]),Array.from({length:12},(_,i)=>(i+1)+"월"),"회"):countQuestion("누적 기록에 나타난 프로젝트 수는?",historical.length,"개")
+  ]};
+ }
  if(personal?.visits){
   const p=personal;
   return {source:personalMode+" · "+year+"년 집계 기록",questions:[
@@ -171,7 +230,7 @@ function buildQuiz(){
  ]};
 }
 function getQuiz(){
- if(!quizSnapshot&&!(busy&&!personal?.visits))quizSnapshot=buildQuiz();
+ if(!quizSnapshot&&!busy)quizSnapshot=buildQuiz();
  return quizSnapshot;
 }
 function quizCard(index){return ()=>{
@@ -226,13 +285,13 @@ const slides=[
  ()=>{heading("WORLD","세계와 연결되다");if(!live)return note("지난 연도 국가별 스냅샷은 없어요.");const r=publicGroup("countries").filter(([k])=>/^[A-Z]{2}$/.test(k));if(!r.length)return noPublic();metric("공개 집계 국가·지역",r.length);const display=typeof Intl.DisplayNames==="function"?new Intl.DisplayNames(["ko"],{type:"region"}):null;bars(r.map(([k,n])=>[display?.of(k)||k,n]),"명",5);snapshotNote()},
  ()=>{heading("DISCOVERY","어디서 찾아왔을까?");if(!live)return note("지난 연도 유입 경로 스냅샷은 없어요.");const r=publicGroup("channels");if(!r.length)return noPublic();bars(r,"명");snapshotNote()},
  quizCard(0),quizCard(1),quizCard(2),quizCard(3),quizSummary,
- mySlide("MY REWIND","나의 "+year+"년",p=>{metric("기록된 프로젝트 방문 횟수",p.visits);metric("방문한 프로젝트",p.projects.length)}),
- mySlide("MY FAVORITES","내가 가장 자주 연 프로젝트",p=>{story.append(el("div",p.projects[0][0],"big"));bars(p.projects,"회",5)}),
+ mySlide("MY REWIND","나의 "+year+"년",p=>{metric("기록된 프로젝트 방문 횟수",p.visits);metric("방문한 프로젝트",p.projects.length)},historySummary),
+ mySlide("MY FAVORITES","내가 가장 자주 연 프로젝트",p=>{story.append(el("div",p.projects[0][0],"big"));bars(p.projects,"회",5)},historyFavorites),
  mySlide("MY MONTHS","나의 월별 기록",p=>{bars(p.months,"회",12)}),
  mySlide("MY DAYS","나의 방문 날짜",p=>{metric("기록된 활동 날짜",p.days.length);note("첫 기록: "+dayLabel(p.days[0][0]));note("마지막 기록: "+dayLabel(p.days.at(-1)[0]))}),
  mySlide("MY GENRE","내가 탐색한 분야",p=>{bars(p.groups,"회",6)}),
  mySlide("MY PEAK","가장 많이 방문한 날",p=>{const best=rank(p.days)[0];metric(dayLabel(best[0]),best[1]);note("방문 횟수 기준이며 플레이 시간은 아닙니다.")}),
- mySlide("MY FOCUS","집계된 참여 기록",p=>{metric("60초 이상 활동 확인 프로젝트·일",p.engaged);note("정확한 플레이 시간이나 실력 점수가 아닙니다.")}),
+ mySlide("MY FOCUS","집계된 참여 기록",p=>{metric("60초 이상 활동 확인 프로젝트·일",p.engaged);note("정확한 플레이 시간이나 실력 점수가 아닙니다.")},historyDuration),
  ()=>{heading("THIS BROWSER","이 브라우저의 발자취");const r=localRows();if(!r.length)return note("이 브라우저에 저장된 지원 프로젝트 기록이 없어요.");metric("저장된 누적 프로젝트 열기 횟수",r.reduce((n,v)=>n+v.count,0));metric("기록된 프로젝트",r.length);note("브라우저 저장 기록은 계정과 동기화됐을 수 있으며 연간 합계는 아닙니다.")},
  ()=>{heading("BROWSER FAVORITES","자주 연 프로젝트");const r=rank(localRows().map(x=>[x.name,x.count]));if(!r.length)return note("브라우저에 저장된 지원 프로젝트 기록이 없어요.");bars(r,"회",6);note("브라우저의 누적 기록 기준입니다.")},
  ()=>{heading("BROWSER RECENT","최근에 만난 프로젝트");const r=localRows().filter(x=>new Date(x.last+kst).getUTCFullYear()===year).sort((a,b)=>b.last-a.last).slice(0,5);if(!r.length)return note("선택 연도에 마지막으로 연 프로젝트 기록이 없어요.");for(const x of r)story.append(el("p",x.name+" · "+dateFmt(x.last)));note("마지막 열기 기록 기준입니다.")},
