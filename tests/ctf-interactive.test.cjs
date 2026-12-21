@@ -37,9 +37,9 @@ test('invalid stored states are reset and legacy content remains independent',()
  for(const id of Object.keys(api.configs)){
   for(const val of [-1,1.5,999,'2',null])assert.deepEqual(api.valid(id,{stage:val}),{stage:0});
   const html=fs.readFileSync(path.join(root,'ctf-real',id+'.html'),'utf8');
-  assert.match(html,/interactive\.js/);assert.match(html,/interactive\.css/);
+  assert.match(html,/missions\.js/);assert.match(html,/interactive\.css/);
   assert.match(html,/connect-src 'none'/);assert.match(html,/form-action 'none'/);
-  assert.match(html,/data\.js/);assert.match(html,/site\.js/);
+  assert.doesNotMatch(html,/src="\.\/data\.js"|src="\.\/site\.js"|src="\.\/interactive\.js"/);
  }
  const js=fs.readFileSync(path.join(root,'ctf-real/interactive.js'),'utf8');
  assert.doesNotMatch(js,/\b(?:fetch|eval)\s*\(|XMLHttpRequest|WebSocket|innerHTML|document\.write|firebase/i);

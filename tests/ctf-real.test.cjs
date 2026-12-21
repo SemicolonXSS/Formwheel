@@ -66,10 +66,7 @@ test('answer normalization accepts FW{} wrapper, spaces and commas but stays str
   assert.equal(n('a, c'), 'ac');
   assert.equal(n('A C'), 'ac');
   assert.notEqual(n('ab'), 'ac');
-  const ctf = read('CTF.html');
-  const fn = ctf.match(/function normalize\(value\)\{[^\n]+\}\n/)[0];
-  const local = vm.runInNewContext(fn + ';normalize');
-  assert.equal(local('FW{a, c}'), 'ac');
+  assert.equal(n('FW{a, c}'), 'ac');
 });
 
 test('site pages stay offline and inert', () => {
@@ -90,16 +87,12 @@ test('site pages stay offline and inert', () => {
   assert.ok(!/firebase/i.test(read('ctf-real/data.js') + read('ctf-real/site.js')));
 });
 
-test('original 60 CTF problems are preserved and the page wires REAL WORLD data', () => {
-  const ctf = read('CTF.html');
-  const nums = JSON.parse(ctf.match(/const questionNumbers=(\{[^;]+\});/)[1]);
-  assert.deepEqual(Object.values(nums).sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i + 1));
-  const raw = vm.runInNewContext(ctf.match(/const raw=(\[[\s\S]*?\n\]);/)[1]);
-  assert.equal(raw.length, 60);
-  assert.match(ctf, /ctf-real\/data\.js/);
-  assert.match(ctf, /id="site"/);
-  assert.match(ctf, /id="site-cards"/);
-  assert.match(ctf, /REAL WORLD UPDATE/);
-  assert.match(ctf, /hasOwnProperty\.call\(legacyQuestionNumbers/);
-  assert.match(ctf, /originalTitles\[c\.id\]\|\|''/);
+test('retired 120-question list is not exposed in the active CTF page', () => {
+  const ctf=read('CTF.html');
+  assert.match(ctf,/ctf-real\/missions\.js/);
+  assert.match(ctf,/id="site-cards"/);
+  assert.doesNotMatch(ctf,/ctf-real\/data\.js|ctf-labs\/instance\.js|id="flag-form"|const raw=/);
+  const fixture=JSON.parse(read('tests/fixtures/ctf-legacy-data.json'));
+  assert.equal(fixture.raw.length,60);
+  assert.deepEqual(Object.values(fixture.numbers).sort((a,b)=>a-b),Array.from({length:60},(_,i)=>i+1));
 });

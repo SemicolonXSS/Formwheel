@@ -16,7 +16,7 @@ function api() {
 }
 test('60 separate pages map to unchanged problem numbers', () => {
   const ctf = fs.readFileSync(path.join(root, 'CTF.html'), 'utf8');
-  const numbers = Object.values(JSON.parse(ctf.match(/const questionNumbers=(\{[^;]+\});/)[1])).sort((a,b)=>a-b);
+  const numbers = Object.values(require('./fixtures/ctf-legacy-data.json').numbers).sort((a,b)=>a-b);
   assert.deepEqual(numbers, Array.from({length:60},(_,i)=>i+1));
   for(const n of numbers) {
     const html = fs.readFileSync(path.join(root,'ctf-labs',String(n).padStart(3,'0')+'.html'),'utf8');
@@ -27,8 +27,7 @@ test('60 separate pages map to unchanged problem numbers', () => {
     assert.match(html,/connect-src 'none'/);
     assert.match(html,/noindex,nofollow/);
   }
-  assert.match(ctf,/ctf-labs\/instance\.js/);
-  assert.match(ctf,/id="instance-start"/);
+  assert.doesNotMatch(ctf,/ctf-labs\/instance\.js|id="instance-start"/);
 });
 test('random instance IDs are scoped to each problem, and replacing invalidates old ID', () => {
   const a=api(); const r=a.start(33); const other=a.start(32);
@@ -55,10 +54,7 @@ test('workspace notes and line markers persist only for the matching session', (
   stored=a.start(5);assert.equal(stored.notes,'');assert.equal(stored.marked.length,0);
 });
 test('lab title, prompt and inert evidence match the original CTF data', () => {
-  const ctf=fs.readFileSync(path.join(root,'CTF.html'),'utf8');
-  const rawText=ctf.match(/const raw=(\[[\s\S]*?\n\]);/)[1];
-  const nums=JSON.parse(ctf.match(/const questionNumbers=(\{[^;]+\});/)[1]);
-  const raw=vm.runInNewContext(rawText);
+  const {raw,numbers:nums}=require('./fixtures/ctf-legacy-data.json');
   const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   for(const [id,category,difficulty,title,prompt,evidence] of raw){
     const html=fs.readFileSync(path.join(root,'ctf-labs',String(nums[id]).padStart(3,'0')+'.html'),'utf8');
