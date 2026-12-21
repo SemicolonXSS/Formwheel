@@ -30,7 +30,7 @@ test('inspector reset purges sensitive DOM, names, and invalidates pending profi
  assert.equal(c.adminUnlocked,false);assert.equal(c.profileCache.size,0);assert.equal(c.profileLoad,8);
  assert.equal(nodes.get('presence-inspector').hidden,true);assert.equal(nodes.get('presence-code-form').hidden,false);assert.equal(nodes.get('presence-code').value,'');
  for(const id of ['presence-list','visitor-list']){assert.equal(nodes.get(id).hidden,true);assert.equal(nodes.get(id).children.length,0)}
- assert.match(presence,/const ticket=\+\+authGeneration;canPublish=false;presenceRetries=0;\s*lockInspector\(\)/);
+ assert.match(presence,/const ticket=\+\+authGeneration;canPublish=false;presenceRetries=0;\s*if\(!keepPublicInspector\)lockInspector\(\)/);
 });
 test('queued callbacks after permission changes cannot repopulate detail records',()=>{
  for(const [name,end] of [['watchVisitors','function getEntryChannel'],['watchSessions','onValue(ref(db,".info/connected")']]){
@@ -93,4 +93,19 @@ test('public count timeout aborts a slow request and settles with unavailable st
  const ctx={document:{getElementById:id=>id.includes('total')?nodes.total:nodes.live},AbortController,setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},fetch:(_,options)=>new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}))};
  vm.runInNewContext(source,ctx);timers.find(t=>t.ms===8000).fn();timers.filter(t=>t.ms===5000).forEach(t=>t.fn());await new Promise(r=>setImmediate(r));
  assert.equal(nodes.total.textContent,'조회 불가');assert.equal(nodes.live.textContent,'조회 불가');
+});
+
+test('guest inspector stays open through anonymous auth but locks on privileged or account changes',()=>{
+ const logic=between(presence,'const keepPublicInspector=','if(visitorRetryTimer)');
+ const run=(previousAuthWasGuest,user,canPublish)=>{let locks=0;const c={previousAuthWasGuest,user,canPublish,authGeneration:0,presenceRetries:0,lockInspector(){locks++}};vm.runInNewContext(logic,c);return locks};
+ assert.equal(run(true,null,false),0);assert.equal(run(true,{isAnonymous:true},false),0);
+ assert.equal(run(true,{isAnonymous:false},false),1);assert.equal(run(false,{isAnonymous:true},true),1);assert.equal(run(false,null,false),1);
+});
+test('guest inspector displays public count without reading individual sessions or inventing zero',()=>{
+ const list={children:[],replaceChildren(){this.children=[]},appendChild(x){this.children.push(x)}};
+ let renders=0;const c={document:{getElementById:()=>list,createElement:()=>({style:{}})},adminUnlocked:true,presenceRoot:{},canPublish:false,connection:true,publicLiveAt:Date.now(),publicLive:12,liveStatus:'집계 대기 중',renderVisitorAdmin(){renders++}};
+ vm.runInNewContext(between(presence,'function renderPublicPresence(){','async function loadName(uid){')+'renderAdmin()',c);
+ assert.equal(list.children[0].textContent,'현재 접속 12명');assert.equal(renders,1);
+ c.publicLive=null;vm.runInNewContext('renderAdmin()',c);assert.equal(list.children[0].textContent,'현재 접속 집계 대기 중');
+ c.publicLive=0;c.connection=false;vm.runInNewContext('renderAdmin()',c);assert.equal(list.children[0].textContent,'마지막 공개 집계 0명');
 });
