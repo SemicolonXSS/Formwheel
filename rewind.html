@@ -12,13 +12,13 @@
 .rewind-progress{display:block;margin:16px 0 0;height:6px}.story .big{margin-bottom:18px}.story p{overflow-wrap:anywhere}.bar .row span{min-width:0;overflow-wrap:anywhere}.story button{max-width:100%}#rewind-jump{margin-top:12px;width:100%}
 </style>
 <script defer src="./shared/form-rewind.js?v=20261221-countdown"></script>
-<script defer src="./assets/rewind-page.js?v=20261221-personal-rewind"></script>
+<script defer src="./assets/rewind-page.js?v=20261221-auto-rewind"></script>
 </head>
 <body><main>
 <header><a href="./">← Formwheel</a><label id="archive-label" hidden>결산 연도 <select id="archive" aria-label="결산 연도"></select></label></header>
 <div id="story" class="story" tabindex="-1" aria-live="polite"><p class="eyebrow">FORM REWIND</p><h1>연말 결산</h1><p>공개 일정을 확인하는 중…</p></div>
 <progress id="rewind-progress" class="meter rewind-progress" aria-label="결산 진행률" hidden></progress>
-<select id="rewind-jump" aria-label="결산 섹션 이동" hidden><option value="0">시작</option><option value="1">전체 통계</option><option value="10">내 계정 분석</option><option value="17">브라우저 기록</option><option value="20">마무리</option></select>
+<select id="rewind-jump" aria-label="결산 섹션 이동" hidden><option value="0">시작</option><option value="1">전체 통계</option><option value="10">개인 자동 분석</option><option value="17">브라우저 기록</option><option value="20">마무리</option></select>
 <div id="controls" class="controls" hidden><button id="prev" type="button">← 이전</button><span id="step" aria-live="polite"></span><button id="next" type="button">다음 →</button></div>
 <div id="actions" class="action" hidden><button id="share" type="button">결산 링크 공유</button><span id="share-status" role="status"></span></div>
 <noscript><p>연말 결산을 보려면 JavaScript가 필요합니다.</p></noscript>
