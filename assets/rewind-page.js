@@ -355,7 +355,7 @@ function tickStory(){
 }
 if(playButton)playButton.onclick=togglePlayback;
 motion?.addEventListener?.("change",event=>{if(event.matches&&playing){playing=false;syncPlayback()}});
-controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;const extra=el("option","R+ 분석과 목표");extra.value=plusStart;const end=jump.options[jump.options.length-1];end.value=finalStep;jump.insertBefore(extra,end);jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,plusStart,finalStep].includes(i)){step=i;render(true)}}}
+controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.options[jump.options.length-2].value=plusStart;jump.options[jump.options.length-1].value=finalStep;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,plusStart,finalStep].includes(i)){step=i;render(true)}}}
 $("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
 document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,button,input,textarea,a"))return;if(e.key==="ArrowLeft"){e.preventDefault();change(-1)}if(e.key==="ArrowRight"){e.preventDefault();change(1)}if(e.code==="Space"){e.preventDefault();togglePlayback()}});
 setInterval(tickStory,100);

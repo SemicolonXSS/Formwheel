@@ -55,8 +55,8 @@ assert.match(quiz.source,/연간 수치 아님/);
 ctx.localRows=()=>[];
 assert.match(vm.runInContext("buildQuiz()",ctx).source,/상식 퀴즈/);
 assert.doesNotMatch(page,/formRankActivity|hubHomes|visitorStats\/uniqueVisitors|firebase-auth|loadPersonal|mySlide\(/);
-assert.match(page,/\[0,1,10,15,33\]/);
-assert.match(html,/<option value="15">개인 누적 분석<\/option><option value="33">마무리<\/option>/);
+assert.match(page,/\[0,1,10,15,plusStart,finalStep\]/);
+assert.match(html,/<option value="15">개인 누적 분석<\/option><option value="33">R\+ 분석과 목표<\/option><option value="36">마무리<\/option>/);
 assert.doesNotMatch(html,/개인 자동 분석/);
 console.log("Browser-only history, quiz, navigation and removal of private data reads passed.");
 
@@ -81,4 +81,4 @@ vm.runInContext("browserSlides.forEach(slide=>slide())",cardCtx);
 console.log("All expanded cards render with one or zero recorded projects.");
 
 const durationLine=page.split("\n").find(s=>s.startsWith("const slideDuration="));
-const timing={step:0};vm.createContext(timing);vm.runInContext(durationLine,timing);assert.equal(vm.runInContext("slideDuration()",timing),4750);timing.step=2;assert.equal(vm.runInContext("slideDuration()",timing),7000);assert.match(page,/\|\|quizWaiting\)return;/);console.log("Double-speed playback and unanswered quiz pause passed.");
+const timing={step:0,plusStart:33,adventureStep:34};vm.createContext(timing);vm.runInContext(durationLine,timing);assert.equal(vm.runInContext("slideDuration()",timing),4750);timing.step=2;assert.equal(vm.runInContext("slideDuration()",timing),7000);assert.match(page,/\|\|quizWaiting\)return;/);console.log("Double-speed playback and unanswered quiz pause passed.");
