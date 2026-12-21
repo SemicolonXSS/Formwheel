@@ -12,7 +12,17 @@ function normalize(value){
  for(const key of Object.keys(defaults.notifications))if(typeof next.notifications[key]!=='boolean')next.notifications[key]=defaults.notifications[key];
  return next;
 }
-function read(){try{const raw=record(JSON.parse(localStorage.getItem(KEY)||'{}'));const old=record(JSON.parse(localStorage.getItem('fw-comfort-mode-v1')||'{}'));for(const [a,b] of [['motion','reducedMotion'],['contrast','highContrast'],['controls','largeControls']])if(typeof raw[b]!=='boolean'&&typeof old[a]==='boolean')raw[b]=old[a];return normalize(raw);}catch{return normalize({});}}
+// Treat an absent current record differently from a damaged or unreadable record.
+function readCurrent(){
+ const stored=localStorage.getItem(KEY),raw=stored===null?{}:JSON.parse(stored);
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid saved preferences');
+ // Legacy preferences are optional; their failure must not discard current settings.
+ let old={};
+ try{old=record(JSON.parse(localStorage.getItem('fw-comfort-mode-v1')||'{}'));}catch{}
+ for(const [a,b] of [['motion','reducedMotion'],['contrast','highContrast'],['controls','largeControls']])if(typeof raw[b]!=='boolean'&&typeof old[a]==='boolean')raw[b]=old[a];
+ return normalize(raw);
+}
+function read(){try{return readCurrent();}catch{return normalize({});}}
 function apply(){
  if(!document.body)return;
  const state=read(),reduced=state.reducedMotion||state.animation==='off'||state.performance==='saving';
@@ -28,7 +38,8 @@ function apply(){
  document.body.classList.toggle('fw-v2-large-controls',state.largeControls);
 }
 function write(patch){
- const current=read(),input=record(patch),next=normalize({...current,...input,notifications:{...current.notifications,...record(input.notifications)}});
+ let current;try{current=readCurrent();}catch(error){return {ok:false,state:normalize({}),error};}
+ const input=record(patch),next=normalize({...current,...input,notifications:{...current.notifications,...record(input.notifications)}});
  try{localStorage.setItem(KEY,JSON.stringify(next));apply();window.dispatchEvent(new Event('fw-settings-v2-changed'));return {ok:true,state:next};}
  catch(error){return {ok:false,state:current,error};}
 }

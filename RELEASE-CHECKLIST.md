@@ -63,3 +63,12 @@
 | 날짜 | 대상 | 자동 검사 | 실제 브라우저 테스트 | Firebase 운영 Rules 검증 | 담당 |
 | --- | --- | --- | --- | --- | --- |
 | (기록 필요) | (프로젝트) | (결과) | (결과) | (결과 또는 해당 없음) | (담당) |
+
+### FWES BREAKTHROUGH — 2026-12-22 KST (부분 증빙)
+
+| 날짜 | 대상 | 자동 검사 | 실제 브라우저 테스트 | Firebase 운영 Rules 검증 | 담당 |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | 기준 SHA `92e3163295089901ac0f9414749c37d27c57cecb` | [CI 실패](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925548243); [Pages 성공](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925545817) | 격리 Chromium CODE/FormRank 성공, Hub 설정 실패 | 미검증 (격리 emulator 성공과 별개) | 자동 검증 |
+| 2026-12-22 | 설정 복구 변경 | 로컬 관련 파일 Node 설정 12/12 및 다국어/테마 통과 | 새 CI 결과 필요; 로컬 Chromium 불가 | 미검증 | 자동 검증 |
+
+전체 출시 확인표는 미완료. 상세 근거 및 범위는 [FORM QUALITY 100 장부](docs/FORM-QUALITY-100.md)를 참고한다.

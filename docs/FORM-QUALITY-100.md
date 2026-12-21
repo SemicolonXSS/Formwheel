@@ -130,3 +130,18 @@
 - 커밋 `65edb74efe844039ef8cb2073eb2000d7d2bed19`의 [Pages #2345](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925074593) 성공. [quality #2189](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925077146)에서 CODE/Hub/Typing 회귀 단계, Hub catalog, keyboard skip navigation 50 항목 검사, Active social Rules emulator 실제 성공 확인.
 - 전체 Node 회귀 검사에서는 설정 UI의 고대비 옵션 위치 이동으로 인한 오래된 인덱스 1개, 단축키/즐겨찾기 테스트가 관련 없는 후속 스크립트까지 평가해서 발생한 mock 오류 3개가 실패했다. 실패 4개를 현재 소스로 로컬 재현(9/13 통과), 기존 행동 단언 유지하며 실제 접근 가능 레이블과 필요한 생산 코드 구간으로 fixture 수정. 현재 검색 UI 단언 1개 추가. 수정 후 두 테스트 파일 14/14, Wave 2/3 33/33 및 Typing 8/8 (총 55/55 개별 Node 테스트) 통과.
 - 실제 브라우저 fixture도 생산 단축키 구간만 실행하도록 고쳐 다른 서비스 코드가 테스트에 섞이지 않게 한다. 해당 Chromium 단계는 조회 당시 설치 대기 중. 전체 CI와 실기기 검증 및 거래 무결성은 미완료이며 출시 승인 보류.
+
+## FWES BREAKTHROUGH 100 — 1차 검증 및 설정 복구 (2026-12-22 KST)
+
+참조: 독립 평가 Formwheel_FWES_7.49.html / FWES v1.0. 7.49/10은 검증 배점 47%의 잠정 평가이며 새 점수는 산정하지 않는다.
+기준 main: `92e3163295089901ac0f9414749c37d27c57cecb`.
+
+- V3: [품질 검사 기준 실행](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925548243) 실패. 실제 job 결과에서 소스/카탈로그/50개 키보드 정적 검사/Node 회귀/보안 핵심/FormRank 회귀/Rules JSON 검사 성공, 다국어 모의 환경의 navigator 누락 실패 및 후속 combined Rules 검사 skip 확인. 격리된 Active social Rules emulator 성공. Chromium CODE 다중 탭·키보드·차단 저장소 및 FormRank 팝업 단계 성공, Hub 설정 글자 크기 선택 단계 timeout 실패.
+- V3: [Pages 배포](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925545817) 기준 SHA 성공 및 [호환성 계약](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925548297) 성공. 실제 제공 페이지 바이트/실기기 상태는 미확인.
+- V2/P1 저장 위험: 정상 최신 설정과 손상된 구형 comfort 설정이 함께 존재하면 모든 최신 설정을 기본값으로 읽고 다음 저장에서 기존 값을 잃을 수 있었다. 최신 설정 자체가 손상되었을 때도 기본값으로 덮어썼다. 구형 설정 읽기를 분리하고, 최신 원본의 읽기 실패/비객체 값은 명시적 초기화 전까지 쓰지 않는다. 원래 키, 정상 데이터 및 알려지지 않은 필드를 유지한다.
+- V2/P2 접근성: Hub 및 설정 페이지에서 select의 명시적 접근성 이름을 추가하고, 기존 보이는 레이블과 옵션을 유지했다. 설정 복구 모듈의 캐시 쿼리를 갱신했다.
+- V2/P2 테스트: navigator 언어 모의값을 추가하고 자동 감지 단언을 유지/추가했다. Hub 브라우저 fixture에 실제 검색 단축키 스크립트를 삽입했다. 기존 select∙키보드∙터치 단언 삭제 없음.
+- 로컬 고정 SHA의 관련 소스로 신규 저장 회귀 2개 실패 재현, 수정 후 `node --test tests/settings-recovery.test.cjs` 12/12 통과. `node tests/localization-theme-regression.cjs` 다국어 및 계정 테마 2개 PASS. 설정 모듈과 browser-smoke 구문 검사 통과.
+- 직접 Git checkout은 TLS 인증서 오류로 실패하여 GitHub 연결로 고정 SHA의 관련 파일을 가져와 테스트했다. 전체 checkout 테스트는 수행하지 않았다. 로컬 Chromium 실행 파일이 없어 새 browser-smoke 실측은 실행 불가; 차기 CI로 검증 필요.
+- WAVE 1: 기존 격리 emulator 결과 확인, 운영 권한/신규 거래 검증 N/V. WAVE 2: 기존 CODE 검증 증빙 및 설정 보존 회귀 확보, 전체 핵심 흐름/실시간 동기화 N/V. WAVE 3~4: 설정 접근성 개선 및 기존 Chromium 결과 확인, 신규 브라우저/모바일 실측/CWV N/V. WAVE 5: 생태계 연계 신규 변경 없음. WAVE 6~7: 설정 코드∙회귀 fixture 및 증빙 개선. WAVE 8: 제한된 회귀 및 기준 CI 확인; 전체 검증 미완료.
+- Blitz, IWannaGetTheFlag, Firebase Rules, 운영 데이터 변경 없음. 공개 기능 제한은 변경하지 않았다. P0/P1 0건 또는 출시 승인으로 간주하지 않으며 평가 기준/점수/독립 평가 결과는 변경하지 않는다.

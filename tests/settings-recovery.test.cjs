@@ -9,7 +9,7 @@ function setup({blocked=false,quota=false,initial={}}={}){
   appendChild(item){this.append(item);}
   insertBefore(item){this.children.unshift(item);}
   replaceChildren(...items){this.children=items;}
-  setAttribute(){}
+  setAttribute(key,value){(this.attributes??={})[key]=String(value);}
   addEventListener(t,fn){this.listeners[t]=fn;}
   querySelector(){return new Node();}
   click(){this.listeners.click?.({});}
@@ -65,6 +65,7 @@ for(const page of ['index.html','settings-2.html'])test(page+' settings controls
   return label.children.find(c=>['SELECT','INPUT'].includes(c.tagName));
  };
  assert.equal(labelControl('글자 크기').value,'large');
+ assert.equal(labelControl('글자 크기').attributes['aria-label'],'글자 크기');
  const contrast=labelControl('고대비 모드');contrast.checked=true;contrast.listeners.change();
  assert.equal(JSON.parse(h.data.get('fw.settings.v2')).font,'large');assert.equal(JSON.parse(h.data.get('fw.settings.v2')).highContrast,true);
 });
@@ -83,4 +84,21 @@ test('FW12 syntax diagnostics parse and classify unmatched-parenthesis reports',
  assert.equal(classify("SyntaxError: Unexpected keyword 'return'. Expected ')'"),'JavaScript 문법 오류');
  assert.equal(classify('missing )'),'JavaScript 문법 오류');
  assert.equal(classify('permission_denied /formwheelV2/liveHubSessions/x/y'),'세션 저장 권한 오류');
+});
+
+test('corrupt legacy comfort preferences cannot reset valid current preferences',()=>{
+ const h=setup({initial:{'fw.settings.v2':'{"font":"large","futureSetting":7}','fw-comfort-mode-v1':'{broken'}});
+ assert.equal(h.api.read().font,'large');
+ assert.equal(h.api.write({highContrast:true}).ok,true);
+ assert.equal(JSON.parse(h.data.get('fw.settings.v2')).futureSetting,7);
+ assert.equal(JSON.parse(h.data.get('fw.settings.v2')).font,'large');
+ assert.equal(h.data.get('fw-comfort-mode-v1'),'{broken');
+});
+test('unreadable current settings are not silently overwritten by a preference change',()=>{
+ for(const raw of ['{broken','null','[]','"unknown"']){
+  const h=setup({initial:{'fw.settings.v2':raw}});
+  assert.equal(h.api.read().font,'normal');
+  assert.equal(h.api.write({font:'large'}).ok,false);
+  assert.equal(h.data.get('fw.settings.v2'),raw);
+ }
 });
