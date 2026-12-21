@@ -100,3 +100,22 @@
 - 거래 무결성 신규 테스트, 운영 Firebase 권한, 운영 데이터, 실제 저속/오프라인 전체 탐색, iOS/Android/PC 실기기, 스크린리더, CWV, 오디오 실측은 미검증. 기존 제한 유지.
 - 보호 대상 Blitz, IWannaGetTheFlag 및 Firebase 운영 Rules 변경 없음. Catalog/브라우저 CI 실패는 미해결이며 품질 검사 전체 통과를 주장하지 않는다. 새 커밋 CI 및 배포 완료는 별도 확인 필요. 점수 및 HUB 5.0 승인 상태 변경 없음.
 - 커밋 준비 중 HEAD가 `bd6161679547ad6c5604604581e3958b40265c08`로 전진했다. 비교 결과 변경은 REWIND 카운트다운 색상의 index.html 한 줄뿐으로 수정 대상 3파일과 무관했다. 최신 index.html로 Wave 2 9/9 재검증. 해당 SHA의 [품질 검사 #2144](https://github.com/SemicolonXSS/Formwheel/actions/runs/50697607481)도 실패, [Pages #2300](https://github.com/SemicolonXSS/Formwheel/actions/runs/50697606825) 성공.
+
+## Wave 4 — VERIFICATION 보강 (2026-12-22)
+
+검증 기준 SHA: `10efcfa96c057d4eb223357369f111509f9bbda0`. [Pages #2338](https://github.com/SemicolonXSS/Formwheel/actions/runs/50789925719) 성공, [품질 검사 #2182](https://github.com/SemicolonXSS/Formwheel/actions/runs/50789928495) 실패. 동일 SHA의 Active social Rules emulator 성공, FormRank 팝업 브라우저 단계 성공, 카탈로그 및 구형 브라우저 fixture 실패를 실제 Actions에서 확인했다.
+
+| 확인된 결함 | 보강 |
+| --- | --- |
+| CODE 동시 쓰기 | 기존 값 비교와 쓰기 사이에 다른 탭이 끼어들 수 있다. 브라우저 Web Locks 지원 환경에서 작업별 배타 잠금으로 비교+쓰기를 함께 직렬화하고 탭 내부 저장도 큐에 넣는다. 저장 잠금이 거부되면 쓰지 않는다. 코드 및 입력을 한 스냅샷으로 유지하고 전환/초기화는 대기 중 편집을 막고 완료 후에만 수행한다. |
+| CODE 저속망 | Python 스크립트 요청이 응답하지 않으면 계속 로딩 중이며 재실행을 막을 수 있었다. 15초 다운로드 타임아웃, 실패 연결 정리 및 재시도를 도입했다. 런타임 자체의 다운로드/초기화 시간까지 제한하는 것은 아니다. |
+| CI 카탈로그 | 검사가 지원하는 분류가 이전 Hub와 불일치했고, 공개 사이트맵이 여러 같은 소유자 저장소를 포함하는 정책 및 실제 로컬 리디렉션을 반영하지 못했다. 현재 game/tool/create 분류와 같은 소유자 HTTPS URL에 맞춰 검사하고 local route 존재 검사를 유지한다. 사이트맵 누락 예외는 실제 메타 리디렉션과 존재하는 로컬 대상이 확인되는 경우로 한정한다. 형식·중복·경로 제약은 유지한다. 사이트맵/프로젝트 URL 자체는 변경하지 않았다. |
+| CI 브라우저 | 제거된 compact view 스크립트 및 검색창 ID를 요구했던 smoke fixture를 현재 Hub의 검색 UI에 맞췄다. 기존 설정/키보드/차단 저장소 단언은 유지하고 CODE의 실제 Chromium 두 탭 잠금, 키보드 이동 및 차단 저장소/터치 viewport 검사를 추가했다. |
+
+### 검증 결과
+- 신규 CODE 5개 테스트는 이전 소스에서 0/5, 수정 후 통과. Wave 3 확장 22/22, Wave 2 11/11, Typing 8/8: 합계 41개 Node 테스트 통과. 인라인 일반 CODE 스크립트 3개 및 신규 browser script 구문 통과.
+- 카탈로그 검사: 실제 고정 SHA의 완전한 Git tree(467 entries)의 파일 존재 정보, app.js, sitemap.xml 및 로컬 리디렉션 5개 원본을 이용한 로컬 모의 파일 시스템에서 84개 프로젝트 / 268개 사이트맵 URL 통과. 다른 저장소의 페이지 HTTP 상태는 확인하지 않았으며 실제 전체 checkout CI를 대체하지 않는다.
+- 로컬 Chromium 바이너리가 여전히 없어 실제 브라우저 자동화는 실행 불가. GitHub Actions Chromium 단계에 별도 검사를 추가하고 그 실행 결과를 확인해야 한다.
+- 이행 중 저장 위치는 비필수 설정이며 저장 키/레거시 원본은 그대로 유지한다. Web Locks 미지원 브라우저는 기존 stale 비교만 가능; 완전 동시 쓰기 보호를 보장하지 않는다. 구버전 탭은 잠금에 참여하지 않으며 잠금 실패/탭 강제 종료/브라우저 데이터 삭제도 별도 한계다. 저장 완료 후 탭 닫기 안내 추가.
+- 운영 Firebase, 실제 거래 무결성(기존 제한 유지), 운영 권한/계정, 실기기 iOS/Android/PC, 스크린리더, 실제 네트워크 및 CWV, 실제 오디오 미검증. 이전 및 신규 emulator 통과는 격리된 테스트 범위만 의미한다. Blitz, IWannaGetTheFlag, Firebase 운영 Rules 수정 없음. 출시 승인 및 평가 점수 변경 없음.
+- 커밋 준비 중 HEAD가 `d8bf573bf283c62f4e4f9115d2783863c6e17c30`로 전진했다. 신규 FormRank 회귀 CI 단계는 유지한 채 CODE 단계만 병합했다. 최신 index/app 및 완전한 tree(473 entries)로 Wave 2 + Wave 3 33/33, 카탈로그 84/268을 재검증했다. 최신 기준 [품질 검사](https://github.com/SemicolonXSS/Formwheel/actions/runs/50923710679)도 기존 두 단계 실패, [Pages](https://github.com/SemicolonXSS/Formwheel/actions/runs/50923707516)는 조회 당시 진행 중이었다.

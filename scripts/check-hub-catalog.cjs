@@ -16,7 +16,8 @@ assert(Array.isArray(projects) && projects.length > 0, 'Hub projects list is emp
 
 const usedNames = new Set();
 const usedUrls = new Set();
-const validCategories = new Set(['game', 'tool', 'app']);
+// The production catalog and its filter UI use game/tool/create.
+const validCategories = new Set(['game', 'tool', 'create']);
 const validModes = new Set(['solo', 'multi', 'both']);
 const validConnections = new Set(['online', 'offline']);
 const validDifficulties = new Set(['쉬움', '보통', '어려움']);
@@ -28,6 +29,28 @@ function localFileForUrl(url) {
   const local = path.resolve(root, relative);
   assert(local.startsWith(root + path.sep), 'Invalid local route: ' + url.href);
   return local;
+}
+
+// Public sitemap generation covers sibling repositories on the same owner
+// origin and excludes redirect aliases. Only this checkout's local paths can
+// be verified here; never treat the existence of a sibling URL as proven.
+function localRedirectTarget(file, href) {
+  const html = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attrs = Object.create(null);
+    for (const a of match[0].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+      attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4];
+    }
+    if ((attrs['http-equiv'] || '').trim().toLowerCase() !== 'refresh') continue;
+    const target = (attrs.content || '').match(/^\s*0\s*;\s*url\s*=\s*(.*?)\s*$/i)?.[1];
+    if (!target) return null;
+    let resolved;
+    try { resolved = new URL(target, href); } catch { return null; }
+    if (resolved.origin !== 'https://semicolonxss.github.io' || resolved.username || resolved.password) return null;
+    const local = localFileForUrl(resolved);
+    return local && local !== file && fs.existsSync(local) ? local : null;
+  }
+  return null;
 }
 
 for (const [index, project] of projects.entries()) {
@@ -59,16 +82,20 @@ assert(sitemapUrls.length > 0, 'Empty sitemap');
 const indexed = new Set();
 for (const href of sitemapUrls) {
   const url = new URL(href);
-  assert(url.origin === 'https://semicolonxss.github.io' && !url.username && !url.password && url.pathname.startsWith('/Formwheel/'), 'Sitemap URL is outside the Hub: ' + href);
+  assert(url.origin === 'https://semicolonxss.github.io' && !url.username && !url.password && !url.search && !url.hash, 'Sitemap URL is outside the public owner origin or non-canonical: ' + href);
   assert(!indexed.has(href), 'Duplicate sitemap URL: ' + href);
   indexed.add(href);
   const local = localFileForUrl(url);
-  assert(local && fs.existsSync(local), 'Missing sitemap file: ' + href);
+  if (local) assert(fs.existsSync(local), 'Missing sitemap file: ' + href);
 }
 assert(indexed.has('https://semicolonxss.github.io/Formwheel/'), 'Homepage missing from sitemap');
 for (const href of usedUrls) {
   if (href.startsWith('https://semicolonxss.github.io/Formwheel/')) {
-    assert(indexed.has(href), 'Hub-hosted project missing from sitemap: ' + href);
+    const url = new URL(href);
+    const file = localFileForUrl(url);
+    url.search = '';
+    const canonical = url.href.replace(/\/index\.html?$/i, '/');
+    assert(indexed.has(canonical) || localRedirectTarget(file, href), 'Hub-hosted project missing from sitemap: ' + href);
   }
 }
-console.log('PASS Hub catalog: ' + projects.length + ' projects, ' + sitemapUrls.length + ' sitemap URLs; no duplicate names, broken local routes, or missing metadata.');
+console.log('PASS Hub catalog: ' + projects.length + ' projects, ' + sitemapUrls.length + ' sitemap URLs; no duplicate names, broken local routes, or missing metadata; sibling URLs not fetched.');

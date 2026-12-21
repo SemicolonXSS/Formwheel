@@ -79,6 +79,8 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts playwright@1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Exercise CODE multi-tab storage and keyboard focus (isolated)
+        run: node tests/code-wave4.browser.cjs
       - name: Exercise FormRank popup, touch and card navigation
         run: node scripts/form-rank-popup.browser.cjs
       - name: Exercise settings, shortcut focus, touch scrolling and blocked storage

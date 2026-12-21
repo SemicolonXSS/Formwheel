@@ -25,7 +25,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"온라인 C·C++·Java 컴파일러 | Formwheel Code Classroom","description":"설치 없이 브라우저에서 C, C++, Java, Python 코드를 작성하고 실행하세요. 표준 입력, 구문 색상 설정, 자동 저장과 코딩 연습 문제를 지원합니다. C/C++/Java 실행은 서버 연결 상태에 따라 달라집니다.","url":"https://semicolonxss.github.io/Formwheel/code.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
 <style>
 .editor-wrap{position:relative;display:grid;min-width:0}.editor-wrap .editor,.editor-highlight{grid-area:1/1;margin:0;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;padding:16px;border:1px solid #485270;border-radius:12px;white-space:pre-wrap;overflow-wrap:break-word;overflow:auto;min-width:0}.editor-highlight{background:#0a0e1c;color:#dce6ff;pointer-events:none;position:absolute;inset:0;scrollbar-width:none}.editor-wrap .editor{position:relative;background:transparent;color:transparent;caret-color:white}.editor-wrap .editor::selection{background:#6276a966;color:transparent}.syntax-settings label{display:inline-flex;align-items:center;gap:5px;margin:5px}.syntax-settings input{width:38px;height:28px}#stdin{width:100%;background:#0a0e1c;color:white;border:1px solid #485270;border-radius:8px;padding:10px;font:14px monospace}
-</style></head><body><header><h1>⌨️ Formwheel Code</h1><span class="muted">IDE + 코딩 문제 풀이</span><a href="./">← Formwheel</a></header><div class="shell"><aside><button id="openProblems" type="button" aria-haspopup="dialog">📚 문제 풀기</button><button id="freeMode" type="button">✏️ 자유 코딩</button><dialog id="problemDialog" aria-labelledby="problemDialogTitle"><h2 id="problemDialogTitle">📚 문제 풀기</h2><div class="problem-fields"><label>언어<select id="problemLanguage"></select></label><label>난이도<select id="problemDifficulty"></select></label><label>문제 선택<select id="problemChoice"></select></label></div><p id="problemPreview"></p><p id="problemProgress" class="muted"></p><div class="problem-actions"><button id="startProblem" type="button">문제 풀기 시작</button><button id="closeProblems" type="button">닫기</button></div></dialog><h2>💾 내 작업</h2><button id="saveWork" type="button">💾 작업 저장</button><p id="saveState" class="muted" role="status"></p><button id="reset">새 코드로 초기화</button><button id="download">파일 내려받기</button><p class="muted">코드, 선택 언어, 문제 및 표준 입력은 이 기기의 브라우저에 자동 저장됩니다.</p></aside><main class="main"><div class="toolbar"><label for="language">언어</label><select id="language"><option value="html">HTML + CSS + JavaScript</option><option value="python">Python</option><option value="fw">FW Language 0.6</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option></select><button id="run">▶ 실행</button><button id="check">✓ 예제 검사</button></div><details id="edu-recommendations" open style="margin:12px 0;padding:12px;border:1px solid #a78bfa;border-radius:12px"><summary>🎓 EDU 맞춤 추천</summary><p id="edu-code-summary" class="muted"></p><label for="edu-recommendation-language">추천 언어</label><select id="edu-recommendation-language" style="margin:6px"><option value="all">전체</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option><option value="python">Python</option><option value="html">HTML · 웹</option><option value="fw">FW Language</option></select><div id="edu-recommendation-list" style="display:grid;gap:8px"></div><button id="edu-recommendation-more" type="button" hidden>더 보기</button><p style="margin:8px 0 0"><a href="./edu.html?subject=coding">EDU 코딩 학습하기</a></p></details><section id="lesson"><strong id="problemTitle">자유 코딩</strong><p id="problemDesc">코드를 작성하고 실행해 보세요.</p><details hidden id="site-guide"><summary>작성 예시 보기</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="site-sample"></pre></details><p id="edu-topic-back" hidden><a id="edu-topic-back-link" href="./edu.html">EDU 개념 복습 →</a></p></section><details class="syntax-settings"><summary>🎨 구문 색상 설정</summary><div id="syntaxColors"></div><button id="resetColors" type="button">기본 색상 복원</button></details><p id="code-keyboard-help" class="muted">Tab: 들여쓰기 · Esc 후 Tab: 다음 항목 · Shift+Tab: 이전 항목</p><div class="editor-wrap"><pre class="editor-highlight" id="highlight" aria-hidden="true"></pre><textarea class="editor" id="editor" spellcheck="false" aria-label="코드 편집기" aria-describedby="code-keyboard-help"></textarea></div><div id="nativeInput" hidden><label for="stdin">표준 입력 (실행 전에 입력)</label><textarea id="stdin" rows="3" spellcheck="false"></textarea><p class="muted">C/C++/Java 실행은 공개 컴파일 서버(Judge0, Wandbox)로 코드와 입력을 전송합니다. 서버에 연결할 수 없으면 C/C++은 브라우저 간이 해석기로 실행합니다(일부 문법 미지원). 개인정보를 입력하지 마세요. Java는 클래스 이름을 Main으로 유지하세요.</p><details><summary>컴파일 서버 설정 (선택)</summary><label for="compilerEndpoint">Piston 호환 HTTPS 서버 주소</label><input id="compilerEndpoint" type="url" placeholder="https://your-server.example/api/v2/piston" style="width:100%;padding:8px"><button id="saveCompilerEndpoint" type="button">서버 주소 저장</button><p class="muted">비워 두면 공개 서버를 자동으로 사용합니다. 주소를 입력하면 그 서버를 먼저 사용하고, 연결에 실패하면 공개 서버로 넘어갑니다. 직접 운영하거나 사용 허가를 받은 서버만 입력하세요.</p></details><button id="stopNative" type="button" disabled>요청 중지</button></div><p id="status" role="status"></p><h2>실행 결과</h2><pre id="output" aria-live="polite"></pre><iframe id="preview" title="웹 미리보기" sandbox="allow-scripts" hidden></iframe><details style="margin:16px 0;line-height:1.7"><summary>온라인 C·C++·Java 컴파일러 사용법</summary><h2>설치 없이 코드 실행하기</h2><p>언어 메뉴에서 C, C++ 또는 Java를 선택하고 코드를 작성한 뒤 실행 버튼을 누르세요. 입력이 필요한 프로그램은 표준 입력 칸을 사용하세요. Java의 클래스 이름은 Main으로 유지하세요.</p><h3>코드는 어디에서 실행되나요?</h3><p>C/C++/Java는 공개 컴파일 서버로 코드와 입력을 전송합니다. 연결 실패 시 C/C++은 일부 문법만 지원하는 간이 해석기로 실행될 수 있습니다. 개인정보는 입력하지 마세요.</p><h3>코딩 연습과 저장</h3><p>문제 은행에서 예제 문제를 선택하거나 자유 코딩을 이용하세요. 코드는 현재 브라우저에 자동 저장되며 파일로 내려받을 수 있습니다.</p></details><section aria-labelledby="fw-code-trinity-title" style="margin:16px 0;line-height:1.7"><h2 id="fw-code-trinity-title">코딩 연습: 반응속도 측정 원리</h2><p>JavaScript의 performance.now()로 시작 시각과 클릭 시각의 차이를 계산하면 밀리초 단위의 경과 시간을 구할 수 있습니다. HTML + CSS + JavaScript 모드에서 버튼 클릭 이벤트와 시간 차이 계산을 연습해 보세요.</p><p><a href="https://semicolonxss.github.io/Formwheel_Reflex/">실제 반응속도 테스트 · Reflex</a> · <a href="./">무료 웹게임과 창작 도구 탐색</a></p><button type="button" id="fw-code-share">코딩 도구 링크 공유</button><span id="fw-code-share-status" role="status"></span></section><small>Python은 최초 실행 시 Pyodide를 내려받아야 하므로 인터넷 연결이 필요합니다. FW는 브라우저에서 기본 문법을 실행합니다(프로토타입). C/C++/Java는 인터넷 연결(공개 컴파일 서버)이 필요하며, 서버에 연결하지 못하면 C/C++은 간이 해석기로 실행합니다.</small></main></div>
+</style></head><body><header><h1>⌨️ Formwheel Code</h1><span class="muted">IDE + 코딩 문제 풀이</span><a href="./">← Formwheel</a></header><div class="shell"><aside><button id="openProblems" type="button" aria-haspopup="dialog">📚 문제 풀기</button><button id="freeMode" type="button">✏️ 자유 코딩</button><dialog id="problemDialog" aria-labelledby="problemDialogTitle"><h2 id="problemDialogTitle">📚 문제 풀기</h2><div class="problem-fields"><label>언어<select id="problemLanguage"></select></label><label>난이도<select id="problemDifficulty"></select></label><label>문제 선택<select id="problemChoice"></select></label></div><p id="problemPreview"></p><p id="problemProgress" class="muted"></p><div class="problem-actions"><button id="startProblem" type="button">문제 풀기 시작</button><button id="closeProblems" type="button">닫기</button></div></dialog><h2>💾 내 작업</h2><button id="saveWork" type="button">💾 작업 저장</button><p id="saveState" class="muted" role="status"></p><button id="reset">새 코드로 초기화</button><button id="download">파일 내려받기</button><p class="muted">코드, 선택 언어, 문제 및 표준 입력은 이 기기의 브라우저에 자동 저장됩니다. 저장이 완료된 뒤 탭을 닫으세요. 저장 잠금을 지원하지 않는 브라우저에서는 한 탭에서 작업하세요.</p></aside><main class="main"><div class="toolbar"><label for="language">언어</label><select id="language"><option value="html">HTML + CSS + JavaScript</option><option value="python">Python</option><option value="fw">FW Language 0.6</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option></select><button id="run">▶ 실행</button><button id="check">✓ 예제 검사</button></div><details id="edu-recommendations" open style="margin:12px 0;padding:12px;border:1px solid #a78bfa;border-radius:12px"><summary>🎓 EDU 맞춤 추천</summary><p id="edu-code-summary" class="muted"></p><label for="edu-recommendation-language">추천 언어</label><select id="edu-recommendation-language" style="margin:6px"><option value="all">전체</option><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option><option value="python">Python</option><option value="html">HTML · 웹</option><option value="fw">FW Language</option></select><div id="edu-recommendation-list" style="display:grid;gap:8px"></div><button id="edu-recommendation-more" type="button" hidden>더 보기</button><p style="margin:8px 0 0"><a href="./edu.html?subject=coding">EDU 코딩 학습하기</a></p></details><section id="lesson"><strong id="problemTitle">자유 코딩</strong><p id="problemDesc">코드를 작성하고 실행해 보세요.</p><details hidden id="site-guide"><summary>작성 예시 보기</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="site-sample"></pre></details><p id="edu-topic-back" hidden><a id="edu-topic-back-link" href="./edu.html">EDU 개념 복습 →</a></p></section><details class="syntax-settings"><summary>🎨 구문 색상 설정</summary><div id="syntaxColors"></div><button id="resetColors" type="button">기본 색상 복원</button></details><p id="code-keyboard-help" class="muted">Tab: 들여쓰기 · Esc 후 Tab: 다음 항목 · Shift+Tab: 이전 항목</p><div class="editor-wrap"><pre class="editor-highlight" id="highlight" aria-hidden="true"></pre><textarea class="editor" id="editor" spellcheck="false" aria-label="코드 편집기" aria-describedby="code-keyboard-help"></textarea></div><div id="nativeInput" hidden><label for="stdin">표준 입력 (실행 전에 입력)</label><textarea id="stdin" rows="3" spellcheck="false"></textarea><p class="muted">C/C++/Java 실행은 공개 컴파일 서버(Judge0, Wandbox)로 코드와 입력을 전송합니다. 서버에 연결할 수 없으면 C/C++은 브라우저 간이 해석기로 실행합니다(일부 문법 미지원). 개인정보를 입력하지 마세요. Java는 클래스 이름을 Main으로 유지하세요.</p><details><summary>컴파일 서버 설정 (선택)</summary><label for="compilerEndpoint">Piston 호환 HTTPS 서버 주소</label><input id="compilerEndpoint" type="url" placeholder="https://your-server.example/api/v2/piston" style="width:100%;padding:8px"><button id="saveCompilerEndpoint" type="button">서버 주소 저장</button><p class="muted">비워 두면 공개 서버를 자동으로 사용합니다. 주소를 입력하면 그 서버를 먼저 사용하고, 연결에 실패하면 공개 서버로 넘어갑니다. 직접 운영하거나 사용 허가를 받은 서버만 입력하세요.</p></details><button id="stopNative" type="button" disabled>요청 중지</button></div><p id="status" role="status"></p><h2>실행 결과</h2><pre id="output" aria-live="polite"></pre><iframe id="preview" title="웹 미리보기" sandbox="allow-scripts" hidden></iframe><details style="margin:16px 0;line-height:1.7"><summary>온라인 C·C++·Java 컴파일러 사용법</summary><h2>설치 없이 코드 실행하기</h2><p>언어 메뉴에서 C, C++ 또는 Java를 선택하고 코드를 작성한 뒤 실행 버튼을 누르세요. 입력이 필요한 프로그램은 표준 입력 칸을 사용하세요. Java의 클래스 이름은 Main으로 유지하세요.</p><h3>코드는 어디에서 실행되나요?</h3><p>C/C++/Java는 공개 컴파일 서버로 코드와 입력을 전송합니다. 연결 실패 시 C/C++은 일부 문법만 지원하는 간이 해석기로 실행될 수 있습니다. 개인정보는 입력하지 마세요.</p><h3>코딩 연습과 저장</h3><p>문제 은행에서 예제 문제를 선택하거나 자유 코딩을 이용하세요. 코드는 현재 브라우저에 자동 저장되며 파일로 내려받을 수 있습니다.</p></details><section aria-labelledby="fw-code-trinity-title" style="margin:16px 0;line-height:1.7"><h2 id="fw-code-trinity-title">코딩 연습: 반응속도 측정 원리</h2><p>JavaScript의 performance.now()로 시작 시각과 클릭 시각의 차이를 계산하면 밀리초 단위의 경과 시간을 구할 수 있습니다. HTML + CSS + JavaScript 모드에서 버튼 클릭 이벤트와 시간 차이 계산을 연습해 보세요.</p><p><a href="https://semicolonxss.github.io/Formwheel_Reflex/">실제 반응속도 테스트 · Reflex</a> · <a href="./">무료 웹게임과 창작 도구 탐색</a></p><button type="button" id="fw-code-share">코딩 도구 링크 공유</button><span id="fw-code-share-status" role="status"></span></section><small>Python은 최초 실행 시 Pyodide를 내려받아야 하므로 인터넷 연결이 필요합니다. FW는 브라우저에서 기본 문법을 실행합니다(프로토타입). C/C++/Java는 인터넷 연결(공개 컴파일 서버)이 필요하며, 서버에 연결하지 못하면 C/C++은 간이 해석기로 실행합니다.</small></main></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),editor=$('editor'),language=$('language'),output=$('output'),preview=$('preview'),status=$('status');
@@ -262,27 +262,56 @@ function readDraft(lang,index){
  return {raw,code:localStorage.getItem(index<0?key(lang):problemKey(lang,index)),stdin:localStorage.getItem(inputKey(lang,index))};
 }
 let loadedLanguage=language.value,draftReadable=true,loadedDraft=null,allowNextTab=false;
+// Queue inside this tab and exclusively lock each workspace across cooperating tabs.
+let draftQueue=Promise.resolve(),pendingDraftWrites=0,transitionBusy=false;
+function enqueueDraft(job){
+ pendingDraftWrites++;
+ setSaveState('저장 중…');
+ const task=draftQueue.then(job).catch(()=>{setSaveState('저장 실패 · 저장 잠금을 확인하세요.');return false}).finally(()=>{pendingDraftWrites--});
+ draftQueue=task;
+ return task;
+}
+function usingDraftLock(lang,index,job){
+ const locks=typeof navigator!=='undefined'?navigator.locks:null;
+ // Older browsers still have the stale-value check, but cannot serialize across tabs.
+ if(!locks||typeof locks.request!=='function')return job();
+ return locks.request('formwheel-code-draft:'+snapshotKey(lang,index),{mode:'exclusive'},job);
+}
+function setTransitionBusy(busy){
+ transitionBusy=busy;editor.readOnly=busy;$('stdin').readOnly=busy;language.disabled=busy;
+}
 function setSaveState(message){const el=$('saveState');if(el.textContent!==message)el.textContent=message}
 function savePosition(message){
- try{localStorage.setItem(workspaceKey,JSON.stringify({language:language.value,current}));setSaveState(message)}
+ try{localStorage.setItem(workspaceKey,JSON.stringify({language:loadedLanguage,current}));if(pendingDraftWrites<=1)setSaveState(message)}
  catch{setSaveState('작업 내용 저장 완료 · 위치 저장 실패')}
 }
-function writeDraft(code,stdin){
+function writeDraft(lang,index,code,stdin){
+ if(loadedLanguage!==lang||current!==index)return false;
  if(!draftReadable||!loadedDraft){setSaveState('기존 작업을 읽지 못해 자동 저장을 중지했어요. 파일로 내려받아 보관하세요.');return false}
  try{
-  const latest=readDraft(language.value,current);
+  const latest=readDraft(lang,index);
   if(latest.raw!==loadedDraft.raw||latest.code!==loadedDraft.code||latest.stdin!==loadedDraft.stdin){
    setSaveState('다른 탭에서 작업이 변경되어 저장을 중지했어요. 현재 코드를 내려받고 표준 입력을 복사한 뒤 새로고침하세요.');return false
   }
   const raw=JSON.stringify({v:1,code,stdin});
-  localStorage.setItem(snapshotKey(language.value,current),raw);
+  localStorage.setItem(snapshotKey(lang,index),raw);
   loadedDraft={raw,code,stdin};
   return true;
  }catch{setSaveState('저장 실패 · 브라우저 저장 공간을 확인하세요.');return false}
 }
-function save(){highlightCode();if(!writeDraft(editor.value,$('stdin').value))return false;savePosition('자동 저장 완료');return true}
+function persistCurrent(message='자동 저장 완료'){
+ const lang=loadedLanguage,index=current,code=editor.value,stdin=$('stdin').value;
+ return enqueueDraft(async()=>{
+  if(loadedLanguage!==lang||current!==index)return false;
+  // Hold the lock for BOTH comparison and write; lock rejection does not fall back to a write.
+  const ok=await usingDraftLock(lang,index,()=>writeDraft(lang,index,code,stdin));
+  if(ok)savePosition(message);
+  return ok;
+ });
+}
+function save(){highlightCode();return transitionBusy?Promise.resolve(false):persistCurrent()}
 function restoreWorkspace(){try{const v=JSON.parse(localStorage.getItem(workspaceKey)||'null');if(!v||!Object.hasOwn(starters,v.language))return;language.value=v.language;if(Number.isInteger(v.current)&&v.current>=0&&v.current<problems.length&&problems[v.current].langs.includes(v.language))current=v.current}catch{}}
-$('saveWork').onclick=()=>{if(save()&&$('saveState').textContent==='자동 저장 완료')setSaveState('작업 저장 완료 · '+new Date().toLocaleTimeString('ko-KR'))};
+$('saveWork').onclick=()=>transitionBusy?Promise.resolve(false):persistCurrent('작업 저장 완료 · '+new Date().toLocaleTimeString('ko-KR'));
 $('stdin').addEventListener('input',save);
 function load(startup=false){
  let saved=null,stdin=null;
@@ -301,23 +330,28 @@ function load(startup=false){
  preview.hidden=true;output.textContent='';status.textContent='';fwGuide.hidden=language.value!=='fw';highlightCode();
  return true;
 }
-function switchWorkspace(nextLanguage,nextIndex){
+async function switchWorkspace(nextLanguage,nextIndex){
  const previousLanguage=loadedLanguage,previousIndex=current;
  // The select has already changed when its event fires. Save under the loaded workspace.
  language.value=previousLanguage;
- if(!save()){status.textContent='현재 작업을 저장하지 못해 이동하지 않았어요. 파일로 내려받거나 저장 공간을 확인하세요.';return false}
- language.value=nextLanguage;current=nextIndex;
- if(!load()){
-  language.value=previousLanguage;current=previousIndex;
-  status.textContent='선택한 작업을 읽지 못해 현재 작업을 유지합니다.';return false;
- }
- renderProblem();renderList();
- savePosition('작업 전환 완료');
- return true;
+ if(transitionBusy)return false;
+ setTransitionBusy(true);
+ try{
+  const code=editor.value,stdin=$('stdin').value;
+  if(!await persistCurrent()||editor.value!==code||$('stdin').value!==stdin){status.textContent='현재 작업을 저장하지 못했거나 작업이 변경되어 이동하지 않았어요. 파일로 내려받거나 저장 공간을 확인하세요.';return false}
+  language.value=nextLanguage;current=nextIndex;
+  if(!load()){
+   language.value=previousLanguage;current=previousIndex;
+   status.textContent='선택한 작업을 읽지 못해 현재 작업을 유지합니다.';return false;
+  }
+  renderProblem();renderList();
+  savePosition('작업 전환 완료');
+  return true;
+ }finally{setTransitionBusy(false)}
 }
-language.addEventListener('change',()=>{switchWorkspace(language.value,-1)});editor.addEventListener('input',save);
+language.addEventListener('change',()=>switchWorkspace(language.value,-1));editor.addEventListener('input',save);
 editor.addEventListener('keydown',e=>{
-if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+if(transitionBusy||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
 if(e.key==='Escape'){allowNextTab=true;return}
 if(e.key==='Tab'&&(e.shiftKey||allowNextTab)){allowNextTab=false;return}
 allowNextTab=false;
@@ -346,7 +380,7 @@ const languageSolvedKey='fw-code-language-solved-v1';
 function languageSolved(){try{const v=JSON.parse(localStorage.getItem(languageSolvedKey)||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'):[])}catch{return new Set()}}
 function saveLanguageSolved(index,lang){try{const s=languageSolved();s.add(lang+':'+index);localStorage.setItem(languageSolvedKey,JSON.stringify([...s]));}catch{}}
 function openEduPractice(index,lang){if(!problems[index]?.langs.includes(lang))return false;return switchWorkspace(lang,index)}
-let eduRecommendationLimit=6;function renderEduRecommendations(){let record={};try{const data=JSON.parse(localStorage.getItem('fw-edu-math-beta-01')||'{}');record=data?.solved||{}}catch{}const done=languageSolved();const items=Object.entries(eduTopics).map(([id,v])=>({...v,id,learned:Array.from({length:v.count},(_,i)=>record[id+':'+i]===true).filter(Boolean).length,done:done.has(v.lang+':'+v.index)})).filter(v=>v.learned>=3&&($('edu-recommendation-language').value==='all'||v.lang===$('edu-recommendation-language').value)).sort((a,b)=>Number(a.done)-Number(b.done)||b.learned-a.learned);$('edu-recommendation-more').hidden=items.length<=eduRecommendationLimit;const list=$('edu-recommendation-list');list.replaceChildren();$('edu-code-summary').textContent=items.length?'EDU에서 3문제 이상 맞힌 단원 · 아직 실습하지 않은 문제부터 추천해요.':($('edu-recommendation-language').value==='all'?'EDU 코딩에서 한 단원의 문제를 3개 이상 맞히면 맞춤 실습이 나타나요.':'이 언어에서 아직 추천할 단원이 없어요. EDU 학습을 시작해 보세요.');for(const item of items.slice(0,eduRecommendationLimit)){const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';const label=document.createElement('span');label.style.flex='1';label.textContent=(item.done?'✓ ':'')+item.title+' · '+item.lang.toUpperCase()+' · '+item.learned+'/'+item.count;const button=document.createElement('button');button.type='button';button.textContent=item.done?'다시 실습':'실습하기';button.onclick=()=>{if(openEduPractice(item.index,item.lang)){status.textContent='EDU 추천 문제를 열었어요.';editor.focus();}};row.append(label,button);list.append(row)}}
+let eduRecommendationLimit=6;function renderEduRecommendations(){let record={};try{const data=JSON.parse(localStorage.getItem('fw-edu-math-beta-01')||'{}');record=data?.solved||{}}catch{}const done=languageSolved();const items=Object.entries(eduTopics).map(([id,v])=>({...v,id,learned:Array.from({length:v.count},(_,i)=>record[id+':'+i]===true).filter(Boolean).length,done:done.has(v.lang+':'+v.index)})).filter(v=>v.learned>=3&&($('edu-recommendation-language').value==='all'||v.lang===$('edu-recommendation-language').value)).sort((a,b)=>Number(a.done)-Number(b.done)||b.learned-a.learned);$('edu-recommendation-more').hidden=items.length<=eduRecommendationLimit;const list=$('edu-recommendation-list');list.replaceChildren();$('edu-code-summary').textContent=items.length?'EDU에서 3문제 이상 맞힌 단원 · 아직 실습하지 않은 문제부터 추천해요.':($('edu-recommendation-language').value==='all'?'EDU 코딩에서 한 단원의 문제를 3개 이상 맞히면 맞춤 실습이 나타나요.':'이 언어에서 아직 추천할 단원이 없어요. EDU 학습을 시작해 보세요.');for(const item of items.slice(0,eduRecommendationLimit)){const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';const label=document.createElement('span');label.style.flex='1';label.textContent=(item.done?'✓ ':'')+item.title+' · '+item.lang.toUpperCase()+' · '+item.learned+'/'+item.count;const button=document.createElement('button');button.type='button';button.textContent=item.done?'다시 실습':'실습하기';button.onclick=async()=>{if(await openEduPractice(item.index,item.lang)){status.textContent='EDU 추천 문제를 열었어요.';editor.focus();}};row.append(label,button);list.append(row)}}
 $('edu-recommendation-language').onchange=()=>{eduRecommendationLimit=6;renderEduRecommendations()};$('edu-recommendation-more').onclick=()=>{eduRecommendationLimit+=6;renderEduRecommendations()};window.addEventListener('pageshow',renderEduRecommendations);window.addEventListener('focus',renderEduRecommendations);window.addEventListener('storage',e=>{if(e.key===null||e.key==='fw-edu-math-beta-01'||e.key===languageSolvedKey)renderEduRecommendations()});
 function solvedSet(){try{const saved=JSON.parse(localStorage.getItem(solvedKey)||'[]');return new Set(Array.isArray(saved)?saved.filter(i=>Number.isInteger(i)&&i>=0&&i<problems.length):[])}catch{return new Set()}}
 function markSolved(index){const set=solvedSet();set.add(index);try{localStorage.setItem(solvedKey,JSON.stringify([...set]))}catch{return false}renderList();return true}
@@ -363,10 +397,28 @@ $('closeProblems').onclick=()=>problemDialog.close();
 problemLanguage.addEventListener('change',()=>updateDifficulties());
 problemDifficulty.addEventListener('change',()=>updateChoices());
 problemChoice.addEventListener('change',updateProblemPreview);
-$('startProblem').onclick=()=>{const i=problemChoice.value===''?-1:Number(problemChoice.value);if(!problems[i]?.langs.includes(problemLanguage.value))return;if(!switchWorkspace(problemLanguage.value,i))return;problemDialog.close();status.textContent='문제를 선택했어요. 코드를 작성한 뒤 예제 검사를 눌러 보세요.';editor.focus()};
-$('freeMode').addEventListener('click',()=>{if(switchWorkspace(language.value,-1))status.textContent='자유 코딩 모드입니다.'});
+$('startProblem').onclick=async()=>{const i=problemChoice.value===''?-1:Number(problemChoice.value);if(!problems[i]?.langs.includes(problemLanguage.value))return;if(!await switchWorkspace(problemLanguage.value,i))return;problemDialog.close();status.textContent='문제를 선택했어요. 코드를 작성한 뒤 예제 검사를 눌러 보세요.';editor.focus()};
+$('freeMode').addEventListener('click',async()=>{if(await switchWorkspace(language.value,-1))status.textContent='자유 코딩 모드입니다.'});
 function runHtml(){preview.hidden=false;output.textContent='미리보기에서 웹 페이지를 확인하세요.';preview.srcdoc=editor.value;return editor.value}
-async function runPython(){const source=editor.value,runIndex=current,runLanguage=language.value;const isCurrent=()=>current===runIndex&&language.value===runLanguage&&editor.value===source;if(!window.loadPyodide){if(isCurrent())status.textContent='Python 실행 환경을 불러오는 중…';scriptLoading??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js';s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Python 실행 환경 다운로드 실패'))};document.head.append(s)}).catch(error=>{scriptLoading=null;throw error});await scriptLoading}if(!pyodide){loading??=window.loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'}).catch(error=>{loading=null;throw error});pyodide=await loading}let lines=[];pyodide.setStdout({batched:s=>lines.push(s)});pyodide.setStderr({batched:s=>lines.push(s)});try{await pyodide.runPythonAsync(source)}finally{if(isCurrent())output.textContent=lines.join('\n')}return lines.join('\n')}
+function ensurePythonScript(){
+ if(typeof window.loadPyodide==='function')return Promise.resolve();
+ if(!scriptLoading){
+  scriptLoading=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');let settled=false,timer;
+   const finish=error=>{
+    if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;
+    if(error){script.remove();reject(error)}else resolve();
+   };
+   script.src='https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js';
+   script.onload=()=>finish(typeof window.loadPyodide==='function'?null:Error('Python 실행 환경을 초기화하지 못했어요.'));
+   script.onerror=()=>finish(Error('Python 실행 환경 다운로드 실패'));
+   timer=setTimeout(()=>finish(Error('Python 실행 환경 다운로드 시간이 초과됐어요. 연결을 확인하고 다시 실행하세요.')),15000);
+   try{document.head.append(script)}catch(error){finish(error)}
+  }).finally(()=>{scriptLoading=null});
+ }
+ return scriptLoading;
+}
+async function runPython(){const source=editor.value,runIndex=current,runLanguage=language.value;const isCurrent=()=>current===runIndex&&language.value===runLanguage&&editor.value===source;if(typeof window.loadPyodide!=='function'){if(isCurrent())status.textContent='Python 실행 환경을 불러오는 중…';await ensurePythonScript()}if(!pyodide){loading??=window.loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'}).catch(error=>{loading=null;throw error});pyodide=await loading}let lines=[];pyodide.setStdout({batched:s=>lines.push(s)});pyodide.setStderr({batched:s=>lines.push(s)});try{await pyodide.runPythonAsync(source)}finally{if(isCurrent())output.textContent=lines.join('\n')}return lines.join('\n')}
 
 function runFw(trace=null){
  const src=editor.value.replace(/(\[[^\]\n]*\])|\/\/[^\n]*/g,(match,output)=>output??'').replace(/^\s*import\s*<basic>\s*$/gm,'');
@@ -395,7 +447,7 @@ function runFw(trace=null){
  block(0,lines.length);if(trace)trace({line:null,vars:{...vars},printed:printed.slice(0,4000)});output.textContent=printed;return printed;
 }
 
-async function run(){save();status.textContent='';preview.hidden=true;output.textContent='';if(language.value==='html')return runHtml();if(language.value==='python')return await runPython();if(language.value==='fw')return runFw();return await runNative()}
+async function run(){if(transitionBusy)throw Error('작업 전환 중이에요. 잠시 후 다시 실행하세요.');save();status.textContent='';preview.hidden=true;output.textContent='';if(language.value==='html')return runHtml();if(language.value==='python')return await runPython();if(language.value==='fw')return runFw();return await runNative()}
 $('run').onclick=async()=>{const runIndex=current,runLanguage=language.value,runCode=editor.value;try{await run();if(current===runIndex&&language.value===runLanguage&&editor.value===runCode)status.textContent='실행 완료'}catch(e){if(current===runIndex&&language.value===runLanguage&&editor.value===runCode){status.textContent='실행 실패';output.textContent=String(e)}}};
 function checkHtmlExample(source,p){const doc=new DOMParser().parseFromString(source,'text/html'),rule=p.htmlCheck;if(p.site){
  const m=doc.querySelector('main'),has=(root,selector)=>!!root?.querySelector(selector)?.textContent.trim();
@@ -404,10 +456,14 @@ function checkHtmlExample(source,p){const doc=new DOMParser().parseFromString(so
  if(p.site>=3&&!(m.style.maxWidth&&m.style.padding&&(m.style.background||m.style.backgroundColor)))return false;
  return p.site<4||[...m.querySelectorAll('details')].some(d=>has(d,':scope > summary')&&has(d,':scope > p'));
 }if(!rule)return doc.querySelector('h1')?.textContent.trim()===p.expected;const nodes=doc.querySelectorAll(rule.selector),node=nodes[0];if(!node)return false;if(rule.count!==undefined&&nodes.length!==rule.count)return false;if(rule.text!==undefined&&node.textContent.trim()!==rule.text)return false;if(rule.attribute&&node.getAttribute(rule.attribute)!==rule.value)return false;if(rule.also&&!doc.querySelector(rule.also))return false;if(rule.styleProperty&&node.style.getPropertyValue(rule.styleProperty).trim()!==rule.styleValue)return false;if(rule.secondProperty&&node.style.getPropertyValue(rule.secondProperty).trim()!==rule.secondValue)return false;return true;}
-$('check').onclick=async()=>{const p=problems[current];if(!p){status.textContent='먼저 문제를 선택하세요.';return}if(!p.langs.includes(language.value)){status.textContent='이 문제에서 지원하는 언어를 선택하세요.';return}const checkedIndex=current,checkedLanguage=language.value,checkedCode=editor.value;try{const result=await run();if(current!==checkedIndex||language.value!==checkedLanguage||editor.value!==checkedCode)return;const pass=checkedLanguage==='html'?checkHtmlExample(result,p):result.trim()===p.expected;const saved=pass?markSolved(checkedIndex):false;if(pass){saveLanguageSolved(checkedIndex,checkedLanguage);renderEduRecommendations();}if(pass&&saved&&p.site===4){status.textContent='✓ 웹 제작 완료! 미리보기에서 안내를 열어 보고 파일 내려받기로 저장하세요.';return}if(pass&&saved){const group=difficultyGroups.find(g=>g.ids.includes(checkedIndex));const ids=group?availableProblems(group,checkedLanguage):[];const next=ids[ids.indexOf(checkedIndex)+1];if(next!==undefined){if(!switchWorkspace(checkedLanguage,next)){status.textContent='✅ 예제 통과! 작업 저장 또는 불러오기 실패로 현재 문제를 유지합니다.';return}status.textContent='✅ '+p.title+' 예제 통과! 다음 문제로 이동했어요.';return}status.textContent='✅ 예제 통과! 이 언어·난이도의 마지막 문제입니다. 문제 풀기에서 다른 난이도를 선택하세요.';return}status.textContent=pass?(saved?'✅ 예제 통과! 학습 진도에 저장했어요. (공식 전체 채점 아님)':'✅ 예제 통과! 브라우저 저장소 오류로 학습 진도는 저장하지 못했어요.'):p.site?'앞 단계의 내용과 이번 단계의 조건을 확인하세요. 작성 예시도 열어 볼 수 있어요.':'❌ 예제 불일치';}catch(e){if(current===checkedIndex&&language.value===checkedLanguage&&editor.value===checkedCode){status.textContent='검사 실패';output.textContent=String(e)}}};
-$('reset').onclick=()=>{if(!draftReadable){status.textContent='기존 작업을 읽지 못했으므로 초기화하지 않습니다. 먼저 코드를 내려받고 새로고침해 확인하세요.';return}if(!confirm('현재 언어의 저장된 코드를 초기화할까요? 표준 입력도 함께 삭제됩니다.'))return;if(!writeDraft(null,null)){status.textContent='현재 작업을 초기화하지 못했습니다. 저장 안내를 확인하세요.';return}load();savePosition('현재 작업 초기화 완료')};
+$('check').onclick=async()=>{const p=problems[current];if(!p){status.textContent='먼저 문제를 선택하세요.';return}if(!p.langs.includes(language.value)){status.textContent='이 문제에서 지원하는 언어를 선택하세요.';return}const checkedIndex=current,checkedLanguage=language.value,checkedCode=editor.value;try{const result=await run();if(current!==checkedIndex||language.value!==checkedLanguage||editor.value!==checkedCode)return;const pass=checkedLanguage==='html'?checkHtmlExample(result,p):result.trim()===p.expected;const saved=pass?markSolved(checkedIndex):false;if(pass){saveLanguageSolved(checkedIndex,checkedLanguage);renderEduRecommendations();}if(pass&&saved&&p.site===4){status.textContent='✓ 웹 제작 완료! 미리보기에서 안내를 열어 보고 파일 내려받기로 저장하세요.';return}if(pass&&saved){const group=difficultyGroups.find(g=>g.ids.includes(checkedIndex));const ids=group?availableProblems(group,checkedLanguage):[];const next=ids[ids.indexOf(checkedIndex)+1];if(next!==undefined){if(!await switchWorkspace(checkedLanguage,next)){status.textContent='✅ 예제 통과! 작업 저장 또는 불러오기 실패로 현재 문제를 유지합니다.';return}status.textContent='✅ '+p.title+' 예제 통과! 다음 문제로 이동했어요.';return}status.textContent='✅ 예제 통과! 이 언어·난이도의 마지막 문제입니다. 문제 풀기에서 다른 난이도를 선택하세요.';return}status.textContent=pass?(saved?'✅ 예제 통과! 학습 진도에 저장했어요. (공식 전체 채점 아님)':'✅ 예제 통과! 브라우저 저장소 오류로 학습 진도는 저장하지 못했어요.'):p.site?'앞 단계의 내용과 이번 단계의 조건을 확인하세요. 작성 예시도 열어 볼 수 있어요.':'❌ 예제 불일치';}catch(e){if(current===checkedIndex&&language.value===checkedLanguage&&editor.value===checkedCode){status.textContent='검사 실패';output.textContent=String(e)}}};
+$('reset').onclick=async()=>{if(transitionBusy)return;if(!draftReadable){status.textContent='기존 작업을 읽지 못했으므로 초기화하지 않습니다. 먼저 코드를 내려받고 새로고침해 확인하세요.';return}if(!confirm('현재 언어의 저장된 코드를 초기화할까요? 표준 입력도 함께 삭제됩니다.'))return;setTransitionBusy(true);try{
+ const lang=loadedLanguage,index=current;
+ if(!await enqueueDraft(()=>usingDraftLock(lang,index,()=>writeDraft(lang,index,null,null)))){status.textContent='현재 작업을 초기화하지 못했습니다. 저장 안내를 확인하세요.';return}
+ if(!load()){draftReadable=false;status.textContent='초기화는 저장됐지만 작업을 읽지 못했어요. 새로고침해 확인하세요.';return}savePosition('현재 작업 초기화 완료')
+ }finally{setTransitionBusy(false)}};
 $('download').onclick=()=>{save();const ext={html:'html',python:'py',c:'c',cpp:'cpp',java:'java',fw:'fw'}[language.value];const blob=new Blob([editor.value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=language.value==='java'?'Main.java':'formwheel-code.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-restoreWorkspace();renderList();renderProblem();load(true);const eduQuery=new URLSearchParams(location.search);const eduProblem=eduQuery.get('problem'),eduLanguage=eduQuery.get('lang');if(eduProblem!==null&&/^\d+$/.test(eduProblem)&&Object.values(eduTopics).some(t=>t.index===Number(eduProblem)&&t.lang===eduLanguage)){if(openEduPractice(Number(eduProblem),eduLanguage))status.textContent='EDU 연결 실습을 열었어요.';}renderEduRecommendations();
+restoreWorkspace();renderList();renderProblem();load(true);const eduQuery=new URLSearchParams(location.search);const eduProblem=eduQuery.get('problem'),eduLanguage=eduQuery.get('lang');if(eduProblem!==null&&/^\d+$/.test(eduProblem)&&Object.values(eduTopics).some(t=>t.index===Number(eduProblem)&&t.lang===eduLanguage)){Promise.resolve(openEduPractice(Number(eduProblem),eduLanguage)).then(ok=>{if(ok)status.textContent='EDU 연결 실습을 열었어요.';});}renderEduRecommendations();
 const tc=document.createElement('details');tc.id='test-case-studio';tc.innerHTML='<summary>TEST CASE STUDIO · 다중 테스트</summary><p>C/C++/Java 전용. 기존 실행 서버에 코드와 입력을 전송합니다. 최대 5개 순차 실행, 출력 앞뒤 공백 제외 비교.</p><div id="tc-rows"></div><button type="button" id="tc-add">테스트 추가</button> <button type="button" id="tc-run">전체 실행</button><p id="tc-status" role="status"></p>';document.getElementById('stdin').after(tc);
 const tcRows=$('tc-rows');let tcBusy=false;
 function tcAdd(){if(tcBusy||tcRows.children.length>=5)return;const row=document.createElement('div');row.style.cssText='display:grid;gap:6px;margin:8px 0';row.innerHTML='<label>입력<textarea rows="2" data-input></textarea></label><label>예상 출력<textarea rows="2" data-expected></textarea></label><button type="button">삭제</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere" data-result></pre>';row.querySelector('button').onclick=()=>{if(!tcBusy)row.remove()};tcRows.append(row)}
