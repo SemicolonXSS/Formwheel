@@ -66,7 +66,7 @@ const names={"parking":["FORM PARKING","퍼즐"],"escape":["Escape","퍼즐"],"d
 Object.assign(names,{"nexus":["FORM NEXUS","게임"],"eokgga":["억까 맞추기.io","퍼즐"],"prompt":["PROMPT","창작"],"two":["TWO","도구"],"time-capsule":["TIME CAPSULE","도구"],"fork-lab":["FORK LAB","도구"],"impact-map":["IMPACT MAP","도구"],"project-rush":["PROJECT RUSH","게임"],"unite":["UNITE FINALE","도구"],"secol-lab":["SECOL LAB","도구"],"passport":["PLAY PASSPORT","도구"],"hall-of-fame":["명예의 전당","도구"],"workshop":["Workshop","창작"],"tycoon":["CITY TYCOON","게임"],"pixel-war":["PIXEL WAR","게임"],"atom":["Atom","도구"],"alarm":["ALARM","도구"],"daily-challenge":["DAILY CHALLENGE","게임"],"sns":["Formwheel SNS","도구"],"beta-lab":["BETA LAB","도구"],"festival":["Game Festival","게임"],"party":["Party","도구"],"sports":["Sports","게임"],"board":["Board","게임"],"sync":["SYNC","게임"],"glitch":["Glitch","게임"],"form":["Form","창작"],"decode":["Decode","도구"],"edit":["Edit","창작"],"tool":["Tool","도구"],"vote":["Vote","도구"],"check":["Check","도구"],"note":["Note","창작"],"chat":["Chat","도구"],"ai":["AI","도구"],"wiki":["Wiki","도구"],"aqs":["AQS","도구"],"spotlight":["Spotlight","도구"],"territory":["Territory","게임"],"cook":["Cook","게임"],"spy":["Spy","게임"],"clicker":["Clicker","게임"],"time":["Time","게임"],"balance":["Balance","게임"],"vault":["Vault","도구"]});
 const rank=rows=>[...rows].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0])));
 const sum=rows=>rows.reduce((n,r)=>n+r[1],0);
-const days=86400000,kst=9*3600000,dayKey=t=>Math.floor((t+kst)/days),dayLabel=k=>new Date(k*days).toISOString().slice(0,10);
+const kst=9*3600000;
 const weekdays=["일","월","화","수","목","금","토"];
 function bars(rows,suffix="회",limit=7){
  const max=Math.max(1,...rows.map(r=>r[1]));
@@ -84,105 +84,6 @@ function localHistory(){
  return api.browserHistory(read("fw:hub:home:v1"),read("fw:hub:guest:v1"),names);
 }
 function localRows(){return localHistory().rows}
-function personalData(raw){
- const start=dayKey(Date.UTC(year,0,1)-kst),end=dayKey(Date.UTC(year+1,0,1)-kst),today=dayKey(Date.now());
- const projects=[],active=new Map(),months=new Map(),groups=new Map();let engaged=0,visits=0;
- for(const [id,[name,group]] of Object.entries(names)){
-  let count=0;
-  for(const [k,v] of Object.entries(raw?.[id]||{})){
-   const d=Number(k);
-   if(!/^\d{5}$/.test(k)||d<start||d>=end||d>today||!Number.isSafeInteger(v?.count)||v.count<1||v.count>48||!Number.isSafeInteger(v.lastAt)||v.lastAt>Date.now()||dayKey(v.lastAt)!==d)continue;
-   count+=v.count;visits+=v.count;engaged+=Number(v.engaged===true);active.set(d,(active.get(d)||0)+v.count);
-   const m=dayLabel(d).slice(0,7);months.set(m,(months.get(m)||0)+v.count);groups.set(group,(groups.get(group)||0)+v.count);
-  }
-  if(count)projects.push([name,count]);
- }
- return {projects:rank(projects),days:[...active].sort((a,b)=>a[0]-b[0]),months:[...months].sort((a,b)=>a[0].localeCompare(b[0])),groups:rank([...groups]),engaged,visits};
-}
-let legacy=null,legacyStatus="",personal=null,personalStatus="개인 기록 자동 집계 중…",personalMode="",busy=false,ticket=0,unsub,observedUID;
-function redrawPersonal(){if(step>=10&&step<22)render()}
-async function loadPersonal(){
- if(busy)return;busy=true;const seq=++ticket;let timeout;
- if(!personal){personalStatus="개인 기록 자동 집계 중…";redrawPersonal()}
- try{
- const task=(async()=>{
-  const [a,b,d]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js")]);
-  const app=a.getApps().find(x=>x.name==="[DEFAULT]")||a.initializeApp({apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"});
-  const auth=b.getAuth(app);await auth.authStateReady();if(seq!==ticket)return;
-  const user=auth.currentUser,uid=user?.uid??null;
-  if(observedUID!==uid){personal=null;legacy=null;legacyStatus="";personalMode="";observedUID=uid;resetQuiz();redrawPersonal()}
-  if(!unsub)unsub=b.onAuthStateChanged(auth,u=>{
-   const next=u?.uid??null;if(next===observedUID)return;
-   observedUID=next;ticket++;personal=null;legacy=null;legacyStatus="";personalMode="";busy=false;personalStatus="개인 기록 자동 갱신 중…";resetQuiz();void loadPersonal();
-  });
-  if(!uid){personalStatus="이 브라우저에 연결된 계정·익명 세션 기록이 없어요. 브라우저 기록은 자동으로 집계됩니다.";return}
-  const db=d.getDatabase(app);
-  const readOwn=async path=>{
-   let timer;
-   try{return {ok:true,value:(await Promise.race([d.get(d.ref(db,"formwheelV2/"+path+"/"+uid)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("timeout")),6500)})])).val()}}
-   catch{return {ok:false,value:null}}finally{clearTimeout(timer)}
-  };
-  const [activity,home,visitor]=await Promise.all([readOwn("formRankActivity"),
-   live&&!user.isAnonymous?readOwn("hubHomes"):Promise.resolve({ok:true,value:null}),
-   live?readOwn("visitorStats/uniqueVisitors"):Promise.resolve({ok:true,value:null})]);
-  if(seq!==ticket||auth.currentUser?.uid!==uid)return;
-  if(activity.ok)personal=personalData(activity.value);
-  if(live){
-   // Keep successful sources independently; denied reads are not treated as zero.
-   legacy=api.legacyData(home.value,visitor.value,names);
-   legacyStatus=home.ok&&visitor.ok?"":"일부 누적 기록을 읽지 못했어요. 연결 시 다시 확인합니다.";
-  }
-  personalMode=user.isAnonymous?"게스트 익명 세션":"내 계정";
-  personalStatus=!activity.ok?"FormRank 날짜별 기록 조회 실패 · 연결 시 다시 확인합니다.":personal.visits?"개인 기록 자동 집계 완료":"해당 연도에 날짜별 집계된 기록이 없어요.";
- })();
- await Promise.race([task,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("timeout")),10000)})]);
- }catch{if(seq===ticket){ticket++;busy=false;personalStatus="개인 기록 연결을 확인하는 중이에요. 연결이 복구되면 자동 갱신합니다.";if(!personal)personalMode="";redrawPersonal()}}
- finally{clearTimeout(timeout);if(seq===ticket){busy=false;redrawPersonal()}}
-}
-function mySlide(label,title,body,history){return ()=>{
- heading(label,title);
- if(personal?.visits){body(personal);note(personalMode+" · "+year+"년 FormRank 날짜별 기록 · 미집계 활동 제외")}
- if(!personal?.visits||personalStatus!=="개인 기록 자동 집계 완료")note(personalStatus);
- if(history&&live){
-  if(legacy){history(legacy);if(legacyStatus)note(legacyStatus)}
-  else if(!busy)note("누적 계정 기록을 확인할 수 없어요.");
-  if(history===historySummary||history===historyFavorites){
-   const local=localHistory();
-   if(local.rows.length){
-    story.append(el("h3","이 브라우저의 누적 기록"));
-    note(local.source+" · 계정과 별도 표시 · 중복 가능");
-    if(history===historySummary)metric("저장된 프로젝트 열기",sum(local.rows.map(r=>[r.name,r.count])));
-    else bars(rank(local.rows.map(r=>[r.name,r.count])),"회",5);
-   }
-   if(history===historySummary&&!busy)note("집계 출처 확인: FormRank "+(personal?.visits??"조회 불가")+"회 · 계정 허브 "+(legacy?.opens.length??"조회 불가")+"개 · 기존 방문 "+(legacy?.visits.length??"조회 불가")+"개 · 브라우저 "+local.rows.length+"개");
-  }
- }
- if(!personal?.visits&&!busy){const b=el("button","브라우저 기록 보기");b.type="button";b.onclick=()=>{step=22;render(true)};story.append(b)}
-}}
-function durationText(ms){const minutes=Math.floor(ms/60000);return minutes>=60?Math.floor(minutes/60)+"시간 "+minutes%60+"분":minutes>0?minutes+"분":Math.floor(ms/1000)+"초"}
-function historyLabel(label){story.append(el("h3",label));note("현재 계정·익명 세션의 저장된 누적 기록 · FormRank 도입 전후 포함 가능 · 연간 횟수와 합산하지 않음")}
-function historySummary(h){
- if(h.firstSeen||h.visitCount!==null||h.opens.length||h.visits.length){
-  historyLabel("누적 활동");
-  if(h.firstSeen)note("Formwheel 첫 방문: "+dateFmt(h.firstSeen));
-  if(h.visitCount!==null)metric("사이트 방문 세션",h.visitCount);
-  if(h.opens.length)metric("허브 프로젝트 열기 합계",sum(h.opens));
-  if(h.visits.length)metric("기존 프로젝트 방문 합계",sum(h.visits));
- }
-}
-function historyFavorites(h){
- if(h.opens.length){historyLabel("누적 허브 열기 TOP");bars(h.opens,"회",5)}
- if(h.visits.length){historyLabel("기존 방문 기록 TOP");bars(h.visits,"회",5)}
-}
-function historyDuration(h){
- if(h.totalMs!==null||h.duration.length){historyLabel("누적 보이는 화면 체류 시간");
-  if(h.totalMs!==null)story.append(el("p","사이트 누적 체류"),el("div",durationText(h.totalMs),"big"));
-  for(const [name,ms] of h.duration.slice(0,5))story.append(el("p",name+" · "+durationText(ms)));
-  note("저장된 화면 체류 시간이며 실제 게임 플레이 시간은 아닙니다.");
- }
-}
-
-
 let quizSnapshot=null,quizAnswers=new Map(),quizWaiting=false;
 function resetQuiz(){quizSnapshot=null;quizAnswers=new Map()}
 function shuffle(values){const a=[...new Set(values)];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -200,28 +101,7 @@ function countQuestion(title,n,unit){
 }
 function buildQuiz(){
  const allNames=Object.values(names).map(x=>x[0]),allGroups=[...new Set(Object.values(names).map(x=>x[1]))];
- const local=localRows(),cloud=live&&legacy&&(legacy.opens.length?legacy.opens:legacy.visits);
- const historical=cloud?.length?cloud:live?local.map(r=>[r.name,r.count]):[];
- if(historical.length){
-  const isBrowser=!cloud?.length,isOpen=isBrowser||legacy.opens.length>0,source=isOpen?"허브 열기":"기존 프로젝트 방문";
-  const p=personal,groups=new Map();
-  for(const [name,n] of historical){const g=Object.values(names).find(x=>x[0]===name)?.[1];if(g)groups.set(g,(groups.get(g)||0)+n)}
-  return {source:(isBrowser?"이 브라우저":personalMode)+" · 누적 "+source+" 기록 (연간 수치 아님)"+(p?.visits?" · 날짜별 문항은 "+year+"년 FormRank 기준":""),questions:[
-   topQuestion("누적 "+source+"가 가장 많았던 프로젝트는?",historical,allNames,"회"),
-   countQuestion("누적 "+source+" 횟수는?",sum(historical),"회"),
-   topQuestion("누적 기록에서 가장 자주 탐색한 분야는?",[...groups],allGroups,"회"),
-   p?.visits?topQuestion("FormRank 방문 횟수가 가장 많았던 달은?",p.months.map(([m,n])=>[Number(m.slice(5))+"월",n]),Array.from({length:12},(_,i)=>(i+1)+"월"),"회"):countQuestion("누적 기록에 나타난 프로젝트 수는?",historical.length,"개")
-  ]};
- }
- if(personal?.visits){
-  const p=personal;
-  return {source:personalMode+" · "+year+"년 집계 기록",questions:[
-   topQuestion("내가 가장 많이 방문한 프로젝트는?",p.projects,allNames,"회"),
-   countQuestion("올해 기록된 프로젝트 방문 횟수는?",p.visits,"회"),
-   topQuestion("내가 가장 자주 탐색한 분야는?",p.groups,allGroups,"회"),
-   topQuestion("방문 횟수가 가장 많았던 달은?",p.months.map(([m,n])=>[Number(m.slice(5))+"월",n]),Array.from({length:12},(_,i)=>(i+1)+"월"),"회")
-  ]};
- }
+ const local=localRows();
  if(local.length){
   const groups=new Map();for(const r of local)groups.set(r.group,(groups.get(r.group)||0)+r.count);
   const recent=Math.max(...local.map(r=>r.last));
@@ -240,7 +120,7 @@ function buildQuiz(){
  ]};
 }
 function getQuiz(){
- if(!quizSnapshot&&!busy)quizSnapshot=buildQuiz();
+ if(!quizSnapshot)quizSnapshot=buildQuiz();
  return quizSnapshot;
 }
 function quizCard(index){return ()=>{
@@ -295,22 +175,15 @@ const slides=[
  ()=>{heading("WORLD","세계와 연결되다");if(!live)return note("지난 연도 국가별 스냅샷은 없어요.");const r=publicGroup("countries").filter(([k])=>/^[A-Z]{2}$/.test(k));if(!r.length)return noPublic();metric("공개 집계 국가·지역",r.length);const display=typeof Intl.DisplayNames==="function"?new Intl.DisplayNames(["ko"],{type:"region"}):null;bars(r.map(([k,n])=>[display?.of(k)||k,n]),"명",5);snapshotNote()},
  ()=>{heading("DISCOVERY","어디서 찾아왔을까?");if(!live)return note("지난 연도 유입 경로 스냅샷은 없어요.");const r=publicGroup("channels");if(!r.length)return noPublic();bars(r,"명");snapshotNote()},
  quizCard(0),quizCard(1),quizCard(2),quizCard(3),quizSummary,
- mySlide("MY REWIND","나의 "+year+"년",p=>{metric("기록된 프로젝트 방문 횟수",p.visits);metric("방문한 프로젝트",p.projects.length)},historySummary),
- mySlide("MY FAVORITES","내가 가장 자주 연 프로젝트",p=>{story.append(el("div",p.projects[0][0],"big"));bars(p.projects,"회",5)},historyFavorites),
- mySlide("MY MONTHS","나의 월별 기록",p=>{bars(p.months,"회",12)}),
- mySlide("MY DAYS","나의 방문 날짜",p=>{metric("기록된 활동 날짜",p.days.length);note("첫 기록: "+dayLabel(p.days[0][0]));note("마지막 기록: "+dayLabel(p.days.at(-1)[0]))}),
- mySlide("MY GENRE","내가 탐색한 분야",p=>{bars(p.groups,"회",6)}),
- mySlide("MY PEAK","가장 많이 방문한 날",p=>{const best=rank(p.days)[0];metric(dayLabel(best[0]),best[1]);note("방문 횟수 기준이며 플레이 시간은 아닙니다.")}),
- mySlide("MY FOCUS","집계된 참여 기록",p=>{metric("60초 이상 활동 확인 프로젝트·일",p.engaged);note("정확한 플레이 시간이나 실력 점수가 아닙니다.")},historyDuration),
- ()=>{heading("THIS BROWSER","이 브라우저의 발자취");const r=localRows();if(!r.length)return note("이 브라우저에 저장된 지원 프로젝트 기록이 없어요.");metric("저장된 누적 프로젝트 열기 횟수",r.reduce((n,v)=>n+v.count,0));metric("기록된 프로젝트",r.length);note(localHistory().source+" · 브라우저 저장 기록은 계정과 동기화됐을 수 있으며 연간 합계는 아닙니다.")},
+ ()=>{heading("THIS BROWSER","이 브라우저의 누적 기록");const r=localRows();if(!r.length)return note("이 브라우저에 저장된 지원 프로젝트 기록이 없어요.");metric("저장된 누적 프로젝트 열기 횟수",r.reduce((n,v)=>n+v.count,0));metric("기록된 프로젝트",r.length);note(localHistory().source+" · 브라우저 저장 기록은 계정과 동기화됐을 수 있으며 연간 합계는 아닙니다.")},
  ()=>{heading("BROWSER FAVORITES","자주 연 프로젝트");const r=rank(localRows().map(x=>[x.name,x.count]));if(!r.length)return note("브라우저에 저장된 지원 프로젝트 기록이 없어요.");bars(r,"회",6);note("브라우저의 누적 기록 기준입니다.")},
- ()=>{heading("BROWSER RECENT","최근에 만난 프로젝트");const r=localRows().filter(x=>new Date(x.last+kst).getUTCFullYear()===year).sort((a,b)=>b.last-a.last).slice(0,5);if(!r.length)return note("선택 연도에 마지막으로 연 프로젝트 기록이 없어요.");for(const x of r)story.append(el("p",x.name+" · "+dateFmt(x.last)));note("마지막 열기 기록 기준입니다.")},
+ ()=>{heading("BROWSER RECENT","최근에 만난 프로젝트");const r=localRows().sort((a,b)=>b.last-a.last).slice(0,5);if(!r.length)return note("이 브라우저에 마지막 열기 기록이 없어요.");for(const x of r)story.append(el("p",x.name+" · "+dateFmt(x.last)));note("현재 브라우저의 마지막 열기 기록입니다. 연간 기록은 아닙니다.")},
  ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("개인 기록은 공유 링크에 포함되지 않으며, 새로운 통계 저장은 하지 않습니다. 미집계 수치는 만들지 않습니다.")}
 
 ];
 const motion=window.matchMedia?.("(prefers-reduced-motion: reduce)"),playButton=$("rewind-play"),segments=$("rewind-segments");
 let playing=!motion?.matches,elapsed=0,lastTick=performance.now(),shown=-1,touching=false,segmentFills=[];
-const slideDuration=()=>[2,4,5,8,9,16,17,19,23,24].includes(step)?14000:9500;
+const slideDuration=()=>[2,4,5,8,9,16,17].includes(step)?14000:9500;
 if(segments){segments.hidden=false;for(let i=0;i<slides.length;i++){const track=el("span",undefined,"segment"),fill=el("span",undefined,"segment-fill");track.append(fill);segments.append(track);segmentFills.push(fill)}}
 function syncPlayback(){
  const done=step===slides.length-1;if(done)playing=false;
@@ -324,9 +197,9 @@ function paintProgress(){
 }
 function render(focus=false){
  const changed=shown!==step;quizWaiting=false;
- if(changed){shown=step;elapsed=0;lastTick=performance.now();story.dataset.scene=step===0?"intro":step<10?"world":step<15?"quiz":step<22?"personal":step<25?"browser":"final"}
+ if(changed){shown=step;elapsed=0;lastTick=performance.now();story.dataset.scene=step===0?"intro":step<10?"world":step<15?"quiz":step<18?"browser":"final"}
  slides[step]();$("step").textContent=(step+1)+" / "+slides.length;
- const jump=$("rewind-jump");if(jump)jump.value=String(step>=25?25:step>=22?22:step>=15?15:step>=10?10:step>=1?1:0);
+ const jump=$("rewind-jump");if(jump)jump.value=String(step>=18?18:step>=15?15:step>=10?10:step>=1?1:0);
  $("prev").disabled=step===0;$("next").disabled=step===slides.length-1;syncPlayback();paintProgress();
  if(changed&&!motion?.matches&&story.animate)story.animate([{opacity:.72,transform:"translateY(9px) scale(.99)"},{opacity:1,transform:"translateY(0) scale(1)"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"});
  if(focus)story.focus();
@@ -338,12 +211,12 @@ function togglePlayback(){
 }
 function tickStory(){
  const t=performance.now(),delta=Math.max(0,Math.min(250,t-lastTick));lastTick=t;
- if(!playing||document.hidden||touching||(step>0&&step<10&&!loaded)||(step>=10&&step<22&&busy)||quizWaiting)return;
+ if(!playing||document.hidden||touching||(step>0&&step<10&&!loaded)||quizWaiting)return;
  elapsed+=delta;paintProgress();if(elapsed>=slideDuration())change(1,false);
 }
 if(playButton)playButton.onclick=togglePlayback;
 motion?.addEventListener?.("change",event=>{if(event.matches&&playing){playing=false;syncPlayback()}});
-controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,22,25].includes(i)){step=i;render(true)}}}
+controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,18].includes(i)){step=i;render(true)}}}
 $("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
 document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,button,input,textarea,a"))return;if(e.key==="ArrowLeft"){e.preventDefault();change(-1)}if(e.key==="ArrowRight"){e.preventDefault();change(1)}if(e.code==="Space"){e.preventDefault();togglePlayback()}});
 setInterval(tickStory,100);
@@ -364,15 +237,15 @@ async function refresh(){
  analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if(step>0&&step<10)render();
 }
 function refreshAll(){
- void refresh();void loadPersonal();
- if(step>=22&&step<25)render();
+ void refresh();
+ if(step>=15&&step<18)render();
 }
 render();refreshAll();
 setInterval(()=>{if(!document.hidden)refreshAll()},300000);
 window.addEventListener("pageshow",e=>{if(api.schedule().open!==season.open||api.schedule().year!==season.year)location.reload();else if(e.persisted)refreshAll()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload();else refreshAll()});
 window.addEventListener("online",refreshAll);
-window.addEventListener("storage",e=>{if((e.key===null||e.key==="fw:hub:guest:v1"||e.key==="fw:hub:home:v1")&&step>=22&&step<25)render()});
+window.addEventListener("storage",e=>{if((e.key===null||e.key==="fw:hub:guest:v1"||e.key==="fw:hub:home:v1")&&step>=15&&step<18)render()});
 setInterval(()=>{const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload()},30000);
 }
 })();

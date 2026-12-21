@@ -48,24 +48,6 @@
   if(names.typing)aliases.set("typinglab",names.typing[0]);
   return id=>aliases.get(key(id))||aliases.get(key(id).replace(/^formwheel(?=.+)/,""));
  }
- function legacyData(home,visitor,names,now=Date.now()){
-  // Historical counters overlap with FormRank and each other. Never add sources.
-  const resolve=projectAliases(names);
-  const rows=(raw,limit,extract=v=>v)=>{
-   const result=new Map();
-   for(const [id,v] of Object.entries(raw||{})){
-    const name=resolve(id),n=extract(v);
-    if(name&&Number.isSafeInteger(n)&&n>0&&n<=limit)result.set(name,Math.max(result.get(name)||0,n));
-   }
-   return [...result].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  };
-  const validDate=n=>Number.isSafeInteger(n)&&n>0&&n<=now?n:null;
-  const bounded=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:null;
-  return {opens:rows(home?.visits,100000,v=>v&&validDate(v.last)?v.count:null),
-   visits:rows(visitor?.projectVisits,1000000),duration:rows(visitor?.projectMs,315360000000),
-   firstSeen:validDate(visitor?.firstSeen),totalMs:bounded(visitor?.totalMs,315360000000),
-   visitCount:bounded(visitor?.visitCount,Number.MAX_SAFE_INTEGER)};
- }
  function browserHistory(active,guest,names,now=Date.now()){
   const resolve=projectAliases(names),groups=new Map(Object.values(names));
   const parse=raw=>{
@@ -81,5 +63,5 @@
   const current=parse(active),saved=parse(guest);
   return current.length?{rows:current,source:"현재 브라우저 저장본"}:{rows:saved,source:"보관된 게스트 저장본"};
  }
- return Object.freeze({browserHistory,legacyData,firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
+ return Object.freeze({browserHistory,firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
 });
