@@ -147,6 +147,53 @@ function quizSummary(){
  note(set.source);const b=el("button","퀴즈 다시 하기");b.type="button";b.onclick=()=>{resetQuiz();step=10;render(true)};story.append(b);
 }
 
+function browserCard(label,title,draw){return ()=>{
+ heading(label,title);const h=localHistory(),r=h.rows;
+ if(!r.length)return note("이 브라우저에 저장된 프로젝트 기록이 없어요.");
+ draw(r,h);
+}}
+const pairs=r=>r.map(x=>[x.name,x.count]);
+function countBy(r,key,value=()=>1){
+ const m=new Map();for(const x of r){const k=key(x);m.set(k,(m.get(k)||0)+value(x))}
+ return [...m];
+}
+const browserSlides=[
+ browserCard("MY REWIND","나의 누적 기록",(r,h)=>{
+  metric("누적 프로젝트 열기 횟수",sum(pairs(r)));metric("열어 본 프로젝트",r.length);
+  note(h.source+" · 연간 수치가 아닌 브라우저 누적 기록입니다.");
+ }),
+ browserCard("MY FAVORITES","내가 가장 자주 연 프로젝트",r=>bars(rank(pairs(r)),"회",5)),
+ browserCard("MY GENRE","내가 가장 자주 탐색한 분야",r=>bars(rank(countBy(r,x=>x.group,x=>x.count)),"회",8)),
+ browserCard("MY RECENT","최근에 만난 프로젝트",r=>{
+  for(const x of [...r].sort((a,b)=>b.last-a.last).slice(0,5))story.append(el("p",x.name+" · "+dateFmt(x.last)));
+ }),
+ browserCard("MY RETURN","다시 찾아간 프로젝트",r=>{
+  const repeated=r.filter(x=>x.count>1);metric("두 번 이상 연 프로젝트",repeated.length);
+  metric("첫 열기 이후 추가로 연 횟수",sum(pairs(r))-r.length);
+ }),
+ browserCard("MY DISCOVERY","한 번 열어 본 프로젝트",r=>{
+  const once=r.filter(x=>x.count===1);metric("한 번 열린 프로젝트",once.length);
+  if(once.length)story.append(el("p",[...once].sort((a,b)=>b.last-a.last).slice(0,8).map(x=>x.name).join(" · ")));
+ }),
+ browserCard("MY VARIETY","어떤 분야를 얼마나 탐색했을까?",r=>bars(rank(countBy(r,x=>x.group)),"개 프로젝트",8)),
+ browserCard("MY FOCUS","가장 자주 연 세 프로젝트의 비중",r=>{
+  const top=rank(pairs(r)).slice(0,3),total=sum(pairs(r));
+  story.append(el("div",Math.round(sum(top)/total*100)+"%","big"));bars(top,"회",3);
+  note("전체 누적 열기 중 차지하는 비중");
+ }),
+ browserCard("MY AVERAGE","프로젝트마다 얼마나 자주 열었을까?",r=>{
+  const average=sum(pairs(r))/r.length;
+  story.append(el("div",average.toLocaleString("ko-KR",{maximumFractionDigits:1})+"회","big"));
+  const counts=r.map(x=>x.count).sort((a,b)=>a-b),mid=Math.floor(counts.length/2);
+  const median=counts.length%2?counts[mid]:(counts[mid-1]+counts[mid])/2;
+  note("프로젝트별 누적 열기 중앙값: "+median+"회");
+ }),
+ browserCard("MY LAST OPEN","마지막으로 열었던 달",r=>{
+  const months=countBy(r,x=>new Date(x.last+kst).toISOString().slice(0,7)).sort((a,b)=>b[0].localeCompare(a[0]));
+  bars(months,"개 프로젝트",12);note("각 프로젝트의 마지막 열기 달 기준 · 월별 방문 횟수는 아닙니다.");
+ })
+];
+
 const slides=[
  ()=>{heading("FORM REWIND",year+";");story.append(el("p","Formwheel의 한 해를 돌아보세요."));note(preview?"공개 전 미리보기 · 집계는 12월 31일까지 계속됩니다.":live?"연말 프리뷰 · 집계는 12월 31일까지 계속됩니다.":"지난 연도 결산 · 현재 공개 데이터에서 해당 연도의 기록을 조회합니다.");},
  ()=>{heading("VISITOR RECORD","우리의 발자취");const rows=api.yearlyRows(analytics,year);
@@ -175,15 +222,13 @@ const slides=[
  ()=>{heading("WORLD","세계와 연결되다");if(!live)return note("지난 연도 국가별 스냅샷은 없어요.");const r=publicGroup("countries").filter(([k])=>/^[A-Z]{2}$/.test(k));if(!r.length)return noPublic();metric("공개 집계 국가·지역",r.length);const display=typeof Intl.DisplayNames==="function"?new Intl.DisplayNames(["ko"],{type:"region"}):null;bars(r.map(([k,n])=>[display?.of(k)||k,n]),"명",5);snapshotNote()},
  ()=>{heading("DISCOVERY","어디서 찾아왔을까?");if(!live)return note("지난 연도 유입 경로 스냅샷은 없어요.");const r=publicGroup("channels");if(!r.length)return noPublic();bars(r,"명");snapshotNote()},
  quizCard(0),quizCard(1),quizCard(2),quizCard(3),quizSummary,
- ()=>{heading("THIS BROWSER","이 브라우저의 누적 기록");const r=localRows();if(!r.length)return note("이 브라우저에 저장된 지원 프로젝트 기록이 없어요.");metric("저장된 누적 프로젝트 열기 횟수",r.reduce((n,v)=>n+v.count,0));metric("기록된 프로젝트",r.length);note(localHistory().source+" · 브라우저 저장 기록은 계정과 동기화됐을 수 있으며 연간 합계는 아닙니다.")},
- ()=>{heading("BROWSER FAVORITES","자주 연 프로젝트");const r=rank(localRows().map(x=>[x.name,x.count]));if(!r.length)return note("브라우저에 저장된 지원 프로젝트 기록이 없어요.");bars(r,"회",6);note("브라우저의 누적 기록 기준입니다.")},
- ()=>{heading("BROWSER RECENT","최근에 만난 프로젝트");const r=localRows().sort((a,b)=>b.last-a.last).slice(0,5);if(!r.length)return note("이 브라우저에 마지막 열기 기록이 없어요.");for(const x of r)story.append(el("p",x.name+" · "+dateFmt(x.last)));note("현재 브라우저의 마지막 열기 기록입니다. 연간 기록은 아닙니다.")},
+ ...browserSlides,
  ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("개인 기록은 공유 링크에 포함되지 않으며, 새로운 통계 저장은 하지 않습니다. 미집계 수치는 만들지 않습니다.")}
 
 ];
 const motion=window.matchMedia?.("(prefers-reduced-motion: reduce)"),playButton=$("rewind-play"),segments=$("rewind-segments");
 let playing=!motion?.matches,elapsed=0,lastTick=performance.now(),shown=-1,touching=false,segmentFills=[];
-const slideDuration=()=>[2,4,5,8,9,16,17].includes(step)?14000:9500;
+const slideDuration=()=>[2,4,5,8,9,16,17,18,21,22,24].includes(step)?14000:9500;
 if(segments){segments.hidden=false;for(let i=0;i<slides.length;i++){const track=el("span",undefined,"segment"),fill=el("span",undefined,"segment-fill");track.append(fill);segments.append(track);segmentFills.push(fill)}}
 function syncPlayback(){
  const done=step===slides.length-1;if(done)playing=false;
@@ -197,9 +242,9 @@ function paintProgress(){
 }
 function render(focus=false){
  const changed=shown!==step;quizWaiting=false;
- if(changed){shown=step;elapsed=0;lastTick=performance.now();story.dataset.scene=step===0?"intro":step<10?"world":step<15?"quiz":step<18?"browser":"final"}
+ if(changed){shown=step;elapsed=0;lastTick=performance.now();story.dataset.scene=step===0?"intro":step<10?"world":step<15?"quiz":step<25?"browser":"final"}
  slides[step]();$("step").textContent=(step+1)+" / "+slides.length;
- const jump=$("rewind-jump");if(jump)jump.value=String(step>=18?18:step>=15?15:step>=10?10:step>=1?1:0);
+ const jump=$("rewind-jump");if(jump)jump.value=String(step>=25?25:step>=15?15:step>=10?10:step>=1?1:0);
  $("prev").disabled=step===0;$("next").disabled=step===slides.length-1;syncPlayback();paintProgress();
  if(changed&&!motion?.matches&&story.animate)story.animate([{opacity:.72,transform:"translateY(9px) scale(.99)"},{opacity:1,transform:"translateY(0) scale(1)"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"});
  if(focus)story.focus();
@@ -216,7 +261,7 @@ function tickStory(){
 }
 if(playButton)playButton.onclick=togglePlayback;
 motion?.addEventListener?.("change",event=>{if(event.matches&&playing){playing=false;syncPlayback()}});
-controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,18].includes(i)){step=i;render(true)}}}
+controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,25].includes(i)){step=i;render(true)}}}
 $("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
 document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,button,input,textarea,a"))return;if(e.key==="ArrowLeft"){e.preventDefault();change(-1)}if(e.key==="ArrowRight"){e.preventDefault();change(1)}if(e.code==="Space"){e.preventDefault();togglePlayback()}});
 setInterval(tickStory,100);
@@ -238,14 +283,14 @@ async function refresh(){
 }
 function refreshAll(){
  void refresh();
- if(step>=15&&step<18)render();
+ if(step>=15&&step<25)render();
 }
 render();refreshAll();
 setInterval(()=>{if(!document.hidden)refreshAll()},300000);
 window.addEventListener("pageshow",e=>{if(api.schedule().open!==season.open||api.schedule().year!==season.year)location.reload();else if(e.persisted)refreshAll()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload();else refreshAll()});
 window.addEventListener("online",refreshAll);
-window.addEventListener("storage",e=>{if((e.key===null||e.key==="fw:hub:guest:v1"||e.key==="fw:hub:home:v1")&&step>=15&&step<18)render()});
+window.addEventListener("storage",e=>{if((e.key===null||e.key==="fw:hub:guest:v1"||e.key==="fw:hub:home:v1")&&step>=15&&step<25)render()});
 setInterval(()=>{const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload()},30000);
 }
 })();
