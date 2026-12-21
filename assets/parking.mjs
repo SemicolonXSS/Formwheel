@@ -1,8 +1,25 @@
+import "../shared/form-playback.js?v=20261222";
 import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261221-r4";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
 const storageKey="fw:parking:records:v1";
+const playback=globalThis.FormPlayback, recorder=playback.recorder();
+const replay=playback.panel($("result").parentElement,{
+ width:WIDTH,height:HEIGHT,
+ draw(c,car,meta,frames){
+  c.fillStyle="#293e40";c.fillRect(0,0,WIDTH,HEIGHT);
+  const rect=(r,fill,stroke)=>{c.save();c.translate(r.x,r.y);c.rotate(r.a);c.fillStyle=fill;c.strokeStyle=stroke;c.lineWidth=2;c.fillRect(-r.length/2,-r.width/2,r.length,r.width);c.strokeRect(-r.length/2,-r.width/2,r.length,r.width);c.restore()};
+  rect(meta.stage.target,"#2d5e55","#58f2c5");
+  meta.stage.obstacles.forEach(o=>rect(o,"#81949b","#bac9ca"));
+  c.strokeStyle="#58f2c5";c.lineWidth=3;c.beginPath();frames.forEach(({state:p},i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();
+  rect(car,car.hits?"#ff997b":meta.color,"#fff");
+ },
+ describe:car=>`기어 ${car.gear===1?"D":"R"} · 속도 ${Math.round(Math.abs(car.speed))}${car.hits?" · 충돌":car.clear?" · 주차 성공":""}`
+});
+function capture(force=false){recorder.add(state.elapsed*1000,{...state,gear},force)}
+function finishReplay(result){capture(true);replay.show(recorder.snapshot(result))}
+
 try{const data=JSON.parse(localStorage.getItem(storageKey)||"{}");if(data&&typeof data==="object"&&!Array.isArray(data))recordData=data;}catch{$("storageInfo").textContent="저장소를 사용할 수 없어 이번 실행에서만 기록을 유지합니다."}
 function options(el,names){names.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name;el.append(opt)})}
 options($("stage"),STAGES.map((name,i)=>`${i+1}. ${name}`));options($("vehicle"),VEHICLES.map(v=>v.name));
@@ -34,7 +51,7 @@ function reset(newRandom=false,fromCollision=false){
  else if(mode==="random"){if(newRandom||!randomSeed)randomSeed=(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1;seed=randomSeed;index=Math.floor(seedRandom(seed)()*STAGES.length);runKey="";}else runKey="stage:"+index+":"+v;
  $("stage").disabled=mode!=="stage";$("vehicle").disabled=mode==="daily";
  $("stage").value=String(index);$("vehicle").value=String(v);
- vehicle=VEHICLES[v];stage=makeStage(index,vehicle,seed);state=initialState(stage);acc=0;last=0;previousStatus="";
+ vehicle=VEHICLES[v];stage=makeStage(index,vehicle,seed);state=initialState(stage);recorder.start({stage,color:vehicle.color});capture(true);acc=0;last=0;previousStatus="";
  $("result").hidden=true;$("next").hidden=mode==="daily"||(mode==="stage"&&index===STAGES.length-1);$("next").textContent=mode==="random"?"새 랜덤 주차":"다음 스테이지";
  $("stageTitle").textContent=stage.name;$("stageSub").textContent=mode==="stage"?`${index+1} / ${STAGES.length}`:mode==="daily"?"일일 챌린지":"무한 랜덤";
  $("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
@@ -48,6 +65,7 @@ function updateHud(){
  else setStatus(stage.name+" · 민트색 구역에 화살표 방향으로 정차");
 }
 function finish(){
+ finishReplay("주차 성공");
  const r=score(state,stage),old=recordData[runKey];
  if(runKey&&(!validRecord(old)||r.stars>old.stars||r.stars===old.stars&&r.time<old.time)){
   recordData[runKey]=r;
@@ -75,7 +93,7 @@ function frame(now){
  if(!document.hidden&&nextAt&&now>=nextAt){advance();requestAnimationFrame(frame);return}
  if(!document.hidden&&!state.clear){
   acc+=dt;
-  while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);if(state.hits>0){reset(false,true);break}if(state.clear){finish();break}}
+  while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);capture();if(state.hits>0){finishReplay("충돌로 재시작");reset(false,true);break}if(state.clear){finish();break}}
  }
  updateHud();draw();requestAnimationFrame(frame)
 }

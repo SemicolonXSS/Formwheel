@@ -1,0 +1,18 @@
+name: FORM Compatibility Contract
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/compatibility-contract.test.mjs tests/form-playback.test.cjs
+      - run: node scripts/form-rank.test.mjs
+      - run: node --test tests/parking.test.mjs
