@@ -186,3 +186,8 @@
 - `node --test tests/account-races.test.cjs tests/settings-recovery.test.cjs tests/shortcuts-favorites.test.cjs tests/form-quality-100-wave2.test.cjs`: 32/32 통과. 수정된 두 JS 구문 검사 통과. 의도적으로 재현한 네트워크 실패 경고는 예상 결과이며 테스트 실패가 아니다.
 - 로컬 Chromium은 래퍼만 있고 실제 바이너리가 없어 수정 SHA의 실측 불가. 기존 코드 SHA의 원격 Chromium 성공은 새 수정의 원격 결과를 대체하지 않는다.
 - Blitz, IWannaGetTheFlag, Firebase 운영 Rules, 기존 사용자 데이터, 프로젝트 경로 및 디자인 변경 없음. 전수 검증·FWES 새 점수 또는 출시 승인을 의미하지 않는다.
+
+### 반영 후 실제 CI 및 배포 증빙
+- [PR #50](https://github.com/SemicolonXSS/Formwheel/pull/50) / 코드 커밋 `818d69e2c1cc2c65fafae72fc0097cee24f10d4c`의 [품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248097) 전체 성공. 소스 검사, 실제 격리 Chromium, Active social Rules emulator 3/3 성공. 로그에서 Node 전체 149/149(별도 33/33, 8/8 단계와 중복 합산하지 않음), 신규 저장 차단 언어/테마 실패 회복 시나리오 성공 확인. [호환성](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248158), [SEO](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248331), [FORM BUDGET](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248233) 성공.
+- main 병합 커밋 `e8074171a71e44e100315b8ad6f1d2bbe04349b7`의 [품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929425367) 및 [GitHub Pages 배포](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929423993) 성공을 실제 조회. 병합 SHA와 PR SHA 간 파일 차이 0개 확인. main의 호환성·SEO·FORM BUDGET도 성공. 이 증빙을 추가하는 문서 전용 커밋은 별도 실행으로 판단한다.
+- 새 CI·배포 성공은 모든 프로젝트의 전수 검사, 실제 운영 Firebase 권한, 실제 모바일 기기/스크린리더 또는 독립 FWES 출시 승인 결과가 아니다. 위의 미검증 사항을 유지한다.
