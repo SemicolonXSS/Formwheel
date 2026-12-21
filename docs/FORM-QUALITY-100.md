@@ -145,3 +145,10 @@
 - 직접 Git checkout은 TLS 인증서 오류로 실패하여 GitHub 연결로 고정 SHA의 관련 파일을 가져와 테스트했다. 전체 checkout 테스트는 수행하지 않았다. 로컬 Chromium 실행 파일이 없어 새 browser-smoke 실측은 실행 불가; 차기 CI로 검증 필요.
 - WAVE 1: 기존 격리 emulator 결과 확인, 운영 권한/신규 거래 검증 N/V. WAVE 2: 기존 CODE 검증 증빙 및 설정 보존 회귀 확보, 전체 핵심 흐름/실시간 동기화 N/V. WAVE 3~4: 설정 접근성 개선 및 기존 Chromium 결과 확인, 신규 브라우저/모바일 실측/CWV N/V. WAVE 5: 생태계 연계 신규 변경 없음. WAVE 6~7: 설정 코드∙회귀 fixture 및 증빙 개선. WAVE 8: 제한된 회귀 및 기준 CI 확인; 전체 검증 미완료.
 - Blitz, IWannaGetTheFlag, Firebase Rules, 운영 데이터 변경 없음. 공개 기능 제한은 변경하지 않았다. P0/P1 0건 또는 출시 승인으로 간주하지 않으며 평가 기준/점수/독립 평가 결과는 변경하지 않는다.
+
+### FWES BREAKTHROUGH — 반영 후 실제 CI 증빙
+- 변경 코드 SHA: `e80d266b161a6c1d536f05c39c87d39e930e3a7b`. [품질 검사](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518151) 전체 성공: source-checks, browser-smoke, isolated social-rules 세 작업 성공을 실제 조회했다.
+- 소스 검사 로그: CODE/Hub 회귀 33/33, Typing 8/8, 전체 Node CJS 회귀 148/148, 다국어 및 테마 PASS. 중복 실행이 포함되어 합산한 고유 테스트 수로 표기하지 않는다. 카탈로그, 접근성 정적 검사 50페이지, 보안 핵심, FormRank, Rules JSON, combined Rules 검사 성공.
+- 실제 격리 Chromium: CODE 경쟁 탭/키보드/터치 차단 저장소, FormRank 팝업, HUB 설정·단축키·터치 스크롤·차단 저장소 성공. 실제 사용자 기기 및 운영 인증 검증은 아님.
+- [Pages 배포](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928516154), [호환성 계약](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518174), [SEO audit](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518114), [FORM BUDGET](https://github.com/SemicolonXSS/Formwheel/actions/runs/50928518129) 성공.
+- 운영 Firebase Rules/거래, 실기기 접근성/CWV, 전체 프로젝트 핵심 기능 및 연계 경험은 여전히 N/V. FWES 점수와 출시 승인 판단은 독립 평가에 남긴다. 이 기록 이후 문서만 수정한 커밋의 CI는 별도로 판단한다.
