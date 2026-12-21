@@ -61,6 +61,64 @@ document.title="FORM REWIND "+year+" · Formwheel";
 let analytics=null,total=null,loaded=false,step=0,loadSequence=0;
 function note(s){story.append(el("p",s,"muted"))}
 function metric(label,value){story.append(el("p",label),el("div",fmt(value),"big"))}
+
+const names={"parking":["FORM PARKING","퍼즐"],"escape":["Escape","퍼즐"],"dual-orbit":["DUAL ORBIT","리듬"],"polyrhythm":["Polyrhythm","리듬"],"afterbeat":["Afterbeat","리듬"],"pulse":["Pulse","리듬"],"reflex":["Reflex","반응"],"sudoku":["Sudoku","퍼즐"],"maze":["Maze","퍼즐"],"quiz":["Quiz","학습"],"edu":["EDU","학습"],"code":["Code","학습"],"typing":["Typing","학습"],"optical-chaos-v4":["Optical Chaos","퍼즐"],"loop":["LOOP","창작"],"music":["Music","창작"],"piano":["Piano","리듬"],"paint":["Paint","창작"],"whiteboard":["Whiteboard","창작"],"animation":["Animation","창작"],"scribble":["Scribble","창작"],"mix":["Mix","창작"],"story":["Story","창작"],"grid":["Grid","퍼즐"],"calendar":["Calendar","도구"]};
+const rank=rows=>[...rows].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0])));
+const sum=rows=>rows.reduce((n,r)=>n+r[1],0);
+const days=86400000,kst=9*3600000,dayKey=t=>Math.floor((t+kst)/days),dayLabel=k=>new Date(k*days).toISOString().slice(0,10);
+const weekdays=["일","월","화","수","목","금","토"];
+function bars(rows,suffix="회",limit=7){
+ const max=Math.max(1,...rows.map(r=>r[1]));
+ for(const [name,n] of rows.slice(0,limit)){
+  const block=el("div",undefined,"bar"),head=el("div",undefined,"row"),meter=el("progress",undefined,"meter");
+  head.append(el("span",String(name)),el("strong",fmt(n)+suffix));meter.value=n;meter.max=max;meter.setAttribute("aria-label",name+" "+fmt(n)+suffix);block.append(head,meter);story.append(block);
+ }
+}
+function annual(){return api.yearlyRows(analytics,year)}
+function noPublic(){note(loaded?"공개된 집계가 없어요.":"공개 통계를 불러오는 중…")}
+function publicGroup(key){return rank(Object.entries(analytics?.[key]||{}).filter(([k,v])=>k.length<=32&&api.count(v)!==null&&v>=5))}
+function snapshotNote(){note("연간 수치가 아닌 사이트 전체 누적 공개 통계입니다."+(analytics?.updatedAt?" 갱신: "+dateFmt(analytics.updatedAt)+" KST":""))}
+function localRows(){
+ try{
+ const raw=JSON.parse(localStorage.getItem("fw:hub:guest:v1")||localStorage.getItem("fw:hub:home:v1")||"null");
+ return Object.entries(names).flatMap(([id,[name,group]])=>{const v=raw?.visits?.[name.toLowerCase()]??raw?.visits?.[id];return v&&Number.isSafeInteger(v.count)&&v.count>0&&v.count<=100000&&Number.isSafeInteger(v.last)&&v.last>0&&v.last<=Date.now()?[{name,group,count:v.count,last:v.last}]:[]});
+ }catch{return []}
+}
+function personalData(raw){
+ const start=dayKey(Date.UTC(year,0,1)-kst),end=dayKey(Date.UTC(year+1,0,1)-kst),today=dayKey(Date.now());
+ const projects=[],active=new Map(),months=new Map(),groups=new Map();let engaged=0,visits=0;
+ for(const [id,[name,group]] of Object.entries(names)){
+  let count=0;
+  for(const [k,v] of Object.entries(raw?.[id]||{})){
+   const d=Number(k);
+   if(!/^\d{5}$/.test(k)||d<start||d>=end||d>today||!Number.isSafeInteger(v?.count)||v.count<1||v.count>48||!Number.isSafeInteger(v.lastAt)||v.lastAt>Date.now()||dayKey(v.lastAt)!==d)continue;
+   count+=v.count;visits+=v.count;engaged+=Number(v.engaged===true);active.set(d,(active.get(d)||0)+v.count);
+   const m=dayLabel(d).slice(0,7);months.set(m,(months.get(m)||0)+v.count);groups.set(group,(groups.get(group)||0)+v.count);
+  }
+  if(count)projects.push([name,count]);
+ }
+ return {projects:rank(projects),days:[...active].sort((a,b)=>a[0]-b[0]),months:[...months].sort((a,b)=>a[0].localeCompare(b[0])),groups:rank([...groups]),engaged,visits};
+}
+let personal=null,personalStatus="로그인한 계정의 연간 기록을 확인할 수 있어요.",busy=false,ticket=0,unsub;
+function redrawPersonal(){if(step>=10&&step<17)render()}
+async function loadPersonal(){
+ if(busy)return;busy=true;const seq=++ticket;personalStatus="계정 기록 확인 중…";redrawPersonal();let timeout;
+ try{
+ const task=(async()=>{
+  const [a,b,d]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js")]);
+  const app=a.getApps().find(x=>x.name==="[DEFAULT]")||a.initializeApp({apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"});
+  const auth=b.getAuth(app);await auth.authStateReady();if(seq!==ticket)return;
+  const uid=auth.currentUser?.uid;if(!uid){personalStatus="로그인된 계정이 없어요. 게스트 브라우저 기록은 뒤에서 확인할 수 있어요.";return}
+  unsub?.();unsub=b.onAuthStateChanged(auth,u=>{if(u?.uid!==uid){ticket++;personal=null;busy=false;personalStatus="계정이 변경됐어요. 다시 불러와 주세요.";unsub?.();unsub=null;redrawPersonal()}});
+  const snap=await d.get(d.ref(d.getDatabase(app),"formwheelV2/formRankActivity/"+uid));if(seq!==ticket||auth.currentUser?.uid!==uid)return;
+  personal=personalData(snap.val());personalStatus=personal.visits?"계정 기록을 확인했습니다.":"해당 연도에 집계된 기록이 없어요.";
+ })();
+ await Promise.race([task,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("timeout")),10000)})]);
+ }catch{if(seq===ticket){ticket++;busy=false;personal=null;personalStatus="기록을 읽지 못했어요. 로그인 및 네트워크 상태를 확인하세요.";redrawPersonal()}}
+ finally{clearTimeout(timeout);if(seq===ticket){busy=false;redrawPersonal()}}
+}
+function mySlide(label,title,body){return ()=>{heading(label,title);if(!personal?.visits){note(personalStatus);const b=el("button",busy?"불러오는 중…":"내 계정 기록 불러오기");b.type="button";b.disabled=busy;b.onclick=loadPersonal;story.append(b);return}body(personal);note("지원 프로젝트의 해당 연도 FormRank 기록 기준 · 미집계 활동 제외")}}
+
 const slides=[
  ()=>{heading("FORM REWIND",year+";");story.append(el("p","Formwheel의 한 해를 돌아보세요."));note(preview?"공개 전 미리보기 · 집계는 12월 31일까지 계속됩니다.":live?"연말 프리뷰 · 집계는 12월 31일까지 계속됩니다.":"지난 연도 결산 · 현재 공개 데이터에서 해당 연도의 기록을 조회합니다.");},
  ()=>{heading("VISITOR RECORD","우리의 발자취");const rows=api.yearlyRows(analytics,year);
@@ -80,11 +138,30 @@ const slides=[
  }
  note("공개된 날짜만 합산합니다. 비공개 날짜는 0명으로 처리하지 않습니다.");
  },
- ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("현재 연간 집계가 없는 인기 게임, 국가별 연간 통계, 개인 기록 등은 임의로 생성하지 않습니다.");}
+
+ ()=>{heading("PEAK DAY","가장 반가웠던 날");const r=rank(annual());if(!r.length)return noPublic();metric(r[0][0]+" 공개 신규 방문자",r[0][1]);bars(r,"명 이상",3);note("공개된 날짜 사이의 비교입니다.")},
+ ()=>{heading("PEAK MONTH","우리의 최고 기록 월");const r=rank(api.monthlyRows(annual()));if(!r.length)return noPublic();metric(r[0][0]+" 신규 방문자 최소 합계",r[0][1]);bars(r,"명 이상",4);note("비공개 날짜는 포함하지 않습니다.")},
+ ()=>{heading("WEEKLY RHYTHM","요일별 발자취");const w=new Map();for(const [d,n] of annual()){const k=weekdays[new Date(d+"T00:00:00Z").getUTCDay()]+"요일";w.set(k,(w.get(k)||0)+n)}if(!w.size)return noPublic();bars(rank([...w]),"명 이상");note("공개된 날짜의 합계입니다.")},
+ ()=>{heading("MILESTONES","한 해의 공개 기록");const r=annual();if(!r.length)return noPublic();metric("공개 집계 날짜",r.length);metric("공개 날짜의 신규 방문자 평균",Math.round(sum(r)/r.length));note("비공개와 미집계일 제외") },
+ ()=>{heading("COMMUNITY","다시 찾아온 사람들");if(!live)return note("지난 연도의 재방문율 스냅샷은 별도 보관되지 않았어요.");const n=api.count(analytics?.returning),den=api.count(analytics?.total);if(n===null||!den||n>den)return noPublic();metric("누적 재방문 방문자",n);story.append(el("p",Math.round(n/den*100)+"%","big"));snapshotNote()},
+ ()=>{heading("WORLD","세계와 연결되다");if(!live)return note("지난 연도 국가별 스냅샷은 없어요.");const r=publicGroup("countries").filter(([k])=>/^[A-Z]{2}$/.test(k));if(!r.length)return noPublic();metric("공개 집계 국가·지역",r.length);const display=typeof Intl.DisplayNames==="function"?new Intl.DisplayNames(["ko"],{type:"region"}):null;bars(r.map(([k,n])=>[display?.of(k)||k,n]),"명",5);snapshotNote()},
+ ()=>{heading("DISCOVERY","어디서 찾아왔을까?");if(!live)return note("지난 연도 유입 경로 스냅샷은 없어요.");const r=publicGroup("channels");if(!r.length)return noPublic();bars(r,"명");snapshotNote()},
+ mySlide("MY REWIND","나의 "+year+"년",p=>{metric("기록된 프로젝트 방문 횟수",p.visits);metric("방문한 프로젝트",p.projects.length)}),
+ mySlide("MY FAVORITES","내가 가장 자주 연 프로젝트",p=>{story.append(el("div",p.projects[0][0],"big"));bars(p.projects,"회",5)}),
+ mySlide("MY MONTHS","나의 월별 기록",p=>{bars(p.months,"회",12)}),
+ mySlide("MY DAYS","나의 방문 날짜",p=>{metric("기록된 활동 날짜",p.days.length);note("첫 기록: "+dayLabel(p.days[0][0]));note("마지막 기록: "+dayLabel(p.days.at(-1)[0]))}),
+ mySlide("MY GENRE","내가 탐색한 분야",p=>{bars(p.groups,"회",6)}),
+ mySlide("MY PEAK","가장 많이 방문한 날",p=>{const best=rank(p.days)[0];metric(dayLabel(best[0]),best[1]);note("방문 횟수 기준이며 플레이 시간은 아닙니다.")}),
+ mySlide("MY FOCUS","집계된 참여 기록",p=>{metric("60초 이상 활동 확인 프로젝트·일",p.engaged);note("정확한 플레이 시간이나 실력 점수가 아닙니다.")}),
+ ()=>{heading("THIS BROWSER","이 브라우저의 발자취");const r=localRows();if(!r.length)return note("이 브라우저에 저장된 지원 프로젝트 기록이 없어요.");metric("저장된 누적 프로젝트 열기 횟수",r.reduce((n,v)=>n+v.count,0));metric("기록된 프로젝트",r.length);note("브라우저 저장 기록은 계정과 동기화됐을 수 있으며 연간 합계는 아닙니다.")},
+ ()=>{heading("BROWSER FAVORITES","자주 연 프로젝트");const r=rank(localRows().map(x=>[x.name,x.count]));if(!r.length)return note("브라우저에 저장된 지원 프로젝트 기록이 없어요.");bars(r,"회",6);note("브라우저의 누적 기록 기준입니다.")},
+ ()=>{heading("BROWSER RECENT","최근에 만난 프로젝트");const r=localRows().filter(x=>new Date(x.last+kst).getUTCFullYear()===year).sort((a,b)=>b.last-a.last).slice(0,5);if(!r.length)return note("선택 연도에 마지막으로 연 프로젝트 기록이 없어요.");for(const x of r)story.append(el("p",x.name+" · "+dateFmt(x.last)));note("마지막 열기 기록 기준입니다.")},
+ ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("개인 기록은 공유 링크에 포함되지 않으며, 새로운 통계 저장은 하지 않습니다. 미집계 수치는 만들지 않습니다.")}
+
 ];
-function render(focus=false){slides[step]();$("step").textContent=(step+1)+" / "+slides.length;$("prev").disabled=step===0;$("next").disabled=step===slides.length-1;if(focus)story.focus()}
+function render(focus=false){slides[step]();$("step").textContent=(step+1)+" / "+slides.length;const progress=$("rewind-progress");if(progress){progress.max=slides.length;progress.value=step+1;progress.hidden=false;}const jump=$("rewind-jump");if(jump)jump.value=String(step>=20?20:step>=17?17:step>=10?10:step>=1?1:0);$("prev").disabled=step===0;$("next").disabled=step===slides.length-1;if(focus)story.focus()}
 function change(delta){const next=Math.min(slides.length-1,Math.max(0,step+delta));if(next!==step){step=next;render(true)}}
-controls.hidden=false;$("actions").hidden=false;$("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
+controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,17,20].includes(i)){step=i;render(true)}}}$("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
 document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,button,input,textarea,a"))return;if(e.key==="ArrowLeft"){e.preventDefault();change(-1)}if(e.key==="ArrowRight"){e.preventDefault();change(1)}});
 let swipe=null;story.addEventListener("touchstart",e=>{swipe=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 story.addEventListener("touchend",e=>{if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe[0],dy=t.clientY-swipe[1];swipe=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)change(dx<0?1:-1)},{passive:true});
@@ -99,7 +176,7 @@ async function refresh(){
  const seq=++loadSequence;
  const [a,t]=await Promise.all([read("analytics"),live?read("total"):Promise.resolve(null)]);
  if(seq!==loadSequence)return;
- analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if(step===1||step===2)render();
+ analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if(step>0&&step<10)render();
 }
 render();void refresh();
 if(live){setInterval(()=>{if(!document.hidden&&(preview||api.schedule().open))void refresh()},300000)}
