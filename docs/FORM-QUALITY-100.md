@@ -125,3 +125,8 @@
 - 현재 체크리스트 중 8개는 별도 본문이 없는 기존 리디렉션이다. 정확한 기존 목적지와 폴백 링크를 검사하고, 같은 저장소 목적지를 체크리스트에 포함한 상태로 유지한다(외부 Tool 목적지 2개 자체의 접근성 미검증).
 - Hub에는 과거의 상시 보이는 본문 복귀 버튼을 재도입하지 않고, 키보드 포커스 때만 보이는 별도 건너뛰기 링크와 focus 가능한 main을 추가했다. 실제 fixture 브라우저 포커스 단언과 독립된 CODE·Hub 회귀 CI 단계도 추가했다.
 - 48개 안전한 체크리스트 항목의 고정 원격 소스/수정된 Hub 정적 검사 통과(redirect 8개 포함); 나머지 2개 항목의 기존 검사는 건드리지 않았으며 전체 CI 결과는 후속 실행에서 확인해야 한다. Wave 2 11/11 재통과. Chromium 단계는 조회 시 설치 중이므로 실제 브라우저 검증 완료로 기록하지 않는다.
+
+### Wave 4 검증 후속 — 이전 테스트 fixture 복구
+- 커밋 `65edb74efe844039ef8cb2073eb2000d7d2bed19`의 [Pages #2345](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925074593) 성공. [quality #2189](https://github.com/SemicolonXSS/Formwheel/actions/runs/50925077146)에서 CODE/Hub/Typing 회귀 단계, Hub catalog, keyboard skip navigation 50 항목 검사, Active social Rules emulator 실제 성공 확인.
+- 전체 Node 회귀 검사에서는 설정 UI의 고대비 옵션 위치 이동으로 인한 오래된 인덱스 1개, 단축키/즐겨찾기 테스트가 관련 없는 후속 스크립트까지 평가해서 발생한 mock 오류 3개가 실패했다. 실패 4개를 현재 소스로 로컬 재현(9/13 통과), 기존 행동 단언 유지하며 실제 접근 가능 레이블과 필요한 생산 코드 구간으로 fixture 수정. 현재 검색 UI 단언 1개 추가. 수정 후 두 테스트 파일 14/14, Wave 2/3 33/33 및 Typing 8/8 (총 55/55 개별 Node 테스트) 통과.
+- 실제 브라우저 fixture도 생산 단축키 구간만 실행하도록 고쳐 다른 서비스 코드가 테스트에 섞이지 않게 한다. 해당 Chromium 단계는 조회 당시 설치 대기 중. 전체 CI와 실기기 검증 및 거래 무결성은 미완료이며 출시 승인 보류.

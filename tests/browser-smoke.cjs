@@ -10,7 +10,9 @@ const settings=scripts.find(s=>s.includes("const KEY='fw.settings.v2'")&&s.inclu
 const skip=scripts.find(s=>s.includes("document.getElementById('fw-hub-keyboard-skip').addEventListener"));
 const panel=scripts.find(s=>s.includes('/* Keep existing language and opt-in Smart Return controls'));
 assert(settings&&panel&&skip,'Production UI scripts must be found');
-const shared=read('shared/formwheel-ui.js'),keyboard=shared.slice(shared.indexOf('/* Hub keyboard shortcuts'));
+const shared=read('shared/formwheel-ui.js'),keyboardStart=shared.indexOf('/* Hub keyboard shortcuts'),keyboardEnd=shared.indexOf('/* Global live broadcast',keyboardStart);
+assert(keyboardStart>=0&&keyboardEnd>keyboardStart,'Production keyboard shortcut code must be found');
+const keyboard=shared.slice(keyboardStart,keyboardEnd);
 const fixture=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>',[
  inline(skip),inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(read('assets/formwheel-virtual-keyboard.js')),'</body>'
 ].join('\n'));
