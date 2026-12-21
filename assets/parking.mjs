@@ -76,7 +76,38 @@ function draw(){
  if(state.contact){ctx.strokeStyle="#ffaf76";ctx.lineWidth=3;const c=corners(state);ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}
  ctx.fillStyle="#d6ece6";ctx.font="bold 17px system-ui";ctx.fillText(stage.name+"  /  "+vehicle.name,22,34);
 }
-function acceptKey(e){return !e.target.closest("select,input,textarea")&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
+// Pointer controls must not keep focus and steal driving shortcuts.
+let pointerSelect=null;
+document.addEventListener("pointerdown",e=>{
+ if(e.button!==0)return;
+ const select=e.target.closest("select");
+ pointerSelect=select;
+ if(select)return; // Native menu needs focus while choosing an option.
+ const focused=document.activeElement;
+ if(focused instanceof HTMLElement&&focused!==document.body)focused.blur();
+ if(e.target.closest("button"))e.preventDefault(); // Prevent focus, retain click.
+},true);
+document.addEventListener("click",e=>{
+ const button=e.target.closest("button");
+ if(e.detail>0&&button&&document.activeElement===button)button.blur();
+});
+document.addEventListener("change",e=>{
+ if(e.target===pointerSelect){pointerSelect=null;e.target.blur()}
+});
+document.addEventListener("focusout",e=>{if(e.target===pointerSelect)pointerSelect=null});
+function releasePointerSelect(e){
+ if(e.target!==pointerSelect)return false;
+ // A native menu can close without a change when the same option is selected.
+ // On browsers with :open, resume gameplay on the next driving key.
+ if((keyMap[e.code]||e.code==="KeyQ")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  try{if(!pointerSelect.matches(":open")){
+   pointerSelect=null;e.target.blur();return true;
+  }}catch{} // Older browsers retain native selection behavior.
+ }
+ pointerSelect=null;
+ return false;
+}
+function acceptKey(e){const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
 window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyQ"){e.preventDefault();if(!e.repeat)gearTo(-gear)}else if(keyMap[e.code]){e.preventDefault();input.set("k"+e.code,keyMap[e.code])}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
 document.querySelectorAll("[data-input]").forEach(b=>{
