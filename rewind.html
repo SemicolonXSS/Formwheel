@@ -24,16 +24,18 @@ button,select,input{font:inherit;color:var(--ink);background:#ffffffc9;border:1p
 .countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:24px 0}.countdown-part{padding:15px 3px;background:#ffffffad;border:1px solid #9ecfd4;border-radius:16px;text-align:center;min-width:0;box-shadow:0 8px 16px #277c8420}.countdown-part strong{display:block;color:#0b6c80;font-size:clamp(21px,6vw,42px);line-height:1.2;font-variant-numeric:tabular-nums}.countdown-part span{font-size:12px;color:var(--muted)}.preview-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:25px;align-items:center}.preview-form input{width:100%;min-width:0}.preview-form label,.preview-form p{grid-column:1/-1;margin:0}.preview-form p:empty{display:none}.preview-form button{color:#fff;background:#126d82;border-color:#126d82}.preview-form button:hover:not(:disabled){background:#0c596e;color:#fff}
 @media(max-width:420px){.controls{flex-wrap:wrap}.controls button{padding:9px 6px;font-size:13px;flex:1}.controls #rewind-play{flex:1.4}#step{min-width:38px;font-size:12px}.story{border-radius:23px}.segments{gap:2px}.segment{height:4px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.story[data-scene="quiz"]{background:radial-gradient(ellipse at 95% 4%,#a9e9ff,transparent 55%),linear-gradient(150deg,#f6ffff,#d8fff0)}
+.quiz-options{display:grid;gap:10px;margin:20px 0}.quiz-option{width:100%;text-align:left;min-height:54px;padding:13px 18px;border:1px solid #89c7cd;background:#ffffffd9;box-shadow:0 6px 16px #2a8f9914;overflow-wrap:anywhere}.quiz-option:hover:not(:disabled){border-color:#148793;background:#fff}.quiz-option:disabled{opacity:1;cursor:default}.quiz-option.correct{background:#c6f9de;border-color:#188461;color:#125942}.quiz-option.incorrect{background:#fce4df;border-color:#ba6056;color:#82382b}.quiz-result{padding:15px;border-radius:17px;background:#ffffffbb;border:1px solid #8bcacf}.quiz-result strong{font-size:clamp(18px,4vw,25px);color:#086a73}.quiz-result p{margin:6px 0 0}
 </style>
 <script defer src="./shared/form-rewind.js?v=20261221-countdown"></script>
-<script defer src="./assets/rewind-page.js?v=20261221-sky-story"></script>
+<script defer src="./assets/rewind-page.js?v=20261221-rewind-quiz"></script>
 </head>
 <body><main>
 <header><a href="./">← Formwheel</a><label id="archive-label" hidden>결산 연도 <select id="archive" aria-label="결산 연도"></select></label></header>
 <div id="rewind-segments" class="segments" aria-hidden="true" hidden></div>
 <div id="story" class="story" tabindex="-1" aria-live="polite"><p class="eyebrow">FORM REWIND</p><h1>연말 결산</h1><p>공개 일정을 확인하는 중…</p></div>
 <progress id="rewind-progress" class="meter rewind-progress" aria-label="결산 진행률" hidden></progress>
-<select id="rewind-jump" aria-label="결산 섹션 이동" hidden><option value="0">시작</option><option value="1">전체 통계</option><option value="10">개인 자동 분석</option><option value="17">브라우저 기록</option><option value="20">마무리</option></select>
+<select id="rewind-jump" aria-label="결산 섹션 이동" hidden><option value="0">시작</option><option value="1">전체 통계</option><option value="10">나의 REWIND 퀴즈</option><option value="15">개인 자동 분석</option><option value="22">브라우저 기록</option><option value="25">마무리</option></select>
 <div id="controls" class="controls" hidden><button id="prev" type="button">← 이전</button><button id="rewind-play" type="button" aria-pressed="true">Ⅱ 일시정지</button><span id="step" aria-live="polite"></span><button id="next" type="button">다음 →</button></div>
 <div id="actions" class="action" hidden><button id="share" type="button">결산 링크 공유</button><span id="share-status" role="status"></span></div>
 <noscript><p>연말 결산을 보려면 JavaScript가 필요합니다.</p></noscript>
