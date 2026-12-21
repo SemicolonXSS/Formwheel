@@ -32,7 +32,7 @@
 const relaxed=new URLSearchParams(location.search).get('chapter')==='3';
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d'),PI=Math.PI,rad=d=>d*PI/180;
 const recording=window.FormPlayback?.recorder({interval:100,limit:1200});
-const replay=window.FormPlayback?.panel(canvas.parentElement,{
+const replay=window.FormPlayback?.panel(canvas.closest(".game-layout")||canvas.parentElement,{
  width:900,height:560,
  draw(c,f){
   c.fillStyle='#111c32';c.fillRect(0,0,900,560);
@@ -109,7 +109,7 @@ load();
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d'),PI=Math.PI,rad=d=>d*PI/180;
 const recording=window.FormPlayback?.recorder({interval:100,limit:1200});
-const replay=window.FormPlayback?.panel(canvas.parentElement,{
+const replay=window.FormPlayback?.panel(canvas.closest(".game-layout")||canvas.parentElement,{
  width:900,height:560,
  draw(c,f){
   c.fillStyle='#111c32';c.fillRect(0,0,900,560);
