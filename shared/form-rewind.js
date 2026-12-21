@@ -63,5 +63,24 @@
   const current=parse(active),saved=parse(guest);
   return current.length?{rows:current,source:"현재 브라우저 저장본"}:{rows:saved,source:"보관된 게스트 저장본"};
  }
- return Object.freeze({browserHistory,firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
+ // Derived only from existing browser counts; no new tracking or cross-user ranking.
+ function usageType(rows){
+  if(!Array.isArray(rows)||!rows.length)return null;
+  const groups=new Map();let total=0;
+  for(const {group,count:n} of rows){
+   if(typeof group!=="string"||count(n)===null||!n)continue;
+   groups.set(group,(groups.get(group)||0)+n);total+=n;
+  }
+  if(!total)return null;
+  const sorted=[...groups].sort((a,b)=>b[1]-a[1]),[group,n]=sorted[0];
+  const labels={"퍼즐":"퍼즐 탐험가","리듬":"리듬 탐험가","반응":"순발력 탐험가","학습":"지식 탐험가","창작":"창작 탐험가","도구":"도구 탐험가","게임":"게임 탐험가"};
+  return {label:n*2>total?(labels[group]||"프로젝트 탐험가"):"다채로운 탐험가",group:n*2>total?group:null,percent:Math.round(n/total*100)};
+ }
+ const checkpoints=Object.freeze([1000,2000,3000,5000,7500,9000,10000]);
+ function adventure(value){
+  const n=count(value);if(n===null)return null;
+  return {count:n,percent:Math.min(100,n/100),remaining:Math.max(0,10000-n),next:checkpoints.find(x=>x>n)??null,reached:checkpoints.filter(x=>x<=n)};
+ }
+ function shareUrl(year){return "https://semicolonxss.github.io/Formwheel/rewind.html?year="+year+"&utm_source=rewind&utm_medium=share";}
+ return Object.freeze({usageType,adventure,checkpoints,shareUrl,browserHistory,firstYear,schedule,availableYears,selectYear,countdown,count,yearlyRows,monthlyRows});
 });

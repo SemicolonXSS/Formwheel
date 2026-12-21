@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Formwheel의 한 해를 돌아보는 연말 결산">
+<meta name="description" content="폼휠(Formwheel) 연말결산: 공개 방문자 통계, 내 브라우저 기록 퀴즈와 다음 해 목표. 개인 기록은 공유하지 않습니다.">
 <meta name="theme-color" content="#e4f8ff">
 <title>FORM REWIND · Formwheel</title>
 <style>
@@ -27,8 +27,8 @@ button,select,input{font:inherit;color:var(--ink);background:#ffffffc9;border:1p
 .story[data-scene="quiz"]{background:radial-gradient(ellipse at 95% 4%,#a9e9ff,transparent 55%),linear-gradient(150deg,#f6ffff,#d8fff0)}
 .quiz-options{display:grid;gap:10px;margin:20px 0}.quiz-option{width:100%;text-align:left;min-height:54px;padding:13px 18px;border:1px solid #89c7cd;background:#ffffffd9;box-shadow:0 6px 16px #2a8f9914;overflow-wrap:anywhere}.quiz-option:hover:not(:disabled){border-color:#148793;background:#fff}.quiz-option:disabled{opacity:1;cursor:default}.quiz-option.correct{background:#c6f9de;border-color:#188461;color:#125942}.quiz-option.incorrect{background:#fce4df;border-color:#ba6056;color:#82382b}.quiz-result{padding:15px;border-radius:17px;background:#ffffffbb;border:1px solid #8bcacf}.quiz-result strong{font-size:clamp(18px,4vw,25px);color:#086a73}.quiz-result p{margin:6px 0 0}
 </style>
-<script defer src="./shared/form-rewind.js?v=20261221-more-insights"></script>
-<script defer src="./assets/rewind-page.js?v=20261221-double-speed"></script>
+<script defer src="./shared/form-rewind.js?v=20261222-rplus"></script>
+<script defer src="./assets/rewind-page.js?v=20261222-rplus"></script>
 </head>
 <body><main>
 <header><a href="./">← Formwheel</a><label id="archive-label" hidden>결산 연도 <select id="archive" aria-label="결산 연도"></select></label></header>
@@ -37,6 +37,6 @@ button,select,input{font:inherit;color:var(--ink);background:#ffffffc9;border:1p
 <progress id="rewind-progress" class="meter rewind-progress" aria-label="결산 진행률" hidden></progress>
 <select id="rewind-jump" aria-label="결산 섹션 이동" hidden><option value="0">시작</option><option value="1">전체 통계</option><option value="10">나의 REWIND 퀴즈</option><option value="15">개인 누적 분석</option><option value="33">마무리</option></select>
 <div id="controls" class="controls" hidden><button id="prev" type="button">← 이전</button><button id="rewind-play" type="button" aria-pressed="true">Ⅱ 일시정지</button><span id="step" aria-live="polite"></span><button id="next" type="button">다음 →</button></div>
-<div id="actions" class="action" hidden><button id="share" type="button">결산 링크 공유</button><span id="share-status" role="status"></span></div>
+<div id="actions" class="action" hidden><button id="share" type="button">결산 링크 공유</button><button id="share-image" type="button">공유 이미지 저장</button><span id="share-status" role="status"></span></div>
 <noscript><p>연말 결산을 보려면 JavaScript가 필요합니다.</p></noscript>
 </main></body></html>

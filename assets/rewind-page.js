@@ -237,6 +237,50 @@ const browserSlides=[
  })
 ];
 
+const goalOptions=["새로운 프로젝트 5개 탐색하기","새로운 창작물 완성하기","새로운 학습 주제 시작하기","나만의 게임 기록 갱신하기"];
+function goalCard(){
+ heading("NEXT YEAR", (year+1)+"년의 나에게");
+ // Interactive scene does not advance while the visitor is choosing.
+ quizWaiting=true;
+ const key="fw:rewind:goal:"+year;
+ const select=el("select");select.setAttribute("aria-label","다음 해 목표");select.style.width="100%";
+ const empty=el("option","목표 선택 (선택 사항)");empty.value="";select.append(empty);
+ for(const goal of goalOptions){const o=el("option",goal);o.value=goal;select.append(o)}
+ const status=el("p","","muted");status.setAttribute("role","status");
+ try{const saved=localStorage.getItem(key);if(goalOptions.includes(saved))select.value=saved}catch{}
+ select.onchange=()=>{try{if(goalOptions.includes(select.value))localStorage.setItem(key,select.value);else localStorage.removeItem(key);status.textContent=select.value?"이 브라우저에만 저장했어요.":"목표를 삭제했어요."}catch{status.textContent="브라우저 저장을 사용할 수 없어요."}};
+ story.append(select,status);note("목표는 선택 사항이며 계정이나 서버에 저장하지 않아요. 다음 버튼으로 계속할 수 있어요.");
+}
+function adventureCard(){
+ heading("A21 · ADVENTURE 2 10000","함께 만드는 다음 여정");
+ if(!live){note("과거 결산에는 현재 누적 방문자 수를 섞지 않아요.");return}
+ const result=api.adventure(total);
+ if(!result)return noPublic();
+ metric("사이트 전체 누적 고유 방문자",result.count);
+ const p=el("progress",undefined,"meter");p.max=10000;p.value=Math.min(result.count,10000);p.setAttribute("aria-label","A21 목표 달성률");story.append(p);
+ note(result.percent.toLocaleString("ko-KR",{maximumFractionDigits:2})+"% · "+fmt(result.remaining)+"명 남음");
+ note(result.next===null?"A21 목표 달성!":"다음 체크포인트: "+fmt(result.next)+"명");
+ const personal=localRows();if(personal.length)metric("이 브라우저의 누적 프로젝트 열기 횟수",sum(pairs(personal)));
+ note("방문자 수와 개인 열기 횟수는 단위와 범위가 달라 순위나 비율로 비교하지 않아요.");
+}
+function shareImage(){
+ const status=$("share-status");
+ try{
+  const c=document.createElement("canvas");c.width=1080;c.height=1080;
+  const ctx=c.getContext("2d");if(!ctx)throw Error("canvas");
+  const g=ctx.createLinearGradient(0,0,1080,1080);g.addColorStop(0,"#c5ecff");g.addColorStop(1,"#a6f5d7");
+  ctx.fillStyle=g;ctx.fillRect(0,0,1080,1080);ctx.strokeStyle="#0c777133";ctx.lineWidth=25;ctx.beginPath();ctx.arc(980,80,235,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#103a50";ctx.font="700 44px system-ui";ctx.fillText("FORMWHEEL  /  REWIND PLUS",72,115);
+  ctx.font="900 200px system-ui";ctx.fillText(String(year)+";",65,365);
+  ctx.font="700 66px system-ui";ctx.fillText("A new adventure awaits.",72,525);
+  ctx.font="500 36px system-ui";ctx.fillText("Games · Create · Learn",72,625);
+  ctx.font="700 38px system-ui";ctx.fillText("ADVENTURE 2 10000",72,840);
+  ctx.font="500 29px system-ui";ctx.fillText("semicolonxss.github.io/Formwheel/",72,940);
+  // This image is intentionally public-only: no history, goal, identifiers or timestamps.
+  c.toBlob(blob=>{if(!blob){status.textContent="이미지를 만들 수 없어요.";return}const url=URL.createObjectURL(blob);const a=el("a","이미지 저장");a.href=url;a.download="form-rewind-"+year+".png";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent="이미지 저장 요청 완료 · 개인 기록은 포함하지 않았어요."},"image/png");
+ }catch{status.textContent="이 브라우저에서는 이미지 생성이 지원되지 않아요."}
+}
+
 const slides=[
  ()=>{heading("FORM REWIND",year+";");story.append(el("p","Formwheel의 한 해를 돌아보세요."));note(preview?"공개 전 미리보기 · 집계는 12월 31일까지 계속됩니다.":live?"연말 프리뷰 · 집계는 12월 31일까지 계속됩니다.":"지난 연도 결산 · 현재 공개 데이터에서 해당 연도의 기록을 조회합니다.");},
  ()=>{heading("VISITOR RECORD","우리의 발자취");const rows=api.yearlyRows(analytics,year);
@@ -266,12 +310,19 @@ const slides=[
  ()=>{heading("DISCOVERY","어디서 찾아왔을까?");if(!live)return note("지난 연도 유입 경로 스냅샷은 없어요.");const r=publicGroup("channels");if(!r.length)return noPublic();bars(r,"명");snapshotNote()},
  quizCard(0),quizCard(1),quizCard(2),quizCard(3),quizSummary,
  ...browserSlides,
- ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("개인 기록은 공유 링크에 포함되지 않으며, 새로운 통계 저장은 하지 않습니다. 미집계 수치는 만들지 않습니다.")}
+ browserCard("MY STYLE","나의 이용 유형",r=>{
+  const profile=api.usageType(r);if(!profile)return note("분석할 기록이 없어요.");
+  story.append(el("div",profile.label,"big"));note(profile.group?profile.group+" 분야가 누적 열기의 "+profile.percent+"%를 차지해요.":"한 분야에 과반이 집중되지 않은 기록이에요.");
+  note("이 브라우저의 누적 기록으로 계산한 재미용 유형이며 성격 검사가 아닙니다.");
+ }),
+ adventureCard,goalCard,
+ ()=>{heading("NEXT ADVENTURE","다음 이야기로.");story.append(el("p",year+"년 Formwheel을 함께해 주셔서 감사합니다."));note("다음 FORM REWIND는 "+(year+1)+"년 12월 22일에 공개됩니다.");note("개인 기록은 공유 링크와 이미지에 포함되지 않아요. 미집계 수치는 만들지 않습니다.");const link=el("a","처음 방문하는 친구에게 Formwheel 소개하기");link.href="./#horizon-home";story.append(link);const secret=el("details");secret.append(el("summary",";"),el("p","숨겨진 메시지: 새로운 이야기는 세미콜론 뒤에 이어집니다."));story.append(secret)}
 
 ];
+const finalStep=slides.length-1, plusStart=15+browserSlides.length, adventureStep=plusStart+1, goalStep=plusStart+2;
 const motion=window.matchMedia?.("(prefers-reduced-motion: reduce)"),playButton=$("rewind-play"),segments=$("rewind-segments");
 let playing=!motion?.matches,elapsed=0,lastTick=performance.now(),shown=-1,touching=false,segmentFills=[];
-const slideDuration=()=>[2,4,5,8,9,16,17,18,21,22,24,25,26,27,28,29,30,31,32].includes(step)?7000:4750;
+const slideDuration=()=>[2,4,5,8,9,16,17,18,21,22,24,25,26,27,28,29,30,31,32].includes(step)||step===plusStart||step===adventureStep?7000:4750;
 if(segments){segments.hidden=false;for(let i=0;i<slides.length;i++){const track=el("span",undefined,"segment"),fill=el("span",undefined,"segment-fill");track.append(fill);segments.append(track);segmentFills.push(fill)}}
 function syncPlayback(){
  const done=step===slides.length-1;if(done)playing=false;
@@ -285,9 +336,9 @@ function paintProgress(){
 }
 function render(focus=false){
  const changed=shown!==step;quizWaiting=false;
- if(changed){shown=step;elapsed=0;lastTick=performance.now();story.dataset.scene=step===0?"intro":step<10?"world":step<15?"quiz":step<33?"browser":"final"}
+ if(changed){shown=step;elapsed=0;lastTick=performance.now();story.dataset.scene=step===0?"intro":step<10?"world":step<15?"quiz":step<finalStep?"browser":"final"}
  slides[step]();$("step").textContent=(step+1)+" / "+slides.length;
- const jump=$("rewind-jump");if(jump)jump.value=String(step>=33?33:step>=15?15:step>=10?10:step>=1?1:0);
+ const jump=$("rewind-jump");if(jump)jump.value=String(step===finalStep?finalStep:step>=plusStart?plusStart:step>=15?15:step>=10?10:step>=1?1:0);
  $("prev").disabled=step===0;$("next").disabled=step===slides.length-1;syncPlayback();paintProgress();
  if(changed&&!motion?.matches&&story.animate)story.animate([{opacity:.72,transform:"translateY(9px) scale(.99)"},{opacity:1,transform:"translateY(0) scale(1)"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"});
  if(focus)story.focus();
@@ -304,7 +355,7 @@ function tickStory(){
 }
 if(playButton)playButton.onclick=togglePlayback;
 motion?.addEventListener?.("change",event=>{if(event.matches&&playing){playing=false;syncPlayback()}});
-controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,33].includes(i)){step=i;render(true)}}}
+controls.hidden=false;$("actions").hidden=false;const jump=$("rewind-jump");if(jump){jump.hidden=false;const extra=el("option","R+ 분석과 목표");extra.value=plusStart;const end=jump.options[jump.options.length-1];end.value=finalStep;jump.insertBefore(extra,end);jump.onchange=()=>{const i=Number(jump.value);if([0,1,10,15,plusStart,finalStep].includes(i)){step=i;render(true)}}}
 $("prev").onclick=()=>change(-1);$("next").onclick=()=>change(1);
 document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,button,input,textarea,a"))return;if(e.key==="ArrowLeft"){e.preventDefault();change(-1)}if(e.key==="ArrowRight"){e.preventDefault();change(1)}if(e.code==="Space"){e.preventDefault();togglePlayback()}});
 setInterval(tickStory,100);
@@ -312,7 +363,8 @@ document.addEventListener("visibilitychange",()=>{lastTick=performance.now()});
 let swipe=null;story.addEventListener("touchstart",e=>{touching=true;swipe=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 story.addEventListener("touchend",e=>{touching=false;lastTick=performance.now();if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe[0],dy=t.clientY-swipe[1];swipe=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)change(dx<0?1:-1)},{passive:true});
 story.addEventListener("touchcancel",()=>{swipe=null;touching=false;lastTick=performance.now()});
-$("share").onclick=async()=>{const url=new URL("./rewind.html?year="+year,location.href).href;try{if(navigator.share){await navigator.share({title:document.title,url});$("share-status").textContent="공유 메뉴 완료";}else{await navigator.clipboard.writeText(url);$("share-status").textContent="링크 복사 완료";}}catch(e){if(e.name!=="AbortError")$("share-status").textContent="공유할 수 없어요. 주소창의 링크를 복사해 주세요."}};
+$("share").onclick=async()=>{const url=api.shareUrl(year);try{if(navigator.share){await navigator.share({title:document.title,url});$("share-status").textContent="공유 메뉴 완료";}else{await navigator.clipboard.writeText(url);$("share-status").textContent="링크 복사 완료";}}catch(e){if(e.name!=="AbortError")$("share-status").textContent="공유할 수 없어요. 주소창의 링크를 복사해 주세요."}};
+$("share-image").onclick=shareImage;
 const endpoint="https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/";
 async function read(path){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
@@ -322,18 +374,18 @@ async function refresh(){
  const seq=++loadSequence;
  const [a,t]=await Promise.all([read("analytics"),live?read("total"):Promise.resolve(null)]);
  if(seq!==loadSequence)return;
- analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if(step>0&&step<10)render();
+ analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if((step>0&&step<10)||step===adventureStep)render();
 }
 function refreshAll(){
  void refresh();
- if(step>=15&&step<33)render();
+ if(step>=15&&step<goalStep)render();
 }
 render();refreshAll();
 setInterval(()=>{if(!document.hidden)refreshAll()},300000);
 window.addEventListener("pageshow",e=>{if(api.schedule().open!==season.open||api.schedule().year!==season.year)location.reload();else if(e.persisted)refreshAll()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload();else refreshAll()});
 window.addEventListener("online",refreshAll);
-window.addEventListener("storage",e=>{if((e.key===null||e.key==="fw:hub:guest:v1"||e.key==="fw:hub:home:v1")&&step>=15&&step<33)render()});
+window.addEventListener("storage",e=>{if((e.key===null||e.key==="fw:hub:guest:v1"||e.key==="fw:hub:home:v1")&&step>=15&&step<goalStep)render()});
 setInterval(()=>{const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload()},30000);
 }
 })();
