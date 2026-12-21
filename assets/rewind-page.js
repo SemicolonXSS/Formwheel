@@ -1,8 +1,10 @@
 (()=>{
 "use strict";
 const api=window.FormRewind, $=id=>document.getElementById(id), story=$("story"), controls=$("controls"), archive=$("archive");
-const requested=new URLSearchParams(location.search).get("year"), now=Date.now(), year=api.selectYear(requested??String(api.schedule(now).year),now);
-const season=api.schedule(now), years=api.availableYears(now), live=season.open&&year===season.year;
+const requested=new URLSearchParams(location.search).get("year"), now=Date.now();
+let year=api.selectYear(requested??String(api.schedule(now).year),now);
+const season=api.schedule(now), years=api.availableYears(now);
+let live=season.open&&year===season.year, preview=false;
 const fmt=n=>n===null?"미집계":n.toLocaleString("ko-KR");
 const dateFmt=t=>new Date(t).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"});
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node}
@@ -27,7 +29,20 @@ if(!year){
  const units=["일","시간","분","초"],digits=[];
  for(const unit of units){const part=el("div",undefined,"countdown-part"),digit=el("strong","00");digits.push(digit);part.append(digit,el("span",unit));clock.append(part)}
  story.append(clock,el("p","공개 예정: "+dateFmt(target)+" KST","muted"),el("p","공개 시 자동으로 결산 화면이 열립니다."));
+ const form=el("form",undefined,"preview-form"), label=el("label","미리보기 코드"), input=el("input"), submit=el("button","미리 보기"), status=el("p",undefined,"muted");
+ input.type="password";input.id="preview-code";input.autocomplete="off";input.required=true;
+ label.htmlFor=input.id;submit.type="submit";status.setAttribute("role","status");status.id="preview-status";input.setAttribute("aria-describedby",status.id);
+ form.append(label,input,submit,status);story.append(form);
  let timer,opening=false;
+ form.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(opening)return;
+  if(input.value.trim()!=="asdf1340"){status.textContent="코드가 일치하지 않아요.";input.setAttribute("aria-invalid","true");return}
+  opening=true;clearInterval(timer);year=targetYear;preview=true;live=true;
+  if(!years.includes(year)){const o=el("option",year+"년 (미리보기)");o.value=year;archive.prepend(o)}
+  $("archive-label").hidden=false;archive.value=year;archive.onchange=()=>location.assign("./rewind.html?year="+encodeURIComponent(archive.value));
+  showRewind();story.focus();
+ });
  function tick(){
   if(opening)return;
   const current=Date.now();
@@ -40,12 +55,14 @@ if(!year){
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
  return;
 }
+showRewind();
+function showRewind(){
 document.title="FORM REWIND "+year+" · Formwheel";
 let analytics=null,total=null,loaded=false,step=0,loadSequence=0;
 function note(s){story.append(el("p",s,"muted"))}
 function metric(label,value){story.append(el("p",label),el("div",fmt(value),"big"))}
 const slides=[
- ()=>{heading("FORM REWIND",year+";");story.append(el("p","Formwheel의 한 해를 돌아보세요."));note(live?"연말 프리뷰 · 집계는 12월 31일까지 계속됩니다.":"지난 연도 결산 · 현재 공개 데이터에서 해당 연도의 기록을 조회합니다.");},
+ ()=>{heading("FORM REWIND",year+";");story.append(el("p","Formwheel의 한 해를 돌아보세요."));note(preview?"공개 전 미리보기 · 집계는 12월 31일까지 계속됩니다.":live?"연말 프리뷰 · 집계는 12월 31일까지 계속됩니다.":"지난 연도 결산 · 현재 공개 데이터에서 해당 연도의 기록을 조회합니다.");},
  ()=>{heading("VISITOR RECORD","우리의 발자취");const rows=api.yearlyRows(analytics,year);
  metric("공개된 날짜의 신규 고유 방문자 합계",rows.length?rows.reduce((s,r)=>s+r[1],0):null);
  note(!loaded?"공개 통계를 불러오는 중…":rows.length?"5명 미만인 날짜는 원본에서 비공개입니다. 연간 전체 방문자 수가 아닌 확인 가능한 최소 합계예요.":"해당 연도 공개 데이터가 없거나 아직 집계되지 않았어요.");
@@ -85,8 +102,9 @@ async function refresh(){
  analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if(step===1||step===2)render();
 }
 render();void refresh();
-if(live){setInterval(()=>{if(!document.hidden&&api.schedule().open)void refresh()},300000)}
+if(live){setInterval(()=>{if(!document.hidden&&(preview||api.schedule().open))void refresh()},300000)}
 window.addEventListener("pageshow",()=>{if(api.schedule().open!==season.open||api.schedule().year!==season.year)location.reload()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload();else if(live)void refresh()});
 setInterval(()=>{const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload()},30000);
+}
 })();
