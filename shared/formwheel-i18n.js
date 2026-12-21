@@ -91,7 +91,7 @@ const extra={"설정":["Settings","Ajustes","Paramètres","Einstellungen","Confi
 const translate=(key,lang)=>extra[key]?.[supported.indexOf(lang)-1]||(lang==="en"?lex[key]:null)||key;
 const placeholders={"🔎 프로젝트 검색...":"🔎 Search projects...","친구 코드 6자리":"6-digit friend code"};
 const dynamicOriginals=new WeakMap();
-let pending=false,observer=null;
+let pending=false,observer=null,volatilePreference=null;
 const changedRoots=new Set();
 const observerOptions={subtree:true,childList:true,characterData:true};
 function translateDynamic(lang,root=document.body){
@@ -110,7 +110,7 @@ function translateDynamic(lang,root=document.body){
   if(current!==output)node.textContent=output;
  }
 }
-function preference(){let value;try{value=localStorage.getItem(KEY)}catch{}return supported.includes(value)?value:"auto"}
+function preference(){if(volatilePreference!==null)return volatilePreference;let value;try{value=localStorage.getItem(KEY)}catch{}return supported.includes(value)?value:"auto"}
 function detectLanguage(languages){for(const tag of languages){const base=String(tag).toLowerCase().split(/[-_]/)[0];if(supported.includes(base))return base}return "en"}
 function language(){const value=preference();return value==="auto"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):value}
 function translateRoot(root,lang){
@@ -138,7 +138,7 @@ function apply(lang){
  const picker=document.getElementById("fw-language");if(picker)picker.value=preference();
  window.dispatchEvent(new CustomEvent("formwheel:languagechange",{detail:{language:lang}}));
 }
-function setLanguage(lang){if(lang!=="auto"&&!supported.includes(lang))return;try{localStorage.setItem(KEY,lang)}catch{}apply(lang==="auto"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):lang)}
+function setLanguage(lang){if(lang!=="auto"&&!supported.includes(lang))return;try{localStorage.setItem(KEY,lang);volatilePreference=null}catch{volatilePreference=lang}apply(language())}
 function auditDictionary(){const keys=[...new Set([...Object.keys(lex),...Object.keys(extra)])];return supported.filter(l=>l!=="ko").map(lang=>{const missing=keys.filter(k=>!(extra[k]?.[supported.indexOf(lang)-1]||(lang==="en"?lex[k]:null)));return {language:lang,total:keys.length,translated:keys.length-missing.length,missing}})}
 window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>translate(k,language()),auditDictionary};
 function mount(){
@@ -172,6 +172,6 @@ function mount(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 window.addEventListener("languagechange",()=>{if(preference()==="auto")apply(language())});
-window.addEventListener("storage",e=>{if(e.key===KEY)apply(language())});
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null){volatilePreference=null;apply(language())}});
 })();
 
