@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261221-r4";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
@@ -18,7 +18,10 @@ function renderRecords(){
  }
  const d=recordData["daily:"+dailyKey()];$("dailyInfo").textContent="오늘의 챌린지 (한국 시간): "+(validRecord(d)?"★".repeat(d.stars)+" · "+d.time+"초":"미완료");
 }
-function gearTo(g){gear=g;$("gearValue").textContent=g===1?"D":"R";$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
+function gearTo(g){
+ // Arcade gear changes must respond immediately instead of coasting in the old direction.
+ if(state&&gear!==g&&state.speed*g<0)state.speed=0;
+ gear=g;$("gearValue").textContent=g===1?"D":"R";$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
 function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
 function reset(newRandom=false,fromCollision=false){
  nextAt=0;
