@@ -1,11 +1,11 @@
-import {WIDTH,HEIGHT,VEHICLES,STAGES,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",Space:"brake"};
-let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={};
+let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
 const storageKey="fw:parking:records:v1";
 try{const data=JSON.parse(localStorage.getItem(storageKey)||"{}");if(data&&typeof data==="object"&&!Array.isArray(data))recordData=data;}catch{$("storageInfo").textContent="저장소를 사용할 수 없어 이번 실행에서만 기록을 유지합니다."}
 function options(el,names){names.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name;el.append(opt)})}
-options($("stage"),STAGES);options($("vehicle"),VEHICLES.map(v=>v.name));
+options($("stage"),STAGES.map((name,i)=>`${i+1}. ${name}`));options($("vehicle"),VEHICLES.map(v=>v.name));
 function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(recordData))}catch{$("storageInfo").textContent="저장 실패: 이번 실행에서만 기록 유지"}
 }
@@ -20,23 +20,28 @@ function renderRecords(){
 }
 function gearTo(g){gear=g;$("gearValue").textContent=g===1?"D":"R";$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
 function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
-function reset(newRandom=false){
- clearInput();gearTo(1);let index=+$("stage").value,v=+$("vehicle").value,seed=0;daily=dailyKey();
+function reset(newRandom=false,fromCollision=false){
+ nextAt=0;
+ if(fromCollision){collisionRetries++;collisionUntil=performance.now()+1100}
+ else{collisionRetries=0;collisionUntil=0}
+ clearInput();gearTo(1);let index=+$("stage").value,v=+$("vehicle").value,seed=0;
+ if(!fromCollision||!daily)daily=dailyKey();
  const mode=$("mode").value;
- if(mode==="daily"){seed=dailySeed(daily);const rng=seedRandom(seed);index=Math.floor(rng()*STAGES.length);v=Math.floor(rng()*VEHICLES.length);runKey="daily:"+daily;}
+ if(mode==="daily"){seed=dailySeed(daily);const rng=seedRandom(seed);index=Math.floor(rng()*LEGACY_STAGE_COUNT);v=Math.floor(rng()*VEHICLES.length);runKey="daily:"+daily;}
  else if(mode==="random"){if(newRandom||!randomSeed)randomSeed=(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1;seed=randomSeed;index=Math.floor(seedRandom(seed)()*STAGES.length);runKey="";}else runKey="stage:"+index+":"+v;
  $("stage").disabled=mode!=="stage";$("vehicle").disabled=mode==="daily";
  $("stage").value=String(index);$("vehicle").value=String(v);
  vehicle=VEHICLES[v];stage=makeStage(index,vehicle,seed);state=initialState(stage);acc=0;last=0;previousStatus="";
- $("result").hidden=true;$("next").hidden=mode==="daily";$("next").textContent=mode==="random"?"새 랜덤 주차":"다음 스테이지";
- $("restart").textContent="다시 시작";renderRecords();updateHud();draw();
+ $("result").hidden=true;$("next").hidden=mode==="daily"||(mode==="stage"&&index===STAGES.length-1);$("next").textContent=mode==="random"?"새 랜덤 주차":"다음 스테이지";
+ $("stageTitle").textContent=stage.name;$("stageSub").textContent=mode==="stage"?`${index+1} / ${STAGES.length}`:mode==="daily"?"일일 챌린지":"무한 랜덤";
+ $("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
 }
 function setStatus(t){if(t!==previousStatus){$("status").textContent=t;previousStatus=t}}
 function updateHud(){
- $("time").textContent=state.elapsed.toFixed(1)+"초";$("hits").textContent=state.hits+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
- if(state.clear)setStatus("주차 완료!");
+ $("time").textContent=state.elapsed.toFixed(1)+"초";$("hits").textContent=collisionRetries+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
+ if(state.clear)setStatus(nextAt?"주차 성공! 자동으로 다음 코스로 이동합니다.":"주차 완료!");
+ else if(performance.now()<collisionUntil)setStatus("충돌! 같은 코스에서 즉시 다시 시작합니다.");
  else if(parked(state,stage,state.speed))setStatus("좋아요! 정차 상태를 잠깐 유지하세요.");
- else if(state.contact)setStatus("충돌! 반대 방향으로 이동해 보세요.");
  else setStatus(stage.name+" · 민트색 구역에 화살표 방향으로 정차");
 }
 function finish(){
@@ -47,15 +52,27 @@ function finish(){
   save();
  }
  $("stars").textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);
- $("summary").textContent=r.time+"초 · 충돌 "+r.hits+"회 · 정확도 "+r.accuracy+"%";
+ $("summary").textContent=r.time+"초 · 정확도 "+r.accuracy+"% · 재시도 "+collisionRetries+"회";
+ const mode=$("mode").value;
+ const hasNext=mode==="random"||(mode==="stage"&&stage.index<STAGES.length-1);
+ nextAt=hasNext?performance.now()+1200:0;
+ $("next").hidden=!hasNext;
+ $("advanceInfo").textContent=hasNext?"잠시 후 자동으로 다음 코스로 이동합니다.":mode==="daily"?"오늘의 챌린지 완료!":"마지막 스테이지 완료!";
  $("result").hidden=false;clearInput();renderRecords();
+}
+function advance(){
+ const mode=$("mode").value;
+ if(mode==="daily"||(mode==="stage"&&stage.index===STAGES.length-1))return;
+ if(mode==="stage")$("stage").value=String(stage.index+1);
+ reset(true);
 }
 const active=name=>[...input.values()].includes(name);
 function frame(now){
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
+ if(!document.hidden&&nextAt&&now>=nextAt){advance();requestAnimationFrame(frame);return}
  if(!document.hidden&&!state.clear){
   acc+=dt;
-  while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);if(state.clear){finish();break}}
+  while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);if(state.hits>0){reset(false,true);break}if(state.clear){finish();break}}
  }
  updateHud();draw();requestAnimationFrame(frame)
 }
@@ -99,7 +116,7 @@ function releasePointerSelect(e){
  if(e.target!==pointerSelect)return false;
  // A native menu can close without a change when the same option is selected.
  // On browsers with :open, resume gameplay on the next driving key.
- if((keyMap[e.code]||e.code==="KeyQ")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ if((keyMap[e.code]||e.code==="KeyQ"||e.code==="KeyR")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   try{if(!pointerSelect.matches(":open")){
    pointerSelect=null;e.target.blur();return true;
   }}catch{} // Older browsers retain native selection behavior.
@@ -108,13 +125,13 @@ function releasePointerSelect(e){
  return false;
 }
 function acceptKey(e){const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
-window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyQ"){e.preventDefault();if(!e.repeat)gearTo(-gear)}else if(keyMap[e.code]){e.preventDefault();input.set("k"+e.code,keyMap[e.code])}});
+window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyQ"){e.preventDefault();if(!e.repeat)gearTo(-gear)}else if(e.code==="KeyR"){e.preventDefault();if(!e.repeat)reset()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
 document.querySelectorAll("[data-input]").forEach(b=>{
  const release=e=>{input.delete("p"+e.pointerId);if(!active(b.dataset.input))b.classList.remove("down")};
  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.set("p"+e.pointerId,b.dataset.input);b.classList.add("down")});
  for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,release);
- b.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();input.set("button-"+b.dataset.input,b.dataset.input);b.classList.add("down")}});
+ b.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();const key="button-"+b.dataset.input;if(!e.repeat||input.has(key)){input.set(key,b.dataset.input);b.classList.add("down")}}});
  b.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="Enter"){input.delete("button-"+b.dataset.input);b.classList.remove("down")}});
  b.addEventListener("blur",()=>{input.delete("button-"+b.dataset.input);b.classList.remove("down")});
 });
@@ -131,5 +148,5 @@ for(const [id,g] of [["drive",1],["reverse",-1]]){
  b.addEventListener("click",()=>gearTo(g));
 }
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset();$("vehicle").onchange=()=>reset();$("restart").onclick=$("retry").onclick=()=>reset();
-$("next").onclick=()=>{if($("mode").value==="stage")$("stage").value=String((stage.index+1)%STAGES.length);reset(true)};
+$("next").onclick=advance;
 reset();requestAnimationFrame(frame);
