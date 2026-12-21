@@ -99,25 +99,31 @@ function personalData(raw){
  }
  return {projects:rank(projects),days:[...active].sort((a,b)=>a[0]-b[0]),months:[...months].sort((a,b)=>a[0].localeCompare(b[0])),groups:rank([...groups]),engaged,visits};
 }
-let personal=null,personalStatus="로그인한 계정의 연간 기록을 확인할 수 있어요.",busy=false,ticket=0,unsub;
+let personal=null,personalStatus="개인 기록 자동 집계 중…",personalMode="",busy=false,ticket=0,unsub,observedUID;
 function redrawPersonal(){if(step>=10&&step<17)render()}
 async function loadPersonal(){
- if(busy)return;busy=true;const seq=++ticket;personalStatus="계정 기록 확인 중…";redrawPersonal();let timeout;
+ if(busy)return;busy=true;const seq=++ticket;let timeout;
+ if(!personal){personalStatus="개인 기록 자동 집계 중…";redrawPersonal()}
  try{
  const task=(async()=>{
   const [a,b,d]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js")]);
   const app=a.getApps().find(x=>x.name==="[DEFAULT]")||a.initializeApp({apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"});
   const auth=b.getAuth(app);await auth.authStateReady();if(seq!==ticket)return;
-  const uid=auth.currentUser?.uid;if(!uid){personalStatus="로그인된 계정이 없어요. 게스트 브라우저 기록은 뒤에서 확인할 수 있어요.";return}
-  unsub?.();unsub=b.onAuthStateChanged(auth,u=>{if(u?.uid!==uid){ticket++;personal=null;busy=false;personalStatus="계정이 변경됐어요. 다시 불러와 주세요.";unsub?.();unsub=null;redrawPersonal()}});
+  const user=auth.currentUser,uid=user?.uid??null;
+  if(observedUID!==uid){personal=null;personalMode="";observedUID=uid;redrawPersonal()}
+  if(!unsub)unsub=b.onAuthStateChanged(auth,u=>{
+   const next=u?.uid??null;if(next===observedUID)return;
+   observedUID=next;ticket++;personal=null;personalMode="";busy=false;personalStatus="개인 기록 자동 갱신 중…";redrawPersonal();void loadPersonal();
+  });
+  if(!uid){personalStatus="이 브라우저에 연결된 계정·익명 세션 기록이 없어요. 브라우저 기록은 자동으로 집계됩니다.";return}
   const snap=await d.get(d.ref(d.getDatabase(app),"formwheelV2/formRankActivity/"+uid));if(seq!==ticket||auth.currentUser?.uid!==uid)return;
-  personal=personalData(snap.val());personalStatus=personal.visits?"계정 기록을 확인했습니다.":"해당 연도에 집계된 기록이 없어요.";
+  personal=personalData(snap.val());personalMode=user.isAnonymous?"게스트 익명 세션":"내 계정";personalStatus=personal.visits?"개인 기록 자동 집계 완료":"해당 연도에 집계된 기록이 없어요. 브라우저 기록을 확인해 주세요.";
  })();
  await Promise.race([task,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("timeout")),10000)})]);
- }catch{if(seq===ticket){ticket++;busy=false;personal=null;personalStatus="기록을 읽지 못했어요. 로그인 및 네트워크 상태를 확인하세요.";redrawPersonal()}}
+ }catch{if(seq===ticket){ticket++;busy=false;personalStatus="개인 기록 연결을 확인하는 중이에요. 연결이 복구되면 자동 갱신합니다.";if(!personal)personalMode="";redrawPersonal()}}
  finally{clearTimeout(timeout);if(seq===ticket){busy=false;redrawPersonal()}}
 }
-function mySlide(label,title,body){return ()=>{heading(label,title);if(!personal?.visits){note(personalStatus);const b=el("button",busy?"불러오는 중…":"내 계정 기록 불러오기");b.type="button";b.disabled=busy;b.onclick=loadPersonal;story.append(b);return}body(personal);note("지원 프로젝트의 해당 연도 FormRank 기록 기준 · 미집계 활동 제외")}}
+function mySlide(label,title,body){return ()=>{heading(label,title);if(!personal?.visits){note(personalStatus);if(!busy){const b=el("button","브라우저 기록 보기");b.type="button";b.onclick=()=>{step=17;render(true)};story.append(b)}return}body(personal);note(personalMode+" · 지원 프로젝트의 해당 연도 FormRank 기록 기준 · 미집계 활동 제외");if(personalStatus!=="개인 기록 자동 집계 완료")note(personalStatus)}}
 
 const slides=[
  ()=>{heading("FORM REWIND",year+";");story.append(el("p","Formwheel의 한 해를 돌아보세요."));note(preview?"공개 전 미리보기 · 집계는 12월 31일까지 계속됩니다.":live?"연말 프리뷰 · 집계는 12월 31일까지 계속됩니다.":"지난 연도 결산 · 현재 공개 데이터에서 해당 연도의 기록을 조회합니다.");},
@@ -178,10 +184,16 @@ async function refresh(){
  if(seq!==loadSequence)return;
  analytics=a?.schema===1?a:null;total=api.count(t?.count??t);loaded=true;if(step>0&&step<10)render();
 }
-render();void refresh();
-if(live){setInterval(()=>{if(!document.hidden&&(preview||api.schedule().open))void refresh()},300000)}
-window.addEventListener("pageshow",()=>{if(api.schedule().open!==season.open||api.schedule().year!==season.year)location.reload()});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload();else if(live)void refresh()});
+function refreshAll(){
+ void refresh();void loadPersonal();
+ if(step>=17&&step<20)render();
+}
+render();refreshAll();
+setInterval(()=>{if(!document.hidden)refreshAll()},300000);
+window.addEventListener("pageshow",e=>{if(api.schedule().open!==season.open||api.schedule().year!==season.year)location.reload();else if(e.persisted)refreshAll()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload();else refreshAll()});
+window.addEventListener("online",refreshAll);
+window.addEventListener("storage",e=>{if((e.key===null||e.key==="fw:hub:guest:v1"||e.key==="fw:hub:home:v1")&&step>=17&&step<20)render()});
 setInterval(()=>{const s=api.schedule();if(s.open!==season.open||s.year!==season.year)location.reload()},30000);
 }
 })();
