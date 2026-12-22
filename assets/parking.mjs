@@ -40,7 +40,7 @@ function gearTo(g){
  // Arcade gear changes must respond immediately instead of coasting in the old direction.
  if(state&&gear!==g&&state.speed*g<0)state.speed=0;
  gear=g;const gearName=g===1?"D":"R";$("gearValue").textContent=gearName;
- $("gearToggle").textContent=gearName;$("gearToggle").dataset.gear=gearName;
+ $("gearToggle").dataset.gear=gearName;
  $("gearToggle").setAttribute("aria-label",g===1?"현재 전진 D, 누르면 후진 R":"현재 후진 R, 누르면 전진 D");$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
 function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
 function reset(newRandom=false,fromCollision=false){
@@ -98,6 +98,7 @@ const mobileLayout=window.matchMedia("(pointer: coarse) and (max-width: 1440px)"
 function setMobilePlay(play){
  clearInput();last=0;acc=0;
  document.body.classList.toggle("mobile-play",mobileLayout.matches&&play);
+ document.documentElement.classList.toggle("parking-touch-play",mobileLayout.matches&&play);
  window.scrollTo(0,0);
 }
 function syncMobileLayout(){
@@ -223,6 +224,24 @@ gamePanel.addEventListener("touchstart",e=>{
 gamePanel.addEventListener("touchmove",e=>{
  if(mobilePlaying()&&(e.touches.length>1||!e.target.closest(".result")))cancelTouch(e);
 },{passive:false});
+// Capture both ends of touch interactions before WebKit recognizes a double tap.
+ // Leave menu and result buttons alone so their native click semantics remain intact.
+const inPlayfield=e=>mobilePlaying()&&!!e.target?.closest?.("#gamePanel");
+function blockPlayfieldTap(e){
+ if(inPlayfield(e)&&(e.target.closest(".controls")||!e.target.closest("button, .result")))cancelTouch(e);
+}
+for(const type of ["touchstart","touchend"]){
+ document.addEventListener(type,blockPlayfieldTap,{capture:true,passive:false});
+}
+for(const type of ["dblclick","selectstart","contextmenu","dragstart"]){
+ document.addEventListener(type,e=>{if(inPlayfield(e))cancelTouch(e)},{capture:true,passive:false});
+}
+document.addEventListener("selectionchange",()=>{
+ if(mobilePlaying()){
+  const selection=window.getSelection?.();
+  if(selection&&!selection.isCollapsed)selection.removeAllRanges();
+ }
+});
 // WebKit dispatches separate pinch gesture events; suppress them only in the playfield.
 for(const type of ["gesturestart","gesturechange","gestureend"]){
  document.addEventListener(type,e=>{if(mobilePlaying())cancelTouch(e)},{passive:false});

@@ -25,7 +25,7 @@ function setup(mobile){
  const nodes=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],element()]));
  nodes.mode.value="stage";nodes.result.parentElement=nodes.gamePanel;
  const driveButtons=["left","right","gas","brake"].map(name=>Object.assign(element(),{dataset:{input:name}}));
- const body=element(),document=emitter({body,hidden:false,activeElement:body,
+ const body=element(),document=emitter({body,documentElement:element(),hidden:false,activeElement:body,
   getElementById:id=>nodes[id],createElement:element,querySelectorAll:()=>driveButtons});
  const mq=emitter({matches:mobile});
  const window=emitter({matchMedia:()=>mq,scrollTo(){}});
@@ -40,12 +40,12 @@ const pointer=(pointerId=1)=>({button:0,pointerId,preventDefault(){}});
 test("touch layout, single-gear toggle, simultaneous throttle, and collision-safe input release",()=>{
  const {nodes,body,driveButtons,inspect}=setup(true);
  assert.ok(body.classList.contains("mobile-play"));
- assert.equal(nodes.gearToggle.textContent,"D");
+ assert.equal(nodes.gearToggle.dataset.gear,"D");
  driveButtons[2].emit("pointerdown",pointer(1));
  nodes.gearToggle.emit("pointerdown",pointer(2));
  nodes.gearToggle.emit("click",{detail:1});
  assert.equal(inspect().gear,-1);assert.ok(inspect().activeGas);
- assert.equal(nodes.gearToggle.textContent,"R");
+ assert.equal(nodes.gearToggle.dataset.gear,"R");
  assert.match(nodes.gearToggle.attributes["aria-label"],/후진/);
  nodes.gearToggle.emit("click",{detail:0});
  assert.equal(inspect().gear,1);
@@ -95,4 +95,21 @@ test("iOS touch events prevent zoom, keep throttle during gear changes, and rele
  nodes.mobileMenu.emit("click");
  const menuGesture=touch(1,2);document.emit("gesturestart",menuGesture);assert.equal(menuGesture.prevented,false);
  assert.ok(!/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:\D|$)/i.test(html));
+});
+
+test("rapid taps and text selection are blocked on the playfield without affecting the settings menu",()=>{
+ const {nodes,document,body}=setup(true);
+ const target={closest:selector=>selector==="#gamePanel"||selector===".controls"?target:null};
+ const event=()=>({target,cancelable:true,prevented:false,preventDefault(){this.prevented=true}});
+ for(const type of ["touchstart","touchend","dblclick","selectstart","contextmenu","dragstart"]){
+  const e=event();document.emit(type,e);assert.equal(e.prevented,true,type);
+ }
+ assert.ok(document.documentElement.classList.contains("parking-touch-play"));
+ nodes.mobileMenu.emit("click");
+ assert.ok(!document.documentElement.classList.contains("parking-touch-play"));
+ const e=event();document.emit("touchend",e);assert.equal(e.prevented,false);
+ assert.ok(!body.classList.contains("mobile-play"));
+ assert.match(html,/\.mobile-play \.controls \.drive-label\{display:none\}/);
+ assert.match(html,/#gearToggle::before\{content:attr\(data-gear\)/);
+ assert.match(html,/grid-template-columns:minmax\(0,1fr\) 56px auto/);
 });

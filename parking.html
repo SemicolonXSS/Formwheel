@@ -16,7 +16,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 body.mobile-device #mobileOpen,body.mobile-device #gearToggle{display:inline-flex;align-items:center;justify-content:center}
 body.mobile-device .gear #drive,body.mobile-device .gear #reverse{display:none}
 body.mobile-device:not(.mobile-play) #gamePanel{display:none}
-body.mobile-play{overflow:hidden;overscroll-behavior:none;background:#293e40}
+html.parking-touch-play{touch-action:none;overscroll-behavior:none}
+body.mobile-play{overflow:hidden;overscroll-behavior:none;background:#293e40;touch-action:none}
+body.mobile-play #gamePanel,body.mobile-play #gamePanel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+body.mobile-play #gamePanel *::selection{background:transparent}
 body.mobile-device select,body.mobile-device input{font-size:16px}
 body.mobile-play main{max-width:none;padding:0}
 .mobile-play #gamePanel,.mobile-play #map,.mobile-play .controls button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -33,10 +36,16 @@ body.mobile-play #gamePanel{position:fixed;inset:0;z-index:100;height:100%;heigh
 .mobile-play .hud{top:calc(max(6px,env(safe-area-inset-top)) + 56px);gap:4px;grid-template-columns:repeat(4,minmax(0,1fr));pointer-events:none}
 .mobile-play .metric{padding:4px 7px;color:#dbf4ed;background:rgba(20,45,43,.68);font-size:10px}
 .mobile-play .metric strong{font-size:15px;color:white}
-.mobile-play .controls{bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:1fr auto 1fr;gap:6px;pointer-events:none}
+.mobile-play .controls{bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr) 56px auto;gap:6px;pointer-events:none}
 .mobile-play .controls .cluster,.mobile-play .controls .gear{gap:5px}
 .mobile-play .controls button{pointer-events:auto;touch-action:none;min-width:0;min-height:58px;padding:6px 8px;background:rgba(24,64,58,.64);color:white;border:1px solid #bceee180;border-radius:14px;box-shadow:0 2px 8px #102a2933;font-size:clamp(12px,3.5vw,17px)}
 .mobile-play .controls .drive{flex:1;max-width:84px}
+.mobile-play .controls .cluster:last-child .drive{flex:0 0 clamp(52px,16vw,84px);width:clamp(52px,16vw,84px);padding:4px}
+.mobile-play .controls [data-input="brake"]{font-size:clamp(10px,2.9vw,14px)}
+/* CSS labels contain no selectable DOM text in the touch HUD. */
+.mobile-play .controls .drive-label{display:none}
+.mobile-play .controls .drive::before{content:attr(data-label);pointer-events:none}
+#gearToggle::before{content:attr(data-gear);pointer-events:none}
 .mobile-play .controls #gearToggle{width:56px;flex:none;font-size:19px;background:rgba(16,88,70,.82)}
 .mobile-play .controls #gearToggle[data-gear="R"]{background:rgba(137,65,38,.85)}
 .mobile-play .controls button.down{background:rgba(20,147,111,.9);border-color:#d2fff2}
@@ -66,12 +75,12 @@ body.mobile-play #gamePanel{position:fixed;inset:0;z-index:100;height:100%;heigh
 <div class="canvas-wrap"><canvas id="map" width="800" height="560" role="img" aria-label="위에서 내려다보는 주차장과 민트색 목표 구역">2D 주차장 게임</canvas></div>
 <p id="status" class="notice" role="status">민트색 주차 칸에 차량을 맞추세요.</p>
 <div class="controls">
-<div class="cluster"><button class="drive" data-input="left" aria-label="왼쪽 조향">◀</button><button class="drive" data-input="right" aria-label="오른쪽 조향">▶</button></div>
-<div class="gear"><button id="drive" aria-pressed="true">D</button><button id="reverse" aria-pressed="false">R</button><button id="gearToggle" type="button" data-gear="D" aria-label="현재 전진 D, 누르면 후진 R">D</button></div>
-<div class="cluster"><button class="drive" data-input="gas">가속</button><button class="drive" data-input="brake">브레이크</button></div>
+<div class="cluster"><button class="drive" data-input="left" data-label="◀" aria-label="왼쪽 조향"><span class="drive-label" aria-hidden="true">◀</span></button><button class="drive" data-input="right" data-label="▶" aria-label="오른쪽 조향"><span class="drive-label" aria-hidden="true">▶</span></button></div>
+<div class="gear"><button id="drive" aria-pressed="true">D</button><button id="reverse" aria-pressed="false">R</button><button id="gearToggle" type="button" data-gear="D" aria-label="현재 전진 D, 누르면 후진 R"></button></div>
+<div class="cluster"><button class="drive" data-input="gas" data-label="가속" aria-label="가속"><span class="drive-label" aria-hidden="true">가속</span></button><button class="drive" data-input="brake" data-label="브레이크" aria-label="브레이크"><span class="drive-label" aria-hidden="true">브레이크</span></button></div>
 </div>
 <p class="helper">PC: ← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진 · X 재시작. 충돌하면 즉시 재시작하고, 주차에 성공하면 다음 코스로 자동 이동합니다.</p>
 <div id="result" class="result" hidden><h2>주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
 <section class="panel"><h2>내 기록</h2><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
-</main><script type="module" src="./assets/parking.mjs?v=20261223-ios-touch"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
+</main><script type="module" src="./assets/parking.mjs?v=20261223-ios-nozoom"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
