@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 const files=new Set(['parking.html','assets/parking.mjs','shared/parking-core.mjs','shared/form-playback.js']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
- if(file==='shared/form-rank-tracker.mjs'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
+ if(file==='shared/form-rank-tracker.mjs'||file==='shared/form-world.js'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
  if(!files.has(file)){res.writeHead(404);res.end();return;}
  res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');
  res.end(fs.readFileSync(path.join(root,file)));
@@ -26,11 +26,17 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
    assert.equal(await page.locator('#stage option').count(),STAGES.length);
    assert.equal(await page.locator('#vehicle option').count(),VEHICLES.length+1);
+   if(mobile){
+    await page.locator('#mobileMenu').tap();
+    assert.equal(await page.locator('#gamePanel').isVisible(),false);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'menu overflow at '+width);
+   }
    await page.locator('#stage').selectOption(String(STAGES.length-1));
    assert.match(await page.locator('#stageTitle').textContent(),/후진 미로/);
    await page.locator('#vehicle').selectOption(String(VEHICLES.length-1));
+   if(mobile){await page.locator('#mobileOpen').tap();assert.equal(await page.locator('#gamePanel').isVisible(),true);}
    const layout=await page.evaluate(()=>{
-    const controls=[...document.querySelectorAll('.controls button')].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}});
+    const controls=[...document.querySelectorAll('.controls button')].filter(b=>b.getClientRects().length>0).map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}});
     return {viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth,controls};
    });
    assert.ok(layout.content<=layout.viewport+1,'horizontal overflow at '+width+': '+JSON.stringify(layout));
@@ -38,7 +44,7 @@ const server=http.createServer((req,res)=>{
     assert.ok(a.left>=-1&&a.right<=layout.viewport+1,'clipped button at '+width);
     for(const b of layout.controls.slice(i+1))assert.ok(a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5,'overlapping controls at '+width);
    }
-   if(mobile){await page.locator('#reverse').tap();assert.equal(await page.locator('#gearValue').textContent(),'R');await page.locator('#drive').tap();}
+   if(mobile){await page.locator('#gearToggle').tap();assert.equal(await page.locator('#gearValue').textContent(),'R');await page.locator('#gearToggle').tap();}
    else{
     await page.locator('h1').click();await page.keyboard.press('r');assert.equal(await page.locator('#gearValue').textContent(),'R');
     await page.keyboard.press('d');

@@ -223,3 +223,8 @@
 - 최신 `ca222bdc8d725faed3fa5cf230b0b234c98403ad`의 36개 주차 코스·18종 차량·6종 미로·랜덤 차량 테스트 및 신규 6개 기록 테스트 포함 `node --test tests/parking*.test.mjs` **19/19 통과**. 실제 차량 시뮬레이션에서 전후면 정차·미로 경로 및 seed별 배치 확인. JS 구문 검사 성공.
 - 저장 실패가 발생하면 이전 원본을 지우지 않으며 새 기록은 해당 탭 메모리에서만 유지될 수 있다. Web Locks 미지원/구버전 탭, 브라우저 강제 종료·저장소 삭제는 동시 쓰기 완전 보호를 보장하지 않는다. 운영 계정/데이터/Firebase Rules 변경 없음.
 - 로컬 Chromium 래퍼에 바이너리가 없어 새 브라우저 회귀는 PR Actions로 검증한다. 기존 디자인·기능 및 Blitz/IWannaGetTheFlag 변경 없음. 전수 품질 승인 또는 FWES 점수 산정 아님.
+
+### 동시 변경 보존 및 1차 PR 검증
+- [PR #51 최초 품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/51197703788), [Compatibility Contract](https://github.com/SemicolonXSS/Formwheel/actions/runs/51197703751), SEO, FORM BUDGET 모두 성공. 실제 격리 Chromium 320/390/1280px의 신규 주차 레이아웃·기어·손상 레코드 경고 통과.
+- PR 검증 중 main이 `7fe17c31cea2b4b3d34082feb23339338feec45b`로 다수 전진했고 GENESIS 보상 연동과 모바일 전체 화면·단일 기어 토글이 추가되었다. 해당 기존 작업을 보존하고 저장 수정만 다시 적용했다. 브라우저 회귀를 새 메뉴/단일 기어 UI에 맞춰 모바일 메뉴 이동·실제 표시 버튼만 검사하도록 갱신했다. 운영 tracker/world는 격리 fixture에서 실행하지 않는다.
+- 최종 모바일 코드 위에서 기록 및 주차 기본 회귀 13/13 재통과. 최초 PR의 브라우저 통과는 새 모바일 레이아웃 통과를 대체하지 않으며 새 CI 확인이 필요하다.

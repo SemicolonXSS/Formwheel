@@ -92,7 +92,7 @@ document.getElementById('play')?.addEventListener('click',()=>{if(playing||start
 $('length').onchange=()=>{stop();state.length=Number($('length').value);state.tracks.forEach(t=>t.period=Math.min(t.period,state.length));render()};
 $('bpm').onchange=()=>{state.bpm=Math.max(40,Math.min(240,Math.round(Number($('bpm').value)||120)));$('bpm').value=state.bpm;analysis()};
 $('clear').onclick=()=>{state.tracks.forEach(t=>t.steps.fill(false));render();say('스텝 모두 끔')};
-$('save').onclick=()=>{if(stateProtected){say('기존 편곡을 읽지 못해 원본을 유지합니다. 새 편곡은 공유 코드로 보관하세요.');return}try{localStorage.setItem(KEY,JSON.stringify(state));say('Studio 편곡 저장 완료')}catch{say('저장 실패')}};
+$('save').onclick=()=>{if(stateProtected){say('기존 편곡을 읽지 못해 원본을 유지합니다. 새 편곡은 공유 코드로 보관하세요.');return}try{localStorage.setItem(KEY,JSON.stringify(state));say('Studio 편곡 저장 완료');if(state.tracks.some(t=>t.steps.some(Boolean)))window.FormWorldMission?.record('loop.save');}catch{say('저장 실패')}};
 $('store-scene').onclick=()=>{if(scenesProtected){say('기존 장면 목록을 읽지 못해 원본을 유지합니다.');return}const i=Number($('scene').value);if(!Number.isInteger(i)||i<0||i>=4)return;if(scenes[i]!=null&&!confirm(valid(scenes[i])?'이 장면을 덮어쓸까요?':'지원하지 않는 기존 장면을 덮어쓸까요? 기존 데이터가 삭제됩니다.'))return;const next=scenes.slice();next[i]=clone(state);try{localStorage.setItem(SCENES,JSON.stringify(next));scenes=next;say('장면 저장 완료')}catch{say('장면 저장 실패')}};
 $('load-scene').onclick=()=>{const x=scenes[Number($('scene').value)];if(!valid(x)){say(scenesProtected?'장면 목록을 읽을 수 없습니다.':x==null?'비어 있는 장면입니다.':'지원하지 않는 장면입니다. 원본을 유지합니다.');return}stop();state=clone(x);render();say('장면 불러오기 완료')};
 $('export').onclick=()=>{$('code').value=JSON.stringify(state);say('공유 코드 생성 완료')};
@@ -121,7 +121,7 @@ $('all').onclick=()=>{pending.fill(true);rhythmPending.fill(true);if(!playing)ap
 $('clear').onclick=()=>{pending.fill(false);rhythmPending.fill(false);if(!playing)applyPending();else{updateButtons();updateRhythms()}showStatus(playing?'모두 끄기 · 다음 마디 예약':'모두 끄기')};
 $('bpm').oninput=e=>{bpm=Number(e.target.value);$('bpmValue').textContent=bpm};
 $('volume').oninput=e=>{volume=Number(e.target.value)/100;$('volumeValue').textContent=Math.round(volume*100)};
-$('save').onclick=()=>{try{localStorage.setItem('formwheel-loop-v2',JSON.stringify({enabled:enabled.map((v,i)=>pending[i]??v),rhythmEnabled:rhythmEnabled.map((v,i)=>rhythmPending[i]??v),bpm,volume}));showStatus('💾 이 기기에 저장했어요!')}catch(e){showStatus('저장에 실패했어요.')}};
+$('save').onclick=()=>{try{localStorage.setItem('formwheel-loop-v2',JSON.stringify({enabled:enabled.map((v,i)=>pending[i]??v),rhythmEnabled:rhythmEnabled.map((v,i)=>rhythmPending[i]??v),bpm,volume}));showStatus('💾 이 기기에 저장했어요!');if(enabled.some((v,i)=>pending[i]??v)||rhythmEnabled.some((v,i)=>rhythmPending[i]??v))window.FormWorldMission?.record('loop.save');}catch(e){showStatus('저장에 실패했어요.')}};
 $('reset').onclick=()=>{startGeneration++;silence();enabled=periods.map((_,i)=>[0,3,6,10].includes(i));bpm=120;volume=.7;beat=0;rhythmEnabled=Array(patterns.length).fill(false);rhythmPending=Array(patterns.length).fill(null);pending=Array(16).fill(null);playing=false;$('play').textContent='▶ 재생';$('bpm').value=bpm;$('volume').value=70;$('bpmValue').textContent=bpm;$('volumeValue').textContent=70;updateButtons();updateRhythms();showStatus('초기화 완료')};
 try{const saved=JSON.parse(localStorage.getItem('formwheel-loop-v2'));if(saved&&Array.isArray(saved.enabled)&&saved.enabled.length===16){enabled=saved.enabled.map(Boolean);if(Array.isArray(saved.rhythmEnabled)&&saved.rhythmEnabled.length<=patterns.length)rhythmEnabled=patterns.map((_,i)=>Boolean(saved.rhythmEnabled[i]));bpm=Math.max(40,Math.min(240,Number(saved.bpm)||120));volume=Number.isFinite(Number(saved.volume??.7))?Math.max(0,Math.min(1,Number(saved.volume??.7))):.7;$('bpm').value=bpm;$('volume').value=volume*100;$('bpmValue').textContent=bpm;$('volumeValue').textContent=Math.round(volume*100)}}catch(e){}
 build();buildRhythms();
@@ -140,4 +140,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){startGener
 </script>
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/share-card-v2.js?v=20261123"></script>
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/game-discovery.js?v=20261124"></script>
-<script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
+<script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>

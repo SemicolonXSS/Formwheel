@@ -59,7 +59,9 @@ function renderRecords(){
 function gearTo(g){
  // Arcade gear changes must respond immediately instead of coasting in the old direction.
  if(state&&gear!==g&&state.speed*g<0)state.speed=0;
- gear=g;$("gearValue").textContent=g===1?"D":"R";$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
+ gear=g;const gearName=g===1?"D":"R";$("gearValue").textContent=gearName;
+ $("gearToggle").textContent=gearName;$("gearToggle").dataset.gear=gearName;
+ $("gearToggle").setAttribute("aria-label",g===1?"현재 전진 D, 누르면 후진 R":"현재 후진 R, 누르면 전진 D");$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
 function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
 function reset(newRandom=false,fromCollision=false){
  nextAt=0;
@@ -90,6 +92,7 @@ function updateHud(){
 function finish(){
  finishReplay("주차 성공");
  const r=score(state,stage);
+ window.FormWorldMission?.record('parking.clear');window.FormWorldMission?.record('parking.stars',r.stars);
  saveResult(runKey,r);
  $("stars").textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);
  $("summary").textContent=r.time+"초 · 정확도 "+r.accuracy+"% · 재시도 "+collisionRetries+"회";
@@ -107,10 +110,25 @@ function advance(){
  reset(true);
 }
 const active=name=>[...input.values()].includes(name);
+const mobileLayout=window.matchMedia("(pointer: coarse) and (max-width: 1440px)");
+function setMobilePlay(play){
+ clearInput();last=0;acc=0;
+ document.body.classList.toggle("mobile-play",mobileLayout.matches&&play);
+ window.scrollTo(0,0);
+}
+function syncMobileLayout(){
+ document.body.classList.toggle("mobile-device",mobileLayout.matches);
+ setMobilePlay(mobileLayout.matches);
+}
+function menuPaused(){return mobileLayout.matches&&!document.body.classList.contains("mobile-play")}
+$("mobileOpen").addEventListener("click",()=>setMobilePlay(true));
+$("mobileMenu").addEventListener("click",()=>setMobilePlay(false));
+if(mobileLayout.addEventListener)mobileLayout.addEventListener("change",syncMobileLayout);
+else mobileLayout.addListener(syncMobileLayout);
 function frame(now){
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
- if(!document.hidden&&nextAt&&now>=nextAt){advance();requestAnimationFrame(frame);return}
- if(!document.hidden&&!state.clear){
+ if(!document.hidden&&!menuPaused()&&nextAt&&now>=nextAt){advance();requestAnimationFrame(frame);return}
+ if(!document.hidden&&!menuPaused()&&!state.clear){
   acc+=dt;
   while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);capture();if(state.hits>0){finishReplay("충돌로 재시작");reset(false,true);break}if(state.clear){finish();break}}
  }
@@ -204,7 +222,7 @@ function releasePointerSelect(e){
  pointerSelect=null;
  return false;
 }
-function acceptKey(e){const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
+function acceptKey(e){if(menuPaused())return false;const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
 window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyD"||e.code==="KeyR"){e.preventDefault();if(!e.repeat)gearTo(e.code==="KeyD"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
 document.querySelectorAll("[data-input]").forEach(b=>{
@@ -227,6 +245,13 @@ for(const [id,g] of [["drive",1],["reverse",-1]]){
  });
  b.addEventListener("click",()=>gearTo(g));
 }
+// Touch toggles on pointerdown, including a second finger during acceleration.
+const gearToggle=$("gearToggle");
+gearToggle.addEventListener("pointerdown",e=>{
+ if(e.button!==0)return;
+ e.preventDefault();gearTo(-gear);
+});
+gearToggle.addEventListener("click",e=>{if(e.detail===0)gearTo(-gear)});
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicle").onchange=()=>{vehiclePreference=$("vehicle").value;reset(true)};$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=advance;
-reset();requestAnimationFrame(frame);
+syncMobileLayout();reset();requestAnimationFrame(frame);

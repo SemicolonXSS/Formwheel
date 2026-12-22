@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FORM PARKING | 주차 게임 · Formwheel</title>
 <meta name="description" content="전면, 후면, 평행, 사선 주차 36개 스테이지 (미로 6종 포함). 차량 18종, 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/parking.html">
@@ -8,8 +8,45 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#163b34;background:#e8f6f1}main{max-width:960px;margin:auto;padding:14px 16px 24px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:-.04em}h2{font-size:17px;margin:0 0 8px}a{color:#17634e}button,select{font:inherit;color:inherit;background:#fff;border:1px solid #9acbbd;border-radius:10px;min-height:44px;padding:8px 12px}button{cursor:pointer;font-weight:650}button,select,a,canvas{-webkit-tap-highlight-color:transparent}main :focus:not(:focus-visible){outline:none}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #167b62;outline-offset:2px}button[aria-pressed=true],button.active{background:#166c59;color:white;border-color:#166c59}
 .panel{background:#fff;border:1px solid #c7e3da;border-radius:16px;padding:12px;margin-bottom:12px}.settings{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.settings label{display:grid;gap:4px;font-size:13px;flex:1;min-width:112px}.settings button{flex:1;white-space:nowrap}.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.metric{background:#e5f6ef;border-radius:9px;padding:7px 9px;font-size:12px;color:#285849}.metric strong{display:block;font-size:18px;color:#133d32;font-variant-numeric:tabular-nums}
-.stagebar{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 8px;font-size:14px;font-weight:700}.stagebar span:last-child{font-weight:500;font-size:12px;color:#315f54;text-align:right}
+.stagebar{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 8px;font-size:14px;font-weight:700}.stagebar #stageSub{font-weight:500;font-size:12px;color:#315f54;text-align:right}
 .canvas-wrap{position:relative;background:#253d3d;border-radius:12px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio:10/7}.notice{font-size:14px;min-height:22px;margin:8px 0 0}.controls{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px}.cluster{display:flex;gap:6px}.cluster:last-child{justify-content:flex-end}.drive{touch-action:none;user-select:none;-webkit-user-select:none;min-width:50px;min-height:54px;padding:6px;flex:1}.drive.down{background:#15594b;color:white}.gear{display:flex;gap:5px}.gear button{min-width:42px}.helper{font-size:12px;margin:8px 0 0;color:#315f54}.result{margin-top:10px;padding:14px;background:#d8f3e8;border:1px solid #9bd7c4;border-radius:12px}.result strong{font-size:24px;color:#755600}.result button{margin:8px 6px 0 0}.records{display:flex;flex-wrap:wrap;gap:6px}.record{padding:6px 9px;border:1px solid #d2e8e0;border-radius:8px;font-size:12px}.record b{color:#805d04}.record.off{opacity:.55}.hidden,[hidden]{display:none!important}@media(max-width:480px){main{padding:8px}.panel{padding:8px}header{margin-bottom:8px}.controls{gap:4px}.cluster,.gear{gap:3px}.drive{min-width:39px;font-size:13px}.gear button{min-width:32px;padding:5px}.metric{padding:5px}.metric strong{font-size:16px}.settings label{min-width:90px}}@media(orientation:landscape) and (max-height:600px){canvas{max-height:48vh;object-fit:contain}.panel{margin-bottom:6px}}
+
+/* The touch layout is an in-page full-viewport playfield; no fullscreen API required. */
+#mobileOpen,#mobileMenu,#gearToggle{display:none}
+body.mobile-device #mobileOpen,body.mobile-device #gearToggle{display:inline-flex;align-items:center;justify-content:center}
+body.mobile-device .gear #drive,body.mobile-device .gear #reverse{display:none}
+body.mobile-device:not(.mobile-play) #gamePanel{display:none}
+body.mobile-play{overflow:hidden;overscroll-behavior:none;background:#293e40}
+body.mobile-play main{max-width:none;padding:0}
+body.mobile-play main > :not(#gamePanel){display:none}
+body.mobile-play #gamePanel{position:fixed;inset:0;z-index:100;height:100%;height:100dvh;width:100%;margin:0;padding:0;border:0;border-radius:0;background:#293e40;overflow:hidden;color:#fff;isolation:isolate;touch-action:none}
+.mobile-play #gamePanel .canvas-wrap{position:absolute;inset:0;border-radius:0;background:#293e40}
+.mobile-play #map{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
+.mobile-play .stagebar,.mobile-play .hud,.mobile-play .notice,.mobile-play .controls{position:absolute;z-index:2;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));margin:0}
+.mobile-play .stagebar{top:max(6px,env(safe-area-inset-top));background:rgba(20,45,43,.72);padding:4px 6px;border-radius:10px;gap:6px;min-height:44px}
+.mobile-play #stageTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,3.2vw,15px)}
+.mobile-play #stageSub{color:#e5fcf5;font-size:11px;max-width:40%;white-space:normal}
+.mobile-play #mobileMenu{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:4px 10px;color:#fff;background:rgba(20,45,43,.78);border-color:#c5e9df80}
+.mobile-play .hud{top:calc(max(6px,env(safe-area-inset-top)) + 56px);gap:4px;grid-template-columns:repeat(4,minmax(0,1fr));pointer-events:none}
+.mobile-play .metric{padding:4px 7px;color:#dbf4ed;background:rgba(20,45,43,.68);font-size:10px}
+.mobile-play .metric strong{font-size:15px;color:white}
+.mobile-play .controls{bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:1fr auto 1fr;gap:6px;pointer-events:none}
+.mobile-play .controls .cluster,.mobile-play .controls .gear{gap:5px}
+.mobile-play .controls button{pointer-events:auto;touch-action:none;min-width:0;min-height:58px;padding:6px 8px;background:rgba(24,64,58,.64);color:white;border:1px solid #bceee180;border-radius:14px;box-shadow:0 2px 8px #102a2933;font-size:clamp(12px,3.5vw,17px)}
+.mobile-play .controls .drive{flex:1;max-width:84px}
+.mobile-play .controls #gearToggle{width:56px;flex:none;font-size:19px;background:rgba(16,88,70,.82)}
+.mobile-play .controls #gearToggle[data-gear="R"]{background:rgba(137,65,38,.85)}
+.mobile-play .controls button.down{background:rgba(20,147,111,.9);border-color:#d2fff2}
+.mobile-play .notice{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px);min-height:0;text-align:center;font-size:11px;line-height:1.25;color:#fff;background:rgba(20,45,43,.62);border-radius:8px;padding:4px 6px;pointer-events:none}
+.mobile-play #gamePanel > .helper{display:none}
+.mobile-play .result{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(330px,85%);max-height:65%;overflow:auto;margin:0;color:#163b34;box-shadow:0 8px 28px #102a29aa}
+@media(orientation:landscape) and (max-height:600px){
+ .mobile-play .stagebar{right:auto;max-width:55vw;width:auto;min-width:270px}
+ .mobile-play .hud{left:auto;right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));width:min(42vw,360px)}
+ .mobile-play .notice{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:48vw;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px)}
+ .mobile-play .controls{gap:12px}
+ .mobile-play .controls button{min-height:54px}
+}
 </style></head>
 <body><main>
 <header><div><h1>FORM PARKING</h1><small>정확하게, 천천히, 완벽하게.</small></div><a href="./">← 허브</a></header>
@@ -18,19 +55,20 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 <label>스테이지<select id="stage"></select></label>
 <label>차량<select id="vehicle"></select></label>
 <button id="restart">다시 시작</button>
+<button id="mobileOpen" type="button">게임 화면 열기</button>
 </section>
-<section class="panel" aria-label="주차 게임">
-<div class="stagebar"><span id="stageTitle"></span><span id="stageSub"></span></div>
+<section class="panel" id="gamePanel" aria-label="주차 게임">
+<div class="stagebar"><span id="stageTitle"></span><span id="stageSub"></span><button id="mobileMenu" type="button" aria-label="설정 및 기록 열기">메뉴</button></div>
 <div class="hud"><div class="metric">시간<strong id="time">0.0초</strong></div><div class="metric">재시도<strong id="hits">0회</strong></div><div class="metric">속도<strong id="speed">0</strong></div><div class="metric">기어<strong id="gearValue">D</strong></div></div>
 <div class="canvas-wrap"><canvas id="map" width="800" height="560" role="img" aria-label="위에서 내려다보는 주차장과 민트색 목표 구역">2D 주차장 게임</canvas></div>
 <p id="status" class="notice" role="status">민트색 주차 칸에 차량을 맞추세요.</p>
 <div class="controls">
 <div class="cluster"><button class="drive" data-input="left" aria-label="왼쪽 조향">◀</button><button class="drive" data-input="right" aria-label="오른쪽 조향">▶</button></div>
-<div class="gear"><button id="drive" aria-pressed="true">D</button><button id="reverse" aria-pressed="false">R</button></div>
+<div class="gear"><button id="drive" aria-pressed="true">D</button><button id="reverse" aria-pressed="false">R</button><button id="gearToggle" type="button" data-gear="D" aria-label="현재 전진 D, 누르면 후진 R">D</button></div>
 <div class="cluster"><button class="drive" data-input="gas">가속</button><button class="drive" data-input="brake">브레이크</button></div>
 </div>
 <p class="helper">PC: ← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진 · X 재시작. 충돌하면 즉시 재시작하고, 주차에 성공하면 다음 코스로 자동 이동합니다.</p>
 <div id="result" class="result" hidden><h2>주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
 <section class="panel"><h2>내 기록</h2><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
-</main><script type="module" src="./assets/parking.mjs?v=20261223-record-guard"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
+</main><script type="module" src="./assets/parking.mjs?v=20261223-mobile-record-guard"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>

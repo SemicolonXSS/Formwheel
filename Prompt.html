@@ -85,7 +85,7 @@ const r=kind==='ai'?null:local(input,mode,rounds);
 output.value=kind==='local'?r.output:build(r?r.output:input,mode,rounds);
 byId('report').textContent=r?['추정 목표: '+r.analysis.goal,'감지된 조건: '+(r.analysis.conditions.join(' / ')||'없음 (미검출 가능)'),...r.history.map(h=>'R'+h.round+': '+(h.changes.join(', ')||'변경 없음')),'규칙 검사 전/후: '+JSON.stringify(r.before)+' → '+JSON.stringify(r.after)].join('\n'):'AI 요청 생성 · 외부 AI 실행 전';
 renderDiff(input,r,kind,mode,rounds);
-result.hidden=false;status.textContent=kind==='local'?'로컬 처리 완료':'AI 요청 생성 완료. 외부 AI는 아직 실행되지 않았습니다.';});
+result.hidden=false;if(kind==='local')window.FormWorldMission?.record('prompt.local');status.textContent=kind==='local'?'로컬 처리 완료':'AI 요청 생성 완료. 외부 AI는 아직 실행되지 않았습니다.';});
 form.addEventListener('reset',()=>{output.value='';byId('pd-rows').replaceChildren();byId('pd-note').textContent='';diffPanel.open=false;byId('report').textContent='';result.hidden=true;status.textContent='';});
 byId('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='복사 완료';}catch{output.focus();output.select();status.textContent='자동 복사가 불가능합니다. 선택된 텍스트를 직접 복사하세요.';}});
-</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
