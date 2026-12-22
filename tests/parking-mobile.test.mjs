@@ -25,7 +25,7 @@ function setup(mobile){
   replaceChildren(){this.children=[]},getContext:()=>ctx,setPointerCapture(){},blur(){},closest(){return null}})}
  const nodes=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],element()]));
  nodes.mode.value="stage";nodes.result.parentElement=nodes.gamePanel;
- const driveButtons=["left","right","gas","brake"].map(name=>Object.assign(element(),{dataset:{input:name}}));
+ const driveButtons=["left","right","gas","brake"].map(name=>Object.assign(name==="brake"?nodes.brakeButton:element(),{dataset:{input:name}}));
  const body=element(),document=emitter({body,documentElement:element(),hidden:false,activeElement:body,
   getElementById:id=>nodes[id],createElement:element,querySelectorAll:()=>driveButtons});
  const mq=emitter({matches:mobile});
@@ -150,4 +150,15 @@ test("both bicycle models can be selected and drawn in the mobile playfield",()=
   assert.equal(inspect().round.vehicleIndex,id);
   assert.match(nodes.stageSub.textContent,new RegExp(name));
  }
+});
+
+test("fixie brake stays locked across AI playback, and unlocks for other vehicles",()=>{
+ const t=setup(true),{nodes,inspect}=t;
+ nodes.stage.value="6";nodes.stage.onchange();nodes.vehicle.value="18";nodes.vehicle.onchange();
+ assert.equal(nodes.brakeButton.disabled,true);assert.match(nodes.brakeLabel.textContent,/잠금/);
+ nodes.aiDemo.emit("click");const w=t.worker();assert.ok(w.result.path);
+ w.onmessage({data:w.result});for(let i=0;i<5000&&!inspect().demo.done;i++)t.runDemoTick();
+ assert.equal(inspect().demo.state.clear,true);nodes.aiDemo.emit("click");
+ assert.equal(nodes.brakeButton.disabled,true);
+ nodes.vehicle.value="19";nodes.vehicle.onchange();assert.equal(nodes.brakeButton.disabled,false);
 });

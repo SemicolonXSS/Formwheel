@@ -1,25 +1,25 @@
 // Arcade game only: search stopped keyboard-input sequences, then replay the
 // original 120 Hz physics to reject every candidate with a collision.
-import {WIDTH,HEIGHT,initialState,step,parked} from "./parking-core.mjs?v=20261223-bikes";
+import {WIDTH,HEIGHT,initialState,step,parked} from "./parking-core.mjs?v=20261223-traits";
 export const TICK=1/120, SETTLE=60;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const SUV_EXAMPLE=[[1,0,100,34],[1,-1,68,24],[1,0,140,42],[1,0,140,42],[1,1,24,9],[-1,-1,140,31],[-1,0,100,31],[-1,1,40,14],[1,-1,24,9],[1,-1,40,14],[-1,1,40,14],[1,-1,40,14],[-1,1,40,14],[-1,1,24,9],[1,-1,40,14]];
-const FIXIE_EXAMPLE=[[1,0,100,34],[1,-1,40,14],[1,0,100,34],[1,-1,40,14],[1,0,140,44],[1,0,68,24],[1,1,40,14],[-1,-1,68,24],[-1,0,140,32],[-1,1,68,24],[1,-1,24,9],[1,0,68,24],[1,-1,24,9],[1,0,68,24],[1,1,40,14],[-1,-1,40,14],[-1,1,24,9]];
+const FIXIE_EXAMPLE=[[1,0,100,73],[1,-1,40,29],[1,0,140,93],[-1,-1,68,50],[-1,0,140,67],[-1,1,40,29],[1,-1,40,29],[1,-1,40,29],[1,0,100,73],[1,1,40,29],[-1,-1,40,29],[-1,1,24,18],[-1,0,40,29],[1,-1,40,29],[1,1,24,18]];
 const BICYCLE_EXAMPLE=[[1,0,140,33],[1,-1,40,14],[1,-1,40,14],[1,0,140,33],[1,0,140,33],[-1,-1,100,24],[-1,0,140,24],[-1,1,100,24],[1,0,100,33],[1,1,40,14],[1,1,40,14],[-1,-1,40,14],[-1,0,68,24],[1,-1,40,14]];
 const EXTREME_EXAMPLES=new Map([["SUV",SUV_EXAMPLE],["픽시",FIXIE_EXAMPLE],["자전거",BICYCLE_EXAMPLE]]);
-export function* demoInputs(path){
+export function* demoInputs(path,vehicle){
  for(const [gear,steer,gasTicks,brakeTicks] of path){
   for(let i=0;i<SETTLE;i++)yield {gear,steer};
   for(let i=0;i<gasTicks;i++)yield {gear,steer,gas:true};
-  for(let i=0;i<brakeTicks;i++)yield {gear,steer,brake:true};
+  for(let i=0;i<brakeTicks;i++)yield {gear,steer,brake:vehicle?.trait!=="brake-lock"};
  }
  for(let i=0;i<120;i++)yield {gear:1,steer:0};
 }
 export function verifyPath(stage,vehicle,path){
  let s=initialState(stage);
- for(const input of demoInputs(path)){
+ for(const input of demoInputs(path,vehicle)){
   s=step(s,stage,vehicle,input,TICK);
-  if(s.hits)return null;
+  if(s.hits||s.bounces||s.wallShieldUsed)return null;
   if(s.clear)return s;
  }
  return null;

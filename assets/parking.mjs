@@ -1,6 +1,6 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-bikes";
-import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-bikes";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-traits";
+import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-traits";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
@@ -82,13 +82,19 @@ function reset(newRandom=false,fromCollision=false){
  vehicle=VEHICLES[v];stage=makeStage(index,vehicle,seed);state=initialState(stage);recorder.start({stage,color:vehicle.color});capture(true);acc=0;last=0;previousStatus="";
  $("result").hidden=true;$("next").hidden=mode==="daily"||(mode==="stage"&&index===STAGES.length-1);$("next").textContent=mode==="random"?"새 랜덤 주차":"다음 스테이지";
  $("stageTitle").textContent=stage.name;$("stageSub").textContent=(mode==="stage"?`${index+1} / ${STAGES.length}`:mode==="daily"?"일일 챌린지":"무한 랜덤")+" · "+vehicle.name;
- $("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
+ syncVehicleControls();$("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
 }
 function setStatus(t){if(t!==previousStatus){$("status").textContent=t;previousStatus=t}}
+function syncVehicleControls(){
+ const locked=vehicle?.trait==="brake-lock",b=$("brakeButton");
+ b.disabled=Boolean(locked||demo);b.dataset.label=locked?"🔒 잠금":"브레이크";
+ $("brakeLabel").textContent=locked?"🔒 잠금":"브레이크";
+ b.setAttribute("aria-label",locked?"픽시: 브레이크 잠금":"브레이크");
+}
 function setDemoControls(on){
  const button=$("aiDemo");button.textContent=on?"AI 종료":"AI 모범답안";
  button.setAttribute("aria-pressed",String(on));button.setAttribute("aria-label",on?"AI 모범답안 종료":"AI 모범답안 보기");
- document.querySelectorAll(".controls button").forEach(b=>b.disabled=on);
+ document.querySelectorAll(".controls button").forEach(b=>b.disabled=on);syncVehicleControls();
 }
 function stopDemo(){
  if(demoWorker){demoWorker.terminate();demoWorker=null}
@@ -101,7 +107,7 @@ function startDemo(){
  demo={state:initialState(stage),gear:1,status:"AI가 정답을 탐색 중…",inputs:null,done:false};
  setDemoControls(true);
  try{
-  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261223-bikes",{type:"module"});
+  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261223-traits",{type:"module"});
   demoWorker=worker;
   const fail=message=>{if(demoWorker!==worker)return;stopDemo();demoNotice=message};
   worker.onmessage=({data})=>{
@@ -109,7 +115,7 @@ function startDemo(){
    if(data.progress){demo.status="AI 정답 탐색 중 · "+data.visited.toLocaleString()+"개 상태";return}
    if(!data.path||!verifyPath(stage,vehicle,data.path)){fail(data.error?"AI 탐색 오류 · 다시 시도해 주세요.":"제한 시간 안에 검증된 답을 찾지 못했어요. 불가능 판정은 아닙니다.");return}
    worker.terminate();demoWorker=null;
-   demo.inputs=demoInputs(data.path);demo.status="AI 모범답안 재생 중 · 기록 미반영";last=0;acc=0;
+   demo.inputs=demoInputs(data.path,vehicle);demo.status="AI 모범답안 재생 중 · 기록 미반영";last=0;acc=0;
   };
   worker.onerror=()=>fail("AI 탐색 오류 · 다시 시도해 주세요.");
   worker.postMessage({stage,vehicle});
@@ -134,9 +140,10 @@ function updateHud(){
  $("time").textContent=state.elapsed.toFixed(1)+"초";$("hits").textContent=collisionRetries+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
  if(state.clear)setStatus(nextAt?"주차 성공! 자동으로 다음 코스로 이동합니다.":"주차 완료!");
  else if(performance.now()<collisionUntil)setStatus("충돌! 같은 코스에서 즉시 다시 시작합니다.");
+ else if(state.specialAt!=null&&state.elapsed-state.specialAt<1.1)setStatus(vehicle.trait==="wall-bounce"?"고카트 · 벽 반사!": "트랙터 · 벽 충돌 방어 사용");
  else if(demoNotice)setStatus(demoNotice);
  else if(parked(state,stage,state.speed))setStatus("좋아요! 정차 상태를 잠깐 유지하세요.");
- else setStatus(stage.name+" · 민트색 구역에 화살표 방향으로 정차");
+ else setStatus((vehicle.traitLabel?vehicle.name+" · "+vehicle.traitLabel+(vehicle.trait==="wall-shield"?(state.wallShieldUsed?" (사용 완료)":" (1회 남음)"):"")+" · ":"")+stage.name+" · 민트색 구역에 화살표 방향으로 정차");
 }
 function finish(){
  finishReplay("주차 성공");
@@ -337,9 +344,9 @@ for(const type of ["gesturestart","gesturechange","gestureend"]){
 }
 document.querySelectorAll("[data-input]").forEach(b=>{
  const release=e=>{input.delete("p"+e.pointerId);if(!active(b.dataset.input))b.classList.remove("down")};
- b.addEventListener("pointerdown",e=>{if(isMobileTouchPointer(e))return;e.preventDefault();b.setPointerCapture(e.pointerId);input.set("p"+e.pointerId,b.dataset.input);b.classList.add("down")});
+ b.addEventListener("pointerdown",e=>{if(b.disabled||isMobileTouchPointer(e))return;e.preventDefault();b.setPointerCapture(e.pointerId);input.set("p"+e.pointerId,b.dataset.input);b.classList.add("down")});
  b.addEventListener("touchstart",e=>{
-  if(!mobilePlaying())return;
+  if(!mobilePlaying()||b.disabled)return;
   cancelTouch(e);
   for(const t of e.changedTouches)input.set("t"+t.identifier,b.dataset.input);
   b.classList.add("down");
@@ -351,7 +358,7 @@ document.querySelectorAll("[data-input]").forEach(b=>{
  };
  for(const type of ["touchend","touchcancel"])b.addEventListener(type,releaseTouch,{passive:false});
  for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,release);
- b.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();const key="button-"+b.dataset.input;if(!e.repeat||input.has(key)){input.set(key,b.dataset.input);b.classList.add("down")}}});
+ b.addEventListener("keydown",e=>{if(!b.disabled&&(e.code==="Space"||e.code==="Enter")){e.preventDefault();const key="button-"+b.dataset.input;if(!e.repeat||input.has(key)){input.set(key,b.dataset.input);b.classList.add("down")}}});
  b.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="Enter"){input.delete("button-"+b.dataset.input);b.classList.remove("down")}});
  b.addEventListener("blur",()=>{input.delete("button-"+b.dataset.input);b.classList.remove("down")});
 });

@@ -6,9 +6,9 @@ export const VEHICLES=Object.freeze([
  {name:"SUV",length:80,width:40,base:49,max:108,color:"#ffc77d"},
  {name:"버스",length:102,width:43,base:63,max:92,color:"#d4a6ff"},
  // Append-only: numeric vehicle IDs are part of players' existing record keys.
- {name:"초소형차",length:44,width:25,base:27,max:112,color:"#f4e76b",body:"compact"},
+ {name:"초소형차",length:44,width:25,base:27,max:112,color:"#f4e76b",body:"compact",trait:"quick-park",traitLabel:"빠른 주차 판정"},
  {name:"오토바이",length:43,width:16,base:25,max:151,color:"#fb8b74",body:"bike"},
- {name:"고카트",length:48,width:30,base:26,max:142,color:"#ff9d46",body:"kart"},
+ {name:"고카트",length:48,width:30,base:26,max:142,color:"#ff9d46",body:"kart",trait:"wall-bounce",traitLabel:"벽 반사 · 차량 충돌"},
  {name:"해치백",length:62,width:31,base:39,max:130,color:"#a3e34d",body:"hatch"},
  {name:"쿠페",length:67,width:32,base:41,max:145,color:"#a88bff",body:"sport"},
  {name:"스포츠카",length:73,width:36,base:44,max:158,color:"#ff596b",body:"sport"},
@@ -19,8 +19,8 @@ export const VEHICLES=Object.freeze([
  {name:"배송 트럭",length:96,width:42,base:60,max:95,color:"#f0ae62",body:"truck"},
  {name:"미니버스",length:92,width:41,base:56,max:101,color:"#f1a7d4",body:"minibus"},
  {name:"경운기",length:106,width:39,base:65,max:45,color:"#dd8745",body:"cultivator"},
- {name:"트랙터",length:76,width:43,base:48,max:66,color:"#8dc35b",body:"tractor"},
- {name:"픽시",length:48,width:18,base:27,max:112,color:"#f2a6d9",body:"fixie"},
+ {name:"트랙터",length:76,width:43,base:48,max:66,color:"#8dc35b",body:"tractor",trait:"wall-shield",traitLabel:"벽 충돌 1회 방어"},
+ {name:"픽시",length:48,width:18,base:25,max:112,color:"#f2a6d9",body:"fixie",trait:"brake-lock",traitLabel:"브레이크 잠금"},
  {name:"자전거",length:52,width:21,base:32,max:83,color:"#7ce8bd",body:"bicycle"}
 ]);
 // New layouts are appended: the original seven stage IDs and record keys stay stable.
@@ -207,16 +207,33 @@ export function makeStage(index,vehicle,seed=0){
 export function parked(car,stage,speed){
  return Math.abs(speed)<4&&Math.abs(angleDiff(car.a,stage.target.a))<Math.PI/12&&corners(car).every(p=>inside(p,stage.target));
 }
-export function initialState(stage){return {...stage.start,speed:0,steer:0,hits:0,contact:false,elapsed:0,hold:0,clear:false,started:false}}
+export function initialState(stage){return {...stage.start,speed:0,steer:0,hits:0,contact:false,elapsed:0,hold:0,clear:false,started:false,bounces:0,wallShieldUsed:false}}
+// Distinguish parked-car obstacles from solid arcade walls. The first two
+// non-maze obstacles are parked cars; maze obstacles are all walls.
+function wallNormal(next,stage){
+ const points=corners(next);
+ if(points.some(p=>p.x<8||p.x>WIDTH-8))return 0;
+ if(points.some(p=>p.y<8||p.y>HEIGHT-8))return Math.PI/2;
+ const wall=stage.obstacles.find((o,i)=>(stage.maze||i>=2)&&overlaps(next,o));
+ if(!wall)return null;
+ const c=Math.cos(wall.a),s=Math.sin(wall.a);
+ const local=points.map(p=>[Math.abs((p.x-wall.x)*c+(p.y-wall.y)*s),Math.abs(-(p.x-wall.x)*s+(p.y-wall.y)*c)]);
+ const dx=wall.length/2-Math.min(...local.map(p=>p[0]));
+ const dy=wall.width/2-Math.min(...local.map(p=>p[1]));
+ return wall.a+(dx<dy?0:Math.PI/2);
+}
 export function step(state,stage,vehicle,input,dt){
  if(state.clear)return state;
  dt=clamp(dt,0,1/30);
  const s={...state};
  const steer=clamp(input.steer||0,-1,1)*.67;
  s.steer+=clamp(steer-s.steer,-dt*3,dt*3);
- const gas=!!input.gas&&!input.brake,dir=input.gear===-1?-1:1;
+ const brake=vehicle.trait!=="brake-lock"&&!!input.brake;
+ const dir=input.gear===-1?-1:1;
+ if(!input.gas||dir!==s.wallShieldLatch)s.wallShieldLatch=null;
+ const gas=!!input.gas&&!brake&&s.wallShieldLatch!==dir;
  const desired=gas?vehicle.max*dir*(dir<0?.72:1):0;
- const accel=input.brake?310:gas?105:145;
+ const accel=brake?310:gas?105:145;
  s.speed+=clamp(desired-s.speed,-accel*dt,accel*dt);
  if(Math.abs(s.speed)<.01)s.speed=0;
  if(gas||Math.abs(s.speed)>0)s.started=true;
@@ -224,14 +241,27 @@ export function step(state,stage,vehicle,input,dt){
  const da=s.speed/vehicle.base*Math.tan(s.steer)*dt,mid=s.a+da/2;
  const next={...s,x:s.x+Math.cos(mid)*s.speed*dt,y:s.y+Math.sin(mid)*s.speed*dt,a:angleDiff(s.a+da,0)};
  if(blocked(next,stage)){
-  if(!s.contact){s.hits++;s.contactX=s.x;s.contactY=s.y;}
-  s.speed=0;s.contact=true;
+  const carHit=!stage.maze&&stage.obstacles.slice(0,2).some(o=>overlaps(next,o));
+  const normal=!carHit?wallNormal(next,stage):null;
+  if(normal!==null&&vehicle.trait==="wall-bounce"){
+   // Reflect the heading, not the collision footprint. If the angle would
+   // overlap a wall at the previous safe position, turn around instead.
+   const reflected=angleDiff(2*normal+Math.PI-next.a,0);
+   const pose={...s,a:reflected};
+   s.a=blocked(pose,stage)?angleDiff(s.a+Math.PI,0):reflected;
+   s.speed*=.65;s.steer=0;s.contact=false;s.bounces=(s.bounces||0)+1;s.specialAt=s.elapsed;
+  }else if(normal!==null&&vehicle.trait==="wall-shield"&&!s.wallShieldUsed){
+   s.speed=0;s.wallShieldUsed=true;s.wallShieldLatch=dir;s.contact=false;s.specialAt=s.elapsed;
+  }else{
+   if(!s.contact){s.hits++;s.contactX=s.x;s.contactY=s.y;}
+   s.speed=0;s.contact=true;
+  }
  }else{
   s.x=next.x;s.y=next.y;s.a=next.a;
   if(s.contact&&Math.hypot(s.x-s.contactX,s.y-s.contactY)>3)s.contact=false;
  }
  s.hold=parked(s,stage,s.speed)&&!gas?s.hold+dt:0;
- if(s.hold>=.65){s.clear=true;s.speed=0}
+ if(s.hold>=(vehicle.trait==="quick-park"?.35:.65)){s.clear=true;s.speed=0}
  return s;
 }
 export function score(s,stage){

@@ -14,7 +14,7 @@ function distance(v,gear,ticks){
  let speed=0,d=0;
  const max=v.max*(gear<0?.72:1);
  for(let i=0;i<ticks;i++){speed=Math.min(max,speed+105*DT);d+=speed*DT}
- while(speed>0){speed=Math.max(0,speed-310*DT);d+=speed*DT}
+ while(speed>0){speed=Math.max(0,speed-(v.trait==="brake-lock"?145:310)*DT);d+=speed*DT}
  return d;
 }
 function drive(stage,v,seed){
@@ -61,3 +61,4 @@ test('maze stages preserve existing stage IDs and have a drivable non-straight r
   }catch(e){throw new Error(`stage ${i+1} / ${v.name} / seed ${seed}: ${e.message}`,{cause:e})}
  }
 });
+

@@ -37,7 +37,16 @@ test("both bicycles have a verified AI answer on the extreme parallel stage",()=
   assert.ok(r.path,v.name);
   const result=verifyPath(stage,v,r.path);
   assert.ok(result?.clear,v.name);assert.equal(result.hits,0);assert.equal(score(result,stage).stars,3);
+  if(v.trait==="brake-lock")assert.ok([...demoInputs(r.path,v)].every(i=>!i.brake));
   const front=makeStage(0,v),generated=solveParking(front,v);
   assert.ok(generated.visited>0);assert.ok(verifyPath(front,v,generated.path)?.clear);
+ }
+});
+
+test("AI answers for other special vehicles avoid walls and never consume abilities",()=>{
+ for(const v of VEHICLES.filter(v=>["wall-bounce","wall-shield","quick-park"].includes(v.trait))){
+  const st=makeStage(0,v),r=solveParking(st,v);assert.ok(r.path,v.name);
+  const result=verifyPath(st,v,r.path);assert.ok(result?.clear,v.name);
+  assert.equal(result.bounces,0);assert.equal(result.wallShieldUsed,false);
  }
 });
