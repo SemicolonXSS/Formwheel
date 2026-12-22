@@ -19,7 +19,7 @@ body{background:radial-gradient(ellipse at 50% 0,#e5f4ec 0,transparent 440px),#f
 </style><style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style></head><body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
 <header><a href="./" aria-label="Formwheel Hub로 돌아가기" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#243047"><img src="./assets/formwheel-favicon.svg" alt="Formwheel 공식 로고" width="38" height="38" style="display:block;flex:none"><strong>Formwheel EDU <small>BETA 1.9</small></strong></a><a href="./">← Hub로</a></header><main id="fw-main-content" tabindex="-1"><div class="home-only intro"><span class="tag">초·중·고등 학습 · 코딩 · 사이버보안</span><h1>오늘도 한 문제씩.</h1><p class="muted">좋아하는 단원부터, 내 속도로 공부해요.</p></div>
 <section class="card home-only profile"><div class="row"><strong id="level">EDU Lv. 1</strong><span id="xp">0 XP</span></div><div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress" class="fill" style="width:0%"></div></div><small id="stats"></small><p id="edu-save-status" role="status"></p></section>
-<section class="card home-only" id="edu-level-test"><h2>적응형 레벨 테스트</h2><p class="muted">중간 단원부터 시작해 3문제씩 풀어요. 2문제 이상 맞히면 다음 범위는 뒤쪽, 아니면 앞쪽을 탐색합니다. 시간 제한 없음.</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학</button><button type="button" id="edu-lt-start-science">과학</button><button type="button" id="edu-lt-start-security">보안</button></div><div class="row" style="margin-top:12px"><label for="edu-lt-language">코딩 언어</label><select id="edu-lt-language" style="max-width:100%"><option value="23">C언어</option><option value="24" selected>Python</option><option value="25">HTML · 웹</option><option value="26">Java</option><option value="27">C++</option><option value="28">FW Language</option></select><button type="button" id="edu-lt-start-code">선택 언어 테스트</button><button type="button" id="edu-lt-start-all-code">전체 코딩 언어 테스트</button></div><div style="margin-top:16px"><button type="button" class="primary" id="edu-lt-start-all" style="width:100%">4과목 통합 레벨 테스트 시작</button><p class="muted" style="margin:8px 0">수학 · 과학 · 코딩 6개 언어 전체 · 보안 순서로 진행합니다. 최대 93문제이며 단원마다 3문제씩 출제됩니다.</p></div><div id="edu-lt-combined-last" class="muted" role="status"></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
+<section class="card home-only" id="edu-level-test"><h2>적응형 레벨 테스트</h2><p class="muted">중간 단원부터 시작해 3문제씩 풀어요. 2문제 이상 맞히면 다음 범위는 뒤쪽, 아니면 앞쪽을 탐색합니다. 시간 제한 없음.</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학</button><button type="button" id="edu-lt-start-science">과학</button><button type="button" id="edu-lt-start-security">보안</button></div><div class="row" style="margin-top:12px"><button type="button" id="edu-lt-start-code">코딩 레벨 테스트 · 6개 언어 전체</button></div><p class="muted" style="margin:8px 0">C언어, Python, HTML · 웹, Java, C++, FW Language를 모두 진단합니다.</p><div style="margin-top:16px"><button type="button" class="primary" id="edu-lt-start-all" style="width:100%">4과목 통합 레벨 테스트 시작</button><p class="muted" style="margin:8px 0">수학 · 과학 · 코딩 6개 언어 전체 · 보안 순서로 진행합니다. 최대 93문제이며 단원마다 3문제씩 출제됩니다.</p></div><div id="edu-lt-combined-last" class="muted" role="status"></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
 <dialog id="edu-lt-dialog" aria-labelledby="edu-lt-heading"><div class="row" style="justify-content:space-between"><h2 id="edu-lt-heading" tabindex="-1">레벨 테스트</h2><button type="button" id="edu-lt-close">닫기</button></div><div id="edu-lt-content"></div></dialog>
 <style>
 #edu-lt-dialog{width:min(94vw,680px);max-height:88vh;max-height:88dvh;overflow:auto;border:1px solid #c2ddd0;border-radius:22px;padding:clamp(15px,4vw,28px);background:#fff;color:#183d39}
@@ -450,6 +450,7 @@ function eduLtCombinedStage(session){
  return session.mode==='coding'?'코딩 '+(session.index+1)+'/6':('통합 '+({수학:1,과학:2,코딩:3,보안:4})[t.subject]+'/4'+(t.subject==='코딩'?' · 언어 '+(session.index-1)+'/6':''));
 }
 function eduLtStart(subject,language=24,combined=false){
+ if(subject==='코딩'&&!combined){eduLtStartAll('coding');return;}
  if(!combined)eduLtCombined=null;
  eduLtRunId++;
  const units=eduLtUnits(subject,language);
@@ -540,10 +541,9 @@ function eduLtResult(){
 function eduLtClose(){if(!eduLtDone&&(eduLtCombined?.results.length||eduLtRounds.length||eduLtAnswers.length)&&!confirm('진행 중인 테스트를 종료할까요? 아직 완료하지 않은 결과는 저장하지 않아요.'))return;eduLtDialog.close();}
 $('edu-lt-start-math').onclick=()=>eduLtStart('수학');
 $('edu-lt-start-science').onclick=()=>eduLtStart('과학');
-$('edu-lt-start-code').onclick=()=>eduLtStart('코딩',Number($('edu-lt-language').value));
+$('edu-lt-start-code').onclick=()=>eduLtStartAll('coding');
 $('edu-lt-start-security').onclick=()=>eduLtStart('보안');
 $('edu-lt-start-all').onclick=()=>eduLtStartAll('all');
-$('edu-lt-start-all-code').onclick=()=>eduLtStartAll('coding');
 $('edu-lt-close').onclick=eduLtClose;
 eduLtDialog.addEventListener('cancel',e=>{e.preventDefault();eduLtClose();});
 eduLtLast();eduLtCombinedLast();
