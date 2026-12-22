@@ -209,9 +209,39 @@ function releasePointerSelect(e){
 function acceptKey(e){if(menuPaused())return false;const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
 window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyD"||e.code==="KeyR"){e.preventDefault();if(!e.repeat)gearTo(e.code==="KeyD"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
+// iOS Safari can treat rapid taps or two-finger driving as browser zoom.
+ // Handle real touches explicitly on the driving controls, before Safari's default gesture.
+const mobilePlaying=()=>document.body.classList.contains("mobile-play");
+const cancelTouch=e=>{if(e.cancelable)e.preventDefault()};
+const isMobileTouchPointer=e=>mobilePlaying()&&e.pointerType==="touch";
+const gamePanel=$("gamePanel");
+gamePanel.addEventListener("touchstart",e=>{
+ if(!mobilePlaying())return;
+ // Ordinary menu and result buttons keep native click semantics.
+ if(e.touches.length>1||!e.target.closest("button, .result"))cancelTouch(e);
+},{passive:false});
+gamePanel.addEventListener("touchmove",e=>{
+ if(mobilePlaying()&&(e.touches.length>1||!e.target.closest(".result")))cancelTouch(e);
+},{passive:false});
+// WebKit dispatches separate pinch gesture events; suppress them only in the playfield.
+for(const type of ["gesturestart","gesturechange","gestureend"]){
+ document.addEventListener(type,e=>{if(mobilePlaying())cancelTouch(e)},{passive:false});
+}
 document.querySelectorAll("[data-input]").forEach(b=>{
  const release=e=>{input.delete("p"+e.pointerId);if(!active(b.dataset.input))b.classList.remove("down")};
- b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.set("p"+e.pointerId,b.dataset.input);b.classList.add("down")});
+ b.addEventListener("pointerdown",e=>{if(isMobileTouchPointer(e))return;e.preventDefault();b.setPointerCapture(e.pointerId);input.set("p"+e.pointerId,b.dataset.input);b.classList.add("down")});
+ b.addEventListener("touchstart",e=>{
+  if(!mobilePlaying())return;
+  cancelTouch(e);
+  for(const t of e.changedTouches)input.set("t"+t.identifier,b.dataset.input);
+  b.classList.add("down");
+ },{passive:false});
+ const releaseTouch=e=>{
+  for(const t of e.changedTouches)input.delete("t"+t.identifier);
+  if(!active(b.dataset.input))b.classList.remove("down");
+  if(mobilePlaying())cancelTouch(e);
+ };
+ for(const type of ["touchend","touchcancel"])b.addEventListener(type,releaseTouch,{passive:false});
  for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,release);
  b.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();const key="button-"+b.dataset.input;if(!e.repeat||input.has(key)){input.set(key,b.dataset.input);b.classList.add("down")}}});
  b.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="Enter"){input.delete("button-"+b.dataset.input);b.classList.remove("down")}});
@@ -229,12 +259,17 @@ for(const [id,g] of [["drive",1],["reverse",-1]]){
  });
  b.addEventListener("click",()=>gearTo(g));
 }
-// Touch toggles on pointerdown, including a second finger during acceleration.
+// Use touchstart for mobile Safari, pointerdown for mouse/pen, and click for keyboard.
 const gearToggle=$("gearToggle");
 gearToggle.addEventListener("pointerdown",e=>{
- if(e.button!==0)return;
+ if(e.button!==0||isMobileTouchPointer(e))return;
  e.preventDefault();gearTo(-gear);
 });
+gearToggle.addEventListener("touchstart",e=>{
+ if(!mobilePlaying())return;
+ cancelTouch(e);gearTo(-gear);
+},{passive:false});
+for(const type of ["touchend","touchcancel"])gearToggle.addEventListener(type,e=>{if(mobilePlaying())cancelTouch(e)},{passive:false});
 gearToggle.addEventListener("click",e=>{if(e.detail===0)gearTo(-gear)});
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicle").onchange=()=>{vehiclePreference=$("vehicle").value;reset(true)};$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=advance;

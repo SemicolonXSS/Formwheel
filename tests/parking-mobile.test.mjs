@@ -34,7 +34,7 @@ function setup(mobile){
   performance:{now:()=>1000},requestAnimationFrame(){},console};
  vm.createContext(sandbox);
  vm.runInContext(source+"\nglobalThis.inspect=()=>({gear,activeGas:active('gas'),round,paused:menuPaused()});",sandbox);
- return {nodes,body,mq,window,driveButtons,inspect:sandbox.inspect};
+ return {nodes,body,mq,window,document,driveButtons,inspect:sandbox.inspect};
 }
 const pointer=(pointerId=1)=>({button:0,pointerId,preventDefault(){}});
 test("touch layout, single-gear toggle, simultaneous throttle, and collision-safe input release",()=>{
@@ -73,4 +73,26 @@ test("touch playfield CSS preserves canvas ratio and overlays controls without d
  assert.match(html,/\.mobile-play \.controls button\{[^}]*background:rgba/);
  assert.match(html,/\.mobile-device \.gear #drive,body\.mobile-device \.gear #reverse\{display:none\}/);
  assert.match(html,/\.mobile-play main > :not\(#gamePanel\)\{display:none\}/);
+});
+
+test("iOS touch events prevent zoom, keep throttle during gear changes, and release each finger independently",()=>{
+ const {nodes,document,driveButtons,inspect}=setup(true);
+ const touch=(...ids)=>({cancelable:true,prevented:false,changedTouches:ids.map(identifier=>({identifier})),touches:ids.map(identifier=>({identifier})),preventDefault(){this.prevented=true}});
+ const gas=driveButtons[2];
+ // Real touch pointer events must not also toggle the controls.
+ gas.emit("pointerdown",{...pointer(1),pointerType:"touch"});
+ assert.equal(inspect().activeGas,false);
+ const start=touch(1);gas.emit("touchstart",start);assert.ok(start.prevented);assert.ok(inspect().activeGas);
+ nodes.gearToggle.emit("pointerdown",{...pointer(2),pointerType:"touch"});
+ assert.equal(inspect().gear,1);
+ const shift=touch(2);nodes.gearToggle.emit("touchstart",shift);
+ assert.ok(shift.prevented);assert.equal(inspect().gear,-1);assert.ok(inspect().activeGas);
+ const shiftEnd=touch(2);nodes.gearToggle.emit("touchend",shiftEnd);assert.ok(shiftEnd.prevented);
+ assert.ok(inspect().activeGas);
+ const end=touch(1);gas.emit("touchcancel",end);assert.ok(end.prevented);assert.equal(inspect().activeGas,false);
+ const pinch=touch(1,2);document.emit("gesturestart",pinch);assert.ok(pinch.prevented);
+ const move=touch(1,2);move.target={closest:()=>null};nodes.gamePanel.emit("touchmove",move);assert.ok(move.prevented);
+ nodes.mobileMenu.emit("click");
+ const menuGesture=touch(1,2);document.emit("gesturestart",menuGesture);assert.equal(menuGesture.prevented,false);
+ assert.ok(!/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:\D|$)/i.test(html));
 });

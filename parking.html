@@ -17,7 +17,10 @@ body.mobile-device #mobileOpen,body.mobile-device #gearToggle{display:inline-fle
 body.mobile-device .gear #drive,body.mobile-device .gear #reverse{display:none}
 body.mobile-device:not(.mobile-play) #gamePanel{display:none}
 body.mobile-play{overflow:hidden;overscroll-behavior:none;background:#293e40}
+body.mobile-device select,body.mobile-device input{font-size:16px}
 body.mobile-play main{max-width:none;padding:0}
+.mobile-play #gamePanel,.mobile-play #map,.mobile-play .controls button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.mobile-play #mobileMenu,.mobile-play .result button{touch-action:manipulation}
 body.mobile-play main > :not(#gamePanel){display:none}
 body.mobile-play #gamePanel{position:fixed;inset:0;z-index:100;height:100%;height:100dvh;width:100%;margin:0;padding:0;border:0;border-radius:0;background:#293e40;overflow:hidden;color:#fff;isolation:isolate;touch-action:none}
 .mobile-play #gamePanel .canvas-wrap{position:absolute;inset:0;border-radius:0;background:#293e40}
@@ -71,4 +74,4 @@ body.mobile-play #gamePanel{position:fixed;inset:0;z-index:100;height:100%;heigh
 <div id="result" class="result" hidden><h2>주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
 <section class="panel"><h2>내 기록</h2><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
-</main><script type="module" src="./assets/parking.mjs?v=20261223-mobile-world"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
+</main><script type="module" src="./assets/parking.mjs?v=20261223-ios-touch"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
