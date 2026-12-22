@@ -19,7 +19,7 @@ body{background:radial-gradient(ellipse at 50% 0,#e5f4ec 0,transparent 440px),#f
 </style><style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style></head><body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
 <header><a href="./" aria-label="Formwheel Hub로 돌아가기" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#243047"><img src="./assets/formwheel-favicon.svg" alt="Formwheel 공식 로고" width="38" height="38" style="display:block;flex:none"><strong>Formwheel EDU <small>BETA 1.9</small></strong></a><a href="./">← Hub로</a></header><main id="fw-main-content" tabindex="-1"><div class="home-only intro"><span class="tag">초·중·고등 학습 · 코딩 · 사이버보안</span><h1>오늘도 한 문제씩.</h1><p class="muted">좋아하는 단원부터, 내 속도로 공부해요.</p></div>
 <section class="card home-only profile"><div class="row"><strong id="level">EDU Lv. 1</strong><span id="xp">0 XP</span></div><div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress" class="fill" style="width:0%"></div></div><small id="stats"></small><p id="edu-save-status" role="status"></p></section>
-<section class="card home-only" id="edu-level-test"><h2>레벨 테스트</h2><p class="muted">초등부터 고등까지, 내 학습 시작점을 찾아보세요. 과목별 21문제 · 시간 제한 없음</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학 레벨 테스트</button><button type="button" id="edu-lt-start-science">과학 레벨 테스트</button></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
+<section class="card home-only" id="edu-level-test"><h2>적응형 레벨 테스트</h2><p class="muted">중간 단원부터 시작해 3문제씩 풀어요. 2문제 이상 맞히면 다음 범위는 뒤쪽, 아니면 앞쪽을 탐색합니다. 시간 제한 없음.</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학</button><button type="button" id="edu-lt-start-science">과학</button><button type="button" id="edu-lt-start-security">보안</button></div><div class="row" style="margin-top:12px"><label for="edu-lt-language">코딩 언어</label><select id="edu-lt-language" style="max-width:100%"><option value="23">C언어</option><option value="24" selected>Python</option><option value="25">HTML · 웹</option><option value="26">Java</option><option value="27">C++</option><option value="28">FW Language</option></select><button type="button" id="edu-lt-start-code">코딩 테스트</button></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
 <dialog id="edu-lt-dialog" aria-labelledby="edu-lt-heading"><div class="row" style="justify-content:space-between"><h2 id="edu-lt-heading" tabindex="-1">레벨 테스트</h2><button type="button" id="edu-lt-close">닫기</button></div><div id="edu-lt-content"></div></dialog>
 <style>
 #edu-lt-dialog{width:min(94vw,680px);max-height:88vh;max-height:88dvh;overflow:auto;border:1px solid #c2ddd0;border-radius:22px;padding:clamp(15px,4vw,28px);background:#fff;color:#183d39}
@@ -341,7 +341,7 @@ if(typed){const input=$('typed-answer');input.disabled=true;input.dataset.result
 $('result-return').onclick=home;$('result-retry').onclick=()=>startQuiz(queue.slice(),retry,loopMode);$('next').onclick=()=>{if(!answered||pos>=queue.length)return;pos++;showStudyStep();};$('retry').onclick=()=>{const items=Object.keys(data.wrong).map(k=>{const [t,i]=k.split(':');return[t,Number(i)];}).filter(([t,i])=>bank[t]&&bank[t].questions[i]);if(items.length)startQuiz(items,true);};
 $('unsolved').onclick=()=>{const items=courseTopics().flatMap(t=>bank[t].questions.map((_,i)=>[t,i])).filter(([t,i])=>!data.solved[key(t,i)]);if(items.length)startQuiz(items,false);};$('export-study').onclick=()=>{const lines=['Formwheel EDU 학습 기록','XP: '+data.xp,...Object.entries(bank).map(([t,b])=>b.title+': '+b.questions.filter((_,i)=>data.solved[key(t,i)]).length+'/'+b.questions.length+' 완료'), '오답: '+$('mistakes').textContent];const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='formwheel-edu.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};$('mixed').onclick=()=>{const items=courseTopics().flatMap(t=>bank[t].questions.map((_,i)=>[t,i]));for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}startQuiz(items.slice(0,10),false);};
 $('tutorial').onclick=()=>alert('1. 과목을 선택해 개념을 읽으세요.\n2. 문제를 풀고 정답 해설을 확인하세요.\n3. 틀린 문제는 오답 노트에서 다시 풀 수 있어요.\n4. 학습 기록은 이 브라우저에 저장됩니다.');
-$('reset').onclick=()=>{if(!confirm('EDU의 이 브라우저 학습 및 단계별 기록을 초기화할까요? 다른 Formwheel 데이터는 유지됩니다.'))return;data={xp:0,solved:{},wrong:{}};paused=null;queue=[];pos=0;answered=false;selected=null;closeStudy();save();render();try{localStorage.removeItem('fw-edu-roadmap-v02');localStorage.removeItem('fw-edu-level-test-v1');}catch{}location.reload();};
+$('reset').onclick=()=>{if(!confirm('EDU의 이 브라우저 학습 및 단계별 기록을 초기화할까요? 다른 Formwheel 데이터는 유지됩니다.'))return;data={xp:0,solved:{},wrong:{}};paused=null;queue=[];pos=0;answered=false;selected=null;closeStudy();save();render();try{localStorage.removeItem('fw-edu-roadmap-v02');localStorage.removeItem('fw-edu-level-test-v1');localStorage.removeItem('fw-edu-level-test-v2');}catch{}location.reload();};
 let elapsed=0,started=null,interval=null;const display=()=>{const n=Math.floor(elapsed+(started===null?0:(Date.now()-started)/1000));$('clock').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};$('start').onclick=()=>{if(started!==null)return;started=Date.now();interval=setInterval(display,1000);};$('pause').onclick=()=>{if(started===null)return;elapsed+=(Date.now()-started)/1000;started=null;clearInterval(interval);display();};$('timer-reset').onclick=()=>{elapsed=0;started=null;clearInterval(interval);display();};
 const mapOptions={
  title:id=>bank[id]?.title,concept:id=>bank[id]?.concept,
@@ -375,72 +375,103 @@ if(hasGuide&&activeSubject==='보안'&&!linkedTopic){
  requestAnimationFrame(()=>$('fw-guides').scrollIntoView({block:'start'}));
 }
 
-// Academic diagnostic: independent of existing XP and solved/wrong records.
-const eduLtBands=['초등 1~3학년','초등 4~6학년','중학교 1학년','중학교 2학년','중학교 3학년','고등 공통','고등 선택·심화'];
-const eduLtCourses={'수학':[[19],[20],[4],[2],[5],[0,1],[8,9,10,11,12]],'과학':[[21],[22],[6],[3],[7],[13,14],[15,16,17,18]]};
-const eduLtKey='fw-edu-level-test-v1';
+
+// Adaptive EDU diagnostic. Only tested units are scored; XP and learning records are untouched.
+const eduLtKey='fw-edu-level-test-v2';
+const eduLtCourses={'수학':[19,20,4,2,5,0,1,8,9,10,11,12],'과학':[21,22,6,3,7,13,14,15,16,17,18],'코딩':[23,24,25,26,27,28],'보안':[29]};
 const eduLtShuffle=items=>{const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function eduLtValid(q){if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[1])||!q[1].length||q[1].some(a=>typeof a!=='string'||!a.trim())||typeof q[3]!=='string')return false;const kind=q[4]||'choice';return kind==='blank'||kind==='short'||(['choice','ox'].includes(kind)&&q[1].length>=2&&new Set(q[1]).size===q[1].length&&Number.isInteger(q[2])&&q[2]>=0&&q[2]<q[1].length);}
-function eduLtBuild(subject){
- return eduLtCourses[subject].flatMap((ids,band)=>{
-  const groups=ids.flatMap(c=>curriculum[c].groups.map(([,topics])=>topics));
-  // Elementary: sample each grade. Elsewhere: sample three distinct curriculum groups.
-  const selected=band<2?groups:eduLtShuffle(groups).slice(0,3);
-  const used=new Set();
-  return selected.map(group=>{
-   const pool=eduLtShuffle(group).filter(t=>!used.has(t)&&bank[t]?.questions.some(eduLtValid));
-   const t=pool[0];if(!t)return null;used.add(t);
-   const candidates=bank[t].questions.filter(eduLtValid);
-   const preferred=candidates.filter(q=>(q[5]||'basic')!=='advanced'&&(q[4]||'choice')!=='ox');
-   const q=eduLtShuffle(preferred.length?preferred:candidates)[0];
-   return {band,t,q};
-  }).filter(Boolean);
- });
+
+function eduLtUnits(subject,language){
+ const ids=subject==='코딩'?[language]:eduLtCourses[subject];
+ if(!ids||ids.some(c=>!eduLtCourses[subject].includes(c)))return [];
+ return ids.flatMap(c=>curriculum[c].groups.map(([name,topics],group)=>({c,group,name:curriculum[c].title+' · '+name,topics})));
 }
-function eduLtScore(items){const scores=eduLtBands.map((_,i)=>items.filter(r=>r.band===i&&r.correct).length);const gap=scores.findIndex(n=>n<2);return {scores,suggest:gap<0?6:gap,all:gap<0,total:scores.reduce((a,b)=>a+b,0)};}
+function eduLtBuild(unit){
+ // Spread questions across topics before repeating any topic.
+ const pools=eduLtShuffle(unit.topics).map(t=>{
+  const candidates=(bank[t]?.questions||[]).filter(eduLtValid);
+  const preferred=candidates.filter(q=>(q[5]||'basic')!=='advanced'&&(q[4]||'choice')!=='ox');
+  const rest=candidates.filter(q=>!preferred.includes(q));
+  return {t,qs:[...eduLtShuffle(preferred),...eduLtShuffle(rest)]};
+ });
+ const items=[],seen=new Set();
+ while(items.length<3&&pools.some(p=>p.qs.length)){
+  for(const p of pools){if(items.length>=3)break;while(p.qs.length){const q=p.qs.shift();if(seen.has(q[0]))continue;seen.add(q[0]);items.push({t:p.t,q});break;}}
+ }
+ return items;
+}
+function eduLtStep(lo,hi,mid,score){return score>=2?[mid+1,hi]:[lo,mid-1];}
+function eduLtLimit(n){return n>0?Math.floor(Math.log2(n))+1:0;}
 const eduLtDialog=$('edu-lt-dialog'),eduLtContent=$('edu-lt-content');
-let eduLtSubject='',eduLtItems=[],eduLtPos=0,eduLtAnswers=[],eduLtDone=false;
+let eduLtSubject='',eduLtLanguage=24,eduLtList=[],eduLtLo=0,eduLtHi=0,eduLtMid=0,eduLtItems=[],eduLtPos=0,eduLtAnswers=[],eduLtRounds=[],eduLtDone=false;
 function eduLtEl(tag,value,cls){const el=document.createElement(tag);if(value!==undefined)el.textContent=value;if(cls)el.className=cls;return el;}
 function eduLtButton(label,action,cls){const b=eduLtEl('button',label,cls);b.type='button';b.onclick=action;return b;}
 function eduLtLast(){
- try{const r=JSON.parse(localStorage.getItem(eduLtKey)||'null');if(r&&Object.hasOwn(eduLtCourses,r.subject)&&Number.isInteger(r.total)&&r.total>=0&&r.total<=21&&Number.isInteger(r.suggest)&&r.suggest>=0&&r.suggest<7)$('edu-lt-last').textContent='최근 '+r.subject+' 결과: '+r.total+'/21 · 추천 '+eduLtBands[r.suggest];}catch{}
+ const box=$('edu-lt-last');box.textContent='';
+ try{const r=JSON.parse(localStorage.getItem(eduLtKey)||'null');if(r&&Object.hasOwn(eduLtCourses,r.subject)&&typeof r.unit==='string'&&r.unit.length<150&&Number.isInteger(r.total)&&Number.isInteger(r.count)&&r.total>=0&&r.total<=r.count&&r.count>=3&&r.count<=60)box.textContent='최근 '+r.subject+' 결과: '+r.total+'/'+r.count+' · 추천 '+r.unit;
+ else {const old=JSON.parse(localStorage.getItem('fw-edu-level-test-v1')||'null');if(old&&['수학','과학'].includes(old.subject)&&Number.isInteger(old.total)&&old.total>=0&&old.total<=21)box.textContent='이전 고정형 '+old.subject+' 테스트: '+old.total+'/21';}}catch{}
 }
-function eduLtStart(subject){
- const items=eduLtBuild(subject);
- if(items.length!==21||eduLtBands.some((_,i)=>items.filter(q=>q.band===i).length!==3)){$('edu-lt-last').textContent='테스트 문제를 불러오지 못했습니다. 일반 학습은 계속 이용할 수 있어요.';return;}
- eduLtSubject=subject;eduLtItems=items;eduLtPos=0;eduLtAnswers=[];eduLtDone=false;
- $('edu-lt-heading').textContent=subject+' 레벨 테스트';if(!eduLtDialog.open)eduLtDialog.showModal();eduLtShow();
+function eduLtStart(subject,language=24){
+ const units=eduLtUnits(subject,language);
+ if(!units.length||units.some(u=>eduLtBuild(u).length!==3)){$('edu-lt-last').textContent='테스트 문제를 불러오지 못했어요. 일반 학습은 계속 이용할 수 있어요.';return;}
+ eduLtSubject=subject;eduLtLanguage=language;eduLtList=units;eduLtLo=0;eduLtHi=units.length-1;eduLtRounds=[];eduLtDone=false;
+ $('edu-lt-heading').textContent=subject+' 레벨 테스트'+(subject==='코딩'?' · '+curriculum[language].title:'');
+ if(!eduLtDialog.open)eduLtDialog.showModal();eduLtNextUnit();
+}
+function eduLtNextUnit(){
+ if(eduLtLo>eduLtHi){eduLtResult();return;}
+ eduLtMid=Math.floor((eduLtLo+eduLtHi)/2);eduLtItems=eduLtBuild(eduLtList[eduLtMid]);eduLtPos=0;eduLtAnswers=[];eduLtShow();
 }
 function eduLtShow(){
- if(eduLtPos>=eduLtItems.length){eduLtResult();return;}
- const position=eduLtPos,item=eduLtItems[position],q=item.q,typed=q[4]==='blank'||q[4]==='short';
+ const roundIndex=eduLtRounds.length,position=eduLtPos,unit=eduLtList[eduLtMid];
+ const item=eduLtItems[position],q=item.q,typed=q[4]==='blank'||q[4]==='short';
  eduLtContent.replaceChildren();
- const status=eduLtEl('p',eduLtBands[item.band]+' · '+(eduLtPos+1)+' / '+eduLtItems.length,'tag');
- const prog=eduLtEl('progress');prog.max=eduLtItems.length;prog.value=eduLtPos;prog.setAttribute('aria-label','레벨 테스트 진행률');
+ const previous=eduLtRounds.at(-1);
+ if(previous)eduLtContent.append(eduLtEl('p',previous.score>=2?'직전 단원 통과 · 더 높은 단계 탐색':'직전 단원 복습 권장 · 앞 단계 탐색','muted'));
+ const status=eduLtEl('p','탐색 '+(roundIndex+1)+'단계 / 최대 '+eduLtLimit(eduLtList.length)+'단계 · 단원 '+(eduLtMid+1)+'/'+eduLtList.length,'tag');
+ const name=eduLtEl('p',unit.name+' · 문제 '+(position+1)+'/3');
+ const prog=eduLtEl('progress');prog.max=3;prog.value=position;prog.setAttribute('aria-label','이번 단원 문제 진행률');
  const question=eduLtEl('h3',q[0]);question.tabIndex=-1;
  const options=eduLtEl('div'),controls=eduLtEl('div',undefined,'row');let selected=null;
  const submit=eduLtButton('답안 제출',()=>finish(false),'primary');submit.disabled=true;
  const skip=eduLtButton('모르겠어요 / 건너뛰기',()=>finish(true));
- function finish(skipped){if(eduLtDone||position!==eduLtPos||eduLtAnswers.length!==eduLtPos||(!skipped&&selected===null))return;
-  eduLtAnswers.push({...item,answer:skipped?null:typed?selected:q[1][selected],correct:!skipped&&(typed?answerMatches(selected,q[1]):selected===q[2])});eduLtPos++;eduLtShow();}
+ function finish(skipped){
+  if(eduLtDone||roundIndex!==eduLtRounds.length||position!==eduLtPos||eduLtAnswers.length!==position||(!skipped&&selected===null))return;
+  eduLtAnswers.push({...item,answer:skipped?null:typed?selected:q[1][selected],correct:!skipped&&(typed?answerMatches(selected,q[1]):selected===q[2])});eduLtPos++;
+  if(eduLtPos<3){eduLtShow();return;}
+  const score=eduLtAnswers.filter(a=>a.correct).length;
+  eduLtRounds.push({index:eduLtMid,score,answers:eduLtAnswers.slice()});
+  [eduLtLo,eduLtHi]=eduLtStep(eduLtLo,eduLtHi,eduLtMid,score);eduLtNextUnit();
+ }
  if(typed){const label=eduLtEl('label','답안 입력');label.htmlFor='edu-lt-answer';const input=eduLtEl('input');input.id='edu-lt-answer';input.type='text';input.autocomplete='off';input.maxLength=100;input.oninput=()=>{selected=input.value.trim()||null;submit.disabled=selected===null;};input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!submit.disabled){e.preventDefault();submit.click();}};options.append(label,input);}
- else {const order=eduLtShuffle(q[1].map((_,i)=>i));order.forEach(i=>{const b=eduLtButton(q[1][i],()=>{selected=i;for(const btn of options.children)btn.setAttribute('aria-pressed',String(btn===b));submit.disabled=false;},'choice');b.setAttribute('aria-pressed','false');options.append(b);});}
- controls.append(submit,skip);eduLtContent.append(status,prog,question,options,controls);question.focus();
+ else {eduLtShuffle(q[1].map((_,i)=>i)).forEach(i=>{const b=eduLtButton(q[1][i],()=>{selected=i;for(const btn of options.children)btn.setAttribute('aria-pressed',String(btn===b));submit.disabled=false;},'choice');b.setAttribute('aria-pressed','false');options.append(b);});}
+ controls.append(submit,skip);eduLtContent.append(status,name,prog,question,options,controls);question.focus();
 }
 function eduLtResult(){
- eduLtDone=true;const r=eduLtScore(eduLtAnswers);
- eduLtContent.replaceChildren();const heading=eduLtEl('h3','테스트 완료 · '+r.total+'/21 정답');heading.tabIndex=-1;eduLtContent.append(heading,eduLtEl('p',r.all?'고등 선택·심화 학습을 추천해요.':'추천 시작점: '+eduLtBands[r.suggest],'tag'),eduLtEl('p','각 단계 3문제 중 2문제 이상 정답을 기준으로 처음 복습이 필요한 단계를 추천합니다. 정식 학년 판정이나 전체 단원 평가가 아닌 학습 참고용 결과예요.','muted'));
- r.scores.forEach((n,i)=>{const row=eduLtEl('div',undefined,'edu-lt-result-row');row.append(eduLtEl('span',eduLtBands[i]),eduLtEl('strong',n+'/3'));eduLtContent.append(row);});
- const wrong=eduLtAnswers.filter(a=>!a.correct),review=eduLtEl('details');review.append(eduLtEl('summary','오답 및 건너뛴 문제 ('+wrong.length+')'));
+ eduLtDone=true;
+ const total=eduLtRounds.reduce((n,r)=>n+r.score,0),count=eduLtRounds.length*3;
+ const suggest=Math.min(eduLtLo,eduLtList.length-1),unit=eduLtList[suggest],all=eduLtLo===eduLtList.length;
+ const passed=eduLtRounds.filter(r=>r.score>=2).sort((a,b)=>b.index-a.index)[0];
+ const wrong=eduLtRounds.flatMap(r=>r.answers).filter(a=>!a.correct);
+ eduLtContent.replaceChildren();const heading=eduLtEl('h3','테스트 완료 · '+total+'/'+count+' 정답');heading.tabIndex=-1;
+ eduLtContent.append(heading,eduLtEl('p',(all?'마지막 단계까지 도달 · 심화 복습 추천: ':'추천 시작 단원: ')+unit.name,'tag'));
+ if(passed)eduLtContent.append(eduLtEl('p','실제로 통과한 가장 높은 순서의 단원: '+eduLtList[passed.index].name,'muted'));
+ eduLtContent.append(eduLtEl('p','중간 단원부터 3문제씩 풀고, 2개 이상 정답이면 뒤쪽, 아니면 앞쪽을 탐색했습니다. 단원 순서는 교육과정 및 학습 경로 기준이며 실제 난이도는 개인차가 있어요. 풀지 않은 단원은 평가하지 않았습니다.','muted'));
+ const trace=eduLtEl('div');trace.append(eduLtEl('h3','탐색 기록'));
+ eduLtRounds.forEach((r,i)=>{const row=eduLtEl('div',undefined,'edu-lt-result-row');row.append(eduLtEl('span',(i+1)+'. '+eduLtList[r.index].name),eduLtEl('strong',r.score+'/3 · '+(r.score>=2?'통과':'복습')));trace.append(row);});eduLtContent.append(trace);
+ const review=eduLtEl('details');review.append(eduLtEl('summary','오답 및 건너뛴 문제 ('+wrong.length+')'));
  wrong.forEach(a=>{const row=eduLtEl('div',undefined,'edu-lt-review');const typed=a.q[4]==='blank'||a.q[4]==='short';row.append(eduLtEl('strong',a.q[0]),eduLtEl('p','내 답: '+(a.answer??'건너뜀')+' · 정답: '+(typed?a.q[1].join(' / '):a.q[1][a.q[2]])),eduLtEl('p',a.q[3]),eduLtButton(bank[a.t].title+' 복습하기',()=>{eduLtDialog.close();openMapTopic(a.t);}));review.append(row);});
- const target=wrong.find(a=>a.band===r.suggest)||eduLtAnswers.find(a=>a.band===r.suggest);
- const actions=eduLtEl('div',undefined,'row');actions.style.marginTop='16px';actions.append(eduLtButton('추천 단원 공부하기',()=>{eduLtDialog.close();openMapTopic(target.t);},'primary'),eduLtButton('다시 테스트',()=>eduLtStart(eduLtSubject)));
+ const preferred=eduLtRounds.find(r=>r.index===suggest)?.answers.find(a=>!a.correct)?.t??unit.topics[0];
+ const actions=eduLtEl('div',undefined,'row');actions.style.marginTop='16px';actions.append(eduLtButton('추천 단원 공부하기',()=>{eduLtDialog.close();openMapTopic(preferred);},'primary'),eduLtButton('다시 테스트',()=>eduLtStart(eduLtSubject,eduLtLanguage)));
  eduLtContent.append(review,actions);heading.focus();
- try{localStorage.setItem(eduLtKey,JSON.stringify({subject:eduLtSubject,total:r.total,suggest:r.suggest}));eduLtLast();}catch{eduLtContent.append(eduLtEl('p','이 브라우저에는 결과를 저장하지 못했어요.','muted'));}
+ try{localStorage.setItem(eduLtKey,JSON.stringify({subject:eduLtSubject,total,count,unit:unit.name}));eduLtLast();}catch{eduLtContent.append(eduLtEl('p','이 브라우저에는 결과를 저장하지 못했어요.','muted'));}
 }
-function eduLtClose(){if(!eduLtDone&&eduLtAnswers.length>0&&!confirm('진행 중인 테스트를 종료할까요? 아직 완료하지 않은 결과는 저장하지 않아요.'))return;eduLtDialog.close();}
+function eduLtClose(){if(!eduLtDone&&(eduLtRounds.length||eduLtAnswers.length)&&!confirm('진행 중인 테스트를 종료할까요? 아직 완료하지 않은 결과는 저장하지 않아요.'))return;eduLtDialog.close();}
 $('edu-lt-start-math').onclick=()=>eduLtStart('수학');
 $('edu-lt-start-science').onclick=()=>eduLtStart('과학');
+$('edu-lt-start-code').onclick=()=>eduLtStart('코딩',Number($('edu-lt-language').value));
+$('edu-lt-start-security').onclick=()=>eduLtStart('보안');
 $('edu-lt-close').onclick=eduLtClose;
 eduLtDialog.addEventListener('cancel',e=>{e.preventDefault();eduLtClose();});
 eduLtLast();
