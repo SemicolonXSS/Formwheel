@@ -15,9 +15,9 @@ test('stage random draws every model and records the actual vehicle',()=>{
 });
 test('infinite random always selects random vehicles regardless of user preference; retries keep the round',()=>{
  let previous=null;
- const seen=new Set();
- for(let i=1;i<=100;i++){
-  const r=chooseParkingRound({...base,mode:'random',vehicleChoice:'3',seed:i,previous,newRound:true},seedRandom(i*987654321));
+ const seen=new Set(), random=seedRandom(987654321);
+ for(let i=1;i<=256;i++){
+  const r=chooseParkingRound({...base,mode:'random',vehicleChoice:'3',seed:i,previous,newRound:true},random);
   assert.ok(r.index>=0&&r.index<STAGES.length);
   assert.notEqual(r.vehicleIndex,previous?.vehicleIndex);
   assert.equal(r.runKey,'');
@@ -41,7 +41,8 @@ test('new daily challenges include the expanded fleet without changing old days'
  rng();
  const r=chooseParkingRound({...base,day,mode:'daily'});
  assert.equal(r.vehicleIndex,Math.floor(rng()*VEHICLES.length));
- assert.equal(VEHICLES.length,16);
+ assert.equal(VEHICLES.length,18);
+ assert.deepEqual(VEHICLES.slice(-2).map(v=>v.name),["경운기","트랙터"]);
  assert.deepEqual(VEHICLES.slice(0,4).map(v=>v.name),['경차','세단','SUV','버스']);
 });
 

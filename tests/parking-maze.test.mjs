@@ -27,6 +27,7 @@ function drive(stage,v,seed){
  function segment(length,steer){
   for(let i=0;i<30;i++)tick(false,steer);
   let lo=0,hi=1500;
+  while(distance(v,gear,hi)<length)hi*=2;
   while(lo+1<hi){const mid=(lo+hi)>>1;if(distance(v,gear,mid)<length)lo=mid;else hi=mid}
   const ticks=Math.abs(distance(v,gear,hi)-length)<Math.abs(distance(v,gear,lo)-length)?hi:lo;
   for(let i=0;i<ticks;i++)tick(true,steer);

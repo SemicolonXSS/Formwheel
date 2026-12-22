@@ -17,7 +17,9 @@ export const VEHICLES=Object.freeze([
  {name:"픽업트럭",length:88,width:40,base:55,max:105,color:"#bd926f",body:"pickup"},
  {name:"밴",length:85,width:39,base:52,max:111,color:"#e3e9f1",body:"van"},
  {name:"배송 트럭",length:96,width:42,base:60,max:95,color:"#f0ae62",body:"truck"},
- {name:"미니버스",length:92,width:41,base:56,max:101,color:"#f1a7d4",body:"minibus"}
+ {name:"미니버스",length:92,width:41,base:56,max:101,color:"#f1a7d4",body:"minibus"},
+ {name:"경운기",length:106,width:39,base:65,max:45,color:"#dd8745",body:"cultivator"},
+ {name:"트랙터",length:76,width:43,base:48,max:66,color:"#8dc35b",body:"tractor"}
 ]);
 // New layouts are appended: the original seven stage IDs and record keys stay stable.
 // [name, target x/y, heading degrees, approach distance, lateral offset, angle offset, clearance, obstacle rectangles]

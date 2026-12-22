@@ -1,5 +1,5 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners} from "../shared/parking-core.mjs?v=20261223-fleet";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners} from "../shared/parking-core.mjs?v=20261223-farm";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
@@ -112,6 +112,19 @@ function drawCar(r,color,player=false){
  }else if(body==="kart"){
   for(const x of [-.39,.23])for(const y of [-.49,.26])part(x,y,.16,.23,"#152f32");
   part(-.16,-.25,.26,.5,"#243b41");part(.11,-.28,.055,.56,"#bde0dd");
+ }else if(body==="cultivator"){
+  // Rigid arcade trailer: visible bed, drawbar, engine and wheels.
+  part(-.46,-.38,.46,.76,"#bfa279");
+  for(let x=-.42;x<-.04;x+=.09)part(x,-.32,.02,.64,"#92754e");
+  part(-.03,-.07,.21,.14,"#65706b");
+  part(.18,-.26,.25,.52,"#d36436");
+  for(const y of [-.49,.26]){part(-.33,y,.14,.23,"#152f32");part(.22,y,.18,.23,"#152f32")}
+  part(.06,-.17,.07,.34,"#243b41");
+ }else if(body==="tractor"){
+  for(const y of [-.49,.22])part(-.39,y,.30,.27,"#152f32");
+  for(const y of [-.39,.20])part(.26,y,.17,.19,"#152f32");
+  part(-.22,-.24,.30,.48,"#214449");
+  part(.10,-.21,.30,.42,"#a8cf69");part(.38,-.17,.05,.34,"#46554a");
  }else if(body==="pickup"||body==="truck"){
   part(-.44,-.37,.48,.74,body==="pickup"?"#4e555a":"#f2e5ce");
   for(let x=-.38;x<.02;x+=.10)part(x,-.29,.022,.58,"#768086");
