@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import {readFileSync} from "node:fs";
+import * as core from "../shared/parking-core.mjs";
+
+const html=readFileSync(new URL("../parking.html",import.meta.url),"utf8");
+const source=readFileSync(new URL("../assets/parking.mjs",import.meta.url),"utf8")
+ .replace(/^import .*;\r?\n/gm,"");
+
+function setup(mobile){
+ const handlers=()=>new Map();
+ function emitter(obj={}){
+  const events=handlers();
+  return Object.assign(obj,{
+   addEventListener(name,fn){if(!events.has(name))events.set(name,[]);events.get(name).push(fn)},
+   emit(name,event={}){for(const fn of events.get(name)||[])fn(event)}
+  });
+ }
+ const classList=()=>{const set=new Set();return {add:x=>set.add(x),remove:x=>set.delete(x),contains:x=>set.has(x),toggle(x,force){if(force??!set.has(x)){set.add(x);return true}set.delete(x);return false}}};
+ const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
+ function element(){return emitter({value:"0",textContent:"",hidden:false,disabled:false,dataset:{},classList:classList(),attributes:{},children:[],
+  setAttribute(k,v){this.attributes[k]=v},append(...children){this.children.push(...children)},
+  replaceChildren(){this.children=[]},getContext:()=>ctx,setPointerCapture(){},blur(){},closest(){return null}})}
+ const nodes=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],element()]));
+ nodes.mode.value="stage";nodes.result.parentElement=nodes.gamePanel;
+ const driveButtons=["left","right","gas","brake"].map(name=>Object.assign(element(),{dataset:{input:name}}));
+ const body=element(),document=emitter({body,hidden:false,activeElement:body,
+  getElementById:id=>nodes[id],createElement:element,querySelectorAll:()=>driveButtons});
+ const mq=emitter({matches:mobile});
+ const window=emitter({matchMedia:()=>mq,scrollTo(){}});
+ const sandbox={...core,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(){}},
+  FormPlayback:{recorder:()=>({start(){},add(){},snapshot(){return null}}),panel:()=>({show(){}})},
+  performance:{now:()=>1000},requestAnimationFrame(){},console};
+ vm.createContext(sandbox);
+ vm.runInContext(source+"\nglobalThis.inspect=()=>({gear,activeGas:active('gas'),round,paused:menuPaused()});",sandbox);
+ return {nodes,body,mq,window,driveButtons,inspect:sandbox.inspect};
+}
+const pointer=(pointerId=1)=>({button:0,pointerId,preventDefault(){}});
+test("touch layout, single-gear toggle, simultaneous throttle, and collision-safe input release",()=>{
+ const {nodes,body,driveButtons,inspect}=setup(true);
+ assert.ok(body.classList.contains("mobile-play"));
+ assert.equal(nodes.gearToggle.textContent,"D");
+ driveButtons[2].emit("pointerdown",pointer(1));
+ nodes.gearToggle.emit("pointerdown",pointer(2));
+ nodes.gearToggle.emit("click",{detail:1});
+ assert.equal(inspect().gear,-1);assert.ok(inspect().activeGas);
+ assert.equal(nodes.gearToggle.textContent,"R");
+ assert.match(nodes.gearToggle.attributes["aria-label"],/후진/);
+ nodes.gearToggle.emit("click",{detail:0});
+ assert.equal(inspect().gear,1);
+ nodes.mobileMenu.emit("click");
+ assert.ok(inspect().paused);assert.ok(!inspect().activeGas);assert.ok(!body.classList.contains("mobile-play"));
+ nodes.vehicle.value="16";nodes.vehicle.onchange();
+ nodes.mobileOpen.emit("click");
+ assert.equal(inspect().paused,false);assert.match(nodes.stageSub.textContent,/경운기/);
+ assert.equal(inspect().gear,1);
+});
+test("desktop layout and explicit D/R controls remain available",()=>{
+ const {nodes,body,window,inspect,mq}=setup(false);
+ assert.ok(!body.classList.contains("mobile-device"));
+ const key=code=>({code,target:{closest:()=>null},preventDefault(){}});
+ window.emit("keydown",key("KeyR"));assert.equal(inspect().gear,-1);
+ window.emit("keydown",key("KeyD"));assert.equal(inspect().gear,1);
+ nodes.reverse.emit("pointerdown",pointer());assert.equal(inspect().gear,-1);
+ mq.matches=true;mq.emit("change");assert.ok(body.classList.contains("mobile-play"));
+ mq.matches=false;mq.emit("change");assert.ok(!body.classList.contains("mobile-play"));
+});
+test("touch playfield CSS preserves canvas ratio and overlays controls without desktop changes",()=>{
+ assert.match(html,/viewport-fit=cover/);
+ assert.match(html,/body\.mobile-play #gamePanel\{position:fixed;inset:0/);
+ assert.match(html,/\.mobile-play #map\{[^}]*object-fit:contain/);
+ assert.match(html,/\.mobile-play \.controls button\{[^}]*background:rgba/);
+ assert.match(html,/\.mobile-device \.gear #drive,body\.mobile-device \.gear #reverse\{display:none\}/);
+ assert.match(html,/\.mobile-play main > :not\(#gamePanel\)\{display:none\}/);
+});
