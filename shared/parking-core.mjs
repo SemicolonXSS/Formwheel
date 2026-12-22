@@ -4,7 +4,20 @@ export const VEHICLES=Object.freeze([
  {name:"경차",length:56,width:29,base:36,max:124,color:"#47dbc1"},
  {name:"세단",length:70,width:34,base:43,max:120,color:"#63b7ff"},
  {name:"SUV",length:80,width:40,base:49,max:108,color:"#ffc77d"},
- {name:"버스",length:102,width:43,base:63,max:92,color:"#d4a6ff"}
+ {name:"버스",length:102,width:43,base:63,max:92,color:"#d4a6ff"},
+ // Append-only: numeric vehicle IDs are part of players' existing record keys.
+ {name:"초소형차",length:44,width:25,base:27,max:112,color:"#f4e76b",body:"compact"},
+ {name:"오토바이",length:43,width:16,base:25,max:151,color:"#fb8b74",body:"bike"},
+ {name:"고카트",length:48,width:30,base:26,max:142,color:"#ff9d46",body:"kart"},
+ {name:"해치백",length:62,width:31,base:39,max:130,color:"#a3e34d",body:"hatch"},
+ {name:"쿠페",length:67,width:32,base:41,max:145,color:"#a88bff",body:"sport"},
+ {name:"스포츠카",length:73,width:36,base:44,max:158,color:"#ff596b",body:"sport"},
+ {name:"슈퍼카",length:77,width:38,base:47,max:178,color:"#edbf41",body:"super"},
+ {name:"왜건",length:78,width:35,base:48,max:117,color:"#92d8ef",body:"wagon"},
+ {name:"픽업트럭",length:88,width:40,base:55,max:105,color:"#bd926f",body:"pickup"},
+ {name:"밴",length:85,width:39,base:52,max:111,color:"#e3e9f1",body:"van"},
+ {name:"배송 트럭",length:96,width:42,base:60,max:95,color:"#f0ae62",body:"truck"},
+ {name:"미니버스",length:92,width:41,base:56,max:101,color:"#f1a7d4",body:"minibus"}
 ]);
 // New layouts are appended: the original seven stage IDs and record keys stay stable.
 // [name, target x/y, heading degrees, approach distance, lateral offset, angle offset, clearance, obstacle rectangles]
@@ -130,7 +143,9 @@ export function chooseParkingRound({mode,index,vehicleChoice,day,previous,newRou
   seed=dailySeed(day);
   const rng=seedRandom(seed);
   index=Math.floor(rng()*LEGACY_STAGE_COUNT);
-  vehicleIndex=Math.floor(rng()*VEHICLES.length);
+  // Keep previously published daily challenges reproducible.
+  const dailyCount=day<"2026-12-24"?4:VEHICLES.length;
+  vehicleIndex=Math.floor(rng()*dailyCount);
   runKey="daily:"+day;
  }else if(mode==="random"){
   if(sameMode&&!newRound)return previous;

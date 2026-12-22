@@ -1,5 +1,5 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners} from "../shared/parking-core.mjs?v=20261222-random-car";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners} from "../shared/parking-core.mjs?v=20261223-fleet";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
@@ -103,7 +103,34 @@ function frame(now){
 function shape(r,fill,stroke="#ffffff55"){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-r.length/2,-r.width/2,r.length,r.width,6);else ctx.rect(-r.length/2,-r.width/2,r.length,r.width);ctx.fill();ctx.stroke();ctx.restore()}
 function drawCar(r,color,player=false){
  shape(r,color,"#152f32");ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);
- const L=r.length,W=r.width;ctx.fillStyle="#214449";ctx.fillRect(-L*.21,-W*.35,L*.42,W*.7);ctx.fillStyle="#bde0dd";ctx.fillRect(L*.10,-W*.33,L*.10,W*.66);ctx.fillStyle="#f4ffff";ctx.fillRect(L*.42,-W*.38,L*.055,W*.21);ctx.fillRect(L*.42,W*.17,L*.055,W*.21);ctx.fillStyle="#d87979";ctx.fillRect(-L*.47,-W*.38,L*.055,W*.21);ctx.fillRect(-L*.47,W*.17,L*.055,W*.21);if(player){ctx.fillStyle="#fff";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("나",0,4)}ctx.restore();
+ const L=r.length,W=r.width,body=player?vehicle.body:undefined;
+ const part=(x,y,l,w,fill)=>{ctx.fillStyle=fill;ctx.fillRect(x*L,y*W,l*L,w*W)};
+ // Distinct top-down body details; every silhouette retains its collision footprint.
+ if(body==="bike"){
+  part(-.46,-.32,.23,.64,"#152f32");part(.23,-.32,.23,.64,"#152f32");
+  part(-.19,-.27,.23,.54,"#263e42");part(.08,-.5,.05,1,"#16383c");
+ }else if(body==="kart"){
+  for(const x of [-.39,.23])for(const y of [-.49,.26])part(x,y,.16,.23,"#152f32");
+  part(-.16,-.25,.26,.5,"#243b41");part(.11,-.28,.055,.56,"#bde0dd");
+ }else if(body==="pickup"||body==="truck"){
+  part(-.44,-.37,.48,.74,body==="pickup"?"#4e555a":"#f2e5ce");
+  for(let x=-.38;x<.02;x+=.10)part(x,-.29,.022,.58,"#768086");
+  part(.12,-.34,.20,.68,"#214449");part(.28,-.32,.08,.64,"#bde0dd");
+ }else if(body==="van"||body==="minibus"||body==="wagon"||(player&&vehicle.name==="버스")){
+  part(-.35,-.32,.62,.64,"#214449");part(.26,-.32,.09,.64,"#bde0dd");
+  for(let x=-.28;x<.18;x+=.15){part(x,-.42,.09,.13,"#bde0dd");part(x,.29,.09,.13,"#bde0dd")}
+ }else if(body==="sport"||body==="super"){
+  part(-.13,-.31,.35,.62,"#214449");part(.17,-.30,.08,.60,"#bde0dd");
+  part(-.41,-.30,.15,.60,"#214449");
+  if(body==="super")part(-.46,-.47,.06,.94,"#152f32");
+ }else{
+  part(body==="hatch"?-.32:-.21,-.35,body==="hatch"?.53:.42,.7,"#214449");
+  part(.10,-.33,.10,.66,"#bde0dd");
+ }
+ part(.42,-.38,.055,.21,"#f4ffff");part(.42,.17,.055,.21,"#f4ffff");
+ part(-.47,-.38,.055,.21,"#d87979");part(-.47,.17,.055,.21,"#d87979");
+ if(player){ctx.fillStyle="#fff";ctx.font="bold "+Math.min(12,W*.43)+"px system-ui";ctx.textAlign="center";ctx.fillText("나",0,Math.min(4,W*.16))}
+ ctx.restore();
 }
 function draw(){
  ctx.fillStyle=stage.index===5?"#3f4a52":"#293e40";ctx.fillRect(0,0,WIDTH,HEIGHT);
