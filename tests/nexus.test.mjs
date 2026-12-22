@@ -45,3 +45,11 @@ test('model 3 supports extended weekly points while model 2 stays compatible',()
  assert.equal(rankSignal(snapshot(2),now).rows.find(r=>r.key==='polyrhythm').weekPoints,null);
  assert.equal(rankSignal(snapshot(3),now).rows.find(r=>r.key==='edu').weekPoints,null);
 });
+
+test('model 4 supports hundredth-point weekly extensions',()=>{
+ const now=Date.UTC(2026,11,19,10),day=rank.dayAt(now);
+ const snapshot=(model,value)=>({schema:2,updatedAt:now,league:{day,model,projects:{polyrhythm:{activityQualified:true,points:{weekUsers:value}}}}});
+ assert.equal(rankSignal(snapshot(4,19.29),now).rows.find(r=>r.key==='polyrhythm').weekPoints,19.29);
+ assert.equal(rankSignal(snapshot(4,19.291),now).rows.find(r=>r.key==='polyrhythm').weekPoints,null);
+ assert.equal(rankSignal(snapshot(3,19.29),now).rows.find(r=>r.key==='polyrhythm').weekPoints,null);
+});

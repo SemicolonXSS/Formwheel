@@ -67,10 +67,12 @@ export function summary(s){
 }
 export function rankSignal(data,now=Date.now()){
  const day=Math.floor((now+9*3600000)/86400000);
- if(data?.schema!==2||!Number.isFinite(data.updatedAt)||data.updatedAt>now+60000||now-data.updatedAt>3600000||data.league?.day!==day||![2,3].includes(data.league?.model))return null;
+ if(data?.schema!==2||!Number.isFinite(data.updatedAt)||data.updatedAt>now+60000||now-data.updatedAt>3600000||data.league?.day!==day||![2,3,4].includes(data.league?.model))return null;
  const rows=categories.flatMap(c=>c.projects.map(([name,href,key])=>{
   const row=data.league.projects?.[key],points=row?.points?.weekUsers;
-  const valid=[6,10,14,18].includes(points)||(data.league.model===3&&Number.isSafeInteger(points)&&points>18&&points<=18+Math.floor(4*Math.log2(Number.MAX_SAFE_INTEGER/50)));
+  const decimalMax=Math.round((18+4*Math.log2(Number.MAX_SAFE_INTEGER/40))*100)/100;
+  const valid=[6,10,14,18].includes(points)||(data.league.model===3&&Number.isSafeInteger(points)&&points>18&&points<=18+Math.floor(4*Math.log2(Number.MAX_SAFE_INTEGER/50)))||
+   (data.league.model===4&&Number.isFinite(points)&&points>18&&points<=decimalMax&&Math.round(points*100)/100===points);
   return {name,href,key,category:c.id,qualified:row?.activityQualified===true,weekPoints:valid?points:null};
  }));
  return {rows,progress:categories.filter(c=>rows.some(r=>r.category===c.id&&r.qualified)).length,updatedAt:data.updatedAt};

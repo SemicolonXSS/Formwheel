@@ -19,7 +19,7 @@ import vm from "node:vm";
 import { projectUpdates, externalUpdates, liveBonuses, mergeLeague } from "./form-rank-metadata.mjs";
 assert.equal(a.schema,2);
 assert.equal(a.league.projects.reflex.activityQualified,true);
-assert.equal(a.league.model,3);
+assert.equal(a.league.model,4);
 assert.equal(a.league.projects.reflex.points.weekUsers,10);
 assert.equal(a.league.projects.reflex.points.todayUsers,6);
 assert.equal(a.league.projects.reflex.points.returning,18);
@@ -198,8 +198,8 @@ assert.equal(evalIn(`(()=>{formRankSnapshot=partial;const row=[...formRankBuildV
 assert.equal(evalIn(`(()=>{formRankSnapshot=aggregate;return [...formRankBuildView(now+3600001).values()].every(r=>r.visitorCounts===null)})()`),true);
 console.log("FORM RANK public counts, privacy threshold and stale snapshot passed");
 
-// Model 3: real aggregate and consumer share the logarithmic extension.
-for(const [n,w,t] of [[4,undefined,undefined],[5,6,3],[9,6,3],[10,10,6],[20,14,9],[39,14,9],[40,18,9],[49,18,9],[50,18,9],[60,19,10],[100,22,13],[200,26,17],[1000,35,26]]){
+// Model 4: real aggregate and consumer share the hundredth-point logarithmic extension.
+for(const [n,w,t] of [[4,undefined,undefined],[5,6,3],[9,6,3],[10,10,6],[20,14,9],[39,14,9],[40,18,9],[41,18.14,9.14],[49,19.17,10.17],[50,19.29,10.29],[60,20.34,11.34],[100,23.29,14.29],[200,27.29,18.29],[800,35.29,26.29],[900,35.97,26.97],[1000,36.58,27.58]]){
  const raw=Object.fromEntries(Array.from({length:n},(_,i)=>["v"+i,{escape:{[day]:rec(1)}}]));
  const data=aggregateRank(raw,now),points=data.league.projects.escape?.points;
  assert.equal(points?.weekUsers,w,`week at ${n}`);
@@ -214,4 +214,13 @@ assert.equal(visitorCurveBonus(-100),0);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:22,todayUsers:13}}},2).score"),99);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:999,todayUsers:9.5}}},3).score"),99);
 assert.ok(evalIn("formRankSnapshot={updatedAt:nextAt,league:{day:kstDay(nextAt),model:3,projects:signals,previous:{day:kstDay(historyAt),model:2,projects:signals}}};[...formRankBuildView(nextAt).values()].every(r=>r.delta===null&&r.rankDelta===null)"));
-console.log("FormRank logarithmic 50+ visitor curve, legacy snapshots and model transition passed");
+// Model 4 accepts real hundredth-point scores and legacy bands, not arbitrary values.
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:19.29,todayUsers:10.29}}},4).score"),128.58);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:19.291,todayUsers:999}}},4).score"),99);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:22,todayUsers:13}}},3).score"),134);
+assert.ok(evalIn("formRankSnapshot={updatedAt:nextAt,league:{day:kstDay(nextAt),model:4,projects:signals,previous:{day:kstDay(historyAt),model:3,projects:signals}}};[...formRankBuildView(nextAt).values()].every(r=>r.delta===null&&r.rankDelta===null)"));
+assert.ok(evalIn("formRankSnapshot={...curveData,updatedAt:now};[...formRankBuildView(now).values()].every((r,i,rows)=>formRankLabSimulate(rows,{}).find(x=>x.url===r.project.url).score===r.score)"));
+assert.equal(visitorCurveBonus(40),0);
+assert.equal(visitorCurveBonus(50),1.29);
+assert.ok(visitorCurveBonus(900)>visitorCurveBonus(800));
+console.log("FormRank logarithmic 40+ visitor curve, rounded scores, legacy snapshots and model transition passed");
