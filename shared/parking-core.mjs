@@ -34,7 +34,9 @@ const EXTRA_STAGES=[
  ["FINAL · 마스터 주차",400,125,90,-245,95,0,14,[[205,305,80,150],[595,305,80,150],[400,470,180,28]]]
 ];
 export const LEGACY_STAGE_COUNT=7;
-export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0])];
+const MAZE_NAMES=["미로 1 · S자 갈림길","미로 2 · 역방향 S자","미로 3 · 교차 통로","미로 4 · 지하 갈림길","미로 5 · U자 막다른 길","미로 6 · 후진 미로"];
+export const MAZE_START=LEGACY_STAGE_COUNT+EXTRA_STAGES.length;
+export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const rect=(x,y,length,width,a=0)=>({x,y,length,width,a});
@@ -95,8 +97,29 @@ function refineApproach(stage,vehicle,direction){
  const start=turningApproach(stage,vehicle,direction);
  return start?{...stage,start}:stage;
 }
+// Three maze topologies, with mirrored variants and a reverse challenge.
+function mazeStage(index,vehicle,seed){
+ const n=index-MAZE_START, kind=Math.floor(n/2), rng=seedRandom(seed);
+ const flipX=Boolean(n%2)^Boolean(seed&&rng()<.5);
+ const flipY=Boolean(seed&&rng()<.5);
+ const mirror=(x,y)=>[flipX?WIDTH-x:x,flipY?HEIGHT-y:y];
+ const angle=a=>Math.atan2((flipY?-1:1)*Math.sin(a),(flipX?-1:1)*Math.cos(a));
+ const layouts=[
+  {start:[100,430,0],goal:[700,130,0],walls:[[250,175,24,334],[550,385,24,334],[70,230,125,24],[730,330,125,24]]},
+  {start:[130,75,Math.PI/2],goal:[670,485,Math.PI/2],walls:[[515,190,554,24],[285,370,554,24],[410,66,24,116],[390,494,24,116]]},
+  {start:[100,430,0],goal:[100,130,Math.PI],walls:[[264,280,512,118],[780,280,24,110]]}
+ ];
+ const {start,goal,walls}=layouts[kind],reverse=n===5?Math.PI:0;
+ const {length:L,width:W}=vehicle;
+ const pose=([x,y,a],length,width)=>rect(...mirror(x,y),length,width,angle(a+reverse));
+ return {index,name:STAGES[index],seed,maze:true,
+  start:pose(start,L,W),target:pose(goal,L+28,W+22),
+  obstacles:walls.map(([x,y,l,w])=>rect(...mirror(x,y),l,w)),
+  parTime:[55,60,65,70,75,95][n]};
+}
 export function makeStage(index,vehicle,seed=0){
  index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
+ if(index>=MAZE_START)return mazeStage(index,vehicle,seed);
  const {length:L,width:W}=vehicle,random=seedRandom(seed),r=seed?Math.round((random()-.5)*56):0;
  if(index>=LEGACY_STAGE_COUNT){
   const [name,x,y,degrees,distance,offset,turn,gap,blocks]=EXTRA_STAGES[index-LEGACY_STAGE_COUNT];

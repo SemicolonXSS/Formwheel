@@ -1,5 +1,5 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261222-turning";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261222-maze";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
@@ -109,7 +109,7 @@ function draw(){
  ctx.setLineDash([20,18]);ctx.strokeStyle="#e7dfbd88";ctx.beginPath();ctx.moveTo(18,470);ctx.lineTo(WIDTH-18,470);ctx.stroke();ctx.setLineDash([]);
  shape(stage.target,state.hold>0?"#357e65":"#2d5e55","#58f2c5");
  ctx.save();ctx.translate(stage.target.x,stage.target.y);ctx.rotate(stage.target.a);ctx.strokeStyle="#6affd6";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(5,-9);ctx.moveTo(14,0);ctx.lineTo(5,9);ctx.stroke();ctx.restore();
- stage.obstacles.forEach((o,i)=>{if(i<2)drawCar(o,i===0?"#8d9da8":"#d4b296");else shape(o,"#697c7e","#b8c5c0")});
+ stage.obstacles.forEach((o,i)=>{if(!stage.maze&&i<2)drawCar(o,i===0?"#8d9da8":"#d4b296");else shape(o,"#697c7e","#b8c5c0")});
  drawCar(state,vehicle.color,true);
  if(state.contact){ctx.strokeStyle="#ffaf76";ctx.lineWidth=3;const c=corners(state);ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}
  ctx.fillStyle="#d6ece6";ctx.font="bold 17px system-ui";ctx.fillText(stage.name+"  /  "+vehicle.name,22,34);
