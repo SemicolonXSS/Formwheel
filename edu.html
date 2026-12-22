@@ -19,7 +19,7 @@ body{background:radial-gradient(ellipse at 50% 0,#e5f4ec 0,transparent 440px),#f
 </style><style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style></head><body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
 <header><a href="./" aria-label="Formwheel Hub로 돌아가기" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#243047"><img src="./assets/formwheel-favicon.svg" alt="Formwheel 공식 로고" width="38" height="38" style="display:block;flex:none"><strong>Formwheel EDU <small>BETA 1.9</small></strong></a><a href="./">← Hub로</a></header><main id="fw-main-content" tabindex="-1"><div class="home-only intro"><span class="tag">초·중·고등 학습 · 코딩 · 사이버보안</span><h1>오늘도 한 문제씩.</h1><p class="muted">좋아하는 단원부터, 내 속도로 공부해요.</p></div>
 <section class="card home-only profile"><div class="row"><strong id="level">EDU Lv. 1</strong><span id="xp">0 XP</span></div><div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress" class="fill" style="width:0%"></div></div><small id="stats"></small><p id="edu-save-status" role="status"></p></section>
-<section class="card home-only" id="edu-level-test"><h2>적응형 레벨 테스트</h2><p class="muted">중간 단원부터 시작해 3문제씩 풀어요. 2문제 이상 맞히면 다음 범위는 뒤쪽, 아니면 앞쪽을 탐색합니다. 시간 제한 없음.</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학</button><button type="button" id="edu-lt-start-science">과학</button><button type="button" id="edu-lt-start-security">보안</button></div><div class="row" style="margin-top:12px"><label for="edu-lt-language">코딩 언어</label><select id="edu-lt-language" style="max-width:100%"><option value="23">C언어</option><option value="24" selected>Python</option><option value="25">HTML · 웹</option><option value="26">Java</option><option value="27">C++</option><option value="28">FW Language</option></select><button type="button" id="edu-lt-start-code">코딩 테스트</button></div><div style="margin-top:16px"><button type="button" class="primary" id="edu-lt-start-all" style="width:100%">4과목 통합 레벨 테스트 시작</button><p class="muted" style="margin:8px 0">수학 · 과학 · 선택한 코딩 언어 · 보안 순서로 진행합니다.</p></div><div id="edu-lt-combined-last" class="muted" role="status"></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
+<section class="card home-only" id="edu-level-test"><h2>적응형 레벨 테스트</h2><p class="muted">중간 단원부터 시작해 3문제씩 풀어요. 2문제 이상 맞히면 다음 범위는 뒤쪽, 아니면 앞쪽을 탐색합니다. 시간 제한 없음.</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학</button><button type="button" id="edu-lt-start-science">과학</button><button type="button" id="edu-lt-start-security">보안</button></div><div class="row" style="margin-top:12px"><label for="edu-lt-language">코딩 언어</label><select id="edu-lt-language" style="max-width:100%"><option value="23">C언어</option><option value="24" selected>Python</option><option value="25">HTML · 웹</option><option value="26">Java</option><option value="27">C++</option><option value="28">FW Language</option></select><button type="button" id="edu-lt-start-code">선택 언어 테스트</button><button type="button" id="edu-lt-start-all-code">전체 코딩 언어 테스트</button></div><div style="margin-top:16px"><button type="button" class="primary" id="edu-lt-start-all" style="width:100%">4과목 통합 레벨 테스트 시작</button><p class="muted" style="margin:8px 0">수학 · 과학 · 코딩 6개 언어 전체 · 보안 순서로 진행합니다. 최대 93문제이며 단원마다 3문제씩 출제됩니다.</p></div><div id="edu-lt-combined-last" class="muted" role="status"></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
 <dialog id="edu-lt-dialog" aria-labelledby="edu-lt-heading"><div class="row" style="justify-content:space-between"><h2 id="edu-lt-heading" tabindex="-1">레벨 테스트</h2><button type="button" id="edu-lt-close">닫기</button></div><div id="edu-lt-content"></div></dialog>
 <style>
 #edu-lt-dialog{width:min(94vw,680px);max-height:88vh;max-height:88dvh;overflow:auto;border:1px solid #c2ddd0;border-radius:22px;padding:clamp(15px,4vw,28px);background:#fff;color:#183d39}
@@ -341,7 +341,7 @@ if(typed){const input=$('typed-answer');input.disabled=true;input.dataset.result
 $('result-return').onclick=home;$('result-retry').onclick=()=>startQuiz(queue.slice(),retry,loopMode);$('next').onclick=()=>{if(!answered||pos>=queue.length)return;pos++;showStudyStep();};$('retry').onclick=()=>{const items=Object.keys(data.wrong).map(k=>{const [t,i]=k.split(':');return[t,Number(i)];}).filter(([t,i])=>bank[t]&&bank[t].questions[i]);if(items.length)startQuiz(items,true);};
 $('unsolved').onclick=()=>{const items=courseTopics().flatMap(t=>bank[t].questions.map((_,i)=>[t,i])).filter(([t,i])=>!data.solved[key(t,i)]);if(items.length)startQuiz(items,false);};$('export-study').onclick=()=>{const lines=['Formwheel EDU 학습 기록','XP: '+data.xp,...Object.entries(bank).map(([t,b])=>b.title+': '+b.questions.filter((_,i)=>data.solved[key(t,i)]).length+'/'+b.questions.length+' 완료'), '오답: '+$('mistakes').textContent];const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='formwheel-edu.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};$('mixed').onclick=()=>{const items=courseTopics().flatMap(t=>bank[t].questions.map((_,i)=>[t,i]));for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}startQuiz(items.slice(0,10),false);};
 $('tutorial').onclick=()=>alert('1. 과목을 선택해 개념을 읽으세요.\n2. 문제를 풀고 정답 해설을 확인하세요.\n3. 틀린 문제는 오답 노트에서 다시 풀 수 있어요.\n4. 학습 기록은 이 브라우저에 저장됩니다.');
-$('reset').onclick=()=>{if(!confirm('EDU의 이 브라우저 학습 및 단계별 기록을 초기화할까요? 다른 Formwheel 데이터는 유지됩니다.'))return;data={xp:0,solved:{},wrong:{}};paused=null;queue=[];pos=0;answered=false;selected=null;closeStudy();save();render();try{localStorage.removeItem('fw-edu-roadmap-v02');localStorage.removeItem('fw-edu-level-test-v1');localStorage.removeItem('fw-edu-level-test-v2');localStorage.removeItem('fw-edu-level-test-combined-v1');}catch{}location.reload();};
+$('reset').onclick=()=>{if(!confirm('EDU의 이 브라우저 학습 및 단계별 기록을 초기화할까요? 다른 Formwheel 데이터는 유지됩니다.'))return;data={xp:0,solved:{},wrong:{}};paused=null;queue=[];pos=0;answered=false;selected=null;closeStudy();save();render();try{localStorage.removeItem('fw-edu-roadmap-v02');localStorage.removeItem('fw-edu-level-test-v1');localStorage.removeItem('fw-edu-level-test-v2');localStorage.removeItem('fw-edu-level-test-combined-v1');localStorage.removeItem('fw-edu-level-test-all-code-v1');}catch{}location.reload();};
 let elapsed=0,started=null,interval=null;const display=()=>{const n=Math.floor(elapsed+(started===null?0:(Date.now()-started)/1000));$('clock').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};$('start').onclick=()=>{if(started!==null)return;started=Date.now();interval=setInterval(display,1000);};$('pause').onclick=()=>{if(started===null)return;elapsed+=(Date.now()-started)/1000;started=null;clearInterval(interval);display();};$('timer-reset').onclick=()=>{elapsed=0;started=null;clearInterval(interval);display();};
 const mapOptions={
  title:id=>bank[id]?.title,concept:id=>bank[id]?.concept,
@@ -377,7 +377,7 @@ if(hasGuide&&activeSubject==='보안'&&!linkedTopic){
 
 
 // Adaptive EDU diagnostic. Only tested units are scored; XP and learning records are untouched.
-const eduLtKey='fw-edu-level-test-v2',eduLtCombinedKey='fw-edu-level-test-combined-v1';
+const eduLtKey='fw-edu-level-test-v2',eduLtCombinedKey='fw-edu-level-test-combined-v1',eduLtAllCodeKey='fw-edu-level-test-all-code-v1';
 const eduLtCourses={'수학':[19,20,4,2,5,0,1,8,9,10,11,12],'과학':[21,22,6,3,7,13,14,15,16,17,18],'코딩':[23,24,25,26,27,28],'보안':[29]};
 const eduLtShuffle=items=>{const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function eduLtValid(q){if(!Array.isArray(q)||typeof q[0]!=='string'||!Array.isArray(q[1])||!q[1].length||q[1].some(a=>typeof a!=='string'||!a.trim())||typeof q[3]!=='string')return false;const kind=q[4]||'choice';return kind==='blank'||kind==='short'||(['choice','ox'].includes(kind)&&q[1].length>=2&&new Set(q[1]).size===q[1].length&&Number.isInteger(q[2])&&q[2]>=0&&q[2]<q[1].length);}
@@ -413,26 +413,41 @@ function eduLtLast(){
  try{const r=JSON.parse(localStorage.getItem(eduLtKey)||'null');if(r&&Object.hasOwn(eduLtCourses,r.subject)&&typeof r.unit==='string'&&r.unit.length<150&&Number.isInteger(r.total)&&Number.isInteger(r.count)&&r.total>=0&&r.total<=r.count&&r.count>=3&&r.count<=60)box.textContent='최근 '+r.subject+' 결과: '+r.total+'/'+r.count+' · 추천 '+r.unit;
  else {const old=JSON.parse(localStorage.getItem('fw-edu-level-test-v1')||'null');if(old&&['수학','과학'].includes(old.subject)&&Number.isInteger(old.total)&&old.total>=0&&old.total<=21)box.textContent='이전 고정형 '+old.subject+' 테스트: '+old.total+'/21';}}catch{}
 }
+function eduLtTracks(mode){
+ const coding=eduLtCourses['코딩'].map(language=>({subject:'코딩',language}));
+ return mode==='coding'?coding:[{subject:'수학',language:24},{subject:'과학',language:24},...coding,{subject:'보안',language:24}];
+}
+function eduLtTrackTitle(t){return t.subject==='코딩'?'코딩 · '+curriculum[t.language].title:t.subject;}
 function eduLtCombinedLast(){
  const box=$('edu-lt-combined-last');box.replaceChildren();
- try{
-  const r=JSON.parse(localStorage.getItem(eduLtCombinedKey)||'null');
-  if(!r||!Array.isArray(r.results)||r.results.length!==4||!eduLtCourses['코딩'].includes(r.language))return;
-  const subjects=Object.keys(eduLtCourses);
-  if(r.results.some((v,i)=>!v||v.subject!==subjects[i]||!Number.isInteger(v.total)||!Number.isInteger(v.count)||v.total<0||v.total>v.count||v.count<3||v.count>18||v.count%3!==0||typeof v.unit!=='string'||v.unit.length>150))return;
-  const details=eduLtEl('details');details.append(eduLtEl('summary','최근 통합 레벨 테스트 결과'));
-  r.results.forEach(v=>details.append(eduLtEl('p',v.subject+(v.subject==='코딩'?' · '+curriculum[r.language].title:'')+': '+v.total+'/'+v.count+' · 추천 '+v.unit)));
-  box.append(details);
- }catch{}
+ const valid=v=>v&&Object.hasOwn(eduLtCourses,v.subject)&&Number.isInteger(v.total)&&Number.isInteger(v.count)&&v.total>=0&&v.total<=v.count&&v.count>=3&&v.count<=18&&v.count%3===0&&typeof v.unit==='string'&&v.unit.length<=150;
+ for(const [key,mode] of [[eduLtCombinedKey,'all'],[eduLtAllCodeKey,'coding']]){
+  try{
+   const r=JSON.parse(localStorage.getItem(key)||'null');if(!r||!Array.isArray(r.results))continue;
+   const expected=eduLtTracks(mode);
+   let results=r.results;
+   // Retain compatibility with the earlier four-subject, one-language result.
+   if(mode==='all'&&r.version!==2&&results.length===4&&eduLtCourses['코딩'].includes(r.language)&&results.every((v,i)=>valid(v)&&v.subject===Object.keys(eduLtCourses)[i])){
+    results=results.map(v=>({...v,language:v.subject==='코딩'?r.language:24}));
+   }else if(r.version!==2||results.length!==expected.length||results.some((v,i)=>!valid(v)||v.subject!==expected[i].subject||v.language!==expected[i].language))continue;
+   const details=eduLtEl('details');details.append(eduLtEl('summary',mode==='coding'?'최근 전체 코딩 언어 결과':'최근 통합 레벨 테스트 결과'+(results.length===4?' (이전 단일 언어)':'')));
+   results.forEach(v=>details.append(eduLtEl('p',eduLtTrackTitle(v)+': '+v.total+'/'+v.count+' · 추천 '+v.unit)));
+   box.append(details);
+  }catch{}
+ }
 }
-function eduLtStartAll(language=24){
- if(!eduLtCourses['코딩'].includes(language))return;
- const subjects=Object.keys(eduLtCourses);
- if(subjects.some(subject=>{const units=eduLtUnits(subject,language);return !units.length||units.some(u=>eduLtBuild(u).length!==3);})){
+function eduLtStartAll(mode='all'){
+ if(!['all','coding'].includes(mode))return;
+ const tracks=eduLtTracks(mode);
+ if(tracks.some(t=>{const units=eduLtUnits(t.subject,t.language);return !units.length||units.some(u=>eduLtBuild(u).length!==3);})){
   $('edu-lt-last').textContent='통합 테스트 문제를 불러오지 못했어요. 일반 학습은 계속 이용할 수 있어요.';return;
  }
- eduLtCombined={language,subjects,index:0,results:[]};
- eduLtStart(subjects[0],language,true);
+ eduLtCombined={mode,tracks,index:0,results:[]};
+ eduLtStart(tracks[0].subject,tracks[0].language,true);
+}
+function eduLtCombinedStage(session){
+ const t=session.tracks[session.index];
+ return session.mode==='coding'?'코딩 '+(session.index+1)+'/6':('통합 '+({수학:1,과학:2,코딩:3,보안:4})[t.subject]+'/4'+(t.subject==='코딩'?' · 언어 '+(session.index-1)+'/6':''));
 }
 function eduLtStart(subject,language=24,combined=false){
  if(!combined)eduLtCombined=null;
@@ -440,7 +455,7 @@ function eduLtStart(subject,language=24,combined=false){
  const units=eduLtUnits(subject,language);
  if(!units.length||units.some(u=>eduLtBuild(u).length!==3)){$('edu-lt-last').textContent='테스트 문제를 불러오지 못했어요. 일반 학습은 계속 이용할 수 있어요.';return;}
  eduLtSubject=subject;eduLtLanguage=language;eduLtList=units;eduLtLo=0;eduLtHi=units.length-1;eduLtRounds=[];eduLtDone=false;
- $('edu-lt-heading').textContent=(eduLtCombined?'통합 '+(eduLtCombined.index+1)+'/4 · ':'')+subject+' 레벨 테스트'+(subject==='코딩'?' · '+curriculum[language].title:'');
+ $('edu-lt-heading').textContent=(eduLtCombined?eduLtCombinedStage(eduLtCombined)+' · ':'')+subject+' 레벨 테스트'+(subject==='코딩'?' · '+curriculum[language].title:'');
  if(!eduLtDialog.open)eduLtDialog.showModal();eduLtNextUnit();
 }
 function eduLtNextUnit(){
@@ -452,8 +467,8 @@ function eduLtShow(){
  const item=eduLtItems[position],q=item.q,typed=q[4]==='blank'||q[4]==='short';
  eduLtContent.replaceChildren();
  if(eduLtCombined){
-  const combinedProgress=eduLtEl('progress');combinedProgress.max=4;combinedProgress.value=eduLtCombined.index;combinedProgress.setAttribute('aria-label','완료한 통합 테스트 과목 수');
-  eduLtContent.append(eduLtEl('p','과목 '+(eduLtCombined.index+1)+'/4 · '+eduLtCombined.subjects.map((sub,i)=>i<eduLtCombined.index?sub+' 완료':sub).join(' → '),'muted'),combinedProgress);
+  const combinedProgress=eduLtEl('progress');combinedProgress.max=eduLtCombined.tracks.length;combinedProgress.value=eduLtCombined.index;combinedProgress.setAttribute('aria-label','완료한 과목 및 언어 테스트 수');
+  eduLtContent.append(eduLtEl('p',eduLtCombinedStage(eduLtCombined)+' · 완료 '+eduLtCombined.index+'/'+eduLtCombined.tracks.length+'개','muted'),combinedProgress);
  }
  const previous=eduLtRounds.at(-1);
  if(previous)eduLtContent.append(eduLtEl('p',previous.score>=2?'직전 단원 통과 · 더 높은 단계 탐색':'직전 단원 복습 권장 · 앞 단계 탐색','muted'));
@@ -500,15 +515,21 @@ function eduLtResult(){
  eduLtDone=true;const r=eduLtSnapshot();
  if(eduLtCombined){
   eduLtCombined.results.push(r);
-  if(eduLtCombined.index+1<eduLtCombined.subjects.length){
-   eduLtCombined.index++;eduLtStart(eduLtCombined.subjects[eduLtCombined.index],eduLtCombined.language,true);return;
+  if(eduLtCombined.index+1<eduLtCombined.tracks.length){
+   const next=eduLtCombined.tracks[++eduLtCombined.index];eduLtStart(next.subject,next.language,true);return;
   }
-  const finished=eduLtCombined;eduLtContent.replaceChildren();$('edu-lt-heading').textContent='통합 레벨 테스트 결과';
-  const heading=eduLtEl('h3','4과목 테스트 완료!');heading.tabIndex=-1;
+  const finished=eduLtCombined,codeOnly=finished.mode==='coding';eduLtContent.replaceChildren();$('edu-lt-heading').textContent=codeOnly?'전체 코딩 언어 결과':'통합 레벨 테스트 결과';
+  const heading=eduLtEl('h3',codeOnly?'코딩 6개 언어 완료!':'4과목 · 코딩 6개 언어 완료!');heading.tabIndex=-1;
   eduLtContent.append(heading,eduLtEl('p','과목별로 탐색한 단원과 추천 학습 시작점을 확인하세요. 적응형 테스트의 정답률은 과목 간 난이도 비교 점수가 아니며, 풀지 않은 단원은 평가하지 않습니다.','muted'));
-  finished.results.forEach(v=>eduLtContent.append(eduLtResultSection(v,true)));
-  eduLtContent.append(eduLtButton('4과목 통합 테스트 다시 시작',()=>eduLtStartAll(finished.language),'primary'));heading.focus();
-  try{localStorage.setItem(eduLtCombinedKey,JSON.stringify({language:finished.language,results:finished.results.map(v=>({subject:v.subject,total:v.total,count:v.count,unit:v.unit}))}));eduLtCombinedLast();}
+  let codeGroup=null;
+  finished.results.forEach(v=>{
+   if(v.subject==='코딩'){
+    if(!codeGroup){codeGroup=eduLtEl('section');codeGroup.append(eduLtEl('h3','코딩 · 언어별 수준'));eduLtContent.append(codeGroup);}
+    codeGroup.append(eduLtResultSection(v,true));
+   }else eduLtContent.append(eduLtResultSection(v,true));
+  });
+  eduLtContent.append(eduLtButton(codeOnly?'전체 코딩 언어 다시 테스트':'4과목 통합 테스트 다시 시작',()=>eduLtStartAll(finished.mode),'primary'));heading.focus();
+  try{localStorage.setItem(codeOnly?eduLtAllCodeKey:eduLtCombinedKey,JSON.stringify({version:2,results:finished.results.map(v=>({subject:v.subject,language:v.language,total:v.total,count:v.count,unit:v.unit}))}));eduLtCombinedLast();}
   catch{eduLtContent.append(eduLtEl('p','이 브라우저에는 결과를 저장하지 못했어요.','muted'));}
   return;
  }
@@ -521,7 +542,8 @@ $('edu-lt-start-math').onclick=()=>eduLtStart('수학');
 $('edu-lt-start-science').onclick=()=>eduLtStart('과학');
 $('edu-lt-start-code').onclick=()=>eduLtStart('코딩',Number($('edu-lt-language').value));
 $('edu-lt-start-security').onclick=()=>eduLtStart('보안');
-$('edu-lt-start-all').onclick=()=>eduLtStartAll(Number($('edu-lt-language').value));
+$('edu-lt-start-all').onclick=()=>eduLtStartAll('all');
+$('edu-lt-start-all-code').onclick=()=>eduLtStartAll('coding');
 $('edu-lt-close').onclick=eduLtClose;
 eduLtDialog.addEventListener('cancel',e=>{e.preventDefault();eduLtClose();});
 eduLtLast();eduLtCombinedLast();
