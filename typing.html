@@ -307,7 +307,7 @@ if(started!==null&&!ended&&!composition&&n.typed.length===n.target.length&&n.cor
 function saveBest(n){if(n.sec<1||n.correct+totalCorrect<=0)return;const all=bestData();if(all===null){showBest();return}const key=config(),old=all[key];if(!old||typeof old!=='object'||!Number.isFinite(old.cpm)||old.cpm<0||!Number.isFinite(old.accuracy)||old.accuracy<0||old.accuracy>100||n.cpm>old.cpm||(n.cpm===old.cpm&&n.accuracy>old.accuracy)){all[key]={cpm:n.cpm,accuracy:n.accuracy};try{localStorage.setItem(storageKey,JSON.stringify(all))}catch(_){$('best').textContent='⚠️ 최고 기록을 저장하지 못했습니다. 기존 기록은 유지됩니다.';return}showBest()}}
 function finish(success){if(ended&&!awaitingEnter)return;const n=numbers();
 if(!success){ended=true;awaitingEnter=false;composition=false;clearInterval(timer);timer=null;$('repeatNext').hidden=true;$('answer').value=committedAnswer;$('answer').disabled=true;$('answer').readOnly=false;$('status').textContent='⏰ 시간이 끝났어요! '+n.cpm+'타/분 · 정확도 '+n.accuracy+'% · Enter '+enterCount+'회';saveBest(n);return}
-if(ended)return;ended=true;saveBest(n);
+if(ended)return;ended=true;window.FormWorldMission?.record('typing.complete');saveBest(n);
 if($('repeat').checked){awaitingEnter=true;$('answer').readOnly=true;$('repeatNext').hidden=false;completedRounds++;$('status').textContent='🎉 '+completedRounds+'회 완료! Enter 또는 다음 반복 버튼을 누르면 '+($('mode').value==='general'?'새 문장':'같은 내용')+'으로 즉시 반복 · 남은 시간 유지';$('answer').focus()}
 else{clearInterval(timer);timer=null;$('answer').disabled=true;$('status').textContent='🎉 문장 완성! '+n.cpm+'타/분 · 정확도 '+n.accuracy+'% · Enter '+enterCount+'회'}}
 function nextRound(){if(!awaitingEnter||!$('repeat').checked)return;if(deadlineReached()){update();return}const n=numbers();totalCorrect+=n.correct;totalTyped+=n.typed.length;awaitingEnter=false;ended=false;committedAnswer='';$('repeatNext').hidden=true;if($('mode').value==='general')sentence=choose(true);$('answer').value='';$('answer').readOnly=false;$('status').textContent='🔁 '+($('mode').value==='general'?'새 문장 연습 중':'같은 내용 반복 중')+' · '+completedRounds+'회 완료';update();$('answer').focus()}
@@ -348,4 +348,4 @@ populate();reset();
 })();
 </script>
 <script type="module" src="./shared/form-rank-tracker.mjs"></script>
-<script defer src="./shared/edu-ecosystem.js?v=20261219"></script></body></html>
+<script defer src="./shared/edu-ecosystem.js?v=20261219"></script><script defer src="./shared/form-world.js"></script></body></html>

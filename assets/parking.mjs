@@ -70,6 +70,7 @@ function updateHud(){
 function finish(){
  finishReplay("주차 성공");
  const r=score(state,stage),old=recordData[runKey];
+ window.FormWorldMission?.record('parking.clear');window.FormWorldMission?.record('parking.stars',r.stars);
  if(runKey&&(!validRecord(old)||r.stars>old.stars||r.stars===old.stars&&r.time<old.time)){
   recordData[runKey]=r;
   for(const key of Object.keys(recordData).filter(k=>k.startsWith("daily:")).sort().slice(0,-60))delete recordData[key];

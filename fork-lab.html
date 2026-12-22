@@ -106,7 +106,7 @@ $('stage').append(pill,title,btn,explanation,skip);$('status').textContent='실�
 function finish(clicked){
 if(active===null)return;
 const i=active;
-if(clicked){data.counts[i].clicks++;if(!save()){data.counts[i].clicks--;return}}
+if(clicked){data.counts[i].clicks++;if(!save()){data.counts[i].clicks--;return}window.FormWorldMission?.record('fork.finish');}
 active=null;clearStage(clicked?'선택을 기록했어요. 다른 디자인도 보고 싶다면 새 회차를 시작하세요.':'선택하지 않음을 기록했어요.');
 $('status').textContent=clicked?'선택 1회 기록 완료':'선택하지 않음 기록 완료';render();
 }
@@ -161,4 +161,4 @@ $('voteCodes').value='';$('shareStatus').textContent=add.length+'개 참가 기�
 };
 syncForm();render();
 })();
-</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
