@@ -1,9 +1,9 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners} from "../shared/parking-core.mjs?v=20261223-farm";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-record-guard";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
-const storageKey="fw:parking:records:v1";
+let pendingRecords={},saveQueue=Promise.resolve();
 const playback=globalThis.FormPlayback, recorder=playback.recorder();
 const replay=playback.panel($("result").parentElement,{
  width:WIDTH,height:HEIGHT,
@@ -20,14 +20,34 @@ const replay=playback.panel($("result").parentElement,{
 function capture(force=false){recorder.add(state.elapsed*1000,{...state,gear},force)}
 function finishReplay(result){capture(true);replay.show(recorder.snapshot(result))}
 
-try{const data=JSON.parse(localStorage.getItem(storageKey)||"{}");if(data&&typeof data==="object"&&!Array.isArray(data))recordData=data;}catch{$("storageInfo").textContent="저장소를 사용할 수 없어 이번 실행에서만 기록을 유지합니다."}
+try{recordData=readParkingRecords(localStorage)}catch{$("storageInfo").textContent="기존 기록을 읽을 수 없습니다. 이번 실행의 기록은 임시로 유지됩니다."}
 function options(el,names){names.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name;el.append(opt)})}
 options($("stage"),STAGES.map((name,i)=>`${i+1}. ${name}`));options($("vehicle"),VEHICLES.map(v=>v.name));
 const randomOption=document.createElement("option");randomOption.value="random";randomOption.textContent="랜덤";$("vehicle").append(randomOption);
-function save(){
- try{localStorage.setItem(storageKey,JSON.stringify(recordData))}catch{$("storageInfo").textContent="저장 실패: 이번 실행에서만 기록 유지"}
+function saveResult(key,result){
+ if(!key)return;
+ pendingRecords=mergeParkingRecords(pendingRecords,{[key]:result}).data;
+ recordData=mergeParkingRecords(recordData,pendingRecords).data;
+ $("storageInfo").textContent="기록 저장 중…";
+ // Serialize this tab; supported browsers also serialize cooperating tabs with Web Locks.
+ saveQueue=saveQueue.then(async()=>{
+  const batch=pendingRecords;
+  if(!Object.keys(batch).length)return;
+  try{
+   const latest=await persistParkingRecords(localStorage,batch,navigator.locks);
+   // Keep results that arrived while the lock was pending; only clear the saved batch.
+   for(const [id,value] of Object.entries(batch))if(pendingRecords[id]===value) {
+    const next={...pendingRecords};delete next[id];pendingRecords=next;
+   }
+   recordData=mergeParkingRecords(latest,pendingRecords).data;
+   $("storageInfo").textContent=Object.keys(pendingRecords).length?"기록 저장 중…":"기록은 이 브라우저에 저장됩니다.";
+  }catch{
+   // Keep pending results in memory for the next successful round; do not overwrite an unreadable original.
+   $("storageInfo").textContent="기록을 저장하지 못했습니다. 이번 실행에 임시 유지되며 다음 기록에서 다시 시도합니다.";
+  }
+  renderRecords();
+ });
 }
-function validRecord(r){return r&&Number.isInteger(r.stars)&&r.stars>=1&&r.stars<=3&&Number.isFinite(r.time)&&r.time>=0}
 function renderRecords(){
  const out=$("records");out.replaceChildren();
  for(let i=0;i<STAGES.length;i++){
@@ -71,13 +91,9 @@ function updateHud(){
 }
 function finish(){
  finishReplay("주차 성공");
- const r=score(state,stage),old=recordData[runKey];
+ const r=score(state,stage);
  window.FormWorldMission?.record('parking.clear');window.FormWorldMission?.record('parking.stars',r.stars);
- if(runKey&&(!validRecord(old)||r.stars>old.stars||r.stars===old.stars&&r.time<old.time)){
-  recordData[runKey]=r;
-  for(const key of Object.keys(recordData).filter(k=>k.startsWith("daily:")).sort().slice(0,-60))delete recordData[key];
-  save();
- }
+ saveResult(runKey,r);
  $("stars").textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);
  $("summary").textContent=r.time+"초 · 정확도 "+r.accuracy+"% · 재시도 "+collisionRetries+"회";
  const mode=$("mode").value;

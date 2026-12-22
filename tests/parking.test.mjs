@@ -4,7 +4,7 @@ import {VEHICLES,STAGES,makeStage,blocked,parked,initialState,step,score,rect,ov
 import {projectId,aggregateRank,dayKey} from "../shared/form-rank-core.mjs";
 import {readFileSync} from "node:fs";
 const tick=1/120;
-test("all 7 stages and all 4 vehicles: valid start and target, including seeds",()=>{
+test("all stages and all vehicles: valid start and target, including seeds",()=>{
  for(let i=0;i<STAGES.length;i++)for(const v of VEHICLES)for(const seed of [0,1,20261220,987654321,4294967295]){
   const st=makeStage(i,v,seed);const target={...st.target,length:v.length,width:v.width};
   assert.equal(blocked(st.start,st),false, v.name+" "+st.name+" start");
@@ -18,16 +18,45 @@ test("SAT tests rotated collision and separation",()=>{
  assert.ok(overlaps(rect(0,0,30,12,Math.PI/4),rect(8,0,30,12)));
  assert.equal(overlaps(rect(0,0,30,12,Math.PI/4),rect(50,0,30,12)),false);
 });
-test("front and reverse stages can be completed by every vehicle",()=>{
- for(const v of VEHICLES)for(const i of [0,1]){
-  const st=makeStage(i,v);let s=initialState(st);const gear=i===1?-1:1;
-  for(let n=0;n<2400&&!s.clear;n++){
-   const distance=s.y-st.target.y;
-   const stopDist=s.speed*s.speed/(2*310);
-   const gas=distance>stopDist+1;
-   s=step(s,st,v,{gear,gas,brake:!gas,steer:0},tick);
+// Drive the real physics from rest over an arc or straight segment, braking to a stop.
+function driveSegment(state,stage,vehicle,gear,length,steer){
+ let s=state;
+ const tickStep=gas=>{
+  s=step(s,stage,vehicle,{gear,gas,brake:!gas,steer},tick);
+  assert.equal(s.hits,0,vehicle.name+" "+stage.name+" collision");
+ };
+ for(let i=0;i<30;i++)tickStep(false); // settle steering before moving
+ const distance=ticks=>{
+  let v=0,d=0,max=vehicle.max*(gear<0?.72:1);
+  for(let i=0;i<ticks;i++){v=Math.min(max,v+105*tick);d+=v*tick}
+  while(v>0){v=Math.max(0,v-310*tick);d+=v*tick}
+  return d;
+ };
+ let lo=0,hi=2500;
+ while(distance(hi)<length)hi*=2;
+ while(lo+1<hi){const mid=(lo+hi)>>1;if(distance(mid)<length)lo=mid;else hi=mid}
+ const ticks=Math.abs(distance(hi)-length)<Math.abs(distance(lo)-length)?hi:lo;
+ for(let i=0;i<ticks;i++)tickStep(true);
+ while(Math.abs(s.speed)>0)tickStep(false);
+ return s;
+}
+test("front and reverse stages can be completed by every vehicle without contact",()=>{
+ for(const v of VEHICLES)for(const i of [0,1])for(const seed of [0,1,20261222,987654321]){
+  const st=makeStage(i,v,seed),t=st.target;let s=initialState(st);const gear=i===1?-1:1;
+  const turn=Math.atan2(Math.sin(s.a-t.a),Math.cos(s.a-t.a));
+  if(Math.abs(turn)>1e-6){
+   // Rear approach now starts at the end of a collision-checked turning arc.
+   // Reverse along the arc, then finish the straight approach. Do not teleport.
+   assert.equal(i,1);
+   const radius=v.base/Math.tan(.55);
+   s=driveSegment(s,st,v,gear,radius*Math.abs(turn),Math.sign(turn)*.55/.67);
   }
-  assert.ok(s.clear,v.name+" "+i+" "+JSON.stringify(s));assert.equal(s.hits,0);assert.ok(score(s,st).stars>=2);
+  const length=(t.x-s.x)*Math.cos(t.a)*gear+(t.y-s.y)*Math.sin(t.a)*gear;
+  assert.ok(length>0);
+  s=driveSegment(s,st,v,gear,length,0);
+  for(let n=0;n<100&&!s.clear;n++)s=step(s,st,v,{gear,brake:true,steer:0},tick);
+  assert.ok(s.clear,v.name+" "+i+" "+seed+" "+JSON.stringify(s));
+  assert.equal(s.hits,0);assert.ok(score(s,st).stars>=2);
  }
 });
 test("collision blocks movement; consecutive contact counted once, reverse recovers",()=>{
