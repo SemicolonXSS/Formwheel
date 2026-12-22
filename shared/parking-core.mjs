@@ -117,6 +117,36 @@ function mazeStage(index,vehicle,seed){
   obstacles:walls.map(([x,y,l,w])=>rect(...mirror(x,y),l,w)),
   parTime:[55,60,65,70,75,95][n]};
 }
+// A round owns its vehicle; retrying never rerolls the vehicle or map.
+export function chooseParkingRound({mode,index,vehicleChoice,day,previous,newRound=false,seed=0},random=Math.random){
+ const sameMode=previous?.mode===mode;
+ const draw=()=>{
+  const last=sameMode?previous.vehicleIndex:-1;
+  const pool=VEHICLES.map((_,i)=>i).filter(i=>i!==last);
+  return pool[Math.floor(random()*pool.length)];
+ };
+ let vehicleIndex,runKey;
+ if(mode==="daily"){
+  seed=dailySeed(day);
+  const rng=seedRandom(seed);
+  index=Math.floor(rng()*LEGACY_STAGE_COUNT);
+  vehicleIndex=Math.floor(rng()*VEHICLES.length);
+  runKey="daily:"+day;
+ }else if(mode==="random"){
+  if(sameMode&&!newRound)return previous;
+  seed=seed>>>0||1;
+  index=Math.floor(seedRandom(seed)()*STAGES.length);
+  vehicleIndex=draw();
+  runKey="";
+ }else{
+  seed=0;
+  vehicleIndex=vehicleChoice==="random"?
+   (sameMode&&!newRound&&previous.index===index&&previous.vehicleChoice==="random"?previous.vehicleIndex:draw()):
+   clamp(Math.trunc(Number(vehicleChoice))||0,0,VEHICLES.length-1);
+  runKey="stage:"+index+":"+vehicleIndex;
+ }
+ return {mode,index,vehicleIndex,vehicleChoice,seed,runKey};
+}
 export function makeStage(index,vehicle,seed=0){
  index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
  if(index>=MAZE_START)return mazeStage(index,vehicle,seed);

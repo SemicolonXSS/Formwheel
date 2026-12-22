@@ -1,8 +1,8 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261222-maze";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners} from "../shared/parking-core.mjs?v=20261222-random-car";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
-let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
+let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
 const storageKey="fw:parking:records:v1";
 const playback=globalThis.FormPlayback, recorder=playback.recorder();
 const replay=playback.panel($("result").parentElement,{
@@ -23,6 +23,7 @@ function finishReplay(result){capture(true);replay.show(recorder.snapshot(result
 try{const data=JSON.parse(localStorage.getItem(storageKey)||"{}");if(data&&typeof data==="object"&&!Array.isArray(data))recordData=data;}catch{$("storageInfo").textContent="저장소를 사용할 수 없어 이번 실행에서만 기록을 유지합니다."}
 function options(el,names){names.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name;el.append(opt)})}
 options($("stage"),STAGES.map((name,i)=>`${i+1}. ${name}`));options($("vehicle"),VEHICLES.map(v=>v.name));
+const randomOption=document.createElement("option");randomOption.value="random";randomOption.textContent="랜덤";$("vehicle").append(randomOption);
 function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(recordData))}catch{$("storageInfo").textContent="저장 실패: 이번 실행에서만 기록 유지"}
 }
@@ -44,16 +45,18 @@ function reset(newRandom=false,fromCollision=false){
  nextAt=0;
  if(fromCollision){collisionRetries++;collisionUntil=performance.now()+1100}
  else{collisionRetries=0;collisionUntil=0}
- clearInput();gearTo(1);let index=+$("stage").value,v=+$("vehicle").value,seed=0;
+ clearInput();gearTo(1);
  if(!fromCollision||!daily)daily=dailyKey();
  const mode=$("mode").value;
- if(mode==="daily"){seed=dailySeed(daily);const rng=seedRandom(seed);index=Math.floor(rng()*LEGACY_STAGE_COUNT);v=Math.floor(rng()*VEHICLES.length);runKey="daily:"+daily;}
- else if(mode==="random"){if(newRandom||!randomSeed)randomSeed=(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1;seed=randomSeed;index=Math.floor(seedRandom(seed)()*STAGES.length);runKey="";}else runKey="stage:"+index+":"+v;
- $("stage").disabled=mode!=="stage";$("vehicle").disabled=mode==="daily";
- $("stage").value=String(index);$("vehicle").value=String(v);
+ const seedForRound=mode==="random"&&(newRandom||round?.mode!=="random")?(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1:0;
+ round=chooseParkingRound({mode,index:+$("stage").value,vehicleChoice:vehiclePreference,day:daily,previous:round,newRound:newRandom,seed:seedForRound});
+ const {index,vehicleIndex:v,seed}=round;
+ runKey=round.runKey;
+ $("stage").disabled=mode!=="stage";$("vehicle").disabled=mode!=="stage";
+ $("stage").value=String(index);$("vehicle").value=mode==="random"?"random":mode==="daily"?String(v):vehiclePreference;
  vehicle=VEHICLES[v];stage=makeStage(index,vehicle,seed);state=initialState(stage);recorder.start({stage,color:vehicle.color});capture(true);acc=0;last=0;previousStatus="";
  $("result").hidden=true;$("next").hidden=mode==="daily"||(mode==="stage"&&index===STAGES.length-1);$("next").textContent=mode==="random"?"새 랜덤 주차":"다음 스테이지";
- $("stageTitle").textContent=stage.name;$("stageSub").textContent=mode==="stage"?`${index+1} / ${STAGES.length}`:mode==="daily"?"일일 챌린지":"무한 랜덤";
+ $("stageTitle").textContent=stage.name;$("stageSub").textContent=(mode==="stage"?`${index+1} / ${STAGES.length}`:mode==="daily"?"일일 챌린지":"무한 랜덤")+" · "+vehicle.name;
  $("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
 }
 function setStatus(t){if(t!==previousStatus){$("status").textContent=t;previousStatus=t}}
@@ -168,6 +171,6 @@ for(const [id,g] of [["drive",1],["reverse",-1]]){
  });
  b.addEventListener("click",()=>gearTo(g));
 }
-$("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset();$("vehicle").onchange=()=>reset();$("restart").onclick=$("retry").onclick=()=>reset();
+$("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicle").onchange=()=>{vehiclePreference=$("vehicle").value;reset(true)};$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=advance;
 reset();requestAnimationFrame(frame);
