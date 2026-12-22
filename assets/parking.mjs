@@ -1,8 +1,10 @@
 import "../shared/form-playback.js?v=20261222";
 import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-record-guard";
+import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-ai";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
+let demo=null,demoWorker=null,demoNotice="";
 let pendingRecords={},saveQueue=Promise.resolve();
 const playback=globalThis.FormPlayback, recorder=playback.recorder();
 const replay=playback.panel($("result").parentElement,{
@@ -57,6 +59,7 @@ function renderRecords(){
  const d=recordData["daily:"+dailyKey()];$("dailyInfo").textContent="오늘의 챌린지 (한국 시간): "+(validRecord(d)?"★".repeat(d.stars)+" · "+d.time+"초":"미완료");
 }
 function gearTo(g){
+ if(demo)return;
  // Arcade gear changes must respond immediately instead of coasting in the old direction.
  if(state&&gear!==g&&state.speed*g<0)state.speed=0;
  gear=g;const gearName=g===1?"D":"R";$("gearValue").textContent=gearName;
@@ -64,7 +67,7 @@ function gearTo(g){
  $("gearToggle").setAttribute("aria-label",g===1?"현재 전진 D, 누르면 후진 R":"현재 후진 R, 누르면 전진 D");$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
 function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
 function reset(newRandom=false,fromCollision=false){
- nextAt=0;
+ stopDemo();demoNotice="";nextAt=0;
  if(fromCollision){collisionRetries++;collisionUntil=performance.now()+1100}
  else{collisionRetries=0;collisionUntil=0}
  clearInput();gearTo(1);
@@ -82,10 +85,56 @@ function reset(newRandom=false,fromCollision=false){
  $("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
 }
 function setStatus(t){if(t!==previousStatus){$("status").textContent=t;previousStatus=t}}
+function setDemoControls(on){
+ const button=$("aiDemo");button.textContent=on?"AI 종료":"AI 모범답안";
+ button.setAttribute("aria-pressed",String(on));button.setAttribute("aria-label",on?"AI 모범답안 종료":"AI 모범답안 보기");
+ document.querySelectorAll(".controls button").forEach(b=>b.disabled=on);
+}
+function stopDemo(){
+ if(demoWorker){demoWorker.terminate();demoWorker=null}
+ if(demo){demo=null;setDemoControls(false);clearInput();last=0;acc=0;$("gearValue").textContent=gear===1?"D":"R"}
+}
+function startDemo(){
+ if(demo){stopDemo();demoNotice="";return}
+ if(state.clear)return;
+ demoNotice="";clearInput();acc=0;last=0;
+ demo={state:initialState(stage),gear:1,status:"AI가 정답을 탐색 중…",inputs:null,done:false};
+ setDemoControls(true);
+ try{
+  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261223-ai",{type:"module"});
+  demoWorker=worker;
+  const fail=message=>{if(demoWorker!==worker)return;stopDemo();demoNotice=message};
+  worker.onmessage=({data})=>{
+   if(demoWorker!==worker||!demo)return;
+   if(data.progress){demo.status="AI 정답 탐색 중 · "+data.visited.toLocaleString()+"개 상태";return}
+   if(!data.path||!verifyPath(stage,vehicle,data.path)){fail(data.error?"AI 탐색 오류 · 다시 시도해 주세요.":"제한 시간 안에 검증된 답을 찾지 못했어요. 불가능 판정은 아닙니다.");return}
+   worker.terminate();demoWorker=null;
+   demo.inputs=demoInputs(data.path);demo.status="AI 모범답안 재생 중 · 기록 미반영";last=0;acc=0;
+  };
+  worker.onerror=()=>fail("AI 탐색 오류 · 다시 시도해 주세요.");
+  worker.postMessage({stage,vehicle});
+ }catch{stopDemo();demoNotice="이 브라우저에서는 AI 탐색을 실행할 수 없어요."}
+}
+$("aiDemo").addEventListener("click",startDemo);
+function tickDemo(){
+ if(!demo?.inputs||demo.done)return;
+ const next=demo.inputs.next();
+ if(next.done){demo.done=true;demo.status="AI 시범 종료 · AI 종료를 눌러 돌아가기";return}
+ demo.gear=next.value.gear;
+ const i=next.value;
+ demo.status="AI 시범 · "+(i.gear===1?"D":"R")+" · "+(i.steer<0?"좌회전":i.steer>0?"우회전":"직진")+" · "+(i.gas?"가속":i.brake?"브레이크":"정차")+" · 기록 미반영";
+ demo.state=step(demo.state,stage,vehicle,next.value,1/120);
+ if(demo.state.clear){demo.done=true;const r=score(demo.state,stage);demo.status="AI 성공 "+"★".repeat(r.stars)+" · "+r.time+"초 · 기록 미반영"}
+ else if(demo.state.hits){demo.done=true;demo.status="AI 시범 검증 오류 · AI 종료를 눌러 돌아가기"}
+}
 function updateHud(){
+ if(demo){
+  $("time").textContent=demo.state.elapsed.toFixed(1)+"초";$("hits").textContent=demo.state.hits+"회";$("speed").textContent=Math.round(Math.abs(demo.state.speed));$("gearValue").textContent=demo.gear===1?"D":"R";setStatus(demo.status);return;
+ }
  $("time").textContent=state.elapsed.toFixed(1)+"초";$("hits").textContent=collisionRetries+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
  if(state.clear)setStatus(nextAt?"주차 성공! 자동으로 다음 코스로 이동합니다.":"주차 완료!");
  else if(performance.now()<collisionUntil)setStatus("충돌! 같은 코스에서 즉시 다시 시작합니다.");
+ else if(demoNotice)setStatus(demoNotice);
  else if(parked(state,stage,state.speed))setStatus("좋아요! 정차 상태를 잠깐 유지하세요.");
  else setStatus(stage.name+" · 민트색 구역에 화살표 방향으로 정차");
 }
@@ -128,8 +177,13 @@ if(mobileLayout.addEventListener)mobileLayout.addEventListener("change",syncMobi
 else mobileLayout.addListener(syncMobileLayout);
 function frame(now){
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
+ if(demo){
+  if(!document.hidden&&!menuPaused()){acc+=dt;while(acc>=1/120){acc-=1/120;tickDemo()}}
+  updateHud();draw(demo.state);requestAnimationFrame(frame);return;
+ }
  if(!document.hidden&&!menuPaused()&&nextAt&&now>=nextAt){advance();requestAnimationFrame(frame);return}
  if(!document.hidden&&!menuPaused()&&!state.clear){
+  if(active("gas")||active("brake")||active("left")||active("right"))demoNotice="";
   acc+=dt;
   while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);capture();if(state.hits>0){finishReplay("충돌로 재시작");reset(false,true);break}if(state.clear){finish();break}}
  }
@@ -177,10 +231,11 @@ function drawCar(r,color,player=false){
  }
  part(.42,-.38,.055,.21,"#f4ffff");part(.42,.17,.055,.21,"#f4ffff");
  part(-.47,-.38,.055,.21,"#d87979");part(-.47,.17,.055,.21,"#d87979");
- if(player){ctx.fillStyle="#fff";ctx.font="bold "+Math.min(12,W*.43)+"px system-ui";ctx.textAlign="center";ctx.fillText("나",0,Math.min(4,W*.16))}
+ if(player){ctx.fillStyle="#fff";ctx.font="bold "+Math.min(12,W*.43)+"px system-ui";ctx.textAlign="center";ctx.fillText(demo?"AI":"나",0,Math.min(4,W*.16))}
  ctx.restore();
 }
-function draw(){
+function draw(stateToDraw=state){
+ const state=stateToDraw;
  ctx.fillStyle=stage.index===5?"#3f4a52":"#293e40";ctx.fillRect(0,0,WIDTH,HEIGHT);
  ctx.strokeStyle="#ffffff13";ctx.lineWidth=1;for(let x=20;x<WIDTH;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,HEIGHT);ctx.stroke()}for(let y=20;y<HEIGHT;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WIDTH,y);ctx.stroke()}
  ctx.strokeStyle="#acc8c2";ctx.lineWidth=3;ctx.strokeRect(8,8,WIDTH-16,HEIGHT-16);
@@ -223,7 +278,7 @@ function releasePointerSelect(e){
  pointerSelect=null;
  return false;
 }
-function acceptKey(e){if(menuPaused())return false;const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
+function acceptKey(e){if(demo||menuPaused())return false;const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
 window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyD"||e.code==="KeyR"){e.preventDefault();if(!e.repeat)gearTo(e.code==="KeyD"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
 // iOS Safari can treat rapid taps or two-finger driving as browser zoom.
@@ -309,3 +364,4 @@ gearToggle.addEventListener("click",e=>{if(e.detail===0)gearTo(-gear)});
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicle").onchange=()=>{vehiclePreference=$("vehicle").value;reset(true)};$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=advance;
 syncMobileLayout();reset();requestAnimationFrame(frame);
+

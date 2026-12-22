@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {makeStage,VEHICLES,score} from "../shared/parking-core.mjs";
+import {solveParking,verifyPath,demoInputs} from "../shared/parking-solver.mjs";
+import {readFileSync} from "node:fs";
+test("SUV extreme parallel parking: real 120 Hz keyboard inputs, zero hits and three stars",()=>{
+ const v=VEHICLES[2],stage=makeStage(6,v),r=solveParking(stage,v);
+ assert.ok(r.path);
+ const s=verifyPath(stage,v,r.path);
+ assert.equal(s.clear,true);assert.equal(s.hits,0);
+ assert.equal(score(s,stage).stars,3);
+ for(const input of demoInputs(r.path))assert.ok([-1,0,1].includes(input.steer));
+});
+test("search generates and verifies an answer for another stage and vehicle",()=>{
+ const v=VEHICLES[0],stage=makeStage(0,v),r=solveParking(stage,v);
+ assert.ok(r.visited>0);assert.ok(r.path);assert.ok(verifyPath(stage,v,r.path)?.clear);
+});
+test("bounded failed search does not fabricate an answer",()=>{
+ const v=VEHICLES[0],stage=makeStage(0,v);
+ assert.equal(solveParking(stage,v,{maxNodes:0}).path,null);
+ assert.equal(verifyPath(stage,v,[]),null);
+});
+test("AI button follows the mobile menu; demo runs separate from scoring",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const html=read("parking.html"),js=read("assets/parking.mjs");
+ assert.match(html,/id="mobileMenu"[^>]*>메뉴<\/button><button id="aiDemo"/);
+ const demoTick=js.slice(js.indexOf("function tickDemo"),js.indexOf("function updateHud"));
+ assert.doesNotMatch(demoTick,/\bfinish\(|\bsave\(|FormWorldMission|recorder/);
+ assert.match(js,/demo\.state=step\(demo\.state/);
+ assert.match(js,/demoWorker\.terminate\(\)/);
+});

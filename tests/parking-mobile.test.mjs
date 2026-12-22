@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
 import * as core from "../shared/parking-core.mjs";
+import {demoInputs,verifyPath,solveParking} from "../shared/parking-solver.mjs";
 
 const html=readFileSync(new URL("../parking.html",import.meta.url),"utf8");
 const source=readFileSync(new URL("../assets/parking.mjs",import.meta.url),"utf8")
@@ -29,12 +30,19 @@ function setup(mobile){
   getElementById:id=>nodes[id],createElement:element,querySelectorAll:()=>driveButtons});
  const mq=emitter({matches:mobile});
  const window=emitter({matchMedia:()=>mq,scrollTo(){}});
- const sandbox={...core,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(){}},
+ let worker=null,saved=0,missions=0;
+ window.FormWorldMission={record(){missions++}};
+ class FakeWorker{
+  constructor(){worker=this}
+  postMessage({stage,vehicle}){this.result=solveParking(stage,vehicle)}
+  terminate(){this.terminated=true}
+ }
+ const sandbox={...core,demoInputs,verifyPath,Worker:FakeWorker,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(){saved++}},
   FormPlayback:{recorder:()=>({start(){},add(){},snapshot(){return null}}),panel:()=>({show(){}})},
   performance:{now:()=>1000},requestAnimationFrame(){},console};
  vm.createContext(sandbox);
- vm.runInContext(source+"\nglobalThis.inspect=()=>({gear,activeGas:active('gas'),round,paused:menuPaused()});",sandbox);
- return {nodes,body,mq,window,document,driveButtons,inspect:sandbox.inspect};
+ vm.runInContext(source+"\nglobalThis.inspect=()=>({gear,activeGas:active('gas'),round,paused:menuPaused(),state:{...state},demo:demo&&{...demo,state:{...demo.state}}});globalThis.runDemoTick=tickDemo;",sandbox);
+ return {nodes,body,mq,window,document,driveButtons,inspect:sandbox.inspect,runDemoTick:sandbox.runDemoTick,worker:()=>worker,records:()=>({saved,missions})};
 }
 const pointer=(pointerId=1)=>({button:0,pointerId,preventDefault(){}});
 test("touch layout, single-gear toggle, simultaneous throttle, and collision-safe input release",()=>{
@@ -112,4 +120,24 @@ test("rapid taps and text selection are blocked on the playfield without affecti
  assert.match(html,/\.mobile-play \.controls \.drive-label\{display:none\}/);
  assert.match(html,/#gearToggle::before\{content:attr\(data-gear\)/);
  assert.match(html,/grid-template-columns:minmax\(0,1fr\) 56px auto/);
+});
+
+
+ test("AI demo preserves the player's round and does not record a clear",()=>{
+ const t=setup(true),{nodes,inspect}=t;
+ nodes.stage.value="6";nodes.stage.onchange();nodes.vehicle.value="2";nodes.vehicle.onchange();
+ const before=inspect().state;
+ nodes.aiDemo.emit("click");const w=t.worker();assert.ok(w.result.path);
+ w.onmessage({data:w.result});
+ for(let i=0;i<5000&&!inspect().demo.done;i++)t.runDemoTick();
+ assert.equal(inspect().demo.state.clear,true);assert.equal(inspect().demo.state.hits,0);
+ assert.deepEqual(t.records(),{saved:0,missions:0});
+ nodes.aiDemo.emit("click");assert.equal(inspect().demo,null);assert.deepEqual(inspect().state,before);
+ assert.equal(nodes.aiDemo.attributes["aria-pressed"],"false");
+});
+test("leaving a round cancels pending AI worker",()=>{
+ const t=setup(true);t.nodes.aiDemo.emit("click");const w=t.worker();
+ t.nodes.vehicle.value="2";t.nodes.vehicle.onchange();
+ assert.equal(w.terminated,true);assert.equal(t.inspect().demo,null);
+ w.onmessage({data:w.result});assert.equal(t.inspect().demo,null);
 });
