@@ -29,3 +29,15 @@ test("AI button follows the mobile menu; demo runs separate from scoring",()=>{
  assert.match(js,/demo\.state=step\(demo\.state/);
  assert.match(js,/demoWorker\.terminate\(\)/);
 });
+
+
+test("both bicycles have a verified AI answer on the extreme parallel stage",()=>{
+ for(const v of VEHICLES.slice(18,20)){
+  const stage=makeStage(6,v),r=solveParking(stage,v);
+  assert.ok(r.path,v.name);
+  const result=verifyPath(stage,v,r.path);
+  assert.ok(result?.clear,v.name);assert.equal(result.hits,0);assert.equal(score(result,stage).stars,3);
+  const front=makeStage(0,v),generated=solveParking(front,v);
+  assert.ok(generated.visited>0);assert.ok(verifyPath(front,v,generated.path)?.clear);
+ }
+});

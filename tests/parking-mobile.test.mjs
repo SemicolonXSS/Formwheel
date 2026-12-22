@@ -141,3 +141,13 @@ test("leaving a round cancels pending AI worker",()=>{
  assert.equal(w.terminated,true);assert.equal(t.inspect().demo,null);
  w.onmessage({data:w.result});assert.equal(t.inspect().demo,null);
 });
+
+
+test("both bicycle models can be selected and drawn in the mobile playfield",()=>{
+ const {nodes,inspect}=setup(true);
+ for(const [id,name] of [[18,"픽시"],[19,"자전거"]]){
+  nodes.vehicle.value=String(id);nodes.vehicle.onchange();
+  assert.equal(inspect().round.vehicleIndex,id);
+  assert.match(nodes.stageSub.textContent,new RegExp(name));
+ }
+});

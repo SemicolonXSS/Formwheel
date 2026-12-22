@@ -1,9 +1,12 @@
 // Arcade game only: search stopped keyboard-input sequences, then replay the
 // original 120 Hz physics to reject every candidate with a collision.
-import {WIDTH,HEIGHT,initialState,step,parked} from "./parking-core.mjs?v=20261223-record-guard";
+import {WIDTH,HEIGHT,initialState,step,parked} from "./parking-core.mjs?v=20261223-bikes";
 export const TICK=1/120, SETTLE=60;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const SUV_EXAMPLE=[[1,0,100,34],[1,-1,68,24],[1,0,140,42],[1,0,140,42],[1,1,24,9],[-1,-1,140,31],[-1,0,100,31],[-1,1,40,14],[1,-1,24,9],[1,-1,40,14],[-1,1,40,14],[1,-1,40,14],[-1,1,40,14],[-1,1,24,9],[1,-1,40,14]];
+const FIXIE_EXAMPLE=[[1,0,100,34],[1,-1,40,14],[1,0,100,34],[1,-1,40,14],[1,0,140,44],[1,0,68,24],[1,1,40,14],[-1,-1,68,24],[-1,0,140,32],[-1,1,68,24],[1,-1,24,9],[1,0,68,24],[1,-1,24,9],[1,0,68,24],[1,1,40,14],[-1,-1,40,14],[-1,1,24,9]];
+const BICYCLE_EXAMPLE=[[1,0,140,33],[1,-1,40,14],[1,-1,40,14],[1,0,140,33],[1,0,140,33],[-1,-1,100,24],[-1,0,140,24],[-1,1,100,24],[1,0,100,33],[1,1,40,14],[1,1,40,14],[-1,-1,40,14],[-1,0,68,24],[1,-1,40,14]];
+const EXTREME_EXAMPLES=new Map([["SUV",SUV_EXAMPLE],["픽시",FIXIE_EXAMPLE],["자전거",BICYCLE_EXAMPLE]]);
 export function* demoInputs(path){
  for(const [gear,steer,gasTicks,brakeTicks] of path){
   for(let i=0;i<SETTLE;i++)yield {gear,steer};
@@ -55,16 +58,17 @@ class Heap{
  pop(){const a=this.a,r=a[0],x=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let j=i*2+1;if(j+1<a.length&&a[j+1].f<a[j].f)j++;if(a[j].f>=x.f)break;a[i]=a[j];i=j}a[i]=x}return r}
 }
 export function solveParking(stage,vehicle,{maxNodes=24000,maxMs=12000,onProgress=()=>{}}={}){
- if(stage.index===6&&vehicle.name==="SUV"&&verifyPath(stage,vehicle,SUV_EXAMPLE))return {path:SUV_EXAMPLE,visited:0};
+ const example=stage.index===6&&EXTREME_EXAMPLES.get(vehicle.name);
+ if(example&&verifyPath(stage,vehicle,example))return {path:example,visited:0};
  const t=stage.target,coll=collisionTest(stage,vehicle);
  if(coll(stage.start.x,stage.start.y,stage.start.a)||coll(t.x,t.y,t.a))return {path:null,visited:0};
- const startTime=Date.now(),moves=primitives(vehicle),heap=new Heap(),seen=new Map();
+ const startTime=Date.now(),moves=primitives(vehicle),heap=new Heap(),seen=new Map(),queued=new Map();
  const h=(x,y,a)=>Math.hypot(x-t.x,y-t.y)+85*Math.abs(wrap(a-t.a))+Math.max(0,Math.abs(y-t.y)-10)*.15;
  const key=(x,y,a)=>Math.round(x/4)+","+Math.round(y/4)+","+Math.round(wrap(a)/.075);
  heap.push({...stage.start,g:0,f:0,parent:null});let visited=0;
  while(heap.a.length&&visited<maxNodes&&heap.a.length<250000&&Date.now()-startTime<maxMs){
   const cur=heap.pop(),k=key(cur.x,cur.y,cur.a);
-  if((seen.get(k)??Infinity)<=cur.g)continue;
+  if((seen.get(k)??Infinity)<=cur.g||(queued.get(k)??Infinity)<cur.g)continue;
   seen.set(k,cur.g);visited++;
   if(visited%1000===0)onProgress(visited);
   if(parked(cur,stage,0)){
@@ -84,9 +88,12 @@ export function solveParking(stage,vehicle,{maxNodes=24000,maxMs=12000,onProgres
    const [dx,dy,da]=p.trajectory.at(-1);x=cur.x+c*dx-s*dy;y=cur.y+s*dx+c*dy;a=wrap(cur.a+da);
    if(coll(x,y,a))continue;
    const g=cur.g+(SETTLE+p.control[2]+p.control[3])*TICK*25;
-   if((seen.get(key(x,y,a))??Infinity)<=g)continue;
+   const nextKey=key(x,y,a);
+   if(Math.min(seen.get(nextKey)??Infinity,queued.get(nextKey)??Infinity)<=g)continue;
+   queued.set(nextKey,g);
    heap.push({x,y,a,length:vehicle.length,width:vehicle.width,g,f:g+2.5*h(x,y,a),parent:cur,control:p.control});
   }
  }
  return {path:null,visited};
 }
+

@@ -1,6 +1,6 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-record-guard";
-import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-ai";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-bikes";
+import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-bikes";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
@@ -101,7 +101,7 @@ function startDemo(){
  demo={state:initialState(stage),gear:1,status:"AI가 정답을 탐색 중…",inputs:null,done:false};
  setDemoControls(true);
  try{
-  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261223-ai",{type:"module"});
+  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261223-bikes",{type:"module"});
   demoWorker=worker;
   const fail=message=>{if(demoWorker!==worker)return;stopDemo();demoNotice=message};
   worker.onmessage=({data})=>{
@@ -191,11 +191,26 @@ function frame(now){
 }
 function shape(r,fill,stroke="#ffffff55"){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-r.length/2,-r.width/2,r.length,r.width,6);else ctx.rect(-r.length/2,-r.width/2,r.length,r.width);ctx.fill();ctx.stroke();ctx.restore()}
 function drawCar(r,color,player=false){
- shape(r,color,"#152f32");ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);
- const L=r.length,W=r.width,body=player?vehicle.body:undefined;
+ const cycling=vehicle.body==="fixie"||vehicle.body==="bicycle";
+ const body=player||cycling?vehicle.body:undefined;
+ shape(r,cycling?"#152f3240":color,cycling?"#c9e6df55":"#152f32");ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);
+ const L=r.length,W=r.width;
  const part=(x,y,l,w,fill)=>{ctx.fillStyle=fill;ctx.fillRect(x*L,y*W,l*L,w*W)};
  // Distinct top-down body details; every silhouette retains its collision footprint.
- if(body==="bike"){
+ if(body==="fixie"||body==="bicycle"){
+  // Top-down bicycle silhouette, within the arcade collision footprint.
+  part(-.48,-.12,.26,.24,"#152f32");part(.22,-.12,.26,.24,"#152f32");
+  part(-.23,-.05,.46,.10,color);part(-.20,-.18,.22,.36,color);
+  part(-.20,-.15,.13,.30,"#243e42"); // saddle
+  part(.16,-.45,.05,.90,color); // handlebars
+  part(-.02,-.24,.06,.48,"#c9d8d5"); // pedals
+  if(body==="bicycle"){
+   part(.01,-.26,.15,.52,"#c9b287"); // front basket
+   part(-.42,-.21,.18,.42,color); // rear rack
+  }else{
+   part(.18,-.44,.10,.12,"#152f32");part(.18,.32,.10,.12,"#152f32");
+  }
+ }else if(body==="bike"){
   part(-.46,-.32,.23,.64,"#152f32");part(.23,-.32,.23,.64,"#152f32");
   part(-.19,-.27,.23,.54,"#263e42");part(.08,-.5,.05,1,"#16383c");
  }else if(body==="kart"){
@@ -229,8 +244,11 @@ function drawCar(r,color,player=false){
   part(body==="hatch"?-.32:-.21,-.35,body==="hatch"?.53:.42,.7,"#214449");
   part(.10,-.33,.10,.66,"#bde0dd");
  }
- part(.42,-.38,.055,.21,"#f4ffff");part(.42,.17,.055,.21,"#f4ffff");
- part(-.47,-.38,.055,.21,"#d87979");part(-.47,.17,.055,.21,"#d87979");
+ if(cycling){part(.40,-.08,.04,.16,"#f4ffff");part(-.46,-.08,.04,.16,"#d87979")}
+ else{
+  part(.42,-.38,.055,.21,"#f4ffff");part(.42,.17,.055,.21,"#f4ffff");
+  part(-.47,-.38,.055,.21,"#d87979");part(-.47,.17,.055,.21,"#d87979");
+ }
  if(player){ctx.fillStyle="#fff";ctx.font="bold "+Math.min(12,W*.43)+"px system-ui";ctx.textAlign="center";ctx.fillText(demo?"AI":"나",0,Math.min(4,W*.16))}
  ctx.restore();
 }
@@ -364,4 +382,5 @@ gearToggle.addEventListener("click",e=>{if(e.detail===0)gearTo(-gear)});
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicle").onchange=()=>{vehiclePreference=$("vehicle").value;reset(true)};$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=advance;
 syncMobileLayout();reset();requestAnimationFrame(frame);
+
 

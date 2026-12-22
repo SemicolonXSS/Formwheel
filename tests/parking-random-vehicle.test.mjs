@@ -41,8 +41,8 @@ test('new daily challenges include the expanded fleet without changing old days'
  rng();
  const r=chooseParkingRound({...base,day,mode:'daily'});
  assert.equal(r.vehicleIndex,Math.floor(rng()*VEHICLES.length));
- assert.equal(VEHICLES.length,18);
- assert.deepEqual(VEHICLES.slice(-2).map(v=>v.name),["경운기","트랙터"]);
+ assert.equal(VEHICLES.length,20);
+ assert.deepEqual(VEHICLES.slice(16,20).map(v=>v.name),["경운기","트랙터","픽시","자전거"]);
  assert.deepEqual(VEHICLES.slice(0,4).map(v=>v.name),['경차','세단','SUV','버스']);
 });
 
@@ -56,3 +56,4 @@ test('expanded fleet fits all stage entry and target poses',async()=>{
   assert.ok(parked(goal,stage,0));
  }
 });
+

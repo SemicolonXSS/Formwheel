@@ -19,7 +19,9 @@ export const VEHICLES=Object.freeze([
  {name:"배송 트럭",length:96,width:42,base:60,max:95,color:"#f0ae62",body:"truck"},
  {name:"미니버스",length:92,width:41,base:56,max:101,color:"#f1a7d4",body:"minibus"},
  {name:"경운기",length:106,width:39,base:65,max:45,color:"#dd8745",body:"cultivator"},
- {name:"트랙터",length:76,width:43,base:48,max:66,color:"#8dc35b",body:"tractor"}
+ {name:"트랙터",length:76,width:43,base:48,max:66,color:"#8dc35b",body:"tractor"},
+ {name:"픽시",length:48,width:18,base:27,max:112,color:"#f2a6d9",body:"fixie"},
+ {name:"자전거",length:52,width:21,base:32,max:83,color:"#7ce8bd",body:"bicycle"}
 ]);
 // New layouts are appended: the original seven stage IDs and record keys stay stable.
 // [name, target x/y, heading degrees, approach distance, lateral offset, angle offset, clearance, obstacle rectangles]
@@ -271,3 +273,4 @@ export async function persistParkingRecords(storage,updates,locks){
  };
  return typeof locks?.request==="function"?locks.request(PARKING_RECORD_KEY,{mode:"exclusive"},commit):commit();
 }
+
