@@ -19,7 +19,7 @@ body{background:radial-gradient(ellipse at 50% 0,#e5f4ec 0,transparent 440px),#f
 </style><style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style></head><body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
 <header><a href="./" aria-label="Formwheel Hub로 돌아가기" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#243047"><img src="./assets/formwheel-favicon.svg" alt="Formwheel 공식 로고" width="38" height="38" style="display:block;flex:none"><strong>Formwheel EDU <small>BETA 1.9</small></strong></a><a href="./">← Hub로</a></header><main id="fw-main-content" tabindex="-1"><div class="home-only intro"><span class="tag">초·중·고등 학습 · 코딩 · 사이버보안</span><h1>오늘도 한 문제씩.</h1><p class="muted">좋아하는 단원부터, 내 속도로 공부해요.</p></div>
 <section class="card home-only profile"><div class="row"><strong id="level">EDU Lv. 1</strong><span id="xp">0 XP</span></div><div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress" class="fill" style="width:0%"></div></div><small id="stats"></small><p id="edu-save-status" role="status"></p></section>
-<section class="card home-only" id="edu-level-test"><h2>적응형 레벨 테스트</h2><p class="muted">중간 단원부터 시작해 4문제씩 풀어요. 3문제 이상 맞히면 다음 범위는 뒤쪽, 아니면 앞쪽을 탐색합니다. 시간 제한 없음.</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학</button><button type="button" id="edu-lt-start-science">과학</button><button type="button" id="edu-lt-start-security">보안</button></div><div class="row" style="margin-top:12px"><button type="button" id="edu-lt-start-code">코딩 레벨 테스트 · 6개 언어 전체</button></div><p class="muted" style="margin:8px 0">C언어, Python, HTML · 웹, Java, C++, FW Language를 모두 진단합니다.</p><div style="margin-top:16px"><button type="button" class="primary" id="edu-lt-start-all" style="width:100%">4과목 통합 레벨 테스트 시작</button><p class="muted" style="margin:8px 0">수학 · 과학 · 코딩 6개 언어 전체 · 보안 순서로 진행합니다. 최대 124문제이며 단원마다 4문제씩 출제됩니다.</p></div><div id="edu-lt-combined-last" class="muted" role="status"></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
+<section class="card home-only" id="edu-level-test"><h2>적응형 레벨 테스트</h2><p class="muted">중간 단원부터 4문제씩 풀어요. 3~4개 정답이면 뒤쪽, 0~1개 정답이면 앞쪽을 탐색하고, 2개 정답이면 현재 단원을 추천 단계로 확정합니다. 시간 제한 없음.</p><div class="row"><button type="button" class="primary" id="edu-lt-start-math">수학</button><button type="button" id="edu-lt-start-science">과학</button><button type="button" id="edu-lt-start-security">보안</button></div><div class="row" style="margin-top:12px"><button type="button" id="edu-lt-start-code">코딩 레벨 테스트 · 6개 언어 전체</button></div><p class="muted" style="margin:8px 0">C언어, Python, HTML · 웹, Java, C++, FW Language를 모두 진단합니다.</p><div style="margin-top:16px"><button type="button" class="primary" id="edu-lt-start-all" style="width:100%">4과목 통합 레벨 테스트 시작</button><p class="muted" style="margin:8px 0">수학 · 과학 · 코딩 6개 언어 전체 · 보안 순서로 진행합니다. 최대 124문제이며 단원마다 4문제씩 출제됩니다.</p></div><div id="edu-lt-combined-last" class="muted" role="status"></div><p id="edu-lt-last" class="muted" role="status" style="margin-bottom:0"></p></section>
 <dialog id="edu-lt-dialog" aria-labelledby="edu-lt-heading"><div class="row" style="justify-content:space-between"><h2 id="edu-lt-heading" tabindex="-1">레벨 테스트</h2><button type="button" id="edu-lt-close">닫기</button></div><div id="edu-lt-content"></div></dialog>
 <style>
 #edu-lt-dialog{width:min(94vw,680px);max-height:88vh;max-height:88dvh;overflow:auto;border:1px solid #c2ddd0;border-radius:22px;padding:clamp(15px,4vw,28px);background:#fff;color:#183d39}
@@ -386,7 +386,7 @@ if(hasGuide&&activeSubject==='보안'&&!linkedTopic){
 
 
 // Adaptive EDU diagnostic. Only tested units are scored; XP and learning records are untouched.
-const eduLtQuestionCount=4,eduLtPassCount=3;
+const eduLtQuestionCount=4,eduLtPassCount=3,eduLtStopCount=2;
 const eduLtKey='fw-edu-level-test-v2',eduLtCombinedKey='fw-edu-level-test-combined-v1',eduLtAllCodeKey='fw-edu-level-test-all-code-v1';
 const eduLtCourses={'수학':[19,20,4,2,5,0,1,8,9,10,11,12],'과학':[21,22,6,3,7,13,14,15,16,17,18],'코딩':[23,24,25,26,27,28],'보안':[29]};
 const eduLtShuffle=items=>{const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -455,7 +455,7 @@ function eduLtBuild(unit){
  }
  return items;
 }
-function eduLtStep(lo,hi,mid,score){return score>=eduLtPassCount?[mid+1,hi]:[lo,mid-1];}
+function eduLtStep(lo,hi,mid,score){if(score===eduLtStopCount)return [mid,mid-1];return score>=eduLtPassCount?[mid+1,hi]:[lo,mid-1];}
 function eduLtLimit(n){return n>0?Math.floor(Math.log2(n))+1:0;}
 const eduLtDialog=$('edu-lt-dialog'),eduLtContent=$('edu-lt-content');
 let eduLtCombined=null,eduLtRunId=0;
@@ -535,7 +535,7 @@ function eduLtShow(){
  const left=eduLtEl('span',eduLtLo<mid?(eduLtLo+1)+'~'+mid+'번':'', 'edu-lt-range-side');
  const center=eduLtEl('strong',(mid+1)+'번','edu-lt-range-mid');
  const right=eduLtEl('span',mid<eduLtHi?(mid+2)+'~'+(eduLtHi+1)+'번':'','edu-lt-range-side');
- band.append(left,center,right);range.append(rangeText,band,eduLtEl('p','4문제 중 3개 이상 정답 → 위쪽 범위의 가운데 / 0~2개 정답 → 아래쪽 범위의 가운데','muted'));
+ band.append(left,center,right);range.append(rangeText,band,eduLtEl('p','3~4개 정답 → 위쪽 범위의 가운데 / 2개 정답 → 현재 단원 확정 / 0~1개 정답 → 아래쪽 범위의 가운데','muted'));
  const prog=eduLtEl('progress');prog.max=eduLtQuestionCount;prog.value=0;prog.setAttribute('aria-label','이번 단원 선택한 답안 수');
  const answered=eduLtEl('p','답안 0/'+eduLtQuestionCount,'muted');answered.setAttribute('aria-live','polite');
  const questions=eduLtEl('div',undefined,'edu-lt-questions');
@@ -551,7 +551,7 @@ function eduLtShow(){
   const score=eduLtAnswers.filter(a=>a.correct).length;
   const lo=eduLtLo,hi=eduLtHi;
   [eduLtLo,eduLtHi]=eduLtStep(lo,hi,mid,score);
-  eduLtRounds.push({index:mid,lo,hi,nextLo:eduLtLo,nextHi:eduLtHi,score,answers:eduLtAnswers.slice()});
+  eduLtRounds.push({index:mid,lo,hi,nextLo:eduLtLo,nextHi:eduLtHi,score,stopped:score===eduLtStopCount,answers:eduLtAnswers.slice()});
   eduLtNextUnit();
  }
  eduLtItems.forEach((item,n)=>{
@@ -580,19 +580,20 @@ function eduLtShow(){
 }
 function eduLtSnapshot(){
  const total=eduLtRounds.reduce((n,r)=>n+r.score,0),count=eduLtRounds.length*eduLtQuestionCount;
- const suggest=Math.min(eduLtLo,eduLtList.length-1),unit=eduLtList[suggest],all=eduLtLo===eduLtList.length;
+ const last=eduLtRounds.at(-1),stopped=last?.stopped===true;
+ const suggest=stopped?last.index:Math.min(eduLtLo,eduLtList.length-1),unit=eduLtList[suggest],all=!stopped&&eduLtLo===eduLtList.length;
  const passed=eduLtRounds.filter(r=>r.score>=eduLtPassCount).sort((a,b)=>b.index-a.index)[0];
  const wrong=eduLtRounds.flatMap(r=>r.answers).filter(a=>!a.correct);
  const preferred=eduLtRounds.find(r=>r.index===suggest)?.answers.find(a=>!a.correct)?.t??unit.topics[0];
- return {subject:eduLtSubject,language:eduLtLanguage,total,count,unit:unit.name,all,passed:passed?eduLtList[passed.index].name:null,trace:eduLtRounds.map(r=>({name:eduLtList[r.index].name,score:r.score,index:r.index,lo:r.lo,hi:r.hi,nextLo:r.nextLo,nextHi:r.nextHi})),wrong,preferred};
+ return {subject:eduLtSubject,language:eduLtLanguage,total,count,unit:unit.name,all,stopped,passed:passed?eduLtList[passed.index].name:null,trace:eduLtRounds.map(r=>({name:eduLtList[r.index].name,score:r.score,index:r.index,lo:r.lo,hi:r.hi,nextLo:r.nextLo,nextHi:r.nextHi,stopped:r.stopped})),wrong,preferred};
 }
 function eduLtResultSection(r,combined){
  const section=eduLtEl('section');section.style.border='1px solid #d6e7e0';section.style.borderRadius='16px';section.style.padding='14px';section.style.margin='12px 0';section.style.overflowWrap='anywhere';
  if(combined)section.append(eduLtEl('h3',r.subject+(r.subject==='코딩'?' · '+curriculum[r.language].title:'')+' · '+r.total+'/'+r.count+' 정답'));
- section.append(eduLtEl('p',(r.all?'마지막 단계까지 도달 · 심화 복습 추천: ':'추천 시작 단원: ')+r.unit,'tag'));
+ section.append(eduLtEl('p',(r.stopped?'현재 학습 수준 확정: ':r.all?'마지막 단계까지 도달 · 심화 복습 추천: ':'추천 시작 단원: ')+r.unit,'tag'));
  if(r.passed)section.append(eduLtEl('p','실제로 통과한 가장 높은 순서의 단원: '+r.passed,'muted'));
  const trace=eduLtEl('details');trace.append(eduLtEl('summary','탐색 기록 ('+r.trace.length+'개 단원)'));
- r.trace.forEach((v,i)=>{const row=eduLtEl('div',undefined,'edu-lt-result-row');row.append(eduLtEl('span',(i+1)+'. '+v.name+' · '+(v.index+1)+'번 ('+(v.lo+1)+'~'+(v.hi+1)+' → '+(v.nextLo>v.nextHi?'탐색 종료':(v.nextLo+1)+'~'+(v.nextHi+1))+')'),eduLtEl('strong',v.score+'/'+eduLtQuestionCount+' · '+(v.score>=eduLtPassCount?'통과':'복습')));trace.append(row);});section.append(trace);
+ r.trace.forEach((v,i)=>{const row=eduLtEl('div',undefined,'edu-lt-result-row');row.append(eduLtEl('span',(i+1)+'. '+v.name+' · '+(v.index+1)+'번 ('+(v.lo+1)+'~'+(v.hi+1)+' → '+(v.stopped?'현재 단원 확정':v.nextLo>v.nextHi?'탐색 종료':(v.nextLo+1)+'~'+(v.nextHi+1))+')'),eduLtEl('strong',v.score+'/'+eduLtQuestionCount+' · '+(v.stopped?'수준 확정':v.score>=eduLtPassCount?'통과':'복습')));trace.append(row);});section.append(trace);
  const review=eduLtEl('details');review.append(eduLtEl('summary','오답 및 건너뛴 문제 ('+r.wrong.length+')'));
  r.wrong.forEach(a=>{const row=eduLtEl('div',undefined,'edu-lt-review');const typed=a.q[4]==='blank'||a.q[4]==='short';row.append(eduLtEl('strong',a.q[0]),eduLtEl('p','내 답: '+(a.answer??'건너뜀')+' · 정답: '+(typed?a.q[1].join(' / '):a.q[1][a.q[2]])),eduLtEl('p',a.q[3]),eduLtButton(bank[a.t].title+' 복습하기',()=>{eduLtDialog.close();openMapTopic(a.t);}));review.append(row);});
  const actions=eduLtEl('div',undefined,'row');actions.style.marginTop='16px';actions.append(eduLtButton('추천 단원 공부하기',()=>{eduLtDialog.close();openMapTopic(r.preferred);},'primary'));
@@ -621,7 +622,7 @@ function eduLtResult(){
   return;
  }
  eduLtContent.replaceChildren();const heading=eduLtEl('h3','테스트 완료 · '+r.total+'/'+r.count+' 정답');heading.tabIndex=-1;
- eduLtContent.append(heading,eduLtEl('p','중간 단원부터 4문제씩 풀고, 3개 이상 정답이면 뒤쪽, 아니면 앞쪽을 탐색했습니다. 단원 순서는 교육과정 및 학습 경로 기준이며 실제 난이도는 개인차가 있어요. 풀지 않은 단원은 평가하지 않았습니다.','muted'),eduLtResultSection(r,false),eduLtButton('다시 테스트',()=>eduLtStart(r.subject,r.language)));heading.focus();
+ eduLtContent.append(heading,eduLtEl('p','중간 단원부터 4문제씩 풀고, 3~4개 정답이면 뒤쪽, 0~1개 정답이면 앞쪽을 탐색하며 2개 정답이면 현재 단원에서 탐색을 종료했습니다. 단원 순서는 교육과정 및 학습 경로 기준이며 실제 난이도는 개인차가 있어요. 풀지 않은 단원은 평가하지 않았습니다.','muted'),eduLtResultSection(r,false),eduLtButton('다시 테스트',()=>eduLtStart(r.subject,r.language)));heading.focus();
  try{localStorage.setItem(eduLtKey,JSON.stringify({subject:r.subject,total:r.total,count:r.count,unit:r.unit,questionsPerUnit:eduLtQuestionCount}));eduLtLast();}catch{eduLtContent.append(eduLtEl('p','이 브라우저에는 결과를 저장하지 못했어요.','muted'));}
 }
 function eduLtClose(){if(!eduLtDone&&(eduLtCombined?.results.length||eduLtRounds.length||eduLtDraft.some(Boolean))&&!confirm('진행 중인 테스트를 종료할까요? 아직 완료하지 않은 결과는 저장하지 않아요.'))return;eduLtDialog.close();}
