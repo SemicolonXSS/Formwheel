@@ -1,5 +1,5 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261221-r4";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,LEGACY_STAGE_COUNT,makeStage,initialState,step,score,parked,dailyKey,dailySeed,corners,seedRandom} from "../shared/parking-core.mjs?v=20261222-turning";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",randomSeed=0,last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
