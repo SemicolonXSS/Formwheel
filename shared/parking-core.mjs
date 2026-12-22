@@ -237,3 +237,37 @@ export function score(s,stage){
  const stars=s.hits===0&&s.elapsed<=stage.parTime&&accuracy>=80?3:s.hits<=2&&accuracy>=55?2:1;
  return {accuracy,stars,time:Math.round(s.elapsed*10)/10,hits:s.hits};
 }
+
+// Keep record storage independent from the in-memory driving simulation.
+export const PARKING_RECORD_KEY="fw:parking:records:v1";
+export function validRecord(r){
+ return r&&Number.isInteger(r.stars)&&r.stars>=1&&r.stars<=3&&Number.isFinite(r.time)&&r.time>=0;
+}
+export function readParkingRecords(storage){
+ const raw=storage.getItem(PARKING_RECORD_KEY);
+ if(raw===null)return {};
+ const data=JSON.parse(raw);
+ if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Invalid parking records");
+ return data;
+}
+export function mergeParkingRecords(records,updates){
+ let data=records,changed=false;
+ for(const [key,result] of Object.entries(updates)){
+  if(!/^(stage:\d+:\d+|daily:\d{4}-\d{2}-\d{2})$/.test(key)||!validRecord(result))continue;
+  const old=data[key];
+  if(validRecord(old)&&(old.stars>result.stars||old.stars===result.stars&&old.time<=result.time))continue;
+  if(!changed){data={...records};changed=true}
+  data[key]=result;
+ }
+ if(changed)for(const key of Object.keys(data).filter(k=>/^daily:\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(0,-60))delete data[key];
+ return {data,changed};
+}
+export async function persistParkingRecords(storage,updates,locks){
+ const commit=()=>{
+  // Read the latest data inside the lock. A malformed/unreadable record is not an empty one.
+  const {data,changed}=mergeParkingRecords(readParkingRecords(storage),updates);
+  if(changed)storage.setItem(PARKING_RECORD_KEY,JSON.stringify(data));
+  return data;
+ };
+ return typeof locks?.request==="function"?locks.request(PARKING_RECORD_KEY,{mode:"exclusive"},commit):commit();
+}

@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const files=new Set(['parking.html','assets/parking.mjs','shared/parking-core.mjs','shared/form-playback.js']);
+const server=http.createServer((req,res)=>{
+ const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
+ if(file==='shared/form-rank-tracker.mjs'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
+ if(!files.has(file)){res.writeHead(404);res.end();return;}
+ res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');
+ res.end(fs.readFileSync(path.join(root,file)));
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const {VEHICLES,STAGES}=await import('../shared/parking-core.mjs');
+ const browser=await chromium.launch({headless:true});
+ try{
+  const url='http://127.0.0.1:'+server.address().port+'/Formwheel/parking.html';
+  for(const width of [320,390,1280]){
+   const mobile=width<500,context=await browser.newContext({viewport:{width,height:mobile?844:900},isMobile:mobile,hasTouch:mobile});
+   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+   await context.addInitScript(()=>localStorage.setItem('fw:parking:records:v1','{broken'));
+   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+   await page.goto(url);await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.length>0);
+   assert.match(await page.locator('#storageInfo').textContent(),/읽을 수 없/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
+   assert.equal(await page.locator('#stage option').count(),STAGES.length);
+   assert.equal(await page.locator('#vehicle option').count(),VEHICLES.length+1);
+   await page.locator('#stage').selectOption(String(STAGES.length-1));
+   assert.match(await page.locator('#stageTitle').textContent(),/후진 미로/);
+   await page.locator('#vehicle').selectOption(String(VEHICLES.length-1));
+   const layout=await page.evaluate(()=>{
+    const controls=[...document.querySelectorAll('.controls button')].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}});
+    return {viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth,controls};
+   });
+   assert.ok(layout.content<=layout.viewport+1,'horizontal overflow at '+width+': '+JSON.stringify(layout));
+   for(const [i,a] of layout.controls.entries()){
+    assert.ok(a.left>=-1&&a.right<=layout.viewport+1,'clipped button at '+width);
+    for(const b of layout.controls.slice(i+1))assert.ok(a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5,'overlapping controls at '+width);
+   }
+   if(mobile){await page.locator('#reverse').tap();assert.equal(await page.locator('#gearValue').textContent(),'R');await page.locator('#drive').tap();}
+   else{
+    await page.locator('h1').click();await page.keyboard.press('r');assert.equal(await page.locator('#gearValue').textContent(),'R');
+    await page.keyboard.press('d');
+    await page.keyboard.press('Tab');assert.notEqual(await page.evaluate(()=>document.activeElement.tagName),'BODY');
+   }
+   assert.equal(await page.locator('#gearValue').textContent(),'D');
+   assert.deepEqual(errors,[]);
+   console.log('PASS Parking real Chromium: '+width+'px, '+STAGES.length+' stages, '+VEHICLES.length+' vehicles, controls, damaged record warning');
+   await context.close();
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

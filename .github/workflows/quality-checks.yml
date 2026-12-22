@@ -89,3 +89,5 @@ jobs:
         run: node scripts/form-rank-popup.browser.cjs
       - name: Exercise settings, shortcut focus, touch scrolling and blocked storage
         run: node tests/browser-smoke.cjs
+      - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
+        run: node tests/parking.browser.cjs
