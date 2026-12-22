@@ -63,6 +63,38 @@ export function seedRandom(seed){
 }
 export function dailyKey(at=Date.now()){return new Date(at+9*3600000).toISOString().slice(0,10)}
 export function dailySeed(key){return Number(key.replace(/-/g,""))>>>0}
+// Build a collision-checked approach by tracing a straight exit and a turning arc
+// backwards from the parking pose. The same path can be driven in reverse order.
+function turningApproach(stage,vehicle,direction){
+ const t=stage.target,L=vehicle.length,W=vehicle.width;
+ const radius=vehicle.base/Math.tan(.55);
+ for(const side of (stage.index%2?[-1,1]:[1,-1])){
+  for(const straight of [L+65,L+100,L+135]){
+   for(const turn of [Math.PI/2,Math.PI/3,Math.PI/4]){
+    let valid=true,p;
+    for(let d=0;d<=straight;d+=2){
+     p=rect(t.x+direction*d*Math.cos(t.a),t.y+direction*d*Math.sin(t.a),L,W,t.a);
+     if(blocked(p,stage)){valid=false;break}
+    }
+    if(!valid)continue;
+    const x=t.x+direction*straight*Math.cos(t.a),y=t.y+direction*straight*Math.sin(t.a);
+    const n=Math.ceil(radius*turn/2);
+    for(let j=0;j<=n;j++){
+     const u=turn*j/n,a=t.a+side*u;
+     p=rect(x+direction*radius/side*(Math.sin(a)-Math.sin(t.a)),y+direction*radius/side*(Math.cos(t.a)-Math.cos(a)),L,W,a);
+     if(blocked(p,stage)){valid=false;break}
+    }
+    if(valid)return p;
+   }
+  }
+ }
+ return null;
+}
+function refineApproach(stage,vehicle,direction){
+ if(stage.index===0||stage.index===2||stage.index===6)return stage;
+ const start=turningApproach(stage,vehicle,direction);
+ return start?{...stage,start}:stage;
+}
 export function makeStage(index,vehicle,seed=0){
  index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
  const {length:L,width:W}=vehicle,random=seedRandom(seed),r=seed?Math.round((random()-.5)*56):0;
@@ -75,7 +107,7 @@ export function makeStage(index,vehicle,seed=0){
   const spacing=target.width/2+W/2+14;
   const obstacles=[-1,1].map(side=>rect(cx-s*spacing*side,cy+c*spacing*side,L+4,W+3,a));
   obstacles.push(...blocks.map(b=>rect(...b)));
-  return {index,name,target,start,obstacles,seed,parTime:35+Math.floor((index-LEGACY_STAGE_COUNT)/4)*7};
+  return refineApproach({index,name,target,start,obstacles,seed,parTime:35+Math.floor((index-LEGACY_STAGE_COUNT)/4)*7},vehicle,distance<0?1:-1);
  }
  let target,start,obstacles=[],parallel=index===2||index===6;
  const parked=(x,y,a)=>rect(x,y,L+4,W+3,a);
@@ -98,7 +130,7 @@ export function makeStage(index,vehicle,seed=0){
   if(index===4){obstacles.push(rect(cx-135,310,210,32,Math.PI/2));obstacles.push(rect(cx+135,310,210,32,Math.PI/2));}
   if(index===5){obstacles.push(rect(cx-185,295,70,65),rect(cx+185,295,70,65),rect(145,100,72,72),rect(655,100,72,72));}
  }
- return {index,name:STAGES[index],target,start,obstacles,seed,parTime:[25,30,45,35,45,45,65][index]};
+ return refineApproach({index,name:STAGES[index],target,start,obstacles,seed,parTime:[25,30,45,35,45,45,65][index]},vehicle,index===1?1:-1);
 }
 export function parked(car,stage,speed){
  return Math.abs(speed)<4&&Math.abs(angleDiff(car.a,stage.target.a))<Math.PI/12&&corners(car).every(p=>inside(p,stage.target));
