@@ -797,7 +797,7 @@ function matchesReview(name,filter){
   const stage=reviewStage(name);
   return filter==="all" || (filter==="review" ? stage!=="clear" : stage===filter);
 }
-function formRankEvaluate(project,at,picks,signals,model=2){
+function formRankEvaluate(project,at,picks,signals,model=3){
   const parts=[];
   const add=(label,points)=>parts.push({label,points});
   const bonus=picks.get?.(project.url);
@@ -825,8 +825,8 @@ function formRankEvaluate(project,at,picks,signals,model=2){
     else if(updateAge>=30*86400000)add("30일 이상 미업데이트",-3);
     else if(updateAge>=21*86400000)add("21일 이상 미업데이트",-1);
   }
-  // Model 1 aggregates remain usable while the next scheduled sync publishes model 2.
-  if(model!==2){
+  // Older aggregates remain readable during the transition to model 3.
+  if(model!==2&&model!==3){
     const b=row?.bonuses;
     if([3,5].includes(b?.weekly))add(b.weekly===5?"주간 활동 TOP 10%":"주간 활동 TOP 30%",b.weekly===5?8:5);
     if(b?.growth===4)add("주간 활동 50% 이상 상승",4);
@@ -835,8 +835,13 @@ function formRankEvaluate(project,at,picks,signals,model=2){
   }else{
     const b=row?.points;
     const band=(key,label,allowed)=>{if(allowed.includes(b?.[key]))add(label,b[key])};
-    band("weekUsers","최근 7일 이용자",[6,10,14,18]);
-    band("todayUsers","오늘 이용자",[3,6,9]);
+    const visitorBand=(key,label,allowed)=>{
+      const value=b?.[key],top=allowed[allowed.length-1];
+      const maxBonus=Math.floor(4*Math.log2(Number.MAX_SAFE_INTEGER/50));
+      if(allowed.includes(value)||(model===3&&Number.isSafeInteger(value)&&value>top&&value<=top+maxBonus))add(label,value);
+    };
+    visitorBand("weekUsers","최근 7일 이용자",[6,10,14,18]);
+    visitorBand("todayUsers","오늘 이용자",[3,6,9]);
     band("returning","최근 30일 재방문율",[6,10,14,18]);
     band("live","최근 5분 실시간 접속",[8,12,18]);
     if([5,8].includes(b?.weekly))add(b.weekly===8?"주간 활동 TOP 10%":"주간 활동 TOP 30%",b.weekly);
@@ -883,8 +888,8 @@ function formRankBuildView(at=Date.now()){
   const picks=pickScores(day);
   const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
   const league=fresh?formRankSnapshot.league:null;
-  const previous=league?.model===2&&league.previous?.model===2&&league.previous.day===day-1?league.previous:null;
-  const makeRows=(time,pickSet,signals,history=false,model=2)=>projects.filter(project=>!project.mergedInto&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
+  const previous=[2,3].includes(league?.model)&&league.previous?.model===league.model&&league.previous.day===day-1?league.previous:null;
+  const makeRows=(time,pickSet,signals,history=false,model=3)=>projects.filter(project=>!project.mergedInto&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
     project,...formRankEvaluate(project,time,pickSet,signals,model)
   }));
   const assignRanks=rows=>new Map(formRankAssignRanks(rows).map(row=>[row.project.url,row]));
@@ -894,7 +899,7 @@ function formRankBuildView(at=Date.now()){
     const end=(day*86400000)-9*3600000-1;
     const priorAt=Number.isFinite(previous.snapshotAt)&&kstDay(previous.snapshotAt)===day-1?previous.snapshotAt:end;
     const priorPicks=pickScores(day-1);
-    prior=assignRanks(makeRows(priorAt,priorPicks,previous.projects,true));
+    prior=assignRanks(makeRows(priorAt,priorPicks,previous.projects,true,previous.model));
   }
   const book=formRankSnapshot?.picks;
   const priorPickKnown=book?.day!==day||book.previous?.day===day-1||

@@ -92,6 +92,11 @@ export function advanceVisit(old,at){
  if(old && at-old.lastAt<1800000)return;
  return {count:(old?.count||0)+1,lastAt:at,engaged:old?.engaged===true};
 }
+// At 50 distinct visitors, keep the existing top band. Each doubling adds
+// four integer points, with progressively wider intervals between increases.
+export function visitorCurveBonus(count){
+ return Number.isSafeInteger(count)&&count>=50?Math.floor(4*Math.log2(count/50)):0;
+}
 export function aggregateRank(raw,at,minUnique=5){
  const today=dayKey(at),valid=new Set(Object.values(ROUTES)),data=new Map();
  for(const user of Object.values(raw||{})){
@@ -125,7 +130,7 @@ export function aggregateRank(raw,at,minUnique=5){
   result[id]={score,unique:p.unique,visits:p.visits,parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,Math.round(v*100)/100]))};
  }
  // Keep schema 2 legacy scores intact; the Hub's additive league uses separate, coarse signals.
- const league={model:2,day:today,snapshotAt:at,projects:{}};
+ const league={model:3,day:today,snapshotAt:at,projects:{}};
  const weekly=rows.filter(([,p])=>p.week>=minUnique).sort((a,b)=>b[1].week-a[1].week);
  for(const [id,p] of rows){
   const rank=p.week>=minUnique?weekly.filter(([,other])=>other.week>=p.week).length:0;
@@ -137,7 +142,7 @@ export function aggregateRank(raw,at,minUnique=5){
   // Use completed KST days only; four observations establish three consecutive rises.
   const trend=[4,3,2,1].map(age=>p.byDay.get(today-age)||0);
   if(trend.every((count,i)=>count>=minUnique&&(i===0||count>trend[i-1])))bonuses.streak=3;
-  // Model 2 weights emphasize recent users, return visits and live activity.
+  // Model 3 extends the existing daily and weekly visitor bands above 50 UIDs.
   // Keep the original bonus fields for older Hub clients; publish only score bands.
   const points={};
   const tier=(key,value,bands)=>{
@@ -151,6 +156,8 @@ export function aggregateRank(raw,at,minUnique=5){
   }
   if(p.week>=floor)tier("weekUsers",p.week,[[40,18],[20,14],[10,10],[5,6]]);
   if(p.today>=floor)tier("todayUsers",p.today,[[20,9],[10,6],[5,3]]);
+  if(points.weekUsers!==undefined)points.weekUsers+=visitorCurveBonus(p.week);
+  if(points.todayUsers!==undefined)points.todayUsers+=visitorCurveBonus(p.today);
   if(p.recentReturning>=floor&&p.month-p.recentReturning>=0)
    tier("returning",p.recentReturning/p.month,[[.8,18],[.6,14],[.4,10],[0,6]]);
   if(p.recentEngaged>=floor)tier("engagement",p.recentEngaged/p.month,[[.5,3],[.25,2],[0,1]]);

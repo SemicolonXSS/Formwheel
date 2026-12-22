@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {aggregateRank,advanceVisit,dayKey,projectId,WEIGHTS} from "../shared/form-rank-core.mjs";
+import {aggregateRank,advanceVisit,dayKey,projectId,WEIGHTS,visitorCurveBonus} from "../shared/form-rank-core.mjs";
 const now=Date.UTC(2026,11,19,10),day=dayKey(now),rec=(count,lastAt=now,engaged=false)=>({count,lastAt,engaged});
 assert.equal(Object.values(WEIGHTS).reduce((a,b)=>a+b),100);
 assert.equal(projectId("/Blitz/"),null);assert.equal(projectId("/IWannaGetTheFlag/"),null);assert.equal(projectId("/Formwheel_Casino/"),null);assert.equal(projectId("/Formwheel/holdem.html"),null);
@@ -19,7 +19,7 @@ import vm from "node:vm";
 import { projectUpdates, externalUpdates, liveBonuses, mergeLeague } from "./form-rank-metadata.mjs";
 assert.equal(a.schema,2);
 assert.equal(a.league.projects.reflex.activityQualified,true);
-assert.equal(a.league.model,2);
+assert.equal(a.league.model,3);
 assert.equal(a.league.projects.reflex.points.weekUsers,10);
 assert.equal(a.league.projects.reflex.points.todayUsers,6);
 assert.equal(a.league.projects.reflex.points.returning,18);
@@ -197,3 +197,21 @@ assert.equal(evalIn(`(()=>{formRankSnapshot=partial;const row=[...formRankBuildV
  return row.visitorCounts===null&&!row.activityKnown&&!formRankPopupContent(row).includes('누적 고유 방문자')})()`),true);
 assert.equal(evalIn(`(()=>{formRankSnapshot=aggregate;return [...formRankBuildView(now+3600001).values()].every(r=>r.visitorCounts===null)})()`),true);
 console.log("FORM RANK public counts, privacy threshold and stale snapshot passed");
+
+// Model 3: real aggregate and consumer share the logarithmic extension.
+for(const [n,w,t] of [[4,undefined,undefined],[5,6,3],[9,6,3],[10,10,6],[20,14,9],[39,14,9],[40,18,9],[49,18,9],[50,18,9],[60,19,10],[100,22,13],[200,26,17],[1000,35,26]]){
+ const raw=Object.fromEntries(Array.from({length:n},(_,i)=>["v"+i,{escape:{[day]:rec(1)}}]));
+ const data=aggregateRank(raw,now),points=data.league.projects.escape?.points;
+ assert.equal(points?.weekUsers,w,`week at ${n}`);
+ assert.equal(points?.todayUsers,t,`today at ${n}`);
+ ctx.curveData=data;
+ const observed=JSON.parse(evalIn(`JSON.stringify(formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),curveData.league.projects,curveData.league.model).parts.filter(p=>['최근 7일 이용자','오늘 이용자'].includes(p.label)).map(p=>p.points))`));
+ assert.deepEqual(observed,n<5?[]:[w,t]);
+}
+assert.ok(visitorCurveBonus(Number.MAX_SAFE_INTEGER)>visitorCurveBonus(1000));
+assert.equal(visitorCurveBonus(Infinity),0);
+assert.equal(visitorCurveBonus(-100),0);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:22,todayUsers:13}}},2).score"),99);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:999,todayUsers:9.5}}},3).score"),99);
+assert.ok(evalIn("formRankSnapshot={updatedAt:nextAt,league:{day:kstDay(nextAt),model:3,projects:signals,previous:{day:kstDay(historyAt),model:2,projects:signals}}};[...formRankBuildView(nextAt).values()].every(r=>r.delta===null&&r.rankDelta===null)"));
+console.log("FormRank logarithmic 50+ visitor curve, legacy snapshots and model transition passed");

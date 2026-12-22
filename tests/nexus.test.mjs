@@ -37,3 +37,11 @@ test('server participation ignores remaining days, duplicates and malformed reco
  const now=Date.UTC(2026,11,19,10),day=rank.dayAt(now),row={engaged:true,count:1,lastAt:now};
  assert.equal(rank.scoreActivity({polyrhythm:{[day]:row},afterbeat:{[day]:row},edu:{[day]:row},code:{[day]:{...row,count:999}},pvp:{[day+1]:row}},day),2);
 });
+
+test('model 3 supports extended weekly points while model 2 stays compatible',()=>{
+ const now=Date.UTC(2026,11,19,10),day=rank.dayAt(now);
+ const snapshot=model=>({schema:2,updatedAt:now,league:{day,model,projects:{polyrhythm:{activityQualified:true,points:{weekUsers:22}},edu:{activityQualified:true,points:{weekUsers:999}}}}});
+ assert.equal(rankSignal(snapshot(3),now).rows.find(r=>r.key==='polyrhythm').weekPoints,22);
+ assert.equal(rankSignal(snapshot(2),now).rows.find(r=>r.key==='polyrhythm').weekPoints,null);
+ assert.equal(rankSignal(snapshot(3),now).rows.find(r=>r.key==='edu').weekPoints,null);
+});
