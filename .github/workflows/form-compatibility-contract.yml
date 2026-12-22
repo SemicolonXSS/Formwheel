@@ -15,4 +15,4 @@ jobs:
           node-version: '22'
       - run: node --test tests/compatibility-contract.test.mjs tests/form-playback.test.cjs
       - run: node scripts/form-rank.test.mjs
-      - run: node --test tests/parking.test.mjs
+      - run: node --test tests/parking.test.mjs tests/parking-maze.test.mjs tests/parking-random-vehicle.test.mjs tests/parking-records.test.mjs tests/parking-mobile.test.mjs

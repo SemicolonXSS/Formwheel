@@ -191,3 +191,43 @@
 - [PR #50](https://github.com/SemicolonXSS/Formwheel/pull/50) / 코드 커밋 `818d69e2c1cc2c65fafae72fc0097cee24f10d4c`의 [품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248097) 전체 성공. 소스 검사, 실제 격리 Chromium, Active social Rules emulator 3/3 성공. 로그에서 Node 전체 149/149(별도 33/33, 8/8 단계와 중복 합산하지 않음), 신규 저장 차단 언어/테마 실패 회복 시나리오 성공 확인. [호환성](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248158), [SEO](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248331), [FORM BUDGET](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929248233) 성공.
 - main 병합 커밋 `e8074171a71e44e100315b8ad6f1d2bbe04349b7`의 [품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929425367) 및 [GitHub Pages 배포](https://github.com/SemicolonXSS/Formwheel/actions/runs/50929423993) 성공을 실제 조회. 병합 SHA와 PR SHA 간 파일 차이 0개 확인. main의 호환성·SEO·FORM BUDGET도 성공. 이 증빙을 추가하는 문서 전용 커밋은 별도 실행으로 판단한다.
 - 새 CI·배포 성공은 모든 프로젝트의 전수 검사, 실제 운영 Firebase 권한, 실제 모바일 기기/스크린리더 또는 독립 FWES 출시 승인 결과가 아니다. 위의 미검증 사항을 유지한다.
+
+
+## 2026-12-23 — 품질 12항목 후속: FORM PARKING 기록 보호 및 호환성
+
+- 최초 확인 SHA `e3bdc3e026b48697804caa72dcac6ac139a5e25f`: [품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/50985253363) 세 작업 성공, [Pages](https://github.com/SemicolonXSS/Formwheel/actions/runs/50985252208) 성공. 그러나 [Compatibility Contract](https://github.com/SemicolonXSS/Formwheel/actions/runs/50985253364)에서 PARKING 후면 주차 완주 단언 실패(6/7). FormRank 등 선행 단계는 성공했다.
+- 작업 중 신규 차량 16종 확장(`acc97b1a3fca1911072374fe0031794887061fed`)과 경운기·트랙터 18종 확장(`ca222bdc8d725faed3fa5cf230b0b234c98403ad`)이 main에 반영되어 최신 소스를 다시 검토했다. 기존 코스, 신규 차량/외형, 일일 챌린지 호환성, 다른 작업의 FormRank/Nexus 변경은 유지했다. 이전 언어·테마·설정 복구를 중복 수정하지 않았다.
+
+| 우선순위 | 실제 재현 | 변경 파일 및 내용 |
+| --- | --- | --- |
+| P1 | 깨진 저장본에서 플레이 성공 후 기존 원본이 새 JSON으로 덮어써짐. 기존 생산 코드 VM 재현에서 원본 보존 단언 실패. | `shared/parking-core.mjs`, `assets/parking.mjs`: 손상·읽기 오류를 빈 데이터와 구별, 기존 데이터에 쓰지 않고 임시 기록과 실패 표시 유지. 이후 성공 기록에서 재시도. |
+| P1 | 동일 기존 데이터를 연 두 탭의 서로 다른 기록을 순차 저장하면 첫 탭의 기록이 유실됨. 생산 코드 VM 재현에서 첫 탭 기록 누락 확인. | 위 두 파일: 잠금 안에서 최신 레코드와 새 결과를 병합, 더 좋은 기록 및 알 수 없는 기존 필드 보존. 지원되는 Web Locks 및 탭 내부 큐로 중복/동시 쓰기 직렬화. 기존 키·기록 형식, 60일 일일 기록 정책 유지. `parking.html`은 JS 캐시 식별자만 갱신. |
+| P2 검증 결함 | 곡선으로 변경된 후면 주차에서 오래된 직진 전용 테스트가 충돌했고 미로/랜덤 차량 회귀가 Compatibility CI에 포함되지 않음. | `tests/parking.test.mjs`: 실제 물리로 곡선 후진 및 정차 완주 검증(4개 seed × 모든 차량 × 2코스), 기존 무충돌·별 점수 단언 보존. `tests/parking-records.test.mjs` 신규 6개, `.github/workflows/form-compatibility-contract.yml`에 기존 미로·랜덤·저장 회귀 연결. |
+| 검증 보강 | 주차 프로젝트 좁은 화면/키보드·터치 자동 검증 부족. | `tests/parking.browser.cjs`, `.github/workflows/quality-checks.yml`: 격리된 실제 Chromium 320/390/1280px에서 가로 넘침, 버튼 겹침, 기어 접근, 손상 저장 상태를 점검하도록 연결. 외부 통신 및 운영 tracker 차단. |
+
+### 12항목별 범위
+1. Hub·PARKING 이동 및 기존 프로젝트 링크 소스 검사 유지; 전체 디자인 비교 미완료.
+2. PARKING 좁은 화면/조작 브라우저 회귀 추가; 실제 사용자 iOS/Android 및 나머지 프로젝트 미검증.
+3. 기록 읽기·쓰기 실패/재시도 상태 안내 개선; 전체 프로젝트 상태 전수 확인 미완료.
+4. 기존 주차 시작/조향/정차, 경로 및 Hub·tracker·사이트맵 회귀 유지; 모든 개별 버튼/외부 사이트는 미검증.
+5. 손상 원본/다중 탭 기록 유실 수정; 최신 기록과 알 수 없는 필드 유지.
+6. 선행 격리 Active social Rules emulator 성공 확인. 운영 Firebase Rules·사용자 권한은 직접 검증/변경하지 않음.
+7. 선행 50페이지 키보드 정적 검사 유지 및 PARKING 기어/포커스 자동화 추가; 명암 대비·스크린리더 실기기 미완료.
+8. 기존 소스/로컬 리소스 검사 유지; 근거 없는 중복 제거 없음.
+9. 공통 인증·설정의 이전 개선 유지; 신규 권한/공통 설정 변경 없음.
+10. 실제 실패한 Compatibility Contract 회귀 수정 및 새 데이터 손실 테스트 추가.
+11. 로컬 저장 접근 실패/복구 상황 개선; Firebase 네트워크 및 저속망 전수 검증 아님.
+12. 고정 SHA CI·배포 확인, 새 PR의 전 단계 성공 확인 후 병합 예정.
+
+### 수정 후 로컬 검증
+- 최신 `ca222bdc8d725faed3fa5cf230b0b234c98403ad`의 36개 주차 코스·18종 차량·6종 미로·랜덤 차량 테스트 및 신규 6개 기록 테스트 포함 `node --test tests/parking*.test.mjs` **19/19 통과**. 실제 차량 시뮬레이션에서 전후면 정차·미로 경로 및 seed별 배치 확인. JS 구문 검사 성공.
+- 저장 실패가 발생하면 이전 원본을 지우지 않으며 새 기록은 해당 탭 메모리에서만 유지될 수 있다. Web Locks 미지원/구버전 탭, 브라우저 강제 종료·저장소 삭제는 동시 쓰기 완전 보호를 보장하지 않는다. 운영 계정/데이터/Firebase Rules 변경 없음.
+- 로컬 Chromium 래퍼에 바이너리가 없어 새 브라우저 회귀는 PR Actions로 검증한다. 기존 디자인·기능 및 Blitz/IWannaGetTheFlag 변경 없음. 전수 품질 승인 또는 FWES 점수 산정 아님.
+
+### 동시 변경 보존 및 1차 PR 검증
+- [PR #51 최초 품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/51197703788), [Compatibility Contract](https://github.com/SemicolonXSS/Formwheel/actions/runs/51197703751), SEO, FORM BUDGET 모두 성공. 실제 격리 Chromium 320/390/1280px의 신규 주차 레이아웃·기어·손상 레코드 경고 통과.
+- PR 검증 중 main이 `7fe17c31cea2b4b3d34082feb23339338feec45b`로 다수 전진했고 GENESIS 보상 연동과 모바일 전체 화면·단일 기어 토글이 추가되었다. 해당 기존 작업을 보존하고 저장 수정만 다시 적용했다. 브라우저 회귀를 새 메뉴/단일 기어 UI에 맞춰 모바일 메뉴 이동·실제 표시 버튼만 검사하도록 갱신했다. 운영 tracker/world는 격리 fixture에서 실행하지 않는다.
+- 최종 모바일 코드 위에서 기록 및 주차 기본 회귀 13/13 재통과. 최초 PR의 브라우저 통과는 새 모바일 레이아웃 통과를 대체하지 않으며 새 CI 확인이 필요하다.
+- 후속 main `fc9a61130b5c28eee4d25f0cb252970657e3be44`의 iOS 터치 이벤트/핀치 대응 및 신규 `tests/parking-mobile.test.mjs`를 다시 보존하여 최신 코드 위에 기록 보호를 적용했다. 해당 모바일 회귀 4개도 Compatibility Contract에 포함했다. 전체 주차 Node 회귀 **23/23 통과**, 기존 사용자 디자인 변경 없음. 기존 PR은 최신 main과 겹치는 변경을 덮어쓰지 않도록 새 PR로 대체한다.
+- [PR #52 품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/51198816320)에서 신규 Chromium 메뉴 전환 후 **320px 가로 넘침**을 실제 확인했다. 기존 CODE/Hub/FormRank 브라우저 단계 및 [Compatibility Contract](https://github.com/SemicolonXSS/Formwheel/actions/runs/51198816300)는 성공했다. 그 사이 main `d00bf062a4b50fc1545cfce31e2a59690f84611d`에 터치 선택/더블탭 방지 및 조작 배치 변경이 추가되어 모두 유지했다.
+- `parking.html`: 작은 화면에서 설정 label의 고유 select 옵션 너비가 부모를 넘지 않게 grid/flex 최소 너비 및 select 최대 너비를 제한하고 버튼/기록 텍스트 줄바꿈을 허용한다. 플레이 화면이나 데스크톱 스타일은 변경하지 않는다. 브라우저 회귀에는 메뉴 너비·넘친 실제 요소 정보 및 선택 변경 후 너비 검사를 추가했다. 수정 전 실패를 숨기거나 단언 완화하지 않았다. 새로운 모바일 회귀까지 포함한 로컬 전체 **24/24** 통과.
