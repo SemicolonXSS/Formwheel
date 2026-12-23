@@ -847,7 +847,7 @@ const reviewStages={
 function reviewStage(name){
   if(!Object.hasOwn(constructionWarnings,name))return "clear";
   if(["PVP","Scribble"].includes(name))return "test";
-  if(["Piano","Balance","Form"].includes(name))return "red";
+  if(["Piano","Balance"].includes(name))return "red";
   return "yellow";
 }
 function matchesReview(name,filter){
@@ -1118,7 +1118,6 @@ const constructionWarnings = {
   "Quiz": "일반 퀴즈 기록 저장·공유 및 클래식 Battle 방 연결",
   "Spy": "온라인 방 만들기·참가",
   "Balance": "온라인 공유 방과 투표 저장",
-  "Form": "폼 저장과 공유 링크에서 불러오기",
   "Wheel Battle": "온라인 방 만들기·참가",
   "Scribble": "라운드 확장 후 문장·그림 릴레이 재검사",
   "Vault": "온라인 금고 조회·저장",
