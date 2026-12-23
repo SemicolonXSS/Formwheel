@@ -772,7 +772,14 @@ const projectFwesReview = Object.freeze({
   "Optical Chaos": 750,
   "PVP": 750,
   "Music": 750,
-  "Tool": 750
+  "Tool": 750,
+  // 2026-12-23: same six-criterion FWES subset; source UI only.
+  // CTF: dashboard hierarchy, progress/status, instructions, scope, links, landmarks.
+  "FORMWHEEL CTF": 829,
+  // Quiz: example/rules, round modes, answer/results feedback, labels and hub link.
+  "억까 맞추기.io": 893,
+  // Prompt: engine guidance, form labels, result status, limitations and hub link.
+  "PROMPT": 893
 });
 function projectProgressCard(name){
   const legacy = maturityScore(name);
@@ -783,7 +790,7 @@ function projectProgressCard(name){
     return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="2026-12-23 FWES v1.0 정적 소스 평가 · 검증 배점 14% · 전체 품질 확정 점수 아님">
       <div class="fw-maturity-caption"><span>FWES 품질 <small>(잠정)</small></span><strong>${score}/10</strong></div>
       <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 잠정 품질" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${score}/10 · 검증 배점 14%"><div class="fw-maturity-fill" style="width:${percent}%"></div></div>
-      <div style="font-size:11px;opacity:.8;margin-top:4px">정적 평가 14% · 실행 미검증 · 개발 추정 ${legacy == null ? '평가 대기' : legacy+'%'}</div>
+      <div style="font-size:11px;opacity:.8;margin-top:4px">정적 평가 14% · 실행 미검증${legacy == null ? '' : ' · 개발 추정 '+legacy+'%'}</div>
     </div>`;
   }
   return `<div class="fw-maturity" data-band="${maturityBand(legacy)}" title="기존 개발 진행률 추정치 · FWES 정적 재평가 대기">
