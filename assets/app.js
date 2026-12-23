@@ -782,7 +782,6 @@ const projectFwesReview = Object.freeze({
   "PROMPT": 893
 });
 function projectProgressCard(name){
-  const legacy = maturityScore(name);
   const reviewed = Object.hasOwn(projectFwesReview,name) ? projectFwesReview[name] : null;
   if(reviewed != null){
     const percent = reviewed / 10;
@@ -790,13 +789,13 @@ function projectProgressCard(name){
     return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="2026-12-23 FWES v1.0 정적 소스 평가 · 검증 배점 14% · 전체 품질 확정 점수 아님">
       <div class="fw-maturity-caption"><span>FWES 품질 <small>(잠정)</small></span><strong>${score}/10</strong></div>
       <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 잠정 품질" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${score}/10 · 검증 배점 14%"><div class="fw-maturity-fill" style="width:${percent}%"></div></div>
-      <div style="font-size:11px;opacity:.8;margin-top:4px">정적 평가 14% · 실행 미검증${legacy == null ? '' : ' · 개발 추정 '+legacy+'%'}</div>
+      <div style="font-size:11px;opacity:.8;margin-top:4px">정적 평가 14% · 실행 미검증</div>
     </div>`;
   }
-  return `<div class="fw-maturity" data-band="${maturityBand(legacy)}" title="기존 개발 진행률 추정치 · FWES 정적 재평가 대기">
-    <div class="fw-maturity-caption"><span>개발 상태 <small>(추정)</small></span><strong>${maturityLabel(legacy)} · ${legacy == null ? '점수 없음' : legacy+'%'}</strong></div>
-    <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} 개발 진행률 추정" aria-valuemin="0" aria-valuemax="100" ${legacy == null ? 'aria-valuetext="평가 대기"' : `aria-valuenow="${legacy}"`}><div class="fw-maturity-fill" style="width:${legacy ?? 0}%"></div></div>
-    <div style="font-size:11px;opacity:.8;margin-top:4px">FWES 재평가 대기 · 전체 실행 미검증</div>
+  return `<div class="fw-maturity" data-band="pending" title="FWES v1.0 평가 대기 · 검증된 점수 없음">
+    <div class="fw-maturity-caption"><span>FWES 품질 <small>(평가 대기)</small></span><strong>점수 없음</strong></div>
+    <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 품질" aria-valuemin="0" aria-valuemax="100" aria-valuetext="평가 대기 · 점수 없음"><div class="fw-maturity-fill" style="width:0%"></div></div>
+    <div style="font-size:11px;opacity:.8;margin-top:4px">검증 배점 미확정 · 전체 실행 미검증</div>
   </div>`;
 }
 
