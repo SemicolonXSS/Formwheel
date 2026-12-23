@@ -742,6 +742,57 @@ const maturityScore = name => {
   return Number.isFinite(score) && score >= 0 && score <= 100 ? score : null;
 };
 const maturityLabel = score => score == null ? '평가 대기' : score >= 85 ? '안정화' : score >= 70 ? '개발 중' : score >= 50 ? '베타' : '초기 개발';
+/* FWES v1.0 provisional source-only review, 2026-12-23.
+   Integer hundredths of a /10 score. Six criteria (14% of FWES weight):
+   UI hierarchy/status, UX onboarding, feature scope, integration navigation,
+   accessibility structure. Unverified criteria excluded.
+   Separate from projectMaturity (FormRank, daily pick, maturity sort). */
+const projectFwesReview = Object.freeze({
+  "CODE": 893,
+  "Reflex": 893,
+  "Note": 893,
+  "Board": 893,
+  "Mix": 893,
+  "FORM NEXUS": 857,
+  "EDU": 857,
+  "LOOP": 857,
+  "Form": 857,
+  "Party": 857,
+  "Escape": 857,
+  "Polyrhythm": 857,
+  "Pulse": 857,
+  "FORM PARKING": 850,
+  "DUAL ORBIT": 850,
+  "Cook": 814,
+  "Paint": 814,
+  "Clicker": 793,
+  "Sudoku": 786,
+  "AFTERBEAT": 786,
+  "Sports": 786,
+  "Optical Chaos": 750,
+  "PVP": 750,
+  "Music": 750,
+  "Tool": 750
+});
+function projectProgressCard(name){
+  const legacy = maturityScore(name);
+  const reviewed = Object.hasOwn(projectFwesReview,name) ? projectFwesReview[name] : null;
+  if(reviewed != null){
+    const percent = reviewed / 10;
+    const score = (reviewed / 100).toFixed(2);
+    return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="2026-12-23 FWES v1.0 정적 소스 평가 · 검증 배점 14% · 전체 품질 확정 점수 아님">
+      <div class="fw-maturity-caption"><span>FWES 품질 <small>(잠정)</small></span><strong>${score}/10</strong></div>
+      <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 잠정 품질" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${score}/10 · 검증 배점 14%"><div class="fw-maturity-fill" style="width:${percent}%"></div></div>
+      <div style="font-size:11px;opacity:.8;margin-top:4px">정적 평가 14% · 실행 미검증 · 개발 추정 ${legacy == null ? '평가 대기' : legacy+'%'}</div>
+    </div>`;
+  }
+  return `<div class="fw-maturity" data-band="${maturityBand(legacy)}" title="기존 개발 진행률 추정치 · FWES 정적 재평가 대기">
+    <div class="fw-maturity-caption"><span>개발 상태 <small>(추정)</small></span><strong>${maturityLabel(legacy)} · ${legacy == null ? '점수 없음' : legacy+'%'}</strong></div>
+    <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} 개발 진행률 추정" aria-valuemin="0" aria-valuemax="100" ${legacy == null ? 'aria-valuetext="평가 대기"' : `aria-valuenow="${legacy}"`}><div class="fw-maturity-fill" style="width:${legacy ?? 0}%"></div></div>
+    <div style="font-size:11px;opacity:.8;margin-top:4px">FWES 재평가 대기 · 전체 실행 미검증</div>
+  </div>`;
+}
+
 
 
 /* ======================================================
@@ -1443,11 +1494,7 @@ function render(){
 
 
 
-          <div class="fw-maturity" data-band="${maturityBand(maturityScore(project.name))}" title="2026-11-30 목록·점수 데이터 검사 완료. 기존 개발 진행률 추정치이며 전체 실행 검증은 완료되지 않았습니다.">
-            <div class="fw-maturity-caption"><span>개발 상태 <small>(추정)</small></span><strong>${maturityLabel(maturityScore(project.name))} · ${maturityScore(project.name) == null ? '점수 없음' : maturityScore(project.name) + '%'}</strong></div>
-            <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(project.name)} 개발 진행률 추정" aria-valuemin="0" aria-valuemax="100" ${maturityScore(project.name) == null ? 'aria-valuetext="평가 대기"' : `aria-valuenow="${maturityScore(project.name)}"`}><div class="fw-maturity-fill" style="width:${maturityScore(project.name) ?? 0}%"></div></div>
-            <div style="font-size:11px;opacity:.8;margin-top:4px">전체 실행 검증 미완료</div>
-          </div>
+          ${projectProgressCard(project.name)}
 
           <div class="cardBottom">
             <a class="fw-card-keywords" href="${escapeHTML(project.url)}" data-fw-project="${escapeHTML(project.name)}" rel="noopener noreferrer" aria-label="${escapeHTML(project.name)} 열기" title="${escapeHTML(project.keywords || "")}" style="display:flex;flex-wrap:wrap;gap:5px;text-decoration:none;color:inherit;align-items:center">
