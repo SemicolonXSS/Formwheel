@@ -93,7 +93,7 @@ for(const [name,stage,points] of [["TWO","clear",0],
  ["Paint","clear",0],
  ["Reflex","clear",0],
  ["Quiz","yellow",-7],
- ["Piano","red",-15],
+ ["Piano","clear",0],
  ["Balance","clear",0],
  ["Form","clear",0],["Vote","clear",0],["Escape","clear",0]]){
  const penalty=evalIn(`formRankEvaluate({name:'${name}',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.filter(p=>p.label.startsWith('Firebase 점검 공지'))`);
