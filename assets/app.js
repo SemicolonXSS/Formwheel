@@ -1114,7 +1114,6 @@ const constructionWarnings = {
   "Chat": "채팅방·사용자 목록·실시간 메시지",
   "Dice Duel": "온라인 대결 방 만들기·참가",
   "Fate": "온라인 대전과 전체 선택 통계",
-  "Piano": "온라인 합주 방 만들기·참가",
   "Quiz": "일반 퀴즈 기록 저장·공유 및 클래식 Battle 방 연결",
   "Spy": "온라인 방 만들기·참가",
   "Wheel Battle": "온라인 방 만들기·참가",
