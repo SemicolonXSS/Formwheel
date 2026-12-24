@@ -1,6 +1,7 @@
 import "../shared/form-playback.js?v=20261222";
 import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-traits";
 import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-traits";
+import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
@@ -26,6 +27,19 @@ try{recordData=readParkingRecords(localStorage)}catch{$("storageInfo").textConte
 function options(el,names){names.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name;el.append(opt)})}
 options($("stage"),STAGES.map((name,i)=>`${i+1}. ${name}`));options($("vehicle"),VEHICLES.map(v=>v.name));
 const randomOption=document.createElement("option");randomOption.value="random";randomOption.textContent="랜덤";$("vehicle").append(randomOption);
+let practice=false,waiting=false,trail=[],panelBox=null;
+const store=createStore({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},"parking");
+const snapshot=()=>structuredClone({mode:$("mode").value,round,daily,vehiclePreference,gear,state,retries:collisionRetries});
+function restoreSnapshot(d){
+ const r=d?.round,s=d?.state;
+ if(!["stage","random","daily"].includes(d?.mode)||!STAGES[r?.index]||!VEHICLES[r?.vehicleIndex]||!["x","y","a","speed","steer","elapsed","hold"].every(k=>Number.isFinite(s?.[k]))||![1,-1].includes(d.gear))throw new Error("손상된 체크포인트예요.");
+ stopDemo();clearInput();$("mode").value=d.mode;round=structuredClone(r);daily=d.daily;vehiclePreference=d.vehiclePreference;
+ vehicle=VEHICLES[r.vehicleIndex];stage=makeStage(r.index,vehicle,r.seed);state=structuredClone(s);gearTo(d.gear);state.speed=s.speed;
+ runKey="";practice=waiting=true;trail=[];nextAt=collisionUntil=0;collisionRetries=d.retries||0;acc=last=0;previousStatus="";
+ $("stage").value=String(r.index);$("stage").disabled=$("vehicle").disabled=d.mode!=="stage";$("vehicle").value=d.mode==="random"?"random":d.mode==="daily"?String(r.vehicleIndex):vehiclePreference;
+ recorder.start({stage,color:vehicle.color});capture(true);$("result").hidden=true;$("stageTitle").textContent=stage.name;$("stageSub").textContent="연습 · "+vehicle.name;
+ syncVehicleControls();updateHud();draw();setStatus("연습: 조작하면 이어서 시작해요");
+}
 function saveResult(key,result){
  if(!key)return;
  pendingRecords=mergeParkingRecords(pendingRecords,{[key]:result}).data;
@@ -67,7 +81,7 @@ function gearTo(g){
  $("gearToggle").setAttribute("aria-label",g===1?"현재 전진 D, 누르면 후진 R":"현재 후진 R, 누르면 전진 D");$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
 function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
 function reset(newRandom=false,fromCollision=false){
- stopDemo();demoNotice="";nextAt=0;
+ stopDemo();demoNotice="";nextAt=0;practice=waiting=false;trail=[];
  if(fromCollision){collisionRetries++;collisionUntil=performance.now()+1100}
  else{collisionRetries=0;collisionUntil=0}
  clearInput();gearTo(1);
@@ -148,7 +162,7 @@ function updateHud(){
 function finish(){
  finishReplay("주차 성공");
  const r=score(state,stage);
- window.FormWorldMission?.record('parking.clear');window.FormWorldMission?.record('parking.stars',r.stars);
+ if(!practice){window.FormWorldMission?.record('parking.clear');window.FormWorldMission?.record('parking.stars',r.stars)}
  saveResult(runKey,r);
  $("stars").textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);
  $("summary").textContent=r.time+"초 · 정확도 "+r.accuracy+"% · 재시도 "+collisionRetries+"회";
@@ -182,6 +196,7 @@ $("mobileOpen").addEventListener("click",()=>setMobilePlay(true));
 $("mobileMenu").addEventListener("click",()=>setMobilePlay(false));
 if(mobileLayout.addEventListener)mobileLayout.addEventListener("change",syncMobileLayout);
 else mobileLayout.addListener(syncMobileLayout);
+panelBox=mountPanel(store,{capture:snapshot,restore:restoreSnapshot,anchors:[$("restart"),$("mobileMenu")]});
 function frame(now){
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
  if(demo){
@@ -189,10 +204,12 @@ function frame(now){
   updateHud();draw(demo.state);requestAnimationFrame(frame);return;
  }
  if(!document.hidden&&!menuPaused()&&nextAt&&now>=nextAt){advance();requestAnimationFrame(frame);return}
- if(!document.hidden&&!menuPaused()&&!state.clear){
+ if(waiting&&["gas","brake","left","right"].some(active))waiting=false;
+  if(!document.hidden&&!menuPaused()&&!panelBox?.open&&!waiting&&!state.clear){
+   if(!trail.length||state.elapsed-trail.at(-1).state.elapsed>=.5){trail.push(snapshot());if(trail.length>4)trail.shift()}
   if(active("gas")||active("brake")||active("left")||active("right"))demoNotice="";
   acc+=dt;
-  while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);capture();if(state.hits>0){finishReplay("충돌로 재시작");reset(false,true);break}if(state.clear){finish();break}}
+  while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);capture();if(state.hits>0){try{if(trail[0])store.setAuto(trail[0])}catch{}finishReplay("충돌로 재시작");reset(false,true);break}if(state.clear){finish();break}}
  }
  updateHud();draw();requestAnimationFrame(frame)
 }
@@ -389,5 +406,3 @@ gearToggle.addEventListener("click",e=>{if(e.detail===0)gearTo(-gear)});
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicle").onchange=()=>{vehiclePreference=$("vehicle").value;reset(true)};$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=advance;
 syncMobileLayout();reset();requestAnimationFrame(frame);
-
-
