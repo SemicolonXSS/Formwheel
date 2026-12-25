@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['parking.html','assets/parking.mjs','shared/parking-core.mjs','shared/form-playback.js']);
+const files=new Set(['parking.html','assets/parking.mjs','shared/parking-core.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
  if(file==='shared/form-rank-tracker.mjs'||file==='shared/form-world.js'){res.setHeader('Content-Type','text/javascript');res.end('');return;}

@@ -18,7 +18,7 @@ test("SAT tests rotated collision and separation",()=>{
  assert.ok(overlaps(rect(0,0,30,12,Math.PI/4),rect(8,0,30,12)));
  assert.equal(overlaps(rect(0,0,30,12,Math.PI/4),rect(50,0,30,12)),false);
 });
-// Drive the real physics from rest over an arc or straight segment, braking to a stop.
+// Drive the real physics from rest over an arc or straight segment, braking or coasting to a stop.
 function driveSegment(state,stage,vehicle,gear,length,steer){
  let s=state;
  const tickStep=gas=>{
@@ -29,7 +29,8 @@ function driveSegment(state,stage,vehicle,gear,length,steer){
  const distance=ticks=>{
   let v=0,d=0,max=vehicle.max*(gear<0?.72:1);
   for(let i=0;i<ticks;i++){v=Math.min(max,v+105*tick);d+=v*tick}
-  while(v>0){v=Math.max(0,v-310*tick);d+=v*tick}
+  const decel=vehicle.trait==="brake-lock"?145:310; // Fixies coast even with brake input.
+  while(v>0){v=Math.max(0,v-decel*tick);d+=v*tick}
   return d;
  };
  let lo=0,hi=2500;
