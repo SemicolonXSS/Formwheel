@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
+import * as shiftCore from "../shared/parking-shift.mjs";
 import * as core from "../shared/parking-core.mjs";
 import {createStore} from "../shared/form-checkpoint.mjs";
 import {demoInputs,verifyPath,solveParking} from "../shared/parking-solver.mjs";
@@ -38,7 +39,7 @@ function setup(mobile){
   postMessage({stage,vehicle}){this.result=solveParking(stage,vehicle)}
   terminate(){this.terminated=true}
  }
- const sandbox={...core,createStore,mountPanel:()=>({open:false}),structuredClone,demoInputs,verifyPath,Worker:FakeWorker,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(){saved++}},
+ const sandbox={...core,...shiftCore,createStore,mountPanel:()=>({open:false}),structuredClone,demoInputs,verifyPath,Worker:FakeWorker,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(){saved++}},
   FormPlayback:{recorder:()=>({start(){},add(){},snapshot(){return null}}),panel:()=>({show(){}})},
   performance:{now:()=>1000},requestAnimationFrame(){},console};
  vm.createContext(sandbox);

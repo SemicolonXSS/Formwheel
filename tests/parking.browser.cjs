@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['parking.html','assets/parking.mjs','shared/parking-core.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs']);
+const files=new Set(['parking.html','assets/parking.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
  if(file==='shared/form-rank-tracker.mjs'||file==='shared/form-world.js'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const {VEHICLES,STAGES}=await import('../shared/parking-core.mjs');
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:["--no-sandbox"]}:{})});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/Formwheel/parking.html';
   for(const width of [320,390,1280]){
@@ -59,6 +59,21 @@ const server=http.createServer((req,res)=>{
     await page.keyboard.press('Tab');assert.notEqual(await page.evaluate(()=>document.activeElement.tagName),'BODY');
    }
    assert.equal(await page.locator('#gearValue').textContent(),'D');
+   if(mobile)await page.locator('#mobileMenu').tap();
+   await page.locator('#mode').selectOption('shift');
+   await page.locator('#shiftStage').selectOption('2');
+   if(mobile)await page.locator('#mobileOpen').tap();
+   assert.match(await page.locator('#stageSub').textContent(),/배송 트럭/);
+   if(mobile)await page.locator('#shiftSwitch').tap();else await page.keyboard.press('v');
+   assert.match(await page.locator('#stageSub').textContent(),/SUV/);
+   assert.ok(await page.locator('#shiftSwitch').isVisible());
+   assert.equal(await page.locator('#aiDemo').isVisible(),false);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+   if(mobile)await page.locator('#mobileMenu').tap();
+   await page.locator('#mode').selectOption('stage');
+   if(mobile)await page.locator('#mobileOpen').tap();
+   assert.equal(await page.locator('#shiftSwitch').isVisible(),false);
+   assert.equal(await page.locator('#aiDemo').isVisible(),true);
    assert.deepEqual(errors,[]);
    console.log('PASS Parking real Chromium: '+width+'px, '+STAGES.length+' stages, '+VEHICLES.length+' vehicles, controls, damaged record warning');
    await context.close();
