@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FORM PARKING | 주차 게임 · Formwheel</title>
-<meta name="description" content="전면, 후면, 평행, 사선 주차 36개 스테이지 (미로 6종 포함). 차량 20종, 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
+<meta name="description" content="전면, 후면, 평행, 사선 주차 36개 스테이지 (미로 6종 포함). 차량 20종, PARKING SHIFT 퍼즐 30종, 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/parking.html">
 <meta name="theme-color" content="#e4f7f1">
 <style>
@@ -73,7 +73,7 @@ body.mobile-play #gamePanel{position:fixed;inset:0;z-index:100;height:100%;heigh
 <body><main>
 <header><div><h1>FORM PARKING</h1><small>정확하게, 천천히, 완벽하게.</small></div><a href="./">← 허브</a></header>
 <section class="panel settings" aria-label="게임 설정">
-<label>모드<select id="mode"><option value="stage">스테이지 (36)</option><option value="random">무한 랜덤</option><option value="daily">일일 챌린지</option><option value="shift">PARKING SHIFT (3)</option></select></label>
+<label>모드<select id="mode"><option value="stage">스테이지 (36)</option><option value="random">무한 랜덤</option><option value="daily">일일 챌린지</option><option value="shift">PARKING SHIFT (30)</option></select></label>
 <label>스테이지<select id="stage"></select></label>
 <label>차량<select id="vehicle"></select></label><label id="shiftSetting" hidden>SHIFT 퍼즐<select id="shiftStage"></select></label>
 <button id="restart">다시 시작</button>
@@ -93,4 +93,4 @@ body.mobile-play #gamePanel{position:fixed;inset:0;z-index:100;height:100%;heigh
 <div id="result" class="result" hidden><h2>주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
 <section class="panel"><h2>내 기록</h2><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="shiftRecord" hidden></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
-</main><script type="module" src="./assets/parking.mjs?v=20261226-shift"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
+</main><script type="module" src="./assets/parking.mjs?v=20261226-shift30"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>

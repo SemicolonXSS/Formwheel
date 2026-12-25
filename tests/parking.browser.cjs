@@ -61,6 +61,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#gearValue').textContent(),'D');
    if(mobile)await page.locator('#mobileMenu').tap();
    await page.locator('#mode').selectOption('shift');
+   assert.equal(await page.locator('#shiftStage option').count(),30);
+   assert.match(await page.locator('#mode option[value=shift]').textContent(),/30/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+   await page.locator('#shiftStage').selectOption('29');
+   assert.match(await page.locator('#stageTitle').textContent(),/30\/30/);
+   assert.match(await page.locator('#stageSub').textContent(),/0\/4 주차/);
    await page.locator('#shiftStage').selectOption('2');
    if(mobile)await page.locator('#mobileOpen').tap();
    assert.match(await page.locator('#stageSub').textContent(),/배송 트럭/);

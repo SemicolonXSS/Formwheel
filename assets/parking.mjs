@@ -2,7 +2,7 @@ import "../shared/form-playback.js?v=20261222";
 import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-traits";
 import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-traits";
 import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
-import {SHIFT_STAGES,SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord} from "../shared/parking-shift.mjs?v=20261226";
+import {SHIFT_STAGES,SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord} from "../shared/parking-shift.mjs?v=20261226-shift30";
 let shift=null,shiftNote="";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
@@ -94,7 +94,7 @@ function reset(newRandom=false,fromCollision=false){
   shift=createShift(+$("shiftStage").value);shiftNote="";
   $("stage").disabled=$("vehicle").disabled=true;runKey="";
   syncShiftCar();syncShiftUI();acc=last=0;previousStatus="";
-  $("result").hidden=true;$("next").hidden=true;$("stageTitle").textContent="PARKING SHIFT";
+  $("result").hidden=true;$("next").hidden=true;$("stageTitle").textContent=`SHIFT ${shift.index+1}/${SHIFT_STAGES.length}`;
   updateHud();draw();return;
  }
  shift=null;syncShiftUI();
