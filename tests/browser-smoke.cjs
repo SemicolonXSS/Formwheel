@@ -15,7 +15,7 @@ const shared=read('shared/formwheel-ui.js'),keyboardStart=shared.indexOf('/* Hub
 assert(keyboardStart>=0&&keyboardEnd>keyboardStart,'Production keyboard shortcut code must be found');
 const keyboard=shared.slice(keyboardStart,keyboardEnd);
 const fixture=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>',[
- inline(skip),inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(search),inline(read('assets/formwheel-virtual-keyboard.js')),'</body>'
+ inline(skip),inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(search),inline(read('assets/formwheel-virtual-keyboard.js')),inline(read('assets/formwheel-devtools.js')),inline(read('assets/hub-play-first.js')),'</body>'
 ].join('\n'));
 const horizon=scripts.find(s=>s.includes('const eventNodes=')&&s.includes('FormwheelHorizonFilter'));
 const firstPaint=scripts.find(s=>s.includes('document.body.dataset.horizonView=location.hash.startsWith'));
@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM}:{})});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/Formwheel/index.html';
   async function page(options={},blocked=false){
@@ -55,7 +55,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await desktop.page.getByLabel('세미콜론 단축키 동작').evaluate(el=>el===document.activeElement),true);
   await desktop.page.keyboard.press('Escape');await desktop.page.keyboard.press('/');
   assert.equal(await desktop.page.locator('#search').evaluate(el=>el===document.activeElement&&el.getBoundingClientRect().height>0),true);
-  assert.deepEqual(desktop.errors,[]);await desktop.context.close();
+  await desktop.page.keyboard.press('Control+;');assert.equal(await desktop.page.locator('#fw-dev-panel').isVisible(),true);await desktop.page.keyboard.press('Control+;');assert.equal(await desktop.page.locator('#fw-dev-panel').isVisible(),false);assert.deepEqual(desktop.errors,[]);await desktop.context.close();
   console.log('PASS browser: desktop preferences, keyboard focus and current catalog search');
   const mobile=await page({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await mobile.page.evaluate(()=>{window.__scrollCalls=0;const original=window.scrollTo;window.scrollTo=function(...args){window.__scrollCalls++;return original.apply(this,args);};});
@@ -75,6 +75,27 @@ const server=http.createServer((req,res)=>{
     assert.equal(await p.locator('#fw-edu-beta-entry').count(),0);
     if(view==='events')assert.equal(await p.locator('#fw-horizon-event-content #fw-rewind-banner').count(),1);
    }
+   assert.equal(await p.locator('#fw-a21').isVisible(),true);
+   assert.equal(await p.locator('#fw-daily-pick').isVisible(),true);
+   assert.equal(await p.locator('.fw-playfirst-card:visible').count(),4);
+   assert.ok(await p.locator('.fw-playfirst-card.parking').getAttribute('href').then(h=>h.endsWith('/parking.html')));
+   assert.equal(await p.locator('#cards>.card:visible').count(),43);
+   assert.equal(await p.locator('header #search').count(),1);
+   assert.equal(await p.locator('header .fw-header-login-link').isVisible(),true);if(width<700)assert.equal(await p.locator('header nav #fw-vk-toggle').count(),1);
+   await p.evaluate(()=>{const login=document.getElementById('fw-id-login');login.hidden=false;login.disabled=false;login.addEventListener('click',()=>window.__loginClicks=(window.__loginClicks||0)+1);});
+   await p.locator('header .fw-header-login-link').click();assert.equal(await p.evaluate(()=>window.__loginClicks),1);
+   await p.evaluate(()=>{document.getElementById('fw-id-login').hidden=true;document.getElementById('fw-id-logout').hidden=false});
+   assert.equal(await p.locator('header .fw-header-login-link').textContent(),'내 계정');
+   await p.evaluate(()=>{document.getElementById('fw-id-logout').hidden=true});
+   await p.locator('#fw-settings-button').click();await p.locator('[data-fw21="appearance"]').click();assert.equal(await p.getByLabel('프로젝트 보기 방식',{exact:true}).inputValue(),'grid');
+   await p.getByLabel('프로젝트 보기 방식',{exact:true}).selectOption('list');assert.equal(await p.locator('html').getAttribute('data-fw-hub-layout'),'list');assert.equal(await p.locator('#cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
+   await p.keyboard.press('Escape');await p.reload({waitUntil:'domcontentloaded'});assert.equal(await p.locator('html').getAttribute('data-fw-hub-layout'),'list');
+   await p.locator('#fw-settings-button').click();await p.locator('[data-fw21="appearance"]').click();await p.getByLabel('프로젝트 보기 방식',{exact:true}).selectOption('grid');await p.keyboard.press('Escape');
+   assert.equal(await p.locator('#cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<900?2:3);
+   await p.locator('header #search').fill('CODE');assert.ok(await p.locator('#cards>.card:visible').filter({hasText:'CODE'}).count()>0);await p.locator('header #search').fill('Parking');assert.equal(await p.locator('#cards>.card:visible').count(),1);assert.match(await p.locator('#cards>.card .fw-maturity-caption').textContent(),/8.50/);
+   const pin=p.locator('#cards [data-fw-pin="FORM PARKING"]');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'true');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'false');await p.locator('header #search').fill('');assert.equal(await p.locator('#cards>.card:visible').count(),43);
+   await p.evaluate(()=>window.scrollTo(0,0));
+   if(process.env.FORMWHEEL_SCREENSHOTS)await p.screenshot({path:'/tmp/formwheel-playfirst-'+width+'.png'});
    await p.mouse.move(0,0);
    const controls=await p.evaluate(()=>[...document.querySelectorAll('header > nav > a:not([hidden]),#fw-settings-button,header > .fw-header-login-link,header > .fw-profile-trigger,.fw4-actions > a,#fw-horizon-home-banners > a')].filter(el=>el.getClientRects().length).map(el=>{const c=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:c.backgroundColor,color:c.color,radius:c.borderRadius}}));
    assert.ok(controls.length>=8);

@@ -33,7 +33,7 @@ IMPORTANT:
 
 
 const projects = [
-  {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"전면·후면·평행 주차 7종, 4가지 차량과 랜덤·일일 챌린지에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
+  {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"경차부터 픽시까지, 전면·후면·평행 주차와 미로 코스에 도전해 보세요.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
   {"name":"FORM NEXUS","keywords":"nexus 통합 에너지 코어 합성 퀘스트 개인 세계 FormRank","icon":"✦","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"실제 게임·학습 기록으로 8종 에너지와 개인 세계를 성장시키고 코어를 합성하세요. 공개 참여 순위는 서버 연동 베타.","url":"https://semicolonxss.github.io/Formwheel/nexus.html","addedAt":"2026-12-19T10:15:00Z","recent":true},
   {"name":"FORMWHEEL CTF","keywords":"ctf capture the flag 보안 교육 암호 비트 논리 기록 분석 디지털 안전 EDU Code 퍼즐","icon":"🔐","className":"green","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"가상 서비스 7종에서 각 3개 독립 미션에 도전하고 FLAG와 CTF 포인트를 획득하세요. 총 21개 미션.","url":"https://semicolonxss.github.io/Formwheel/CTF.html","addedAt":"2026-12-19T06:00:00Z","recent":true},
   {"name":"억까 맞추기.io","keywords":"억까 맞추기 퀴즈 반전 상식 함정 넌센스 eokgga quiz","icon":"🤯","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"여러 그럴듯한 답 중 출제자가 고른 가장 황당한 답을 맞히는 140문제 고난도 주관식 퀴즈.","url":"https://semicolonxss.github.io/Formwheel/eokgga.html","addedAt":"2026-12-18T04:00:00Z","recent":true},
@@ -1447,7 +1447,6 @@ function render(){
 
           <div class="fw-card-thumbnail">
             <img src="${thumbnailURL(project)}" alt="" loading="lazy" decoding="async" width="1200" height="630">
-            <div class="fw-thumbnail-description">${escapeHTML(project.description)}</div>
           </div>
           <div class="cardTop">
 
@@ -1476,6 +1475,7 @@ function render(){
 
 
 
+          <div class="fw-thumbnail-description">${escapeHTML(project.description)}</div>
           <div class="info">
 
             <span class="tag">
@@ -1498,6 +1498,7 @@ function render(){
 
 
           ${projectProgressCard(project.name)}
+          ${project.category === "game" ? `<button class="fw-playfirst-pin" type="button" data-fw-pin="${escapeHTML(project.name)}" aria-pressed="${pinnedGames.includes(project.name)}" aria-label="${escapeHTML(project.name)} 즐겨찾기">${pinnedGames.includes(project.name)?"★":"☆"}</button>` : ""}
 
           <div class="cardBottom">
             <a class="fw-card-keywords" href="${escapeHTML(project.url)}" data-fw-project="${escapeHTML(project.name)}" rel="noopener noreferrer" aria-label="${escapeHTML(project.name)} 열기" title="${escapeHTML(project.keywords || "")}" style="display:flex;flex-wrap:wrap;gap:5px;text-decoration:none;color:inherit;align-items:center">
@@ -1517,6 +1518,8 @@ function render(){
 
 bindFormRankPopup(cardsElement);
 cardsElement.addEventListener('click',event => {
+  const pin=event.target.closest('[data-fw-pin]');
+  if(pin){const name=pin.dataset.fwPin;if(!projects.some(p=>p.category==='game'&&p.name===name))return;event.preventDefault();event.stopPropagation();pinnedGames=pinnedGames.includes(name)?pinnedGames.filter(n=>n!==name):[...pinnedGames,name];savePinnedGames();[...cardsElement.querySelectorAll('[data-fw-pin]')].find(b=>b.dataset.fwPin===name)?.focus({preventScroll:true});return;}
   const button=event.target.closest('.fw-category-toggle');
   if(!button)return;
   const category=button.dataset.category;
