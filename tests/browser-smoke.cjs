@@ -17,10 +17,16 @@ const keyboard=shared.slice(keyboardStart,keyboardEnd);
 const fixture=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>',[
  inline(skip),inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(search),inline(read('assets/formwheel-virtual-keyboard.js')),'</body>'
 ].join('\n'));
+const horizon=scripts.find(s=>s.includes('const eventNodes=')&&s.includes('FormwheelHorizonFilter'));
+const firstPaint=scripts.find(s=>s.includes('document.body.dataset.horizonView=location.hash.startsWith'));
+assert(horizon&&firstPaint,'Production Horizon scripts must be found');
+assert(!original.includes('src="./assets/edu-hub-beta.js'),'Retired EDU BETA banner must not load');
+const horizonFixture=fixture.replace('</body>',[inline(firstPaint),inline(horizon),inline(read('shared/form-rewind.js')),inline(read('assets/rewind-hub.js')),'</body>'].join('\n'));
 const types={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.html':'text/html'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/Formwheel/index.html'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fixture);return;}
+ if(url.pathname==='/Formwheel/horizon-test.html'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(horizonFixture);return;}
  const file=path.resolve(root,decodeURIComponent(url.pathname.replace(/^\/Formwheel\//,'')));
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
  res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
@@ -57,6 +63,25 @@ const server=http.createServer((req,res)=>{
   assert.equal(await mobile.page.evaluate(()=>window.__scrollCalls),1);
   assert.deepEqual(mobile.errors,[]);await mobile.context.close();
   console.log('PASS browser: touch shortcut dispatch scrolls once');
+  for(const width of [320,390,1280]){
+   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<700,hasTouch:width<700});
+   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+   const p=await context.newPage();
+   await p.goto(url.replace('index.html','horizon-test.html')+'#horizon-game',{waitUntil:'domcontentloaded'});
+   assert.equal(await p.locator('#fw-rewind-banner').isVisible(),false);
+   for(const view of ['home','game','create','tool','events','home']){
+    await p.locator('#fw-horizon-nav [data-horizon-view="'+view+'"]').click();
+    assert.equal(await p.locator('#fw-rewind-banner').isVisible(),['home','events'].includes(view),view);
+    assert.equal(await p.locator('#fw-edu-beta-entry').count(),0);
+    if(view==='events')assert.equal(await p.locator('#fw-horizon-event-content #fw-rewind-banner').count(),1);
+   }
+   await p.mouse.move(0,0);
+   const controls=await p.evaluate(()=>[...document.querySelectorAll('header > nav > a:not([hidden]),#fw-settings-button,header > .fw-header-login-link,header > .fw-profile-trigger,.fw4-actions > a,#fw-horizon-home-banners > a')].filter(el=>el.getClientRects().length).map(el=>{const c=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:c.backgroundColor,color:c.color,radius:c.borderRadius}}));
+   assert.ok(controls.length>=8);
+   for(const c of controls){assert.ok(c.height>=44,JSON.stringify(c));assert.equal(c.bg,controls[0].bg);assert.equal(c.color,controls[0].color);assert.equal(c.radius,'10px');}
+   assert.ok(await p.evaluate(()=>document.querySelector('header').scrollWidth<=document.documentElement.clientWidth+1),'header overflow at '+width);
+   await context.close();console.log('PASS browser: Horizon banner visibility and consistent controls at '+width+'px');
+  }
   const denied=await page({},true);
   assert.equal(await denied.page.locator('#fw-resume-enabled').isChecked(),false);
   await denied.page.click('#fw-settings-button');await denied.page.click('[data-fw21="appearance"]');

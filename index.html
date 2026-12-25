@@ -322,7 +322,7 @@ header:has(#fw-settings-panel:not([hidden])){z-index:2147483000!important;overfl
 </style>
 <style>.fw-merged{margin:10px 0;padding:12px;border:1px solid #cbd5e1;border-radius:12px;overflow-wrap:anywhere}.fw-merged summary{cursor:pointer;font-weight:750}.fw-merged h3{font-size:15px;margin:10px 0}.fw-merged .fw-merged-block{margin:8px 0;padding:8px;border-radius:8px;border:1px solid #dbe0eb}.fw-merged canvas{width:100%;height:auto;background:#080b14;border-radius:8px}.fw-merged output,.fw-merged pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.fw-merged input,.fw-merged select{max-width:100%}.fw-merged button{cursor:pointer;margin:4px;padding:8px}.fw-v2-large-controls #fw-settings-panel button,.fw-v2-large-controls #projects button{min-height:48px;font-size:1rem}</style>
 <style id="fw-hub-tutorial-shortcut-style">.fw-tutorial-launch{display:none!important}</style>
-<style id="fw-card-first-compact">body.fw-beta-card .hero{padding-top:18px!important;padding-bottom:12px!important;margin-bottom:6px!important}body.fw-beta-card #fw-live-presence{margin-bottom:8px!important}body.fw-beta-card .hero h1{margin-block:6px!important}body.fw-beta-card #fw-edu-beta-entry{display:none!important}#fw-extra-discovery{margin:12px auto;max-width:960px}</style>
+<style id="fw-card-first-compact">body.fw-beta-card .hero{padding-top:18px!important;padding-bottom:12px!important;margin-bottom:6px!important}body.fw-beta-card #fw-live-presence{margin-bottom:8px!important}body.fw-beta-card .hero h1{margin-block:6px!important}#fw-extra-discovery{margin:12px auto;max-width:960px}</style>
 <style id="fw-hub4-refinement">
 body:not([data-fw-global-theme]) #fw-horizon-nav{background:#fff;color:#676b74;border:1px solid #e5e7ed;box-shadow:none}
 body:not([data-fw-global-theme]) #fw-horizon-nav a{color:#676b74!important;background:transparent}
@@ -415,6 +415,38 @@ body:not([data-fw-global-theme]) footer a[href="./secol-lab.html"]{color:#68528d
 @media(max-width:760px){#fw4-featured .fw-focus-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#fw4-featured .fw-focus-grid>a{padding:12px;min-height:132px}#fw4-featured .fw-focus-grid strong{font-size:16px}}
 </style>
 <style id="fw-hub-keyboard-skip-style">#fw-hub-keyboard-skip{position:fixed;top:8px;left:8px;z-index:2147483646;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#fw-hub-keyboard-skip:focus{width:auto;height:auto;overflow:visible;clip-path:none;padding:12px 16px;border-radius:8px;background:#142c40;color:#fff;outline:3px solid #39c6b4;outline-offset:2px}</style>
+<style id="fw-hub-action-consistency">
+/* Rewind is seasonal content, not a global navigation banner. Guard first paint too. */
+body:not([data-horizon-view="home"]):not([data-horizon-view="events"]) #fw-rewind-banner{display:none!important}
+/* Keep fixed tabs above project cards on touch screens. */
+#fw-horizon-nav{z-index:1001}
+/* Give neighbouring actions a shared control size and palette, keeping the avatar itself. */
+body{--fw-hub-action-bg:#f0f3fc;--fw-hub-action-ink:#34436e;--fw-hub-action-border:#d8e0ef;--fw-hub-action-hover:#e4ebfb}
+body[data-fw-global-theme]{--fw-hub-action-bg:var(--fw-theme-button-bg,#f3f0ed);--fw-hub-action-ink:var(--fw-theme-button-text,#303038);--fw-hub-action-border:#aaa2ab;--fw-hub-action-hover:var(--fw-theme-surface,#fffaf5)}
+body > header > nav{overflow-x:auto;min-width:0;gap:6px;scrollbar-width:thin}
+body > header > nav > a,
+body > header > :is(.fw-header-login-link,.fw-profile-trigger),
+#fw-settings-button,.fw4-actions > a,#fw-horizon-home-banners > a{
+ display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;
+ min-height:44px;padding:8px 12px!important;border-radius:10px!important;
+ border:1px solid var(--fw-hub-action-border)!important;background:var(--fw-hub-action-bg)!important;
+ color:var(--fw-hub-action-ink)!important;font-size:13px!important;font-weight:750;text-decoration:none;line-height:1.25;text-align:center;
+}
+body > header > nav > a[hidden]{display:none!important}
+body > header > .fw-profile-trigger{width:44px;height:44px;padding:2px!important;margin-left:0}
+#fw-header-avatar{width:36px;height:36px}
+body > header > :is(.fw-header-login-link,.fw-profile-trigger):hover,
+body > header > nav > a:hover,#fw-settings-button:hover,.fw4-actions > a:hover,#fw-horizon-home-banners > a:hover{background:var(--fw-hub-action-hover)!important}
+body > header > :is(.fw-header-login-link,.fw-profile-trigger):focus-visible,
+body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:2px solid #2867e8;outline-offset:-3px}
+#fw-horizon-home-banners > a{flex:1 1 130px!important;min-width:0!important}
+@media(max-width:700px){
+ body > header{height:auto;min-height:0;flex-wrap:wrap;max-width:100%;padding:6px 10px!important;justify-content:flex-start}
+ body > header > .fw-hub-logo{margin-right:auto}
+ body > header > nav{gap:4px!important;order:10;flex:0 0 100%;width:100%;justify-content:flex-start;scrollbar-width:none}
+ body > header > nav > a,body > header > .fw-header-login-link,#fw-settings-button{font-size:11px!important;padding:7px 8px!important}
+}
+</style>
 </head>
 <body>
 <a id="fw-hub-keyboard-skip" href="#fw-main-content">주 콘텐츠로 건너뛰기</a>
@@ -1347,7 +1379,7 @@ function refreshActivity(){const data=window.FormwheelSettings.activity();docume
 document.getElementById('fw21-logout').onclick=async()=>{if(!confirm('Formwheel에서 로그아웃할까요?'))return;try{if(typeof window.FormwheelCore?.logout!=='function')throw Error('auth-not-ready');await window.FormwheelCore.logout();alert('로그아웃 완료');location.href='./index.html';}catch(e){alert('로그아웃을 확인할 수 없습니다. 로그인 연결을 확인한 뒤 다시 시도해 주세요.');}};
 
 })();
-</script><!-- Haunted Night 2026 archived: source kept for next season; no runtime activation. --><script defer src="./assets/edu-hub-beta.js?v=20261030"></script><script defer src="./assets/null-hub-entry.js?v=20261030"></script><script defer src="./assets/formwheel-devtools.js?v=20261217-dedupe"></script><script defer src="./assets/formwheel-virtual-keyboard.js?v=20261110-fw12"></script><div id="fw-horizon-hall-entry" style="text-align:center;padding:14px"><a href="./hall-of-fame.html" style="display:inline-block;margin:8px;padding:9px 14px;border-radius:12px;background:#36205b;color:#fff;text-decoration:none;font-weight:700">🏆 명예의 전당</a></div><script defer src="./assets/hub-command-palette.js?v=20261108-racefix2"></script>
+</script><!-- Haunted Night 2026 archived: source kept for next season; no runtime activation. --><script defer src="./assets/null-hub-entry.js?v=20261030"></script><script defer src="./assets/formwheel-devtools.js?v=20261217-dedupe"></script><script defer src="./assets/formwheel-virtual-keyboard.js?v=20261110-fw12"></script><div id="fw-horizon-hall-entry" style="text-align:center;padding:14px"><a href="./hall-of-fame.html" style="display:inline-block;margin:8px;padding:9px 14px;border-radius:12px;background:#36205b;color:#fff;text-decoration:none;font-weight:700">🏆 명예의 전당</a></div><script defer src="./assets/hub-command-palette.js?v=20261108-racefix2"></script>
 <a id="fw-horizon-wish-entry" href="./request.html" style="display:flex;align-items:center;gap:14px;max-width:920px;margin:16px auto;padding:18px;border:1px solid #c8b5ef;border-radius:18px;background:#f4efff;color:#39216b;text-decoration:none"><span aria-hidden="true" style="font-size:30px">✨</span><span><strong style="display:block;font-size:18px">MAKE A WISH · 이런 거 만들어 주세요!</strong><span>무료 게임·도구 제작 요청 및 아이디어 공감</span></span></a>
 
 
@@ -1495,7 +1527,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 <script id="fw-horizon-script">
 (function(){
 const nav=document.getElementById('fw-horizon-nav'),main=document.getElementById('fw-main-content'),projects=document.getElementById('projects'),events=document.getElementById('fw-horizon-events'),library=document.getElementById('fw-horizon-library');
-const eventNodes=['fw-project-rush-entry','fw-hub-shortcuts'].map(id=>document.getElementById(id)).filter(Boolean);
+const eventNodes=['fw-project-rush-entry','fw-rewind-banner','fw-hub-shortcuts'].map(id=>document.getElementById(id)).filter(Boolean);
 const original=eventNodes.map(node=>{const marker=document.createComment('horizon-event-origin');node.before(marker);return {node,marker}});
 const views=['home','game','create','tool','events'];
 function apply(){
