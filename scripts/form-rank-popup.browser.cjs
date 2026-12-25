@@ -33,7 +33,7 @@ const cardClick=index.match(/<script id="fw-card-click-20261025">([\s\S]*?)<\/sc
   await trigger.tap();
   await dialog.waitFor({state:"visible"});
   assert.equal(await page.evaluate(()=>window.gameOpens),0,"score click must never open project");
-  assert.ok((await dialog.innerText()).includes("개발 진행률"));
+  assert.ok((await dialog.innerText()).includes("FWES 잠정 품질"));
   const bounds=await dialog.boundingBox();
   assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=361&&bounds.y+bounds.height<=741,"dialog fits mobile viewport");
   await dialog.getByRole("button",{name:"순위 상세 닫기"}).click();

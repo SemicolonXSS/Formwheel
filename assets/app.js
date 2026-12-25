@@ -741,7 +741,6 @@ const maturityScore = name => {
   const score = Object.hasOwn(projectMaturity, name) ? projectMaturity[name] : null;
   return Number.isFinite(score) && score >= 0 && score <= 100 ? score : null;
 };
-const maturityLabel = score => score == null ? '평가 대기' : score >= 85 ? '안정화' : score >= 70 ? '개발 중' : score >= 50 ? '베타' : '초기 개발';
 /* FWES v1.0 provisional source-only review, 2026-12-23.
    Integer hundredths of a /10 score. Six criteria (14% of FWES weight):
    UI hierarchy/status, UX onboarding, feature scope, integration navigation,
@@ -781,6 +780,7 @@ const projectFwesReview = Object.freeze({
   // Prompt: engine guidance, form labels, result status, limitations and hub link.
   "PROMPT": 893
 });
+const maturityLabel = score => score == null ? '평가 대기' : score >= 85 ? '안정화' : score >= 70 ? '개발 중' : score >= 50 ? '베타' : '초기 개발';
 function projectProgressCard(name){
   const reviewed = Object.hasOwn(projectFwesReview,name) ? projectFwesReview[name] : null;
   if(reviewed != null){
@@ -839,6 +839,11 @@ function formRankMaturityPoints(value){
   if(value==null||!Number.isFinite(value)||value<0||value>100)return -1;
   return value>=50?Math.min(5,Math.floor((value-50)/10)+1):-Math.min(5,Math.ceil((50-value)/10));
 }
+function formRankFwesPoints(reviewed){
+  // FWES is a provisional /10 static review covering 14% of the standard, not a full runtime rating.
+  // Reuse the existing bounded -5..+5 score bands; no score means no adjustment.
+  return Number.isSafeInteger(reviewed)&&reviewed>=0&&reviewed<=1000?formRankMaturityPoints(reviewed/10):0;
+}
 const reviewStages={
   test:{label:"실전 테스트",points:-2,bg:"#e6f8f4",ink:"#075c51",border:"#70c3b3"},
   yellow:{label:"노랑 · 검증 중",points:-7,bg:"#fff8dc",ink:"#694600",border:"#dbb440"},
@@ -854,14 +859,21 @@ function matchesReview(name,filter){
   const stage=reviewStage(name);
   return filter==="all" || (filter==="review" ? stage!=="clear" : stage===filter);
 }
-function formRankEvaluate(project,at,picks,signals,model=4){
+function formRankEvaluate(project,at,picks,signals,model=4,qualityMode="fwes"){
   const parts=[];
   const add=(label,points)=>parts.push({label,points});
   const bonus=picks.get?.(project.url);
   if(bonus?.past)add("4 PICK 누적 · 어제까지",bonus.past);
   if(bonus?.today)add("오늘의 4 PICK",bonus.today);
-  const maturity=maturityScore(project.name);
-  add(maturity==null?"개발 진행률 평가 대기":"개발 진행률 추정 · "+maturity+"%",formRankMaturityPoints(maturity));
+  if(qualityMode==="legacy-maturity"){
+    // Keep the independent DAILY PICK selection inputs unchanged.
+    const maturity=maturityScore(project.name);
+    add(maturity==null?"개발 진행률 평가 대기":"개발 진행률 추정 · "+maturity+"%",formRankMaturityPoints(maturity));
+  }else{
+    const reviewed=Object.hasOwn(projectFwesReview,project.name)?projectFwesReview[project.name]:null;
+    const known=Number.isSafeInteger(reviewed)&&reviewed>=0&&reviewed<=1000;
+    add(known?"FWES 잠정 품질 · "+(reviewed/100).toFixed(2)+"/10":"FWES 품질 · 평가 대기",formRankFwesPoints(reviewed));
+  }
   // The existing Hub Firebase review notice is a status penalty, not a measured outage.
   const review=reviewStages[reviewStage(project.name)];
   if(review)add("Firebase 점검 공지 · "+review.label,review.points);
@@ -998,13 +1010,13 @@ function formRankPopupContent(row){
   <div style="font-size:12px;margin-bottom:8px;color:#606780">동점 기준 · 감점 합계 −${row.penalty}점 · 가산점 ${row.positiveCount}개</div>
   <div style="border-top:1px solid #d9dce8;border-bottom:1px solid #d9dce8;padding:10px 0;display:grid;gap:7px;font-size:14px">
     <div style="display:flex;justify-content:space-between;gap:12px"><span>기본 점수</span><strong>100</strong></div>
-    ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="overflow-wrap:anywhere">${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:1px 6px;background:${p.points>0?"#e5f7e9":"#fce8e6"};color:${p.points>0?"#155724":"#922525"};white-space:nowrap;font-variant-numeric:tabular-nums">${signed(p.points)}</strong></div>`).join("")}
+    ${row.parts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="overflow-wrap:anywhere">${escapeHTML(p.label)}</span><strong style="border-radius:5px;padding:1px 6px;background:${p.points>0?"#e5f7e9":p.points<0?"#fce8e6":"#eef1f4"};color:${p.points>0?"#155724":p.points<0?"#922525":"#596273"};white-space:nowrap;font-variant-numeric:tabular-nums">${signed(p.points)}</strong></div>`).join("")}
   </div>
   <div style="margin-top:10px;font-size:12px;line-height:1.6;color:#606780">
     ${row.visitorCounts?'<div>누적 고유 방문자 '+row.visitorCounts.unique.toLocaleString("ko-KR")+'명 · 누적 방문 '+row.visitorCounts.visits.toLocaleString("ko-KR")+'회</div>':""}
     ${!row.serverKnown?'<div>서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div>활동 데이터 부족 · 고유 방문자 5명 미만 또는 미수집 · 활동 지표 제외</div>':""}
     ${row.parts.some(p=>p.label.startsWith("Firebase 점검 공지"))?'<div>Firebase: 기존 점검 공지 기준 · 실시간 장애 감지 아님</div>':""}
-    <div>개발 진행률은 허브의 기존 추정값이며 실행 검증 결과가 아닙니다.</div>
+    <div>FWES는 정적 소스 평가(검증 배점 14%)의 잠정 점수입니다. 미평가 항목은 0점 가감이며 실제 실행 검증 결과가 아닙니다.</div>
   </div>`;
 }
 function openFormRankPopup(trigger){
@@ -1714,8 +1726,8 @@ function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=fo
   seen.add(id);
   const count=Number.isSafeInteger(book?.counts?.[id])?Math.max(0,book.counts[id]):0;
   const age=Number.isSafeInteger(last[id])&&last[id]<day?day-last[id]:Infinity;
-  const base=formRankEvaluate(p,at,new Map(),signals).score;
-  const metadata=formRankEvaluate(p,at,new Map(),{[id]:{updatedAt:signals?.[id]?.updatedAt}}).score;
+  const base=formRankEvaluate(p,at,new Map(),signals,4,"legacy-maturity").score;
+  const metadata=formRankEvaluate(p,at,new Map(),{[id]:{updatedAt:signals?.[id]?.updatedAt}},4,"legacy-maturity").score;
   const maturity=maturityScore(p.name);
   eligible.push({p,id,count,age,base,activity:base-metadata,maturity,random:pickRandom(id,day)});
  }

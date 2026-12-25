@@ -67,9 +67,9 @@ vm.runInContext(catalog+"\n"+warning+"\n"+maturity+"\n"+ranking+"\n"+daily,ctx);
 const evalIn=s=>vm.runInContext(s,ctx);
 ctx.now=now;
 assert.equal(evalIn("formRankBuildView(now).size"),evalIn("projects.filter(p=>!p.mergedInto).length"));
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{}).score"),99);
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map([['https://semicolonxss.github.io/Formwheel/escape.html',{today:3}]]),{escape:{updatedAt:now-1000,points:{growth:4,live:12}}}).score"),122);
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{updatedAt:now-61*86400000}}).score"),93);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{}).score"),100);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map([['https://semicolonxss.github.io/Formwheel/escape.html',{today:3}]]),{escape:{updatedAt:now-1000,points:{growth:4,live:12}}}).score"),123);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{updatedAt:now-61*86400000}}).score"),94);
 assert.ok(evalIn("[...formRankBuildView(now).values()].every((r,i,rows)=>rows.every(other=>(formRankCompare(r,other)===0)===(r.rank===other.rank)))"));
 assert.ok(evalIn("[...pickScores(kstDay(now)).values()].every(x=>x.today===0&&x.past===0)"));
 assert.ok(evalIn("[...formRankBuildView(now).values()].every(row=>!row.parts.some(x=>x.label==='오늘의 4 PICK'))"));
@@ -77,8 +77,8 @@ assert.ok(evalIn("formRankView=formRankBuildView(now);formRankPopupContent(formR
 assert.ok(evalIn("formRankCard(projects[0]).startsWith('<button')"));
 assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')"));
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),99);
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),162);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),100);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),163);
 // Button was retired from the Hub; historical visit data may still exist.
 assert.ok(evalIn("!projects.some(p=>p.name==='Button'||formRankKey(p)==='button')"),"Retired Button must not appear in the active catalog");
 assert.equal(evalIn("Object.hasOwn(constructionWarnings,'Button')"),false,"Retired Button must not carry an active review notice");
@@ -102,12 +102,16 @@ for(const [name,stage,points] of [["TWO","clear",0],
  for(const filter of ["all","review","test","yellow","red","clear"])
   assert.equal(evalIn(`matchesReview('${name}','${filter}')`),filter==="all"||filter===stage||(filter==="review"&&stage!=="clear"),`${name}: review filter ${filter}`);
 }
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{bonuses:{live:5}}},1).score"),111);
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{points:{live:999,weekUsers:-20}}}).score"),99);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{bonuses:{live:5}}},1).score"),112);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{points:{live:999,weekUsers:-20}}}).score"),100);
 for(const [value,want] of [[null,-1],[undefined,-1],[0,-5],[9,-5],[10,-4],[39,-2],[40,-1],[49,-1],[50,1],[59,1],[60,2],[70,3],[80,4],[90,5],[100,5],[101,-1],[-1,-1]])
  assert.equal(evalIn("formRankMaturityPoints("+String(value)+")"),want);
-assert.equal(evalIn("formRankEvaluate({name:'Reflex',url:'https://semicolonxss.github.io/Formwheel_Reflex/'},now,new Set(),{}).parts.find(p=>p.label.startsWith('개발 진행률')).points"),4);
-assert.equal(evalIn("formRankEvaluate({name:'FORMWHEEL CTF',url:'https://semicolonxss.github.io/Formwheel/CTF.html'},now,new Set(),{}).parts.find(p=>p.label==='개발 진행률 평가 대기').points"),-1);
+assert.equal(evalIn("formRankEvaluate({name:'Reflex',url:'https://semicolonxss.github.io/Formwheel_Reflex/'},now,new Set(),{}).parts.find(p=>p.label.startsWith('FWES 잠정 품질')).points"),4);
+assert.equal(evalIn("formRankEvaluate({name:'FORMWHEEL CTF',url:'https://semicolonxss.github.io/Formwheel/CTF.html'},now,new Set(),{}).parts.find(p=>p.label==='FWES 잠정 품질 · 8.29/10').points"),4);
+for(const [value,want] of [[null,0],[undefined,0],[-1,0],[1001,0],[0,-5],[399,-2],[500,1],[793,3],[850,4],[893,4],[900,5],[1000,5]])assert.equal(evalIn("formRankFwesPoints("+String(value)+")"),want);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.find(p=>p.label==='FWES 품질 · 평가 대기').points"),0);
+assert.equal(evalIn("formRankEvaluate({name:'FORMWHEEL CTF',url:'https://semicolonxss.github.io/Formwheel/CTF.html'},now,new Set(),{},4,'legacy-maturity').parts.find(p=>p.label==='개발 진행률 평가 대기').points"),-1);
+assert.ok(evalIn("formRankEvaluate({name:'FORM PARKING',url:'https://semicolonxss.github.io/Formwheel/parking.html'},now,new Set(),{}).parts.some(p=>p.label==='FWES 잠정 품질 · 8.50/10'&&p.points===4)"));
 console.log("FORM RANK score league, metadata, daily picks and shared ranks passed");
 
 import {updatePicks} from "./pick-book.mjs";
@@ -211,13 +215,13 @@ for(const [n,w,t] of [[4,undefined,undefined],[5,6,3],[9,6,3],[10,10,6],[20,14,9
 assert.ok(visitorCurveBonus(Number.MAX_SAFE_INTEGER)>visitorCurveBonus(1000));
 assert.equal(visitorCurveBonus(Infinity),0);
 assert.equal(visitorCurveBonus(-100),0);
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:22,todayUsers:13}}},2).score"),99);
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:999,todayUsers:9.5}}},3).score"),99);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:22,todayUsers:13}}},2).score"),100);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:999,todayUsers:9.5}}},3).score"),100);
 assert.ok(evalIn("formRankSnapshot={updatedAt:nextAt,league:{day:kstDay(nextAt),model:3,projects:signals,previous:{day:kstDay(historyAt),model:2,projects:signals}}};[...formRankBuildView(nextAt).values()].every(r=>r.delta===null&&r.rankDelta===null)"));
 // Model 4 accepts real hundredth-point scores and legacy bands, not arbitrary values.
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:19.29,todayUsers:10.29}}},4).score"),128.58);
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:19.291,todayUsers:999}}},4).score"),99);
-assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:22,todayUsers:13}}},3).score"),134);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:19.29,todayUsers:10.29}}},4).score"),129.58);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:19.291,todayUsers:999}}},4).score"),100);
+assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map(),{escape:{points:{weekUsers:22,todayUsers:13}}},3).score"),135);
 assert.ok(evalIn("formRankSnapshot={updatedAt:nextAt,league:{day:kstDay(nextAt),model:4,projects:signals,previous:{day:kstDay(historyAt),model:3,projects:signals}}};[...formRankBuildView(nextAt).values()].every(r=>r.delta===null&&r.rankDelta===null)"));
 assert.ok(evalIn("formRankSnapshot={...curveData,updatedAt:now};[...formRankBuildView(now).values()].every((r,i,rows)=>formRankLabSimulate(rows,{}).find(x=>x.url===r.project.url).score===r.score)"));
 assert.equal(visitorCurveBonus(40),0);

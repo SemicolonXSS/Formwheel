@@ -17,6 +17,8 @@ if(link&&login&&logout){paintAccount();new MutationObserver(paintAccount).observ
 const header=document.querySelector('body > header'),utilities=header?.querySelector('nav');
 function placePad(){const pad=$('fw-vk-toggle');if(pad&&utilities&&pad.parentElement===header)utilities.prepend(pad);}
 if(header){new MutationObserver(placePad).observe(header,{childList:true});placePad();}
+function measureHeader(){if(header)root.style.setProperty('--fw-playfirst-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');}
+if(header){measureHeader();if(typeof ResizeObserver==='function')new ResizeObserver(measureHeader).observe(header);window.addEventListener('resize',measureHeader);}
 // Header search is global (like FormLab); the regular catalogue filter controls still work.
 const search=$('search'),nav=document.getElementById('fw-horizon-nav');let globalSearch=false;
 function searchState(){document.body.dataset.fwHubSearching=String(!!search?.value.trim());}
