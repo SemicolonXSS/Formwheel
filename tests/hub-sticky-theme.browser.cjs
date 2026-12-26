@@ -7,13 +7,21 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
  const base='http://127.0.0.1:'+server.address().port+'/Formwheel/';
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM}:{})});
  try{
- for(const [width,height,theme] of [[1280,844,'collection-semicolon'],[1280,844,null],[1640,874,'collection-semicolon'],[1280,844,'level2-astral-bloom'],[390,844,'collection-semicolon'],[320,740,'collection-semicolon']]){
-  const mobile=width<700,context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',reducedMotion:'reduce'});
+ for(const [width,height,theme] of [[1280,844,'collection-semicolon'],[1280,844,null],[1640,874,'collection-semicolon'],[1280,844,'level2-astral-bloom'],[390,844,'collection-semicolon'],[320,740,'collection-semicolon'],[768,1024,null],[844,390,null],[1440,900,null]]){
+  const mobile=width<700||width===844,context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',reducedMotion:'reduce'});
   if(theme)await context.addInitScript(theme=>localStorage.setItem('formwheel_rapid_shop_beta_v1',JSON.stringify({purchases:[{theme,refunded:false}],equipped:theme})),theme);
   await context.route('**/*',route=>{const url=route.request().url();if(url.startsWith(base))return route.continue();if(url.startsWith('https://semicolonxss.github.io/Formwheel/')){const file=localFile(url);if(file)return route.fulfill({path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});}return route.abort()});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'index.html?utm_source=chatgpt'+(theme?'&fwTheme='+theme:''),{waitUntil:'load'});
   if(theme)await page.waitForFunction(theme=>document.body.dataset.fwGlobalTheme===theme,theme);
+  // Polish regression: the three stats and their connection notes must remain visible.
+  const presence=await page.evaluate(()=>{
+   const root=document.getElementById('fw-live-presence'),nav=document.getElementById('fw-horizon-nav');
+   return {notes:['fw-live-note','fw-total-visitor-note'].map(id=>{const el=document.getElementById(id),style=getComputedStyle(el);return {display:style.display,font:parseFloat(style.fontSize),height:el.getBoundingClientRect().height}}),navHeight:nav.getBoundingClientRect().height,clearance:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fw-hub-nav-clearance')),statsWidth:root.getBoundingClientRect().width,statsScrollWidth:root.scrollWidth};
+  });
+  for(const note of presence.notes){assert.notEqual(note.display,'none');assert.ok(note.font>=12&&note.height>0,JSON.stringify(note));}
+  assert.ok(presence.clearance>=presence.navHeight,JSON.stringify(presence));
+  assert.ok(presence.statsScrollWidth<=presence.statsWidth+2,JSON.stringify(presence));
   await page.locator('#fw-a21 details').evaluate(el=>el.open=true);
   const read=()=>page.evaluate(()=>{const header=document.querySelector('body > header'),nav=document.getElementById('fw-horizon-nav'),h=header.getBoundingClientRect(),n=nav.getBoundingClientRect(),last=nav.lastElementChild.getBoundingClientRect();return {scroll:scrollY,headerPosition:getComputedStyle(header).position,headerTop:h.top,headerBottom:h.bottom,navTop:n.top,navBottom:n.bottom,navPosition:getComputedStyle(nav).position,navRight:n.right,navLeft:n.left,lastRight:last.right,mainLeft:document.getElementById("fw-main-content").getBoundingClientRect().left,innerHeight,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}});
   const rewindIsFullWidth=async()=>{
