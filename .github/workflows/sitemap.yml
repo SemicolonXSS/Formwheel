@@ -42,14 +42,14 @@ jobs:
               def handle_starttag(self, tag, attrs):
                   a = dict(attrs)
                   if tag == 'meta':
-                      if (a.get('name') or '').lower() in ('robots','googlebot') and re.search(r'\b(noindex|none)\b', a.get('content') or '', re.I):
+                      if (a.get('name') or '').lower() in ('robots','googlebot','bingbot') and re.search(r'\b(noindex|none)\b', a.get('content') or '', re.I):
                           self.noindex = True
                       if (a.get('http-equiv') or '').lower() == 'refresh':
                           self.redirect = True
                   if tag == 'link' and 'canonical' in (a.get('rel') or '').lower().split():
                       self.canonical = a.get('href')
           def eligible(path):
-              return path.lower().endswith(('.html','.htm')) and not any(re.search(r'(^[._]|^(admin|private|internal|test|tests|debug|404|login|casino|pattern[-_ ]?lab)([._-]|$))', p, re.I) for p in path.split('/'))
+              return path.lower().endswith(('.html','.htm')) and not any(re.search(r'(^[._]|^(admin|private|internal|test|tests|debug|404|login|casino|pattern[-_ ]?lab|secret)([._-]|$)|(?:^|[-_])admin(?:[._-]|$)|^(?:google[a-f0-9]+|naver[a-f0-9]+|threads-code|null|offline)\.html$)', p, re.I) for p in path.split('/'))
           def normalize(url):
               p = urllib.parse.urlsplit(url)
               if p.scheme != 'https' or p.netloc.lower() != owner+'.github.io' or p.query or p.fragment:
