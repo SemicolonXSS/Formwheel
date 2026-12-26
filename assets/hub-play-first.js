@@ -19,8 +19,23 @@ if(link&&login&&logout){paintAccount();new MutationObserver(paintAccount).observ
 const header=document.querySelector('body > header'),utilities=header?.querySelector('nav');
 function placePad(){const pad=$('fw-vk-toggle');if(pad&&utilities&&pad.parentElement===header)utilities.prepend(pad);}
 if(header){new MutationObserver(placePad).observe(header,{childList:true});placePad();}
-function measureHeader(){if(header)root.style.setProperty('--fw-playfirst-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');}
-if(header){measureHeader();if(typeof ResizeObserver==='function')new ResizeObserver(measureHeader).observe(header);window.addEventListener('resize',measureHeader);}
+const fixedNav=$('fw-horizon-nav');
+function measureChrome(){
+ if(header)root.style.setProperty('--fw-playfirst-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');
+ if(fixedNav&&root.dataset.fwHubNavLayout!=='vertical'){
+  const height=fixedNav.getBoundingClientRect().height;
+  if(height>0)root.style.setProperty('--fw-hub-nav-clearance',Math.ceil(height)+12+'px');
+ }else root.style.removeProperty('--fw-hub-nav-clearance');
+}
+measureChrome();
+if(typeof ResizeObserver==='function'){
+ const observer=new ResizeObserver(measureChrome);
+ if(header)observer.observe(header);
+ if(fixedNav)observer.observe(fixedNav);
+}
+window.addEventListener('resize',measureChrome);
+window.addEventListener('fw-hub-display-changed',measureChrome);
+window.addEventListener('fw-settings-v2-changed',measureChrome);
 // Header search is global (like FormLab); the regular catalogue filter controls still work.
 const search=$('search'),nav=document.getElementById('fw-horizon-nav');let globalSearch=false;
 function searchState(){document.body.dataset.fwHubSearching=String(!!search?.value.trim());}
