@@ -113,4 +113,6 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(denied.errors,[]);await denied.context.close();
   console.log('PASS browser: blocked storage keeps Hub controls working and reports save failure');
  }finally{await browser.close();}
+ // Also exercise the full production entry point with actual shared theme styles.
+ require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'hub-sticky-theme.browser.cjs')],{stdio:'inherit'});
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

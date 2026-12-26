@@ -57,6 +57,9 @@ body:not([data-fw-global-theme]):not(.fw-v2-contrast) #fw-playfirst-intro h1{col
 body.fw-v2-contrast{--pf-panel:#000;--pf-ink:#fff;--pf-muted:#fff;--pf-line:#fff;--pf-soft:#171717;--pf-accent:#fff}
 body[data-horizon-view="home"][data-fw-hub-searching="true"] #fw-main-content > :is(#fw-playfirst-intro,#fw-presence-slot,#fw4-featured,#fw-daily-pick,#fw-playfirst-events,#fw-horizon-library){display:none!important}
 
+/* The shared premium theme styles layer all body children as relative.
+   Preserve the Hub header's sticky positioning and stacking without changing other projects. */
+body[data-fw-global-theme] > header{position:sticky;top:0;z-index:1000}
 /* Desktop navigation follows the sticky header; mobile keeps the fixed bottom tabs. */
-@media(min-width:701px){#fw-main-content > #fw-horizon-nav{position:sticky;top:calc(var(--fw-playfirst-header-height,110px) + 5px);z-index:950;padding:5px 0;background:var(--pf-panel);border:1px solid var(--pf-line);border-radius:12px;box-sizing:border-box}#projects,#fw-horizon-library,#fw-next-recent,#fw-favorites-panel{scroll-margin-top:calc(var(--fw-playfirst-header-height,110px) + 72px)}}
+@media(min-width:701px){#fw-main-content > #fw-horizon-nav a{max-width:none}#fw-main-content > #fw-horizon-nav{position:sticky;top:calc(var(--fw-playfirst-header-height,110px) + 5px);z-index:950;padding:5px 0;background:var(--pf-panel);border:1px solid var(--pf-line);border-radius:12px;box-sizing:border-box}#projects,#fw-horizon-library,#fw-next-recent,#fw-favorites-panel{scroll-margin-top:calc(var(--fw-playfirst-header-height,110px) + 72px)}}
 @media(orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse){#fw-main-content > #fw-horizon-nav{inset:auto 0 0!important;position:fixed!important;z-index:1001}}
