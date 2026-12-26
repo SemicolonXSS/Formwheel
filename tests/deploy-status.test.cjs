@@ -43,3 +43,10 @@ test('verified operator reloads deployment status after signing back in during a
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(host.children[1].disabled,false);
 });
+
+test('deployment dashboard stays hidden when Firebase SDK loading fails',async()=>{
+ const source=fs.readFileSync(__dirname+'/../assets/github-deploy-status.js','utf8').replace(/await import\('[^']+'\)/g,'await rejectImport()');
+ const host={hidden:false};let warnings=0;
+ await vm.runInNewContext(source,{document:{getElementById:()=>host},rejectImport:async()=>{throw Error('offline')},console:{warn(){warnings++}}});
+ assert.equal(host.hidden,true);assert.equal(warnings,1);
+});

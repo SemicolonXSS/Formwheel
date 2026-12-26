@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v11-offline-20261203";
+const CACHE = "formwheel-hub-v12-offline-20261226";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
@@ -16,6 +16,21 @@ const APP_SHELL = [
   "/Formwheel/assets/profile.js",
   "/Formwheel/assets/formwheel-favicon.svg"
 ];
+// Local game dependencies: cache exact versioned URLs so a first offline visit works.
+const OFFLINE_ASSETS = [
+  "/Formwheel/shared/form-signal.js?v=091",
+  "/Formwheel/shared/form-genesis.js",
+  "/Formwheel/shared/form-playback.js?v=20261222",
+  "/Formwheel/shared/share-card-v2.js?v=20261123",
+  "/Formwheel/shared/game-discovery.js?v=20261124",
+  "/Formwheel/shared/edu-ecosystem.js?v=20261219",
+  "/Formwheel/shared/form-world.js",
+  "/Formwheel/shared/direct-visitor.js?v=20261218-country",
+  "/Formwheel/shared/form-rank-tracker.mjs",
+  "/Formwheel/shared/form-rank-core.mjs",
+  "/Formwheel/shared/visitor-time.js",
+  "/Formwheel/shared/project-stay.mjs"
+];
 // Fully local, single-file game pages. Optional online features may remain unavailable.
 const OFFLINE_GAMES = [
   "/Formwheel/dual-orbit.html",
@@ -31,7 +46,7 @@ self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
     // Keep the essential offline shell reliable even when one game cannot be downloaded.
     await cache.addAll(APP_SHELL);
-    await Promise.all(OFFLINE_GAMES.map(path =>
+    await Promise.all([...OFFLINE_GAMES, ...OFFLINE_ASSETS].map(path =>
       cache.add(path).catch(error => console.warn("[Formwheel offline] Could not cache", path, error))
     ));
   }));
@@ -49,7 +64,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin || !url.pathname.startsWith("/Formwheel/")) return;
   // Network first keeps deployed assets fresh; cache fallback makes saved pages usable offline.
   // Restrict this to static assets; never cache Firebase/API responses.
-  if (request.mode !== "navigate" && /^\/Formwheel\/(assets|shared)\/.+\.(js|css|svg|png|webp|woff2?)$/.test(url.pathname)) {
+  if (request.mode !== "navigate" && /^\/Formwheel\/(assets|shared)\/.+\.(m?js|css|svg|png|webp|woff2?)$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE).catch(() => null);
       try {

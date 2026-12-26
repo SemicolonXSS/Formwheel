@@ -8,6 +8,7 @@
 /* Capture early JavaScript errors before the deferred FW12 diagnostics tool loads. */
 window.__fwEarlyErrors = [];
 window.addEventListener('unhandledrejection', function(event) {
+  if (!Array.isArray(window.__fwEarlyErrors)) return; // FW12 has taken over.
   const reason = event.reason;
   window.__fwEarlyErrors.push({ message: reason && reason.message ? String(reason.message) : String(reason), filename: '', line: 0, column: 0, stack: reason && reason.stack ? String(reason.stack) : '' });
   if (window.__fwEarlyErrors.length > 30) window.__fwEarlyErrors.shift();
@@ -38,7 +39,7 @@ window.addEventListener('error', function(event) {
 
 
 <link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
-<link rel="preload" href="./assets/app.js?v=20261223-form-firebase-clear" as="script">
+<link rel="preload" href="./assets/app.js?v=20261225-fwes-rank" as="script">
 <link rel="preload" href="./shared/settings-state.js?v=20261222-recovery" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=20261108-settings3"></script>
@@ -914,7 +915,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
 })();
 </script>
 <script>
-(()=>{const load=()=>{if(document.querySelector('script[data-fw-deploy-loader]'))return;const script=document.createElement('script');script.dataset.fwDeployLoader='1';script.src='./assets/github-deploy-status.js?v=20261110-pages2';document.head.appendChild(script)};const schedule=()=>{if('requestIdleCallback'in window)requestIdleCallback(load,{timeout:2500});else setTimeout(load,500)};document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('[data-fw21="advanced"]'))load()});if(document.readyState==='complete')schedule();else window.addEventListener('load',schedule,{once:true});})();
+(()=>{const load=()=>{if(document.querySelector('script[data-fw-deploy-loader]'))return;const script=document.createElement('script');script.dataset.fwDeployLoader='1';script.src='./assets/github-deploy-status.js?v=20261226-network-guard';document.head.appendChild(script)};const schedule=()=>{if('requestIdleCallback'in window)requestIdleCallback(load,{timeout:2500});else setTimeout(load,500)};document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('[data-fw21="advanced"]'))load()});if(document.readyState==='complete')schedule();else window.addEventListener('load',schedule,{once:true});})();
 </script>
 <script src="./assets/theme-bulk.js?v=20261022-premium13"></script>
 

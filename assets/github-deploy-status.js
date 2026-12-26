@@ -3,6 +3,8 @@
   'use strict';
   const host = document.getElementById('fw-deploy-status');
   if (!host) return;
+  host.hidden=true;
+  try {
   const {getApps} = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
   const {getAuth,onAuthStateChanged,getIdTokenResult} = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
   // Deferred classic scripts can run before the hub's Firebase module initializes.
@@ -201,4 +203,8 @@
     }catch(e){if(ticket===generation)console.warn('Deployment status authorization unavailable',e.code||e.message);}
   });
   document.querySelector('[data-fw21="advanced"]')?.addEventListener('click',()=>{if(!loadedRepos)load()});
+  } catch(error) {
+    host.hidden=true;
+    console.warn('Deployment status unavailable',error?.message || error);
+  }
 })();

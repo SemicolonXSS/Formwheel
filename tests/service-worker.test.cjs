@@ -62,3 +62,29 @@ test('offline guidance survives unavailable storage', async () => {
   assert.equal(response.status, 503);
   assert.match(await response.text(), /인터넷 연결/);
 });
+
+test('local versioned ES modules can be downloaded and replayed offline',async()=>{
+ let online=true;
+ const h=harness(async()=>{if(!online)throw Error('offline');return new Response('export const ready=true;')});
+ const route='/Formwheel/assets/parking.mjs?v=1';
+ assert.match(await (await h.request(route)).text(),/ready=true/);
+ online=false;
+ assert.match(await (await h.request(route)).text(),/ready=true/);
+});
+
+test('advertised offline games have their exact local script dependencies precached',()=>{
+ const root=path.join(__dirname,'..'), source=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ const context={self:{addEventListener(){}},URL,Promise};
+ vm.createContext(context);vm.runInContext(source,context);
+ const games=vm.runInContext('OFFLINE_GAMES',context),assets=vm.runInContext('OFFLINE_ASSETS',context);
+ const listing=fs.readFileSync(path.join(root,'offline.html'),'utf8');
+ for(const game of games){
+  assert.ok(listing.includes('data-offline-game="'+game.split('/').pop()+'"'),game+' not listed');
+  const html=fs.readFileSync(path.join(root,game.replace('/Formwheel/','')),'utf8');
+  for(const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)){
+   const url=new URL(m[1],new URL(game,'https://semicolonxss.github.io'));
+   if(url.origin==='https://semicolonxss.github.io')assert.ok(assets.includes(url.pathname+url.search),url.href+' not precached');
+  }
+ }
+ for(const asset of assets)assert.ok(fs.existsSync(path.join(root,new URL(asset,'https://semicolonxss.github.io').pathname.replace('/Formwheel/',''))),asset);
+});
