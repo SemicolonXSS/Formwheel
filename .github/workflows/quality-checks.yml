@@ -87,6 +87,8 @@ jobs:
         run: node tests/code-wave4.browser.cjs
       - name: Exercise FormRank popup, touch and card navigation
         run: node scripts/form-rank-popup.browser.cjs
+      - name: Exercise Hub quick-launch modal with premium themes and mobile viewports
+        run: node tests/hub-command-palette.browser.cjs
       - name: Exercise settings, shortcut focus, touch scrolling and blocked storage
         run: node tests/browser-smoke.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage

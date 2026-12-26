@@ -1,4 +1,4 @@
-/* Formwheel Hub Quick Launcher v1 — UI-only; no Firebase or game-data writes. */
+/* Formwheel Hub Quick Launcher v2 — UI-only; no Firebase or game-data writes. */
 (() => {
   'use strict';
   function init() {
@@ -9,21 +9,21 @@
     css.textContent = `
       .fw-command-open{border:1px solid #a7b5e6;background:#f1f4ff;color:#293d86;border-radius:10px;padding:9px 12px;font:inherit;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
       .fw-command-open:hover,.fw-command-open:focus-visible{background:#e4eafe;outline-offset:2px}
-      .fw-command-backdrop[hidden]{display:none!important}
-      .fw-command-backdrop{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.58);display:flex;align-items:flex-start;justify-content:center;padding:clamp(20px,12vh,110px) 12px 20px;box-sizing:border-box}
-      .fw-command-panel{background:#fff;color:#17233b;width:min(580px,100%);max-height:min(75vh,650px);display:flex;flex-direction:column;border-radius:18px;box-shadow:0 24px 90px #0005;overflow:hidden}
+      #fw-command-backdrop[hidden]{display:none!important}
+      #fw-command-backdrop{position:fixed!important;inset:0!important;z-index:100000!important;background:rgba(15,23,42,.58);display:flex;align-items:flex-start;justify-content:center;padding:clamp(12px,8vh,80px) 12px 12px;box-sizing:border-box;overscroll-behavior:contain}
+      .fw-command-panel{background:#fff;color:#17233b;width:min(580px,100%);max-height:min(75vh,650px);max-height:min(75dvh,650px);display:flex;flex-direction:column;border-radius:18px;box-shadow:0 24px 90px #0005;overflow:hidden}
       .fw-command-header{padding:17px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
       .fw-command-header strong{font-size:17px}
       .fw-command-close{background:transparent;border:0;border-radius:9px;font-size:23px;cursor:pointer;color:#64748b}
       .fw-command-search{margin:0 14px 10px;padding:12px 14px;border:1px solid #b6c4e1;border-radius:11px;font:inherit;font-size:15px;outline-offset:2px;background:#fff;color:#17233b}
-      .fw-command-results{overflow:auto;min-height:45px;padding:0 9px 12px}
+      .fw-command-results{overflow:auto;overscroll-behavior:contain;min-height:45px;padding:0 9px 12px}
       .fw-command-result{width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px;margin:2px 0;border:1px solid transparent;border-radius:10px;background:transparent;text-align:left;color:#25334f;cursor:pointer;font:inherit}
       .fw-command-result[aria-selected="true"],.fw-command-result:hover{background:#edf2ff;border-color:#cdd9fb}
       .fw-command-result span{min-width:0;flex:1}
       .fw-command-result strong{display:block;font-size:13px}
       .fw-command-result small{display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5d697f;font-size:11px}
       .fw-command-footer{padding:9px 15px;border-top:1px solid #e6ebf3;font-size:11px;color:#59667c}
-      @media(max-width:480px){.fw-command-panel{max-height:80vh}.fw-command-open{padding:9px 10px}}
+      @media(max-width:480px){.fw-command-panel{max-height:80vh;max-height:80dvh}.fw-command-open{padding:9px 10px}}
     `;
     document.head.append(css);
     const openButton = document.createElement('button');
@@ -32,7 +32,7 @@
     openButton.className = 'fw-command-open';
     openButton.textContent = '⌘ 빠른 실행';
     openButton.title = 'Ctrl+K로 프로젝트 및 허브 기능 찾기';
-    openButton.setAttribute('aria-haspopup','dialog');openButton.setAttribute('aria-expanded','false');
+    openButton.setAttribute('aria-haspopup','dialog');openButton.setAttribute('aria-expanded','false');openButton.setAttribute('aria-controls','fw-command-backdrop');
     const toolbar = document.getElementById('fw-beta-switch') || search.closest('.toolbar');
     if (toolbar) toolbar.append(openButton);
     else search.insertAdjacentElement('afterend', openButton);
@@ -40,6 +40,8 @@
     if(!document.getElementById('fw-beta-switch'))document.addEventListener('DOMContentLoaded',()=>{document.getElementById('fw-beta-switch')?.append(openButton);},{once:true});
 
     const backdrop = document.createElement('div');
+    // Hub themes position direct body children relatively; pin this overlay above them.
+    backdrop.id = 'fw-command-backdrop';
     backdrop.className = 'fw-command-backdrop';
     backdrop.hidden = true;
     backdrop.innerHTML = '<section class="fw-command-panel" role="dialog" aria-modal="true" aria-labelledby="fw-command-title"><div class="fw-command-header"><strong id="fw-command-title">🚀 Formwheel 빠른 실행</strong><button type="button" class="fw-command-close" aria-label="닫기">×</button></div><input class="fw-command-search" type="search" autocomplete="off" aria-label="프로젝트 또는 기능 검색" placeholder="게임 · 도구 · 허브 기능 검색"><div class="fw-command-results" role="listbox" aria-label="빠른 실행 결과"></div><div class="fw-command-footer">↑ ↓ 이동 · Enter 실행 · Esc 닫기 · Ctrl+K 열기</div></section>';
@@ -75,7 +77,7 @@
       backdrop.hidden = true;
       document.body.style.overflow=previousOverflow;openButton.setAttribute('aria-expanded','false');
       field.value = '';field.removeAttribute('aria-activedescendant');
-      if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+      if (previousFocus && previousFocus.isConnected) previousFocus.focus({preventScroll:true});
     }
     function run(item) {
       close();
@@ -86,7 +88,7 @@
       const q = field.value.trim().toLocaleLowerCase();
       visible = catalog().filter(item=>[item.name,item.detail,item.keywords].some(v=>String(v||'').toLocaleLowerCase().includes(q))).slice(0,24);
       selected = 0;
-      results.replaceChildren();
+      results.replaceChildren();results.scrollTop=0;
       if (!visible.length) {
         field.removeAttribute('aria-activedescendant');
         const p = document.createElement('p');p.textContent='검색 결과가 없어요. 다른 단어를 입력해 보세요.';p.style.cssText='padding:12px;color:#5d697f;font-size:13px';results.append(p);return;
@@ -104,11 +106,16 @@
       selected=(i+visible.length)%visible.length;
       field.setAttribute('aria-activedescendant','fw-command-option-'+selected);
       results.querySelectorAll('.fw-command-result').forEach((b,j)=>b.setAttribute('aria-selected',String(j===selected)));
-      results.querySelectorAll('.fw-command-result')[selected]?.scrollIntoView({block:'nearest'});
+      const active=results.querySelectorAll('.fw-command-result')[selected];
+      if(active?.getBoundingClientRect && results.getBoundingClientRect){
+        const row=active.getBoundingClientRect(),viewport=results.getBoundingClientRect();
+        if(row.top<viewport.top)results.scrollTop+=row.top-viewport.top;
+        else if(row.bottom>viewport.bottom)results.scrollTop+=row.bottom-viewport.bottom;
+      }
     }
     function open() {
-      if (!backdrop.hidden) {field.focus();return;}
-      previousFocus=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';openButton.setAttribute('aria-expanded','true');backdrop.hidden=false;field.value='';draw();field.focus();
+      if (!backdrop.hidden) {field.focus({preventScroll:true});return;}
+      previousFocus=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';openButton.setAttribute('aria-expanded','true');backdrop.hidden=false;field.value='';draw();field.focus({preventScroll:true});
     }
     openButton.addEventListener('click',open);
     backdrop.querySelector('.fw-command-close').addEventListener('click',close);
