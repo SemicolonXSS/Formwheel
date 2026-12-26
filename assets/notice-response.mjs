@@ -17,14 +17,15 @@ function start(){
  const db=getDatabase(app), auth=getAuth(app), path="formwheelV2/noticeResponseV1";
  const R=(p)=>ref(db,path+"/"+p);
  const status=el("p");status.setAttribute("role","status");
- const hint=el("p"), list=el("select"), detail=el("div"), adminBox=el("div");
+ const hint=el("p"), list=el("select"), detail=el("div"), adminBox=el("div"); list.disabled=true;
  list.setAttribute("aria-label","답변할 공지 선택");
- content.replaceChildren(hint,status,list,adminBox,detail);
- let user=null, admin=false, notices={}, active="", posts={}, answers={}, reactions={}, reports={}, drafts=new Map(), parent="root", officialTarget="", generation=0, stops=[], listStop, offset=0, clockReady=false,busy=false,threadGeneration=0, pendingRender=false;
+ const retry=button("다시 불러오기",()=>{ if(signed()) {say("공지를 불러오는 중…");subscribeNotices(generation)} });retry.hidden=true;
+ content.replaceChildren(hint,status,retry,list,adminBox,detail);
+ let user=null, admin=false, notices={}, active="", posts={}, answers={}, reactions={}, reports={}, drafts=new Map(), parent="root", officialTarget="", generation=0, stops=[], listStop, offset=0, clockReady=false,busy=false,threadGeneration=0, pendingRender=false,noticesReady=false,threadPending=0,threadFailed=false;
  onValue(ref(db,".info/serverTimeOffset"),s=>{offset=Number(s.val())||0;clockReady=true});
  const say=t=>{status.textContent=t};
- const error=e=>say(e?.code==="PERMISSION_DENIED"||e?.code==="permission-denied"?"권한이 없거나 아직 운영 규칙이 활성화되지 않았습니다.":(e?.message||"요청 실패"));
- function stop(){stops.forEach(f=>f());stops=[];threadGeneration++;posts={};answers={};reactions={};reports={};}
+ const error=e=>say(/permission[_-]denied/i.test(e?.code||e?.message||"")?"권한이 없거나 아직 운영 규칙이 활성화되지 않았습니다.":(e?.message||"요청 실패"));
+ function stop(){threadPending=0;threadFailed=false;stops.forEach(f=>f());stops=[];threadGeneration++;posts={};answers={};reactions={};reports={};}
  function signed(){return !!user&&!user.isAnonymous&&auth.currentUser?.uid===user.uid}
  function draftKey(){return active+":"+parent+":"+officialTarget}
  function saved(){try{return JSON.parse(localStorage.getItem("fw-notice-seen:"+user.uid+":"+active)||"{}")}catch{return {}}}
@@ -38,9 +39,11 @@ function start(){
   stop();active=id;parent="root";officialTarget="";pendingRender=false;render();
   if(!id||!signed())return;
   const t=threadGeneration;
-  for(const [name,assign] of [["posts",v=>posts=v],["official",v=>answers=v],["reactions",v=>reactions=v],...(admin?[["reports",v=>reports=v]]:[])]){
+  const sources=[["posts",v=>posts=v],["official",v=>answers=v],["reactions",v=>reactions=v],...(admin?[["reports",v=>reports=v]]:[])]; threadPending=sources.length; render();
+  for(const [name,assign] of sources){
+   let first=true;
    const base=R("threads/"+id+"/"+name);
-   stops.push(onValue(base,s=>{if(t!==threadGeneration)return;assign(s.val()||{});render()},e=>{if(t===threadGeneration)error(e)}));
+   stops.push(onValue(base,s=>{if(t!==threadGeneration)return;assign(s.val()||{});if(first){first=false;threadPending--; }render()},e=>{if(t===threadGeneration){threadFailed=true;error(e);render()}}));
   }
  }
  function listNotices(){
@@ -69,10 +72,12 @@ function start(){
  function render(){
   // Do not destroy the currently focused composer while realtime snapshots arrive.
   if(detail.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA"&&!busy){pendingRender=true;return}
-  pendingRender=false;detail.replaceChildren();list.disabled=!signed()||busy;
+  pendingRender=false;detail.replaceChildren();list.disabled=!signed()||busy||!noticesReady||!Object.keys(notices).length;
   if(!signed()||!active||!notices[active])return;
   const n=notices[active], id=active, open=n.open===true;
   detail.append(el("h3",n.message),el("p",n.type+" · "+new Date(n.createdAt).toLocaleString("ko-KR")+(open?" · 댓글 허용":" · 댓글 닫힘")));
+  if(threadFailed){detail.append(el("p","댓글을 불러오지 못했습니다."),button("댓글 다시 불러오기",()=>choose(id)));return;}
+  if(threadPending){detail.append(el("p","댓글을 불러오는 중…"));return;}
   const reacts=el("div");reacts.className="fw-nr-actions";
   for(const [key,label] of Object.entries(REACTIONS)){
    const b=button(label+" "+Object.values(reactions).filter(v=>v===key).length,()=>act(()=>reactions[user.uid]===key?remove(R("threads/"+id+"/reactions/"+user.uid)):set(R("threads/"+id+"/reactions/"+user.uid),key)));
@@ -89,7 +94,8 @@ function start(){
    if(admin){box.append(el("small"," 신고 "+Object.keys(reports[k]||{}).length+"건"),button("삭제",()=>{if(confirm("이 댓글을 삭제할까요?"))act(()=>set(R("threads/"+id+"/posts/"+k),{...p,text:"[삭제됨]",deleted:true}))}))}
    return box;
   }
-  for(const item of threadRows(posts,answers)){
+  const rows=threadRows(posts,answers); if(!rows.length)detail.append(el("p","아직 댓글이 없습니다. 첫 댓글을 남겨 보세요."));
+  for(const item of rows){
    const box=row(item.id,item.p);box.append(el("p",item.answer?"✅ 답변 완료":"⏳ 답변 대기"));
    if(item.answer){const answer=el("article");answer.className="fw-nr-official";answer.append(el("strong","📌 Formwheel 공식 답변"),el("p",item.answer.text));box.append(answer)}
    if(admin)box.append(button(item.answer?"공식 답변 수정":"공식 답변",()=>{officialTarget=item.id;parent="root";render();detail.querySelector("textarea")?.focus()}));
@@ -108,12 +114,13 @@ function start(){
   },()=>{drafts.delete(key);parent="root";officialTarget=""})};
   detail.append(form);
  }
+ function subscribeNotices(g){listStop?.();noticesReady=false;retry.hidden=true;adminBox.replaceChildren();list.disabled=true;
+  listStop=onValue(query(R("notices"),orderByChild("createdAt"),limitToLast(30)),s=>{if(g!==generation)return;const wasReady=noticesReady;noticesReady=true;retry.hidden=true;notices=s.val()||{};if(!wasReady){say("");adminTools();}listNotices();render()},e=>{if(g===generation){noticesReady=false;retry.hidden=false;list.disabled=true;adminBox.replaceChildren();error(e)}});}
  onIdTokenChanged(auth,async u=>{
-  const g=++generation;listStop?.();stop();drafts.clear();active="";notices={};user=u;admin=false;adminBox.replaceChildren();list.replaceChildren();detail.replaceChildren();say("");
+  const g=++generation;listStop?.();stop();drafts.clear();active="";notices={};noticesReady=false;retry.hidden=true;list.disabled=true;user=u;admin=false;adminBox.replaceChildren();list.replaceChildren();detail.replaceChildren();say("");
   hint.textContent=signed()?"댓글은 로그인 사용자에게 공개됩니다. 이름, 연락처 등 개인정보를 쓰지 마세요. 공지당 30초 구간마다 한 번 작성할 수 있습니다.":"허브에서 Google 로그인 후 댓글을 읽고 작성할 수 있습니다.";
   if(!signed())return;
-  try{const claims=(await u.getIdTokenResult()).claims;if(g!==generation)return;admin=operator(claims);adminTools();
-   listStop=onValue(query(R("notices"),orderByChild("createdAt"),limitToLast(30)),s=>{if(g!==generation)return;notices=s.val()||{};listNotices();render()},e=>{if(g===generation)error(e)});
+  try{const claims=(await u.getIdTokenResult()).claims;if(g!==generation)return;admin=operator(claims);say("공지를 불러오는 중…");subscribeNotices(g);
   }catch(e){if(g===generation)error(e)}
  });
 }

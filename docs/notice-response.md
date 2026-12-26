@@ -4,11 +4,11 @@
 The hub loads assets/live-broadcast.js. Operators write the existing current and history records under formwheelV2/liveBroadcast. The hub toast is temporary; its history uses a stable push ID. The checked-in firebase-security/database.rules.json does not define liveBroadcast or noticeResponseV1. The live project's rules have not been read or changed; actual deployment may differ.
 
 ## Release gate
-The hub shows the menu immediately, but `data-enabled="false"` prevents initializing discussion reads/writes until production rule review and emulator authorization tests are complete. Change the flag to true only in a reviewed activation commit after the rules have been approved and verified. Existing LIVE BROADCAST remains unchanged.
+The Hub and Events tabs now expose the comment menu. It initializes lazily only when opened and authenticated, and reports a clear permission/activation error with a retry button if the required Rules are missing. The browser cannot bypass server permissions. A checked optional box on global/Hub live broadcasts also publishes the saved broadcast to the comment archive; other targets cannot use it. A failed archive publication never retries or undoes an already successful broadcast. Production Rules must still be applied separately by the project owner.
 
 ## Workflow
 1. Open the hub's "공지 · 답변 및 의견" panel after signing in with the existing hub login.
-2. An operator (admin/producer claim or existing verified operator email) loads the last 30 broadcast history records and explicitly publishes a hub/global broadcast. Its existing push ID, text, type and time are copied without editing the original. The proposal independently checks the copy against history. Other project-targeted broadcasts are excluded.
+2. An operator may publish a hub/global broadcast directly with the comment checkbox, or load and publish one of the last 30 existing broadcast history records. Its existing push ID, text, type and time are copied without editing the original. The proposal independently checks the copy against history. Other project-targeted broadcasts are excluded.
 3. Signed-in nonanonymous users select the notice, post comments or one-level replies, choose one reaction, and report other users' comments. Operators can close/reopen discussion, post or edit pinned official answers and redact reported or inappropriate comments. Answer state is derived from the official answer record. Deleted root posts and their replies are not shown; redacted text is replaced. Report records are operator-only.
 4. New official replies to one's root comments display an unread badge when that notice is opened. Read markers are local to the browser/account; no push, email, cross-device or all-notice alert yet.
 
@@ -22,4 +22,4 @@ The hub shows the menu immediately, but `data-enabled="false"` prevents initiali
 `node --check assets/notice-response.mjs`
 `node --test tests/notice-response.test.mjs`
 
-Unit/structural checks do not execute the Firebase Rules engine or a real browser. No production data or rules touched.
+The isolated Realtime Database emulator matrix also verifies the combined user-provided Rules + broadcast + noticeResponseV1 fragments, and the real Hub browser test exercises login, permission denial, comment submission, and publication with mocked Firebase requests. No production data or Rules were touched.
