@@ -16,6 +16,17 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   if(theme)await page.waitForFunction(theme=>document.body.dataset.fwGlobalTheme===theme,theme);
   await page.locator('#fw-a21 details').evaluate(el=>el.open=true);
   const read=()=>page.evaluate(()=>{const header=document.querySelector('body > header'),nav=document.getElementById('fw-horizon-nav'),h=header.getBoundingClientRect(),n=nav.getBoundingClientRect(),last=nav.lastElementChild.getBoundingClientRect();return {scroll:scrollY,headerPosition:getComputedStyle(header).position,headerTop:h.top,headerBottom:h.bottom,navTop:n.top,navBottom:n.bottom,navPosition:getComputedStyle(nav).position,navRight:n.right,navLeft:n.left,lastRight:last.right,mainLeft:document.getElementById("fw-main-content").getBoundingClientRect().left,innerHeight,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}});
+  const rewindIsFullWidth=async()=>{
+   for(const view of ['home','game','create','tool','events','home']){
+    await page.locator('#fw-horizon-nav [data-horizon-view="'+view+'"]').click();
+    const banner=page.locator('#fw-rewind-banner');
+    if(!['home','events'].includes(view)){assert.equal(await banner.isVisible(),false);continue;}
+    assert.equal(await banner.isVisible(),true);
+    const dimensions=await banner.evaluate(el=>{const rect=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect();return {left:rect.left,right:rect.right,width:rect.width,parentLeft:parent.left,parentRight:parent.right,parentWidth:parent.width};});
+    assert.ok(Math.abs(dimensions.left-dimensions.parentLeft)<=1&&Math.abs(dimensions.right-dimensions.parentRight)<=1,view+' Rewind fills its content row: '+JSON.stringify(dimensions));
+   }
+  };
+  await rewindIsFullWidth();
   for(const top of [300,900,1800]){
    await page.evaluate(top=>window.scrollTo({top,behavior:'instant'}),top);await page.waitForTimeout(100);const actual=await read();console.log(width,theme||'default',top,JSON.stringify(actual));
    assert.ok(actual.scroll>100,'page scrolled');
@@ -30,7 +41,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.locator('#fw-settings-button').click();await page.locator('[data-fw21="appearance"]').click();
   const select=page.getByLabel('메뉴 바 방향',{exact:true});assert.equal(await select.inputValue(),'horizontal');await select.selectOption('vertical');await page.keyboard.press('Escape');
   await page.evaluate(()=>window.scrollTo({top:1000,behavior:'instant'}));await page.waitForTimeout(100);let actual=await read();assert.equal(actual.navPosition,'fixed');assert.ok(actual.navLeft<=6&&actual.navRight<=actual.mainLeft+1&&actual.navTop>=actual.headerBottom-1,JSON.stringify(actual));assert.ok(actual.scrollWidth<=actual.clientWidth+1,JSON.stringify(actual));
-  await page.reload({waitUntil:'load'});assert.equal(await page.locator('html').getAttribute('data-fw-hub-nav-layout'),'vertical');
+  await page.reload({waitUntil:'load'});await rewindIsFullWidth();assert.equal(await page.locator('html').getAttribute('data-fw-hub-nav-layout'),'vertical');
   await page.locator('#fw-horizon-nav [data-horizon-view="tool"]').click();assert.ok(await page.locator('#cards>.card:visible').count()<total);
   await page.locator('#fw-horizon-nav [data-horizon-view="home"]').click();assert.equal(await page.locator('#cards>.card:visible').count(),total);
   await page.locator('#fw-settings-button').click();await page.locator('[data-fw21="appearance"]').click();await select.selectOption('horizontal');await page.keyboard.press('Escape');
