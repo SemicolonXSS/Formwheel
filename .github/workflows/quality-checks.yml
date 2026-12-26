@@ -37,6 +37,8 @@ jobs:
         run: node scripts/check-hub-accessibility.cjs
       - name: Offline cache regression tests
         run: node --test tests/*.test.cjs
+      - name: New puzzle and debugging mode regression tests
+        run: node --test tests/code-counterexample.test.mjs
       - name: Security core regression tests
         run: node firebase-security/tests/core.test.cjs
       - name: FormRank visitor collection and score regression
@@ -105,3 +107,8 @@ jobs:
         run: node tests/night-audit-20261226.browser.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: node tests/parking.browser.cjs
+      - name: Exercise TWIN GRID, SPECTRUM SPLIT and CODE COUNTEREXAMPLE
+        run: |
+          node tests/twin-grid.browser.cjs
+          node tests/spectrum-split.browser.cjs
+          node tests/code-counterexample.browser.cjs

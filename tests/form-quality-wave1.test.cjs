@@ -2,7 +2,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name+'.html'),'utf8');
 function appScript(name){
- const blocks=[...read(name).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>!(/\bsrc\s*=/i.test(m[1])||/ld\+json/i.test(m[1])));
+ let blocks=[...read(name).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>!(/\bsrc\s*=/i.test(m[1])||/ld\+json/i.test(m[1])));
+ if(name==='sudoku')blocks=blocks.filter(m=>/\bid="sudoku-classic-app"/.test(m[1]));
  assert.equal(blocks.length,1,name+' must have one complete standalone app script');
  return blocks[0][2];
 }
@@ -31,7 +32,7 @@ function harness(name,{now=new Date(2026,11,19,6,59,0).getTime(),storage={},stor
  const document=new Element(),window=new Element();document.getElementById=el;document.createElement=tag=>new Element(tag);document.createDocumentFragment=()=>new Element();document.querySelectorAll=()=>Object.values(ids).filter(x=>['input','select'].includes(x.tagName)).concat(name==='alarm'?el('days').querySelectorAll('input'):[]);document.hidden=false;
  class FakeDate extends Date{constructor(...args){super(...(args.length?args:[clock.now]))}static now(){return clock.now}}
  let seq=0;const intervals=new Map();
- const context=vm.createContext({document,window,Option:function(txt,value){const e=new Element('option',String(value));e.textContent=txt;return e},Date:FakeDate,performance:{now:()=>clock.now-now},localStorage:{getItem:key=>data.get(key)??null,setItem:(key,value)=>{if(storageWritesFail)throw new Error('quota');data.set(key,value)},removeItem:key=>{if(storageWritesFail)throw new Error('denied');data.delete(key)}},setInterval:fn=>{const k=++seq;intervals.set(k,fn);return k},clearInterval:k=>intervals.delete(k),setTimeout:()=>++seq,clearTimeout(){},confirm:()=>true,console,Event:function(type,props={}){return {type,...props}}});
+ const context=vm.createContext({document,window,URLSearchParams,location:{search:''},Option:function(txt,value){const e=new Element('option',String(value));e.textContent=txt;return e},Date:FakeDate,performance:{now:()=>clock.now-now},localStorage:{getItem:key=>data.get(key)??null,setItem:(key,value)=>{if(storageWritesFail)throw new Error('quota');data.set(key,value)},removeItem:key=>{if(storageWritesFail)throw new Error('denied');data.delete(key)}},setInterval:fn=>{const k=++seq;intervals.set(k,fn);return k},clearInterval:k=>intervals.delete(k),setTimeout:()=>++seq,clearTimeout(){},confirm:()=>true,console,Event:function(type,props={}){return {type,...props}}});
  vm.runInContext(appScript(name),context,{filename:name+'.html'});
  return {el,clock,data,document,window,run:code=>vm.runInContext(code,context),tick:()=>{for(const fn of [...intervals.values()])fn()}};
 }

@@ -86,6 +86,14 @@ console.log(projects.map(project => project.name));
 
 기능과 지원 범위는 **프로젝트별로 다릅니다**. 일부 계정 연동·친구 초대·공통 기록 기능은 개발 중이므로 화면의 안내와 [진행 현황](https://semicolonxss.github.io/Formwheel_Check/)을 확인해 주세요.
 
+### 🧩 추가 퍼즐 및 디버깅 모드
+
+- [Sudoku · TWIN GRID](https://semicolonxss.github.io/Formwheel/sudoku.html?mode=twin): 두 보드가 공유하는 3×3 구역을 함께 해결하는 스도쿠.
+- [Optical Chaos · SPECTRUM SPLIT](https://semicolonxss.github.io/Formwheel/optical-chaos.html?chapter=5): 프리즘으로 나뉜 색 광선을 각각의 목표에 동시에 도달시키는 광학 퍼즐.
+- [CODE · COUNTEREXAMPLE](https://semicolonxss.github.io/Formwheel/code.html): 예제 프로그램의 오류를 드러내는 입력을 찾아 디버깅과 테스트 설계를 연습하는 모드.
+
+각 모드는 기존 프로젝트에서 선택할 수 있으며 일반 게임의 공식 성적과 별도로 처리됩니다. 기존 퍼즐과 코딩 작업은 계속 사용할 수 있습니다.
+
 ## 🧭 프로젝트 둘러보기
 
 아래 링크는 개별 웹 프로젝트로 연결됩니다. 최신 프로젝트와 정확한 사용 가능 여부는 [Hub](https://semicolonxss.github.io/Formwheel/)에서 확인할 수 있습니다.

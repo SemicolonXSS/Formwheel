@@ -88,3 +88,14 @@ test('advertised offline games have their exact local script dependencies precac
  }
  for(const asset of assets)assert.ok(fs.existsSync(path.join(root,new URL(asset,'https://semicolonxss.github.io').pathname.replace('/Formwheel/',''))),asset);
 });
+
+test('offline Optical Chaos chapter 5 precaches dynamic import and its geometry dependency',()=>{
+ const root=path.join(__dirname,'..'), source=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ const context={self:{addEventListener(){}},URL,Promise};vm.createContext(context);vm.runInContext(source,context);
+ const assets=vm.runInContext('OFFLINE_ASSETS',context);
+ const html=fs.readFileSync(path.join(root,'optical-chaos.html'),'utf8');
+ const dynamic=html.match(/import\('(\.\/assets\/spectrum-split\.mjs\?v=\d+)'\)/);
+ assert.ok(dynamic);assert.ok(assets.includes(new URL(dynamic[1],'https://semicolonxss.github.io/Formwheel/optical-chaos.html').pathname+new URL(dynamic[1],'https://semicolonxss.github.io/Formwheel/optical-chaos.html').search));
+ const ui=fs.readFileSync(path.join(root,'assets/spectrum-split.mjs'),'utf8');
+ assert.match(ui,/from '\.\.\/shared\/spectrum-split\.mjs'/);assert.ok(assets.includes('/Formwheel/shared/spectrum-split.mjs'));
+});

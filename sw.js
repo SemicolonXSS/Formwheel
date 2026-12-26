@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v12-offline-20261226";
+const CACHE = "formwheel-hub-v13-offline-20261227";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
@@ -18,6 +18,8 @@ const APP_SHELL = [
 ];
 // Local game dependencies: cache exact versioned URLs so a first offline visit works.
 const OFFLINE_ASSETS = [
+  "/Formwheel/assets/spectrum-split.mjs?v=20261227",
+  "/Formwheel/shared/spectrum-split.mjs",
   "/Formwheel/shared/form-signal.js?v=091",
   "/Formwheel/shared/form-genesis.js",
   "/Formwheel/shared/form-playback.js?v=20261222",

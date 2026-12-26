@@ -28,18 +28,30 @@
 <meta name="twitter:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/sudoku.html">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Sudoku | 스도쿠 퍼즐 · Formwheel","description":"브라우저에서 숫자 퍼즐 스도쿠를 풀어 보세요.","url":"https://semicolonxss.github.io/Formwheel/sudoku.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
-</head>
+<style>
+.sudoku-modes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sudoku-modes a{padding:9px 14px;border:1px solid #d5cdee;border-radius:10px;background:#fff;font-weight:700}.sudoku-modes a[aria-current=page]{background:#6b4dcc;color:white}.twin-main{max-width:1080px}.twin-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.twin-panel h3{text-align:center;margin:4px}.twin-panel .board{margin:6px auto}.twin-panel .cell{font-size:clamp(15px,2.6vw,27px)}.twin-panel .cell.twin-shared{background:#d3f9ef;color:#174f48}.twin-panel .cell.twin-shared.fixed{background:#a8e1d3}.twin-panel .cell.twin-shared.selected{background:#7dd9c5;box-shadow:inset 0 0 0 3px #21665d}.twin-panel .cell.conflict{background:#ffe0e8;color:#a11e3d}.twin-panel .cell:focus-visible{z-index:1;outline-offset:-3px}.twin-tabs{display:none}.twin-status{min-height:42px}@media(max-width:760px){.twin-boards{display:block}.twin-panel:not(.twin-visible){display:none}.twin-tabs{display:flex;gap:8px}.twin-tabs button{flex:1}.twin-panel .board{max-width:540px}.twin-panel .cell{font-size:clamp(15px,4.7vw,28px)}}
+</style></head>
 <body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a><main id="fw-main-content" tabindex="-1">
 <a href="./">← Formwheel Hub</a><h1>🧩 Sudoku</h1><p class="hint">각 가로줄·세로줄·3×3 칸에 1~9를 한 번씩 채워 보세요.</p>
-<div class="bar"><label>난이도 <select id="difficulty"><option value="beginner">입문</option><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option><option value="expert">전문가</option></select></label><span class="badge" id="clock">⏱ 00:00</span><button class="primary" id="new">새 퍼즐</button></div>
+<nav class="sudoku-modes" aria-label="게임 모드"><a id="classic-link" href="?">일반 스도쿠</a><a id="twin-link" href="?mode=twin">TWIN GRID · 두 판 연결</a></nav>
+<div id="classic-mode"><div class="bar"><label>난이도 <select id="difficulty"><option value="beginner">입문</option><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option><option value="expert">전문가</option></select></label><span class="badge" id="clock">⏱ 00:00</span><button class="primary" id="new">새 퍼즐</button></div>
 <div class="board" id="board" role="grid" aria-label="스도쿠 게임판"></div>
 <div class="nums" id="numbers" aria-label="숫자 입력"></div>
 <div class="actions"><button id="erase">⌫ 지우기</button><button id="notes">✏️ 메모 끔</button><button id="undo">↶ 실행 취소</button><button id="hint">💡 힌트</button></div>
 <div class="actions"><button id="check">✓ 확인</button><button id="reset">↺ 처음부터</button></div>
 <p id="status" class="status" aria-live="polite">칸을 고르고 숫자를 입력하세요.</p>
 <footer>힌트는 숫자를 채우지 않고 후보만 알려줘요 (+30초) · 자동 저장 · 오프라인 플레이</footer>
-</main>
-<script>
+</div>
+<section id="twin-mode" hidden aria-labelledby="twin-heading">
+<h2 id="twin-heading">TWIN GRID</h2><p>두 판의 가운데 민트색 3×3 칸은 공유합니다. 가로·세로·3×3 규칙을 두 판에서 모두 만족해야 성공!</p>
+<div class="bar"><span class="badge" id="twin-progress">0/153칸</span><span class="badge" id="twin-clock">⏱ 00:00</span><button type="button" class="primary" id="twin-new">새 퍼즐</button></div>
+<div class="twin-tabs" aria-label="게임판 선택"><button type="button" id="twin-tab-0">A판</button><button type="button" id="twin-tab-1">B판</button></div>
+<div class="twin-boards"><section class="twin-panel twin-visible" id="twin-panel-0"><h3>A판</h3><div class="board" id="twin-board-0" role="grid" aria-label="TWIN GRID A판"></div></section><section class="twin-panel" id="twin-panel-1"><h3>B판</h3><div class="board" id="twin-board-1" role="grid" aria-label="TWIN GRID B판"></div></section></div>
+<div class="nums" id="twin-numbers" aria-label="숫자 입력"></div>
+<div class="actions"><button type="button" id="twin-erase">⌫ 지우기</button><button type="button" id="twin-notes">✏️ 메모 끔</button><button type="button" id="twin-undo">↶ 실행 취소</button><button type="button" id="twin-hint">💡 힌트</button><button type="button" id="twin-check">✓ 확인</button><button type="button" id="twin-reset">↺ 처음부터</button></div>
+<p id="twin-status" class="status twin-status" aria-live="polite"></p><p id="twin-storage" role="status"></p><footer>TWIN GRID는 일반 스도쿠와 별도로 저장되며 공식 미션에 반영되지 않아요.</footer>
+</section></main>
+<script id="sudoku-classic-app">
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id), KEY='formwheel-sudoku-v1';
@@ -90,6 +102,7 @@ function updateClock(){const m=String(Math.floor(seconds/60)).padStart(2,'0'),s=
 function snapshot(){history.push({values:values.slice(),notes:clone(notes)});if(history.length>100)history.shift()}
 function write(n){if(finished||selected<0){$('status').textContent='먼저 빈 칸을 선택해 주세요.';return}if(puzzle[selected]){$('status').textContent='처음부터 주어진 숫자는 바꿀 수 없어요.';return}if(n&&digitComplete(n))return;snapshot();if(noteMode&&n){const set=new Set(notes[selected]);set.has(n)?set.delete(n):set.add(n);notes[selected]=[...set].sort()}else{values[selected]=n;notes[selected]=[];if(n)for(let i=0;i<81;i++)if(i!==selected&&notes[i]?.includes(n)&&(Math.floor(i/9)===Math.floor(selected/9)||i%9===selected%9||Math.floor(i/27)===Math.floor(selected/27)&&Math.floor((i%9)/3)===Math.floor((selected%9)/3)))notes[i]=notes[i].filter(x=>x!==n)}if(values.every((v,i)=>v===solution[i])){finished=true;window.FormWorldMission?.record('sudoku.complete');$('status').textContent='🎉 완벽해요! 스도쿠 완료!'}else $('status').textContent='진행 중 · '+values.filter(Boolean).length+'/81칸';render();save()}
 function check(){let errors=0,empty=0;for(let i=0;i<81;i++){if(!values[i])empty++;else if(values[i]!==solution[i])errors++}$('status').textContent=errors?('다시 확인할 숫자가 '+errors+'개 있어요.'):(empty?'지금까지 정답! 남은 빈 칸 '+empty+'개':'🎉 정답!');if(!errors&&!empty&&!finished){finished=true;window.FormWorldMission?.record('sudoku.complete');}save()}
+if(new URLSearchParams(location.search).get('mode')==='twin')return;
 $('numbers').replaceChildren();for(let n=1;n<=9;n++){const b=document.createElement('button');b.textContent=n;b.type='button';b.addEventListener('click',()=>write(n));$('numbers').append(b)}
 $('erase').onclick=()=>write(0);
 $('notes').onclick=()=>{noteMode=!noteMode;render();save()};
@@ -102,5 +115,139 @@ document.addEventListener('keydown',e=>{if(e.target.matches('select'))return;if(
 if(!restore()){const recovered=backupInvalidSave();newGame();if(recovered==='saved')$('status').textContent='저장본을 읽을 수 없어 새 퍼즐을 열었어요. 기존 내용은 이 기기에 복구용으로 백업했습니다.';else if(recovered==='blocked')$('status').textContent='기존 저장본을 보호하기 위해 이번 퍼즐은 임시 모드로 실행합니다(자동 저장 없음).'}else{render();$('status').textContent=finished?'🎉 완료한 퍼즐을 불러왔어요.':'저장된 퍼즐을 이어서 플레이해요.'}
 setInterval(()=>{if(!finished){seconds++;updateClock();save()}},1000);
 })();
-</script><script type="module" src="./shared/direct-visitor.js?v=20261218-country"></script>
+</script><script id="twin-grid-engine">
+(function(root){
+'use strict';
+const N=153, digits=[1,2,3,4,5,6,7,8,9];
+const center=i=>Math.floor(i/9)>=3&&Math.floor(i/9)<6&&i%9>=3&&i%9<6;
+let next=81;
+const maps=[Array.from({length:81},(_,i)=>i),Array.from({length:81},(_,i)=>center(i)?i:next++)];
+const groups=maps.flatMap(map=>[...Array.from({length:9},(_,r)=>Array.from({length:9},(_,c)=>map[r*9+c])),...Array.from({length:9},(_,c)=>Array.from({length:9},(_,r)=>map[r*9+c])),...Array.from({length:9},(_,b)=>Array.from({length:9},(_,k)=>map[(Math.floor(b/3)*3+Math.floor(k/3))*9+(b%3)*3+k%3]))]);
+const peers=Array.from({length:N},(_,i)=>[...new Set(groups.filter(g=>g.includes(i)).flat())].filter(j=>j!==i));
+const validValues=b=>Array.isArray(b)&&b.length===N&&b.every(n=>Number.isInteger(n)&&n>=0&&n<=9);
+const candidates=(b,i)=>digits.filter(n=>!peers[i].some(j=>b[j]===n));
+const valid=b=>validValues(b)&&groups.every(g=>{const a=g.map(i=>b[i]).filter(Boolean);return a.length===new Set(a).size});
+const shuffle=(a,random=Math.random)=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+function solve(values,limit=2,budget=30000){
+ if(!valid(values))return {count:0,first:null,exhausted:false};
+ const b=values.slice();let count=0,first=null,nodes=0,exhausted=false;
+ function visit(){
+  if(++nodes>budget){exhausted=true;return}
+  let best=-1,opts=null;
+  for(let i=0;i<N;i++)if(!b[i]){const optsHere=candidates(b,i);if(!optsHere.length)return;if(!opts||optsHere.length<opts.length){best=i;opts=optsHere;if(opts.length===1)break}}
+  if(best===-1){count++;first??=b.slice();return}
+  for(const n of opts){b[best]=n;visit();b[best]=0;if(count>=limit||exhausted)return}
+ }
+ visit();return {count,first,exhausted};
+}
+function generate(random=Math.random){
+ const axis=()=>shuffle([0,1,2],random).flatMap(b=>shuffle([0,1,2],random).map(i=>b*3+i));
+ function board(){const rows=axis(),cols=axis(),d=shuffle(digits,random);return rows.flatMap(r=>cols.map(c=>d[(r*3+Math.floor(r/3)+c)%9]))}
+ const a=board(),b=board(),remap=new Map();
+ for(let i=0;i<81;i++)if(center(i))remap.set(b[i],a[i]);
+ const solution=a.slice();maps[1].forEach((j,i)=>solution[j]=remap.get(b[i]));
+ const puzzle=solution.slice(),indices=Array.from({length:N},(_,i)=>i);
+ const order=shuffle(indices.filter(i=>i<81&&center(i)),random).concat(shuffle(indices.filter(i=>!(i<81&&center(i))),random));
+ // Remove clues only after a bounded uniqueness proof; never accept an exhausted search.
+ let removed=0;for(const i of order){if(removed>=88)break;const old=puzzle[i];puzzle[i]=0;const result=solve(puzzle,2,5000);if(result.count!==1||result.exhausted)puzzle[i]=old;else removed++}
+ return {puzzle,solution};
+}
+const validProgress=(values,puzzle)=>validValues(values)&&puzzle.every((n,i)=>!n||values[i]===n);
+root.FormTwinGrid={N,maps,center,peers,valid,candidates,solve,generate,validProgress};
+})(globalThis);
+</script>
+<script id="twin-grid-ui">
+(()=>{
+'use strict';
+const query=new URL(location.href),isTwin=query.searchParams.get('mode')==='twin';
+const classic=document.getElementById('classic-mode'),twin=document.getElementById('twin-mode');
+const regularURL=new URL(query),twinURL=new URL(query);regularURL.searchParams.delete('mode');twinURL.searchParams.set('mode','twin');
+document.getElementById('classic-link').href=regularURL.href;
+document.getElementById('twin-link').href=twinURL.href;
+document.getElementById(isTwin?'twin-link':'classic-link').setAttribute('aria-current','page');
+if(!isTwin)return;
+classic.hidden=true;twin.hidden=false;
+document.querySelector('main').classList.add('twin-main');
+const engine=window.FormTwinGrid,$=id=>document.getElementById(id),KEY='formwheel-sudoku-twin-v1';
+const blankNotes=()=>Array.from({length:engine.N},()=>[]);
+const cleanNotes=x=>blankNotes().map((_,i)=>Array.isArray(x?.[i])?[...new Set(x[i].filter(n=>Number.isInteger(n)&&n>=1&&n<=9))].sort():[]);
+let puzzle,solution,values,notes,history=[],selected=-1,activeBoard=0,noteMode=false,seconds=0,finished=false,hints=0,blocked=false;
+function say(message){$('twin-status').textContent=message}
+function save(){
+ if(blocked)return;
+ try{localStorage.setItem(KEY,JSON.stringify({puzzle,solution,values,notes,history:history.slice(-50),selected,activeBoard,noteMode,seconds,hints}));}
+ catch{blocked=true;$('twin-storage').textContent='이 기기의 저장소에 접근할 수 없어 자동 저장을 중단했어요.'}
+}
+function restore(){
+ try{
+  const raw=localStorage.getItem(KEY);if(raw===null)return false;
+  const d=JSON.parse(raw);
+  if(!engine.valid(d.puzzle)||!engine.valid(d.solution)||d.solution.includes(0)||!engine.validProgress(d.solution,d.puzzle)||!engine.validProgress(d.values,d.puzzle)||!engine.validProgress(d.puzzle,d.puzzle))throw Error('invalid puzzle');
+  const proof=engine.solve(d.puzzle);if(proof.exhausted||proof.count!==1||!proof.first.every((n,i)=>n===d.solution[i]))throw Error('invalid solution');
+  puzzle=d.puzzle;solution=d.solution;values=d.values;notes=cleanNotes(d.notes);
+  history=Array.isArray(d.history)?d.history.slice(-50).filter(h=>h&&engine.validProgress(h.values,puzzle)).map(h=>({values:h.values,notes:cleanNotes(h.notes)})):[];
+  selected=Number.isInteger(d.selected)&&d.selected>=0&&d.selected<engine.N?d.selected:-1;activeBoard=d.activeBoard===1?1:0;noteMode=!!d.noteMode;
+  seconds=Number.isFinite(d.seconds)?Math.max(0,Math.floor(d.seconds)):0;hints=Number.isFinite(d.hints)?Math.min(4,Math.max(0,Math.floor(d.hints))):0;
+  finished=values.every((n,i)=>n===solution[i]);return true;
+ }catch{
+  try{const raw=localStorage.getItem(KEY);if(raw!==null)localStorage.setItem(KEY+'-recovery-'+Date.now(),raw)}
+  catch{blocked=true;$('twin-storage').textContent='기존 저장본을 보호하기 위해 이번 플레이를 저장하지 않아요.'}
+  return false;
+ }
+}
+function newGame(){({puzzle,solution}=engine.generate());reset(false)}
+function reset(ask=true){if(ask&&!confirm('TWIN GRID 진행을 초기화할까요?'))return;values=puzzle.slice();notes=blankNotes();history=[];selected=-1;activeBoard=0;noteMode=false;seconds=0;hints=0;finished=false;say('두 판의 민트색 중앙 3×3 칸은 같은 칸이에요.');render();save()}
+function clock(){const m=String(Math.floor(seconds/60)).padStart(2,'0'),s=String(seconds%60).padStart(2,'0');$('twin-clock').textContent='⏱ '+m+':'+s}
+function render(focus=false){
+ for(let b=0;b<2;b++){
+  const map=engine.maps[b],board=$('twin-board-'+b);board.replaceChildren();
+  map.forEach((j,i)=>{
+   const cell=document.createElement('button');cell.type='button';cell.className='cell';cell.dataset.twinCell=i;cell.setAttribute('role','gridcell');cell.setAttribute('aria-label',(b?'B':'A')+'판 '+(Math.floor(i/9)+1)+'행 '+(i%9+1)+'열 '+(engine.center(i)?'공유 칸 ':'')+(values[j]||'빈 칸'));
+   if(i%9===2||i%9===5)cell.classList.add('boxright');if(Math.floor(i/9)===2||Math.floor(i/9)===5)cell.classList.add('boxbottom');
+   if(engine.center(i))cell.classList.add('twin-shared');if(puzzle[j])cell.classList.add('fixed');if(selected===j)cell.classList.add('selected');
+   else if(selected>=0&&engine.peers[selected].includes(j))cell.classList.add('peer');
+   if(values[j]&&engine.peers[j].some(k=>values[k]===values[j]))cell.classList.add('conflict');
+   if(values[j])cell.textContent=values[j];else if(notes[j].length){const span=document.createElement('span');span.className='notes';for(let n=1;n<=9;n++){const el=document.createElement('i');el.textContent=notes[j].includes(n)?n:'';span.append(el)}cell.append(span)}
+   cell.onclick=()=>{selected=j;activeBoard=b;render(true);save()};board.append(cell);
+  });
+  $('twin-tab-'+b).classList.toggle('active',activeBoard===b);
+  $('twin-tab-'+b).setAttribute('aria-pressed',String(activeBoard===b));
+  $('twin-panel-'+b).classList.toggle('twin-visible',activeBoard===b);
+ }
+ $('twin-notes').textContent=noteMode?'✏️ 메모 켬':'✏️ 메모 끔';$('twin-notes').classList.toggle('active',noteMode);
+ $('twin-hint').textContent='💡 힌트 '+(4-hints)+'/4';$('twin-hint').disabled=finished||hints>=4;
+ $('twin-undo').disabled=!history.length;$('twin-progress').textContent=values.filter(Boolean).length+'/153칸';
+ clock();if(focus&&selected>=0){const index=engine.maps[activeBoard].indexOf(selected);if(index>=0)$('twin-board-'+activeBoard).children[index]?.focus({preventScroll:true})}
+}
+function write(n){
+ if(finished||selected<0){say(finished?'이미 두 판을 완료했어요.':'칸을 먼저 골라 주세요.');return}
+ if(puzzle[selected]){say('주어진 숫자는 변경할 수 없어요.');return}
+ history.push({values:values.slice(),notes:cleanNotes(notes)});if(history.length>50)history.shift();
+ if(noteMode&&n&&!values[selected]){const set=new Set(notes[selected]);set.has(n)?set.delete(n):set.add(n);notes[selected]=[...set].sort()}
+ else{values[selected]=n;notes[selected]=[];if(n)engine.peers[selected].forEach(i=>notes[i]=notes[i].filter(k=>k!==n))}
+ finished=values.every((v,i)=>v===solution[i]);say(finished?'🎉 두 판을 모두 해결했어요! TWIN GRID 완료!':'공유 칸의 숫자와 메모는 두 판에 함께 반영돼요.');
+ render();save()
+}
+for(let n=1;n<=9;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>write(n);$('twin-numbers').append(b)}
+for(let b=0;b<2;b++)$('twin-tab-'+b).onclick=()=>{activeBoard=b;if(!engine.maps[b].includes(selected))selected=-1;render();save()};
+$('twin-notes').onclick=()=>{noteMode=!noteMode;render();save()};$('twin-erase').onclick=()=>write(0);
+$('twin-undo').onclick=()=>{const last=history.pop();if(!last)return;values=last.values;notes=last.notes;finished=false;say('실행 취소했어요.');render();save()};
+$('twin-check').onclick=()=>{const errors=values.filter((n,i)=>n&&n!==solution[i]).length,empty=values.filter(n=>!n).length;say(errors?'다시 확인할 숫자 '+errors+'개':empty?'지금까지 정답! 빈 칸 '+empty+'개':'🎉 두 판 모두 정답!');};
+$('twin-hint').onclick=()=>{if(finished||hints>=4)return;const map=engine.maps[activeBoard];const i=selected>=0&&!values[selected]?selected:map.find(j=>!values[j]);if(i===undefined){say('다른 판에서 빈 칸을 골라 주세요.');return}selected=i;const c=engine.candidates(values,i);if(!c.length){say('가능한 숫자가 없어요. 충돌을 확인하세요.');render();return}hints++;seconds+=30;say('가능한 숫자: '+c.join(', ')+' · 시간 +30초');render();save()};
+$('twin-reset').onclick=()=>reset();$('twin-new').onclick=()=>{if(!finished&&values.some((n,i)=>n!==puzzle[i])&&!confirm('현재 TWIN GRID 대신 새 퍼즐을 시작할까요?'))return;newGame()};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,textarea'))return;
+ if(/^[1-9]$/.test(e.key)){e.preventDefault();write(+e.key)}
+ else if(['0','Backspace','Delete'].includes(e.key)){e.preventDefault();write(0)}
+ else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();const map=engine.maps[activeBoard],i=Math.max(0,map.indexOf(selected)),r=Math.floor(i/9),c=i%9;
+  selected=map[e.key==='ArrowUp'?((r+8)%9)*9+c:e.key==='ArrowDown'?((r+1)%9)*9+c:e.key==='ArrowLeft'?r*9+(c+8)%9:r*9+(c+1)%9];render(true);save();
+ }
+});
+if(!restore())newGame();else{render();say(finished?'🎉 완료한 TWIN GRID를 불러왔어요.':'저장된 TWIN GRID를 이어서 플레이해요.')}
+setInterval(()=>{if(!finished){seconds++;clock();if(seconds%15===0)save()}},1000);
+window.addEventListener('pagehide',save);
+})();
+</script>
+<script type="module" src="./shared/direct-visitor.js?v=20261218-country"></script>
 <script defer src="./shared/edu-ecosystem.js?v=20261219"></script><script defer src="./shared/form-world.js"></script></body></html>
