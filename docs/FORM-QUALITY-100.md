@@ -237,3 +237,25 @@
 - main 병합 SHA `ebdabe0a251801bc11524b70f217a0f9958ed78b`. [품질 CI](https://github.com/SemicolonXSS/Formwheel/actions/runs/51199670720), [호환성](https://github.com/SemicolonXSS/Formwheel/actions/runs/51199670449), [SEO](https://github.com/SemicolonXSS/Formwheel/actions/runs/51199670872), [FORM BUDGET](https://github.com/SemicolonXSS/Formwheel/actions/runs/51199670455), [GitHub Pages 빌드·배포](https://github.com/SemicolonXSS/Formwheel/actions/runs/51199667817) **5/5 성공**을 실제 조회. PR SHA와 병합 SHA의 파일 차이 0개 확인. 이 증빙 장부 추가의 문서 전용 커밋은 별도 실행으로 판단한다.
 - 변경 파일 9개: `assets/parking.mjs`, `shared/parking-core.mjs`, `parking.html`, `tests/parking.test.mjs`, `tests/parking-records.test.mjs`, `tests/parking.browser.cjs`, `.github/workflows/form-compatibility-contract.yml`, `.github/workflows/quality-checks.yml`, `docs/FORM-QUALITY-100.md`.
 - 남은 제한: 실제 iOS Safari/Android 실기기·스크린리더·명암 대비 및 전체 프로젝트 전수 검증, 운영 Firebase Rules/사용자별 권한 직접 확인은 N/V. 모의 저장 실패를 검증했지만 운영 Firebase 저속망/연결 복구는 미검증. Web Locks 미지원 브라우저의 동시 쓰기 완전 원자성은 보장하지 않으며 저장 실패 중 탭 종료 시 임시 기록이 소실될 수 있다. 기존 데이터, 디자인, GENESIS 연동, 36코스·18종 차량 및 모바일 조작을 보존하고 Blitz, IWannaGetTheFlag, 운영 Rules 변경 없음. 배포 워크플로 성공이 전수 품질 승인 또는 장애 복구 훈련 성공을 의미하지 않는다.
+
+## 2026-12-26 야간 품질 점검 — Maker, Quest, Random Lab, Afterbeat
+
+기준: `e146f24cd2012f3059f33f5d376154068f92951d`. 로컬 HTML 115개 경로를 320/1280px에서 각각 열어 초기 렌더링과 로컬 리소스 오류를 점검했다(230회). 별도로 320px 저장소 차단 환경 115회 확인. 외부 네트워크는 차단했으며 리디렉션은 구분했다. 실제 기기/네트워크, 모든 게임 플레이 및 운영 Firebase 동작을 입증하는 검사는 아니다.
+
+| 확인한 결함 | 조치 |
+|---|---|
+| Maker: 320px에서 이름 입력란이 화면 밖으로 넘침, 제작 중에도 이동 버튼 노출 | 좁은 화면의 폼 레이아웃과 hidden 상태 정상화 |
+| Maker: 깨진 저장소를 빈 목록으로 간주해서 새 저장 시 기존 작품 덮어쓰기, null 작품 한 건으로 라이브러리 렌더 중단 | 읽기 오류 및 비정상 작품의 원본 보존, 정상 작품은 계속 표시/저장. 타 탭의 최신 작품 재조회 후 수정 |
+| Maker: 플랫폼 도구 선택 후 미로로 전환하면 숨겨진 도구가 계속 활성화; 테스트 중 이름 입력에 게임 키가 개입; 상속된 객체 키의 잘못된 맵 가져오기 허용 | 장르 변경 시 유효 도구 선택, 입력 필드 키 보호 및 엄격한 맵 검증 |
+| Quest: 저장소 금지·깨진 일일 기준/기록에서 미션 렌더 실패 | 기존 저장 원본 보존, 저장 오류 안내와 현재 탭 미션 표시 |
+| Quest: Battle, Decode는 Hub에서 다른 프로젝트에 통합되어 독립 탐험이 불가능 | 각 위치를 실제 독립 프로젝트 Bomb, Tool로 대체 |
+| Quest: A 계정 XP 조회/청구 응답이 B/C 계정 전환 이후 표시되는 경합 | 계정 세대 및 현재 UID 검증, 전환 시 즉시 이전 점수 초기화 |
+| Random Lab: DAILY EXPERIMENTS 및 MINI ARCADE에서 손상된 저장 데이터를 덮어쓰거나 다른 탭의 최근 기록을 지움 | 저장 직전 기록 재조회, 손상 원본 보호와 저장 실패/임시 기록 표시 |
+| Afterbeat: 손상되거나 개별 채보 기록이 잘못된 경우 덮어쓰기; 향후 확장 필드 손실 및 저장 실패 무시 | 기존 데이터 및 필드 보존, 실패 안내, 정상 최고점 갱신 유지 |
+
+### 검증
+- `tests/night-audit-20261226.browser.cjs`: 수정 전 0/15, 수정 후 15/15. 실제 Chromium 320/390/1280px, Maker 조작/가져오기, Quest 저장·계정 경합(모의 Firebase), Random Lab 실제 실험 완료/아케이드 시간 제어.
+- `tests/night-audit-20261226.test.cjs`: 수정 전 0/5, 수정 후 5/5. Afterbeat 기록 함수의 실제 소스 및 Quest 후보 카탈로그 검사.
+- 전체 Node 회귀 233/233, JavaScript 272개 구문/리소스 검사, Hub 84개 프로젝트·249개 사이트맵 URL 및 접근성 검사 통과.
+- CODE sandbox 내 Navigator.serviceWorker 오류는 Playwright serviceWorkers 차단 모드에 의한 테스트 환경 경고로 분리했다. 실제 CODE 기능 결함으로 기록하지 않았다.
+- 운영 Firebase Rules, 실제 계정/거래 데이터, Blitz 및 IWannaGetTheFlag 변경 없음. 음원/채보 변경 없음. 출시 승인이나 FWES 점수는 새로 산정하지 않았다.

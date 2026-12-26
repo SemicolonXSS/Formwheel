@@ -159,13 +159,26 @@ let audio, run=null, starting=false, startAttempt=0, feedback="", feedbackUntil=
 let frameId=0,lastGame=null;
 const recordKey="formwheel.afterbeat.records.v2";
 // Preserve previous chart records separately; new charts have different note counts.
-function records(){try{const v=JSON.parse(localStorage.getItem(recordKey)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return {}}}
-function showRecord(){
- const key=$("track").value+":"+$("level").selectedIndex,v=records()[key];
- let legacy;try{legacy=JSON.parse(localStorage.getItem("formwheel.afterbeat.records.v1")||"{}")?.[key]}catch{}
- $("record").textContent=(Number.isFinite(v?.score)?"최고 점수 "+v.score.toLocaleString()+"점 · 최고 정확도 "+(Number.isFinite(v.accuracy)?v.accuracy.toFixed(2):"0.00")+"%":"새 채보 완료 기록 없음")+(Number.isFinite(legacy?.score)?" · 이전 채보 최고 "+legacy.score.toLocaleString()+"점":"");
+let recordNotice="";
+function records(){
+ const raw=localStorage.getItem(recordKey);if(raw===null)return {};
+ const v=JSON.parse(raw);if(!v||typeof v!=="object"||Array.isArray(v))throw Error("invalid record storage");return v;
 }
-function saveRecord(game){const all=records(),key=game.index+":"+game.level,old=all[key],accuracy=(game.counts.PERFECT+game.counts.GOOD*.65)/Math.max(1,game.notes.length)*100;all[key]={score:Math.max(Number.isFinite(old?.score)?old.score:0,game.score),accuracy:Math.max(Number.isFinite(old?.accuracy)?old.accuracy:0,accuracy)};try{localStorage.setItem(recordKey,JSON.stringify(all))}catch{}showRecord()}
+function showRecord(){
+ const key=$("track").value+":"+$("level").selectedIndex;let v;
+ try{v=records()[key]}catch{recordNotice="기기 기록을 읽을 수 없어요. 원본을 보존합니다."}
+ let legacy;try{legacy=JSON.parse(localStorage.getItem("formwheel.afterbeat.records.v1")||"{}")?.[key]}catch{}
+ $("record").textContent=(Number.isFinite(v?.score)?"최고 점수 "+v.score.toLocaleString()+"점 · 최고 정확도 "+(Number.isFinite(v.accuracy)?v.accuracy.toFixed(2):"0.00")+"%":"새 채보 완료 기록 없음")+(Number.isFinite(legacy?.score)?" · 이전 채보 최고 "+legacy.score.toLocaleString()+"점":"")+(recordNotice?" · "+recordNotice:"");
+}
+function saveRecord(game){
+ try{
+  const all=records(),key=game.index+":"+game.level,old=all[key],accuracy=(game.counts.PERFECT+game.counts.GOOD*.65)/Math.max(1,game.notes.length)*100;
+  if(Object.hasOwn(all,key)&&(!old||typeof old!=="object"||Array.isArray(old)||!Number.isFinite(old.score)||!Number.isFinite(old.accuracy)))throw Error("invalid chart record");
+  all[key]={...old,score:Math.max(old?.score||0,game.score),accuracy:Math.max(old?.accuracy||0,accuracy)};
+  localStorage.setItem(recordKey,JSON.stringify(all));recordNotice="";
+ }catch{recordNotice="기기 기록 저장 실패 · 기존 기록을 보존합니다."}
+ showRecord();
+}
 const effects=[];
 function burst(lane,hit){
  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;

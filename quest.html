@@ -12,22 +12,32 @@
 </main><footer>© Formwheel · <a href="./">Hub로 돌아가기</a></footer>
 <script>
 (()=>{"use strict";
-const choices=[["wheel","🎡","Wheel","https://semicolonxss.github.io/Formwheel_Wheel/"],["quiz","❓","Quiz","https://semicolonxss.github.io/Formwheel_Quiz/"],["battle","⚔️","Battle","https://semicolonxss.github.io/Formwheel_Battle/"],["spy","🕵️","Spy","https://semicolonxss.github.io/Formwheel_Spy/"],["reflex","⚡","Reflex","https://semicolonxss.github.io/Formwheel_Reflex/"],["cook","🍳","Cook","https://semicolonxss.github.io/Formwheel_Cook/"],["clicker","👆","Clicker","https://semicolonxss.github.io/Formwheel_Clicker/"],["decode","🔎","Decode","https://semicolonxss.github.io/Formwheel_Decode/"],["check","✅","Check","https://semicolonxss.github.io/Formwheel_Check/"],["form","📝","Form","https://semicolonxss.github.io/Formwheel_Form/"],["time","⏳","Time","https://semicolonxss.github.io/Formwheel_Time/"],["territory","🗺️","Territory","https://semicolonxss.github.io/Formwheel_Territory/"]];
+const choices=[["wheel","🎡","Wheel","https://semicolonxss.github.io/Formwheel_Wheel/"],["quiz","❓","Quiz","https://semicolonxss.github.io/Formwheel_Quiz/"],["bomb","💣","Bomb","https://semicolonxss.github.io/Formwheel_Bomb/"],["spy","🕵️","Spy","https://semicolonxss.github.io/Formwheel_Spy/"],["reflex","⚡","Reflex","https://semicolonxss.github.io/Formwheel_Reflex/"],["cook","🍳","Cook","https://semicolonxss.github.io/Formwheel_Cook/"],["clicker","👆","Clicker","https://semicolonxss.github.io/Formwheel_Clicker/"],["tool","🧰","Tool","https://semicolonxss.github.io/Formwheel_Tool/"],["check","✅","Check","https://semicolonxss.github.io/Formwheel_Check/"],["form","📝","Form","https://semicolonxss.github.io/Formwheel_Form/"],["time","⏳","Time","https://semicolonxss.github.io/Formwheel_Time/"],["territory","🗺️","Territory","https://semicolonxss.github.io/Formwheel_Territory/"]];
 const el=id=>document.getElementById(id);
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")||fallback}catch{return fallback}};
-function counts(){const a=load("fw:hub:home:v1",{}).visits||{};return Object.fromEntries(Object.entries(a).map(([k,v])=>[k,Math.max(0,Number(v?.count)||0)]))}
+const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+const read=(key,fallback)=>{try{const raw=localStorage.getItem(key);if(raw===null)return {value:fallback,ok:true};const value=JSON.parse(raw);if(!isRecord(value))throw Error("invalid record");return {value,ok:true}}catch{return {value:fallback,ok:false}}};
+let storageProblem=false;
+function persist(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{storageProblem=true;return false}}
+function counts(){const source=read("fw:hub:home:v1",{});if(!source.ok)storageProblem=true;const visits=source.value.visits;if(visits!==undefined&&!isRecord(visits)){storageProblem=true;return {}}return Object.fromEntries(Object.entries(visits||{}).map(([k,v])=>[k,Math.min(100000,Math.max(0,Number.isFinite(v?.count)?Math.floor(v.count):0))]))}
 function selection(day){let h=2166136261;for(const c of day)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const pool=[...choices];for(let i=pool.length-1;i>0;i--){h=(Math.imul(h,1664525)+1013904223)>>>0;const j=h%(i+1);[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,3)}
-const key="fw:quest:daily:v1",historyKey="fw:quest:history:v1";let record=null;
+const key="fw:quest:daily:v1",historyKey="fw:quest:history:v1";let record=null,recordWritable=true;
+const loaded=read(key,null);record=loaded.value;recordWritable=loaded.ok&&(!record||typeof record.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(record.day)&&isRecord(record.baseline)&&Object.values(record.baseline).every(v=>Number.isSafeInteger(v)&&v>=0));if(!recordWritable){storageProblem=true;record=null;}
 function render(){
- const day=today(),list=selection(day);if(!record||record.day!==day){record={day,baseline:counts()};localStorage.setItem(key,JSON.stringify(record))}
+ const day=today(),list=selection(day);if(!record||record.day!==day){record={day,baseline:counts()};if(recordWritable&&!storageProblem)persist(key,record)}
  const current=counts(),done=list.filter(([id])=>(current[id]||0)>(record.baseline[id]||0)).length;
  el("day").textContent=day;el("score").textContent=done+" / 3 완료";el("fill").style.width=(done/3*100)+"%";el("reward").textContent="오늘의 탐험 도장: "+done+"개";const grid=el("tasks");grid.replaceChildren();
  for(const [id,emoji,name,url] of list){const completed=(current[id]||0)>(record.baseline[id]||0);const card=document.createElement("article");card.className="task"+(completed?" done":"");const ico=document.createElement("div");ico.className="emoji";ico.textContent=emoji;const title=document.createElement("h3");title.textContent=name+" 탐험";const state=document.createElement("p");state.className="muted";state.textContent=completed?"✓ 오늘 방문 기록 확인":"Hub에서 "+name+" 프로젝트를 열어보세요.";const link=document.createElement("a");link.className="button";link.href="./#projects";link.textContent=completed?"다시 탐험하기 →":"Hub에서 찾기 →";card.append(ico,title,state,link);grid.append(card)}
- const history=load(historyKey,{});history[day]=Math.max(history[day]||0,done);const keys=Object.keys(history).sort().slice(-14);const trimmed=Object.fromEntries(keys.map(k=>[k,history[k]]));localStorage.setItem(historyKey,JSON.stringify(trimmed));el("history").textContent=keys.length?keys.reverse().map(d=>d+" · "+trimmed[d]+"/3").join("   |   "):"아직 기록이 없습니다.";
- el("status").textContent=done===3?"🎉 오늘의 탐험 미션을 모두 완료했어요!":"진행도를 갱신하려면 이 페이지로 돌아오세요. 미션은 처음 열었을 때의 방문 수를 기준으로 계산합니다.";
+ const previous=read(historyKey,{});if(!previous.ok)storageProblem=true;
+ const history=Object.fromEntries(Object.entries(previous.value).filter(([d,v])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isInteger(v)&&v>=0&&v<=3));
+ if(Object.keys(previous.value).some(k=>!Object.hasOwn(history,k)))storageProblem=true;
+ history[day]=Math.max(history[day]||0,done);
+ const keys=Object.keys(history).sort().slice(-14),trimmed=Object.fromEntries(keys.map(k=>[k,history[k]]));
+ if(previous.ok&&recordWritable&&!storageProblem&&Object.keys(previous.value).every(k=>Object.hasOwn(history,k)))persist(historyKey,trimmed);
+ el("history").textContent=keys.length?keys.reverse().map(d=>d+" · "+trimmed[d]+"/3").join("   |   "):"아직 기록이 없습니다.";
+ el("status").textContent=(done===3?"🎉 오늘의 탐험 미션을 모두 완료했어요!":"진행도를 갱신하려면 이 페이지로 돌아오세요. 미션은 처음 열었을 때의 방문 수를 기준으로 계산합니다.")+(storageProblem?" · 이 기기의 저장 기록을 읽거나 저장하지 못했어요. 기존 기록은 보존하고 이번 탭에서만 미션을 표시합니다.":"");
 }
-record=load(key,null);render();document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});window.addEventListener("pageshow",render);setInterval(()=>{if(today()!==record.day)render()},60000);
+render();document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});window.addEventListener("pageshow",render);setInterval(()=>{if(today()!==record.day)render()},60000);
 })();
 </script><script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -36,8 +46,30 @@ import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.
 const cfg={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
 const app=getApps()[0]||initializeApp(cfg),auth=getAuth(app),functions=getFunctions(app);
 const status=document.getElementById("xp-status"),score=document.getElementById("xp"),button=document.getElementById("claim-xp");
-let current=null;
-async function refresh(){button.disabled=true;try{const response=await httpsCallable(functions,"questXPStatus")();if(!current)return;const data=response.data;score.textContent=data.xp+" XP";button.disabled=!!data.claimedToday;button.textContent=data.claimedToday?"✓ 오늘 XP 수령 완료":"오늘의 10 XP 받기";status.textContent=data.claimedToday?"내일 다시 받을 수 있어요.":"오늘의 일일 참여 보상을 받을 수 있어요.";}catch(e){score.textContent="연결 실패";status.textContent="서버 XP 기능이 아직 배포되지 않았거나 접근할 수 없어요. ("+(e.code||"연결 오류")+")";}}
-onAuthStateChanged(auth,user=>{current=user&&!user.isAnonymous?user:null;if(!current){score.textContent="로그인 필요";button.disabled=true;status.textContent="Hub 아래쪽에서 Formwheel ID로 로그인해 주세요.";return}refresh()});
-button.addEventListener("click",async()=>{if(!current)return;button.disabled=true;status.textContent="서버에서 지급 여부를 확인 중…";try{const r=(await httpsCallable(functions,"claimQuestDailyXP")()).data;score.textContent=r.xp+" XP";button.textContent="✓ 오늘 XP 수령 완료";status.textContent=r.awarded?"⭐ 10 XP 지급 완료!":"오늘 XP는 이미 받았어요.";}catch(e){status.textContent="지급 실패: "+(e.code||e.message);await refresh()}});
+let current=null,generation=0,claiming=false;
+const active=(g,uid)=>g===generation&&current?.uid===uid&&auth.currentUser?.uid===uid;
+async function refresh(){
+ const g=generation,uid=current?.uid;if(!uid)return;
+ button.disabled=true;
+ try{
+  const response=await httpsCallable(functions,"questXPStatus")();
+  if(!active(g,uid))return;
+  const data=response.data;score.textContent=data.xp+" XP";button.disabled=claiming||!!data.claimedToday;button.textContent=data.claimedToday?"✓ 오늘 XP 수령 완료":"오늘의 10 XP 받기";status.textContent=data.claimedToday?"내일 다시 받을 수 있어요.":"오늘의 일일 참여 보상을 받을 수 있어요.";
+ }catch(e){if(!active(g,uid))return;score.textContent="연결 실패";status.textContent="서버 XP 기능이 아직 배포되지 않았거나 접근할 수 없어요. ("+(e.code||"연결 오류")+")";}
+}
+onAuthStateChanged(auth,user=>{
+ generation++;claiming=false;button.disabled=true;button.textContent="오늘의 10 XP 받기";
+ current=user&&!user.isAnonymous?user:null;
+ if(!current){score.textContent="로그인 필요";status.textContent="Hub에서 Formwheel ID로 로그인해 주세요.";return}
+ score.textContent="조회 중…";status.textContent="XP 서버 연결 확인 중…";void refresh();
+});
+button.addEventListener("click",async()=>{
+ if(!current||button.disabled||claiming)return;
+ const g=generation,uid=current.uid;claiming=true;button.disabled=true;status.textContent="서버에서 지급 여부를 확인 중…";
+ try{
+  const r=(await httpsCallable(functions,"claimQuestDailyXP")()).data;if(!active(g,uid))return;
+  score.textContent=r.xp+" XP";button.textContent="✓ 오늘 XP 수령 완료";status.textContent=r.awarded?"⭐ 10 XP 지급 완료!":"오늘 XP는 이미 받았어요.";
+ }catch(e){if(!active(g,uid))return;status.textContent="지급 실패: "+(e.code||e.message);claiming=false;await refresh()}
+ finally{if(active(g,uid))claiming=false}
+});
 </script></body></html>

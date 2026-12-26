@@ -101,5 +101,7 @@ jobs:
         run: node tests/browser-smoke.cjs
       - name: Exercise AWARDS guest and member voting across viewports
         run: node tests/awards-guest.browser.cjs
+      - name: Exercise Maker, Quest and Random Lab recovery and account transitions
+        run: node tests/night-audit-20261226.browser.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: node tests/parking.browser.cjs
