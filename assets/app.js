@@ -851,8 +851,10 @@ const reviewStages={
 };
 function reviewStage(name){
   if(!Object.hasOwn(constructionWarnings,name))return "clear";
-  if(["PVP","Scribble"].includes(name))return "test";
-  if(name==="Piano")return "red";
+  if(["PVP","Scribble","Music"].includes(name))return "test";
+  // 2026-12-26: deployed paths + current Rules emulator confirmed permission failures;
+  // Piano creation/read passed but a fresh participant join transaction did not commit.
+  if(["Battle","Risk","GCrown","Time","Chat","Dice Duel","Fate","Quiz","Spy","Wheel Battle","Vault","Piano"].includes(name))return "red";
   return "yellow";
 }
 function matchesReview(name,filter){
@@ -1119,20 +1121,21 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 }
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
-    "Battle": "온라인 방 만들기·참가와 퀴즈 목록 불러오기",
-  "Risk": "온라인 방 만들기·참가",
-  "GCrown": "온라인 방 만들기·참가",
-  "Time": "온라인 방 만들기·참가와 순위표 조회",
-  "Chat": "채팅방·사용자 목록·실시간 메시지",
-  "Dice Duel": "온라인 대결 방 만들기·참가",
-  "Fate": "온라인 대전과 전체 선택 통계",
-  "Quiz": "일반 퀴즈 기록 저장·공유 및 클래식 Battle 방 연결",
-  "Spy": "온라인 방 만들기·참가",
-  "Wheel Battle": "온라인 방 만들기·참가",
-  "Scribble": "라운드 확장 후 문장·그림 릴레이 재검사",
-  "Vault": "온라인 금고 조회·저장",
-  "Marble": "온라인 구슬 대전",
-  "PVP": "온라인 모션·이펙트 및 전리품 재검사",
+  "Battle": "Firebase 온라인 방 만들기·참가 및 퀴즈 목록 접근 차단",
+  "Risk": "Firebase 온라인 방 만들기·참가 권한 차단",
+  "GCrown": "Firebase 온라인 방 만들기·참가 권한 차단",
+  "Time": "Firebase 온라인 방 및 순위표 접근 차단",
+  "Chat": "Firebase 채팅방·사용자 목록·실시간 메시지 접근 차단",
+  "Dice Duel": "Firebase 온라인 대결 방 접근 차단",
+  "Fate": "Firebase 온라인 대전 및 전체 선택 통계 접근 차단",
+  "Quiz": "Firebase 퀴즈 기록 저장·공유 및 클래식 Battle 접근 차단",
+  "Spy": "Firebase 온라인 방 만들기·참가 권한 차단",
+  "Wheel Battle": "Firebase 온라인 방 만들기·참가 권한 차단",
+  "Scribble": "라운드 확장 후 문장·그림 릴레이 실전 테스트",
+  "Vault": "Firebase 온라인 금고 조회·저장 권한 차단",
+  "PVP": "온라인 모션·이펙트 및 전리품 실전 테스트",
+  "Piano": "방 생성·조회 테스트 통과, 신규 참가 트랜잭션 수정 필요",
+  "Music": "곡 저장·순위표 에뮬레이터 통과 · 운영 등록 실전 검증 대기",
 };
 
 const modeFilter = document.getElementById("modeFilter");

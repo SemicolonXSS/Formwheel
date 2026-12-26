@@ -87,14 +87,14 @@ for(const [name,stage,points] of [["TWO","clear",0],
  ["Pulse","clear",0],
  ["PVP","test",-2],
  ["Scribble","test",-2],
- ["Music","clear",0],
+ ["Music","test",-2],
  ["Check","clear",0],
  ["Whiteboard","clear",0],
  ["Paint","clear",0],
  ["Reflex","clear",0],
- ["Quiz","yellow",-7],
- ["Piano","clear",0],
- ["Balance","clear",0],
+ ["Quiz","red",-15],
+ ["Piano","red",-15],
+ ["Balance","clear",0],["Marble","clear",0],["Battle","red",-15],["Risk","red",-15],["GCrown","red",-15],["Time","red",-15],["Chat","red",-15],["Dice Duel","red",-15],["Fate","red",-15],["Spy","red",-15],["Wheel Battle","red",-15],["Vault","red",-15],
  ["Form","clear",0],["Vote","clear",0],["Escape","clear",0]]){
  const penalty=evalIn(`formRankEvaluate({name:'${name}',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.filter(p=>p.label.startsWith('Firebase 점검 공지'))`);
  assert.equal(penalty.length,points?1:0,`${name}: Firebase notice penalty count`);
