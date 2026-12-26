@@ -7,7 +7,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
  const base='http://127.0.0.1:'+server.address().port+'/Formwheel/';
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM}:{})});
  try{
- for(const [width,height,theme] of [[1280,844,'collection-semicolon'],[1280,844,null],[1640,874,'collection-semicolon'],[1280,844,'level2-astral-bloom'],[390,844,'collection-semicolon'],[320,740,'collection-semicolon'],[768,1024,null],[844,390,null],[1440,900,null]]){
+ for(const [width,height,theme] of [[1440,900,'collection-cotton-candy'],[390,844,'collection-cotton-candy'],[1280,844,'collection-semicolon'],[1280,844,null],[1640,874,'collection-semicolon'],[1280,844,'level2-astral-bloom'],[390,844,'collection-semicolon'],[320,740,'collection-semicolon'],[768,1024,null],[844,390,null],[1440,900,null]]){
   const mobile=width<700||width===844,context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',reducedMotion:'reduce'});
   if(theme)await context.addInitScript(theme=>localStorage.setItem('formwheel_rapid_shop_beta_v1',JSON.stringify({purchases:[{theme,refunded:false}],equipped:theme})),theme);
   await context.route('**/*',route=>{const url=route.request().url();if(url.startsWith(base))return route.continue();if(url.startsWith('https://semicolonxss.github.io/Formwheel/')){const file=localFile(url);if(file)return route.fulfill({path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});}return route.abort()});
@@ -29,6 +29,11 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.evaluate(()=>{const $=id=>document.getElementById(id);$('fw-live-count').textContent='12명';$('fw-live-peak').textContent='12명';$('fw-total-visitor-count').textContent='1,248명';$('fw-live-note').textContent='모든 게임 포함 · 연결됨';$('fw-total-visitor-note').textContent='공개 집계 · 17:10 KST';const host=$('fw-live-presence');const button=document.createElement('button');button.textContent='확인';host.append(button);const notice=document.createElement('div');notice.id='fw-country-notice';notice.style.cssText='font:10px/1.4 system-ui;color:inherit;background:transparent;padding:0;margin:2px 0 6px;max-width:100%;text-align:center;overflow-wrap:anywhere';notice.append('국가 통계 자동 집계 · ipapi.co IP 기반 국가 확인 · ');const a=document.createElement('a');a.href='./privacy.html';a.textContent='개인정보 안내';const b=document.createElement('button');b.textContent='자동 집계 끄기';notice.append(a,b);host.insertAdjacentElement('afterend',notice);});
   await page.waitForTimeout(150);const after=await measure();
   for(const key of ['#fw4-featured','#fw-daily-pick','#fw-playfirst-events','#cards'])assert.ok(Math.abs(after[key][0]-before[key][0])<=1,'delayed presence must not move '+key+' '+JSON.stringify({width,before,after}));
+  const strip=page.locator('#fw-presence-slot');
+  const shape=await strip.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,innerBackground:getComputedStyle(el.querySelector('#fw-live-presence')).backgroundColor}));
+  assert.ok(shape.width<=900.1&&shape.height<=(width<=700?170:115),JSON.stringify({width,theme,shape}));
+  assert.equal(shape.innerBackground,'rgba(0, 0, 0, 0)');
+  if(process.env.FW_STATS_SCREENSHOT&&theme==='collection-cotton-candy')await strip.screenshot({path:'/tmp/fw-compact-'+width+'.png'});
   const rapid=page.locator('#fw-nav-rapid');
   assert.equal(await rapid.getAttribute('href'),'https://semicolonxss.github.io/Formwheel_Clicker/rapid-shop.html');
   assert.equal(await rapid.isVisible(),true);

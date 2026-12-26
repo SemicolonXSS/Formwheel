@@ -29,8 +29,8 @@ test('fixed navigation clearance follows resize, layout switch, and current meas
  assert.match(css,/#fw-main-content > #fw-horizon-nav a:focus-visible\{[^}]*outline-offset:-4px/);
 });
 test('HUB CSS and JS cache versions agree, accessibility options remain available',()=>{
- assert.match(html,/hub-play-first\.css\?v=20261226-stable-palette/);
- assert.match(html,/hub-play-first\.js\?v=20261226-stable-palette/);
+ assert.match(html,/hub-play-first\.css\?v=20261226-compact-stats/);
+ assert.match(html,/hub-play-first\.js\?v=20261226-compact-stats/);
  assert.match(html,/id="fw-hub-keyboard-skip" href="#fw-main-content"/);
  assert.match(html,/<main id="fw-main-content" tabindex="-1">/);
  assert.match(css,/body\.fw-v2-reduced #fw-main-content \.fw-playfirst-card\{transition:none!important;transform:none!important\}/);
