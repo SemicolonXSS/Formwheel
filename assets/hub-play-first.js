@@ -2,10 +2,12 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),root=document.documentElement,select=$('fw-playfirst-layout');
+const navSelect=$('fw-playfirst-nav-layout');
 const normalized=()=>window.FormwheelSettings?.read?.().hubLayout==='list'?'list':'grid';
-function sync(){const value=normalized();root.dataset.fwHubLayout=value;if(select)select.value=value;}
+function sync(){const value=normalized();root.dataset.fwHubLayout=value;if(select)select.value=value;const direction=window.FormwheelSettings?.read?.().hubNavLayout==='vertical'?'vertical':'horizontal';root.dataset.fwHubNavLayout=direction;if(navSelect)navSelect.value=direction;}
 sync();window.addEventListener('fw-settings-v2-changed',sync);
 select?.addEventListener('change',()=>{const value=select.value==='list'?'list':'grid';const result=window.FormwheelSettings?.write?.({hubLayout:value});if(result?.ok){sync();$('fw-playfirst-layout-status').textContent='이 기기에 보기 방식 저장 완료';}else{root.dataset.fwHubLayout=value;select.value=value;$('fw-playfirst-layout-status').textContent='저장할 수 없어 이번 방문에만 적용됩니다.';}window.dispatchEvent(new Event('fw-hub-display-changed'));});
+navSelect?.addEventListener('change',()=>{const value=navSelect.value==='vertical'?'vertical':'horizontal';const result=window.FormwheelSettings?.write?.({hubNavLayout:value});if(result?.ok){sync();$('fw-playfirst-nav-layout-status').textContent='이 기기에 메뉴 바 방향 저장 완료';}else{root.dataset.fwHubNavLayout=value;navSelect.value=value;$('fw-playfirst-nav-layout-status').textContent='저장할 수 없어 이번 방문에만 적용됩니다.';}window.dispatchEvent(new Event('fw-hub-display-changed'));});
 $('fw-playfirst-random')?.addEventListener('click',()=> $('fw-nav-solo')?.click());
 // Header login invokes the already-registered production Google login handler.
 // While auth is loading, the original account panel is the accessible fallback.
@@ -23,6 +25,6 @@ if(header){measureHeader();if(typeof ResizeObserver==='function')new ResizeObser
 const search=$('search'),nav=document.getElementById('fw-horizon-nav');let globalSearch=false;
 function searchState(){document.body.dataset.fwHubSearching=String(!!search?.value.trim());}
 searchState();
-search?.addEventListener('input',()=>{const query=search.value.trim();if(query){if(document.body.dataset.horizonView!=='home')nav?.querySelector('[data-horizon-view="home"]')?.click();if(!globalSearch){document.querySelector('.categoryButtons [data-filter="all"]')?.click();globalSearch=true;}}else if(globalSearch){globalSearch=false;if(document.body.dataset.horizonView==='home')document.querySelector('.categoryButtons [data-filter="game"]')?.click();}searchState();},true);
+search?.addEventListener('input',()=>{const query=search.value.trim();if(query){if(document.body.dataset.horizonView!=='home')nav?.querySelector('[data-horizon-view="home"]')?.click();if(!globalSearch){document.querySelector('.categoryButtons [data-filter="all"]')?.click();globalSearch=true;}}else if(globalSearch){globalSearch=false;if(document.body.dataset.horizonView==='home')document.querySelector('.categoryButtons [data-filter="all"]')?.click();}searchState();},true);
 nav?.addEventListener('click',searchState);window.addEventListener('popstate',searchState);window.addEventListener('hashchange',searchState);
 })();

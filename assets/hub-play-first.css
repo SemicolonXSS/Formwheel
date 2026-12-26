@@ -60,6 +60,24 @@ body[data-horizon-view="home"][data-fw-hub-searching="true"] #fw-main-content > 
 /* The shared premium theme styles layer all body children as relative.
    Preserve the Hub header's sticky positioning and stacking without changing other projects. */
 body[data-fw-global-theme] > header{position:sticky;top:0;z-index:1000}
-/* Desktop navigation follows the sticky header; mobile keeps the fixed bottom tabs. */
-@media(min-width:701px){#fw-main-content > #fw-horizon-nav a{max-width:none}#fw-main-content > #fw-horizon-nav{position:sticky;top:calc(var(--fw-playfirst-header-height,110px) + 5px);z-index:950;padding:5px 0;background:var(--pf-panel);border:1px solid var(--pf-line);border-radius:12px;box-sizing:border-box}#projects,#fw-horizon-library,#fw-next-recent,#fw-favorites-panel{scroll-margin-top:calc(var(--fw-playfirst-header-height,110px) + 72px)}}
-@media(orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse){#fw-main-content > #fw-horizon-nav{inset:auto 0 0!important;position:fixed!important;z-index:1001}}
+/* Unified fixed navigation. Keep the bottom bar clear of page controls on all devices. */
+body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;}
+#fw-main-content{z-index:auto!important}
+#fw-main-content > #fw-horizon-nav{position:fixed!important;inset:auto 0 0!important;transform:none!important;width:min(100%,840px)!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0 auto!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;gap:5px;flex-direction:row;justify-content:center;overflow:visible;border:1px solid var(--pf-line)!important;border-bottom:0!important;border-radius:18px 18px 0 0;background:var(--pf-panel)!important;box-shadow:0 -6px 25px #102a2430;z-index:1100;box-sizing:border-box}
+#fw-main-content > #fw-horizon-nav a{flex:1 1 0;max-width:none;min-width:0;min-height:55px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:normal;font-size:12px;line-height:1.2;border-radius:11px;text-align:center}
+#fw-main-content > #fw-horizon-nav .fw4-icon{font-size:21px;line-height:1}
+body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a{background:var(--pf-panel)!important;border-color:transparent!important}
+body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a,body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a span{color:var(--pf-ink)!important}
+body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a[aria-current="page"]{background:#d9f3e8!important;border-color:#a4d8c4!important}
+body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a[aria-current="page"],body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a[aria-current="page"] span{color:#105b49!important}
+body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a:hover{background:var(--pf-soft)!important}
+#projects,#fw-horizon-library,#fw-next-recent,#fw-favorites-panel{scroll-margin-top:calc(var(--fw-playfirst-header-height,110px) + 12px)}
+@media(max-width:700px){#fw-main-content > #fw-horizon-nav{padding-inline:4px!important;gap:2px;border-radius:12px 12px 0 0}#fw-main-content > #fw-horizon-nav a{font-size:10px;min-height:48px}#fw-main-content > #fw-horizon-nav .fw4-icon{font-size:18px}}
+/* Vertical option: keep the left rail below the header and reserve its own column. */
+html[data-fw-hub-nav-layout="vertical"]{--fw-hub-rail:88px}
+html[data-fw-hub-nav-layout="vertical"] body{padding-bottom:0!important}
+html[data-fw-hub-nav-layout="vertical"] #fw-main-content{width:calc(100% - var(--fw-hub-rail))!important;margin-inline-start:max(var(--fw-hub-rail),calc((100% + var(--fw-hub-rail) - 1160px)/2))!important;margin-inline-end:auto!important}
+html[data-fw-hub-nav-layout="vertical"] #fw-main-content > #fw-horizon-nav{inset:calc(var(--fw-playfirst-header-height,110px) + 8px) auto 8px 4px!important;width:calc(var(--fw-hub-rail) - 8px)!important;max-height:none!important;height:auto!important;margin:0!important;padding:5px!important;flex-direction:column;justify-content:flex-start;gap:6px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--pf-line)!important;border-radius:14px;box-shadow:2px 3px 12px #102a2426}
+html[data-fw-hub-nav-layout="vertical"] #fw-main-content > #fw-horizon-nav a{flex:0 0 auto;width:100%;min-height:54px}
+@media(max-width:700px){html[data-fw-hub-nav-layout="vertical"]{--fw-hub-rail:60px}html[data-fw-hub-nav-layout="vertical"] #fw-main-content > #fw-horizon-nav{padding:3px!important;gap:3px}html[data-fw-hub-nav-layout="vertical"] #fw-main-content > #fw-horizon-nav a{min-height:48px}html[data-fw-hub-nav-layout="vertical"] #fw-playfirst-intro.hero{flex-wrap:wrap}html[data-fw-hub-nav-layout="vertical"] #fw-playfirst-intro .fw-playfirst-intro-copy{flex-basis:100%}}
+@media(max-width:480px){html[data-fw-hub-nav-layout="vertical"] #fw-main-content #cards.cards{grid-template-columns:minmax(0,1fr)!important}html[data-fw-hub-nav-layout="vertical"] .fw-playfirst-featured{grid-template-columns:minmax(0,1fr)}}

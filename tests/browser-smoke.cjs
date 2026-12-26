@@ -79,7 +79,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await p.locator('#fw-daily-pick').isVisible(),true);
    assert.equal(await p.locator('.fw-playfirst-card:visible').count(),4);
    assert.ok(await p.locator('.fw-playfirst-card.parking').getAttribute('href').then(h=>h.endsWith('/parking.html')));
-   assert.equal(await p.locator('#cards>.card:visible').count(),43);
+   assert.equal(await p.locator('#cards>.card:visible').count(),71);
    assert.equal(await p.locator('header #search').count(),1);
    assert.equal(await p.locator('header .fw-header-login-link').isVisible(),true);if(width<700)assert.equal(await p.locator('header nav #fw-vk-toggle').count(),1);
    await p.evaluate(()=>{const login=document.getElementById('fw-id-login');login.hidden=false;login.disabled=false;login.addEventListener('click',()=>window.__loginClicks=(window.__loginClicks||0)+1);});
@@ -94,10 +94,11 @@ const server=http.createServer((req,res)=>{
    assert.equal(await p.locator('#cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<900?2:3);
    const art=await p.locator('#cards .fw-card-thumbnail img').first().evaluate(el=>({ratio:el.getBoundingClientRect().width/el.getBoundingClientRect().height,fit:getComputedStyle(el).objectFit}));assert.ok(Math.abs(art.ratio-1200/630)<0.04,JSON.stringify(art));assert.equal(art.fit,'contain');
    await p.locator('header #search').fill('CODE');assert.ok(await p.locator('#cards>.card:visible').filter({hasText:'CODE'}).count()>0);await p.locator('header #search').fill('Parking');assert.equal(await p.locator('#cards>.card:visible').count(),1);assert.match(await p.locator('#cards>.card .fw-maturity-caption').textContent(),/8.50/);
-   const pin=p.locator('#cards [data-fw-pin="FORM PARKING"]');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'true');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'false');await p.locator('header #search').fill('');assert.equal(await p.locator('#cards>.card:visible').count(),43);
+   const pin=p.locator('#cards [data-fw-pin="FORM PARKING"]');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'true');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'false');await p.locator('header #search').fill('');assert.equal(await p.locator('#cards>.card:visible').count(),71);
    await p.evaluate(()=>window.scrollTo(0,0));
    if(process.env.FORMWHEEL_SCREENSHOTS)await p.screenshot({path:'/tmp/formwheel-playfirst-'+width+'.png'});
-   if(width>=701){const n=p.locator('#fw-horizon-nav');assert.equal(await n.evaluate(el=>getComputedStyle(el).position),'sticky');await p.evaluate(()=>window.scrollTo({top:1000,behavior:'instant'}));await p.waitForTimeout(100);const placement=await p.evaluate(()=>({header:document.querySelector('header').getBoundingClientRect().bottom,nav:document.getElementById('fw-horizon-nav').getBoundingClientRect().top,y:scrollY}));assert.ok(placement.y>500&&placement.nav>=placement.header&&placement.nav<=placement.header+12,JSON.stringify(placement));await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))}else assert.equal(await p.locator('#fw-horizon-nav').evaluate(el=>getComputedStyle(el).position),'fixed');
+   const n=p.locator('#fw-horizon-nav');assert.equal(await n.evaluate(el=>getComputedStyle(el).position),'fixed');await p.evaluate(()=>window.scrollTo({top:1000,behavior:'instant'}));await p.waitForTimeout(100);assert.ok(await n.evaluate(el=>Math.abs(el.getBoundingClientRect().bottom-innerHeight)<=2));await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+
    await p.mouse.move(0,0);
    const controls=await p.evaluate(()=>[...document.querySelectorAll('header > nav > a:not([hidden]),#fw-settings-button,header > .fw-header-login-link,header > .fw-profile-trigger,.fw4-actions > a,#fw-horizon-home-banners > a')].filter(el=>el.getClientRects().length).map(el=>{const c=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:c.backgroundColor,color:c.color,radius:c.borderRadius}}));
    assert.ok(controls.length>=8);

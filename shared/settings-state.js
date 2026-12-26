@@ -2,8 +2,8 @@
 (()=>{
 'use strict';
 const KEY='fw.settings.v2';
-const defaults={animation:'normal',sound:true,start:'hub',notifications:{achievement:true,reward:true,update:false,event:false},performance:'auto',reducedMotion:false,highContrast:false,density:'normal',font:'normal',recommend:true,largeControls:false};
-const enums={animation:['off','low','normal','high'],start:['hub','recent','favorites'],performance:['auto','saving','balanced','high'],density:['spacious','normal','compact'],font:['small','normal','large']};
+const defaults={animation:'normal',sound:true,start:'hub',notifications:{achievement:true,reward:true,update:false,event:false},performance:'auto',reducedMotion:false,highContrast:false,density:'normal',font:'normal',recommend:true,largeControls:false,hubNavLayout:"horizontal"};
+const enums={animation:['off','low','normal','high'],start:['hub','recent','favorites'],performance:['auto','saving','balanced','high'],density:['spacious','normal','compact'],font:['small','normal','large'],hubNavLayout:['horizontal','vertical']};
 const record=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
 function normalize(value){
  const raw=record(value),next={...defaults,...raw,notifications:{...defaults.notifications,...record(raw.notifications)}};

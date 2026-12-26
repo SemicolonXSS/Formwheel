@@ -15,18 +15,26 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.goto(base+'index.html?utm_source=chatgpt'+(theme?'&fwTheme='+theme:''),{waitUntil:'load'});
   if(theme)await page.waitForFunction(theme=>document.body.dataset.fwGlobalTheme===theme,theme);
   await page.locator('#fw-a21 details').evaluate(el=>el.open=true);
-  const read=()=>page.evaluate(()=>{const header=document.querySelector('body > header'),nav=document.getElementById('fw-horizon-nav'),h=header.getBoundingClientRect(),n=nav.getBoundingClientRect(),last=nav.lastElementChild.getBoundingClientRect();return {scroll:scrollY,headerPosition:getComputedStyle(header).position,headerTop:h.top,headerBottom:h.bottom,navTop:n.top,navBottom:n.bottom,navPosition:getComputedStyle(nav).position,navRight:n.right,lastRight:last.right,innerHeight,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}});
+  const read=()=>page.evaluate(()=>{const header=document.querySelector('body > header'),nav=document.getElementById('fw-horizon-nav'),h=header.getBoundingClientRect(),n=nav.getBoundingClientRect(),last=nav.lastElementChild.getBoundingClientRect();return {scroll:scrollY,headerPosition:getComputedStyle(header).position,headerTop:h.top,headerBottom:h.bottom,navTop:n.top,navBottom:n.bottom,navPosition:getComputedStyle(nav).position,navRight:n.right,navLeft:n.left,lastRight:last.right,mainLeft:document.getElementById("fw-main-content").getBoundingClientRect().left,innerHeight,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}});
   for(const top of [300,900,1800]){
    await page.evaluate(top=>window.scrollTo({top,behavior:'instant'}),top);await page.waitForTimeout(100);const actual=await read();console.log(width,theme||'default',top,JSON.stringify(actual));
    assert.ok(actual.scroll>100,'page scrolled');
    assert.equal(actual.headerPosition,'sticky','header must remain sticky even when shared premium themes load');
    assert.ok(Math.abs(actual.headerTop)<=1,JSON.stringify(actual));
-   if(mobile){assert.equal(actual.navPosition,'fixed');assert.ok(Math.abs(actual.navBottom-actual.innerHeight)<=2,JSON.stringify(actual));}
-   else{assert.equal(actual.navPosition,'sticky');assert.ok(actual.navTop>=actual.headerBottom-1&&actual.navTop<=actual.headerBottom+8,JSON.stringify(actual));assert.ok(actual.navRight-actual.lastRight<12,'navigation buttons should fill the bar');}
+   assert.equal(actual.navPosition,'fixed');assert.ok(Math.abs(actual.navBottom-actual.innerHeight)<=2,JSON.stringify(actual));assert.ok(actual.navRight-actual.lastRight<12,'navigation buttons should fill the bar');
    assert.ok(actual.scrollWidth<=actual.clientWidth+1);
   }
   await page.locator('#fw-horizon-nav [data-horizon-view="game"]').click();assert.equal(await page.locator('#fw-horizon-nav [data-horizon-view="game"]').getAttribute('aria-current'),'page');
   await page.locator('#fw-horizon-nav [data-horizon-view="home"]').click();assert.equal(await page.locator('#fw-horizon-nav [data-horizon-view="home"]').getAttribute('aria-current'),'page');
+  const total=await page.locator('#cards>.card:visible').count();assert.equal(total,71);
+  await page.locator('#fw-settings-button').click();await page.locator('[data-fw21="appearance"]').click();
+  const select=page.getByLabel('메뉴 바 방향',{exact:true});assert.equal(await select.inputValue(),'horizontal');await select.selectOption('vertical');await page.keyboard.press('Escape');
+  await page.evaluate(()=>window.scrollTo({top:1000,behavior:'instant'}));await page.waitForTimeout(100);let actual=await read();assert.equal(actual.navPosition,'fixed');assert.ok(actual.navLeft<=6&&actual.navRight<=actual.mainLeft+1&&actual.navTop>=actual.headerBottom-1,JSON.stringify(actual));assert.ok(actual.scrollWidth<=actual.clientWidth+1,JSON.stringify(actual));
+  await page.reload({waitUntil:'load'});assert.equal(await page.locator('html').getAttribute('data-fw-hub-nav-layout'),'vertical');
+  await page.locator('#fw-horizon-nav [data-horizon-view="tool"]').click();assert.ok(await page.locator('#cards>.card:visible').count()<total);
+  await page.locator('#fw-horizon-nav [data-horizon-view="home"]').click();assert.equal(await page.locator('#cards>.card:visible').count(),total);
+  await page.locator('#fw-settings-button').click();await page.locator('[data-fw21="appearance"]').click();await select.selectOption('horizontal');await page.keyboard.press('Escape');
+  actual=await read();assert.ok(Math.abs(actual.navBottom-actual.innerHeight)<=2);
   assert.deepEqual(errors,[]);await context.close();
  }
  }finally{await browser.close();}

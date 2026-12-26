@@ -62,17 +62,28 @@ const server=http.createServer((req,res)=>{
    if(mobile)await page.locator('#mobileMenu').tap();
    await page.locator('#mode').selectOption('shift');
    assert.equal(await page.locator('#shiftStage option').count(),30);
+   assert.equal(await page.locator('#stageSetting').isVisible(),false);
+   assert.equal(await page.locator('#shiftSetting').isVisible(),true);
+   const shiftSettings=await page.evaluate(()=>[...document.querySelectorAll('.settings :is(select,button)')].filter(b=>b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {id:b.id,left:r.left,right:r.right,top:r.top,bottom:r.bottom}}));
+   for(const [i,a] of shiftSettings.entries())for(const b of shiftSettings.slice(i+1))assert.ok(a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5,'overlapping SHIFT settings at '+width+': '+a.id+' '+b.id);
+   assert.equal(await page.locator('.settings button[aria-label="체크포인트"]').isVisible(),false);
+
    assert.match(await page.locator('#mode option[value=shift]').textContent(),/30/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
    await page.locator('#shiftStage').selectOption('29');
    assert.match(await page.locator('#stageTitle').textContent(),/30\/30/);
-   assert.match(await page.locator('#stageSub').textContent(),/0\/4 주차/);
+   assert.match(await page.locator('#stageSub').textContent(),/0\/5 주차/);
    await page.locator('#shiftStage').selectOption('2');
    if(mobile)await page.locator('#mobileOpen').tap();
    assert.match(await page.locator('#stageSub').textContent(),/배송 트럭/);
    if(mobile)await page.locator('#shiftSwitch').tap();else await page.keyboard.press('v');
    assert.match(await page.locator('#stageSub').textContent(),/SUV/);
    assert.ok(await page.locator('#shiftSwitch').isVisible());
+   assert.equal(await page.locator('#vehicle').inputValue(),'2');
+   assert.equal(await page.locator('.stagebar button[aria-label="체크포인트"]').isVisible(),false);
+   const shiftButtons=await page.evaluate(()=>[...document.querySelectorAll('#gamePanel :is(.stagebar,.controls) button')].filter(b=>b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}}));
+   for(const [i,a] of shiftButtons.entries()){assert.ok(a.left>=-1&&a.right<=width+1);for(const b of shiftButtons.slice(i+1))assert.ok(a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5,'overlapping SHIFT controls at '+width);}
+
    assert.equal(await page.locator('#aiDemo').isVisible(),false);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
    if(mobile)await page.locator('#mobileMenu').tap();
