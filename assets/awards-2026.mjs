@@ -5,15 +5,28 @@ import {candidates,labels,phase,searchCandidates,tally,ranking} from './awards-2
 const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",storageBucket:"formwheel.firebasestorage.app",messagingSenderId:"431583088241",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
 const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp(config),auth=getAuth(app),db=getDatabase(app);
 const R=path=>ref(db,'formwheelV2/awards/2026/'+path), $=id=>document.getElementById(id);
-let user=null,admin=false,offset=0,clock=false,online=false,selected='',saved='',voteReady=false,busy=false,stopVote=()=>{},stopResults=null,results=null,generation=0,lastPhase='',authChecked=false,guestAttempted=false,guestPending=false;
+let user=null,admin=false,offset=0,clock=false,online=false,selected='',saved='',voteReady=false,busy=false,stopVote=()=>{},stopResults=null,results=null,generation=0,lastPhase='',authChecked=false,authPending=false;
 const say=t=>$('message').textContent=t;
 const error=e=>/permission[_-]denied/i.test(e?.code||e?.message||'')?'권한이 없거나 Firebase Rules가 아직 적용되지 않았습니다.':'연결 또는 요청 실패. 다시 시도해 주세요.';
 const current=()=>clock?phase(Date.now()+offset):'loading';
 const signed=()=>!!user&&auth.currentUser?.uid===user.uid;
+async function withAuthAction(action){
+ if(!authChecked||authPending||busy)return;
+ authPending=true;sync();
+ try{await action()}finally{authPending=false;sync()}
+}
 async function connectGuest(){
- if(!authChecked||auth.currentUser||guestPending||guestAttempted||!online||current()!=='open')return;
- guestAttempted=true;guestPending=true;$('account').textContent='게스트 연결 중…';
- try{await setPersistence(auth,browserLocalPersistence);if(!auth.currentUser)await signInAnonymously(auth)}catch(e){$('account').textContent='게스트 연결 실패 · Google 로그인 또는 새로고침';say(e?.code==='auth/operation-not-allowed'?'Firebase Console에서 익명 인증을 활성화해야 합니다.':'게스트 인증 실패. 다시 시도해 주세요.')}finally{guestPending=false;sync()}
+ if(auth.currentUser||!online||current()!=='open')return;
+ await withAuthAction(async()=>{
+  say('게스트 연결 중…');
+  try{
+   await setPersistence(auth,browserLocalPersistence);
+   if(!auth.currentUser)await signInAnonymously(auth);
+   say('게스트로 참여할 수 있습니다.');
+  }catch(e){
+   say(e?.code==='auth/operation-not-allowed'?'Firebase Console에서 익명 인증을 활성화해야 합니다.':'게스트 인증 실패. 저장소 및 네트워크를 확인하거나 Google 로그인을 이용해 주세요.');
+  }
+ });
 }
 function draw(){
  const list=$('candidates'),items=searchCandidates($('search').value,$('category').value);
@@ -34,9 +47,16 @@ function sync(){
  $('phase').textContent=state==='open'?'🟢 투표 진행 중 · 12월 31일까지':state==='closed'?'투표 마감 · 2026년 기록':state==='before'?'12월 26일 투표 시작':'서버 시간 확인 중…';
  $('selection').textContent=p?'선택: '+p.name:'선택된 프로젝트 없음';
  $('submit').textContent=saved?(saved===selected?'투표 완료':'투표 변경'):'투표하기';
- $('submit').disabled=state!=='open'||!signed()||!voteReady||!online||busy||!p||selected===saved;
+ $('submit').disabled=state!=='open'||!signed()||!voteReady||!online||busy||authPending||!p||selected===saved;
  $('publish').hidden=!(state==='closed'&&admin&&!results);
- $('publish').disabled=busy||!online;
+ $('publish').disabled=busy||authPending||!online;
+ $('guest').hidden=!!user||state!=='open';
+ $('guest').disabled=!authChecked||!!auth.currentUser||!online||authPending||busy;
+ $('login').hidden=!!user&&!user.isAnonymous;
+ $('login').disabled=!authChecked||authPending||busy||!online;
+ $('logout').hidden=!user||user.isAnonymous;
+ $('logout').disabled=authPending||busy||!voteReady||(state==='open'&&!!saved);
+
 }
 function renderResults(){
  const winners=$('winners'),ranks=$('ranks');winners.replaceChildren();ranks.replaceChildren();
@@ -53,7 +73,7 @@ function renderResults(){
 function refresh(){
  const state=current();
  if(state!==lastPhase){lastPhase=state;if(state==='closed'&&!stopResults){stopResults=onValue(R('results'),s=>{results=s.val();renderResults()},e=>{$('resultStatus').textContent=error(e)})}}
- sync();void connectGuest();
+ sync();
 }
 onValue(ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0;clock=true;refresh()},()=>say('서버 시간을 확인하지 못했습니다.'));
 onValue(ref(db,'.info/connected'),s=>{online=s.val()===true;refresh()});
@@ -62,15 +82,37 @@ onIdTokenChanged(auth,async u=>{
  const sameUid=!!u&&user?.uid===u.uid,fromGuestInit=!user&&u?.isAnonymous,previousSelection=selected;
  const g=++generation;stopVote();stopVote=()=>{};user=u;authChecked=true;admin=false;voteReady=false;saved='';selected=sameUid||fromGuestInit||!u?previousSelection:'';
  $('login').hidden=!!u&&!u.isAnonymous;$('logout').hidden=!u||u.isAnonymous;
- $('account').textContent=u?(u.isAnonymous?'게스트 참여 중 · 로그인 없이 투표 가능':'로그인됨 · '+(u.displayName||'Formwheel ID')):'게스트 연결 대기 중…';
- $('login').textContent=u?.isAnonymous?'Google 계정 연결':'Google 로그인';
+ $('account').textContent=u?(u.isAnonymous?'게스트 참여 중 · 로그인 없이 투표 가능':'로그인됨 · '+(u.displayName||'Formwheel ID')):'게스트 참여 또는 Google 로그인을 선택하세요.';
+ $('login').textContent=u?.isAnonymous?'Google 계정 연결 (신규)':'Google 로그인';
  draw();
- if(!signed()){void connectGuest();return}
+ if(!signed())return;
  stopVote=onValue(R('ballots/'+u.uid),s=>{if(g!==generation)return;const previous=saved;saved=s.val()||'';if((!voteReady&&!selected)||selected===previous)selected=saved;voteReady=true;draw()},e=>{if(g===generation){voteReady=false;say(error(e));sync()}});
  try{const token=(await u.getIdTokenResult()).claims;if(g!==generation)return;admin=!u.isAnonymous&&(token.admin===true||token.producer===true||(token.email==='not404spam@gmail.com'&&token.email_verified===true));sync()}catch{}
 });
-$('login').onclick=async()=>{if(guestPending)return;guestPending=true;try{const provider=new GoogleAuthProvider();if(auth.currentUser?.isAnonymous){await linkWithPopup(auth.currentUser,provider)}else{await signInWithPopup(auth,provider)}}catch(e){say(e?.code==='auth/credential-already-in-use'?'이미 등록된 Google 계정입니다. 기존 계정으로 참여하려면 HUB에서 로그인해 주세요.':'로그인 실패. 팝업 허용 여부를 확인해 주세요.')}finally{guestPending=false;void connectGuest()}};
-$('logout').onclick=()=>{guestAttempted=false;signOut(auth).catch(e=>say(error(e)))};
+$('guest').onclick=()=>void connectGuest();
+$('login').onclick=()=>void withAuthAction(async()=>{
+ const active=auth.currentUser;
+ try{
+  const provider=new GoogleAuthProvider();
+  if(active?.isAnonymous){
+   // Never sign in with an existing credential after a failed link: it would
+   // strand the anonymous ballot and could count the same person twice.
+   const result=await linkWithPopup(active,provider);
+   if(result.user.uid!==active.uid)throw Error('UID changed unexpectedly');
+   say('Google 계정 연결 완료. 기존 UID와 투표가 유지됩니다.');
+  }else if(!active){
+   await setPersistence(auth,browserLocalPersistence);
+   if(!auth.currentUser){await signInWithPopup(auth,provider);say('Google 로그인 완료.')}
+  }
+ }catch(e){
+  const conflict=['auth/credential-already-in-use','auth/email-already-in-use','auth/account-exists-with-different-credential','auth/provider-already-linked'].includes(e?.code);
+  say(conflict?'이미 사용 중인 Google 계정입니다. 중복 투표 방지를 위해 기존 계정으로 전환하지 않습니다. 현재 게스트 UID와 투표를 유지합니다.':'로그인 또는 계정 연결 실패. 현재 투표는 유지됩니다. 팝업 및 네트워크를 확인해 주세요.');
+ }
+});
+$('logout').onclick=()=>void withAuthAction(async()=>{
+ if(!signed()||user.isAnonymous||!voteReady||(current()==='open'&&saved))return;
+ try{await signOut(auth);say('로그아웃되었습니다.')}catch(e){say(error(e))}
+});
 $('retry').onclick=()=>location.reload();
 $('search').oninput=draw;$('category').onchange=draw;
 $('submit').onclick=async()=>{
@@ -79,7 +121,7 @@ $('submit').onclick=async()=>{
  try{await set(R('ballots/'+uid),id);if(g===generation){saved=id;say('투표가 저장되었습니다. 마감 전 변경할 수 있습니다.');draw()}}catch(e){if(g===generation)say(error(e))}finally{busy=false;sync()}
 };
 $('publish').onclick=async()=>{
- if(!admin||!signed()||current()!=='closed'||busy||!online||results)return;
+ if(!admin||!signed()||current()!=='closed'||busy||authPending||!online||results)return;
  if(!confirm('마감된 투표를 집계해 최종 결과를 공개할까요? 공개 후 변경할 수 없습니다.'))return;
  const g=generation;busy=true;sync();say('최종 집계 중…');
  try{const snapshot=await get(R('ballots'));if(g!==generation||!admin)throw Error('account changed');const counts=tally(snapshot.val());await set(R('results'),{publishedAt:serverTimestamp(),counts});say('최종 결과가 공개되었습니다.')}catch(e){say(error(e))}finally{busy=false;sync()}

@@ -70,6 +70,10 @@ jobs:
         working-directory: firebase-security
         run: npx firebase emulators:exec --project demo-formwheel --only database "node --test --test-concurrency=1 tests/social-rules.test.mjs tests/match-pixel.test.mjs tests/music-recovery.test.mjs tests/party-recovery.test.mjs tests/sync-restart.test.mjs tests/vote-recovery.test.mjs tests/pvp-recovery.test.mjs tests/board-online.test.mjs tests/reflex-online.test.mjs tests/target-rooms.test.mjs tests/bomb-rooms.test.mjs"
 
+      - name: Exercise AWARDS guest auth, Google link and server-time voting rules
+        working-directory: firebase-security
+        run: npx firebase emulators:exec --project demo-formwheel --only auth,database "node --test --test-force-exit tests/awards-guest.test.mjs"
+
   browser-smoke:
     name: Desktop and touch UI regression
     runs-on: ubuntu-latest
@@ -95,5 +99,7 @@ jobs:
         run: node tests/hub-sticky-theme.browser.cjs
       - name: Exercise settings, shortcut focus, touch scrolling and blocked storage
         run: node tests/browser-smoke.cjs
+      - name: Exercise AWARDS guest and member voting across viewports
+        run: node tests/awards-guest.browser.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: node tests/parking.browser.cjs
