@@ -130,3 +130,47 @@ html[data-fw-hub-nav-layout="vertical"] #fw-scroll-top{left:auto!important;right
  @media(max-width:900px){body[data-horizon-view="home"]:not([data-fw-hub-searching="true"]) #cards{contain-intrinsic-block-size:auto 16000px}}
  html[data-fw-hub-layout="list"] body[data-horizon-view="home"]:not([data-fw-hub-searching="true"]) #cards{contain-intrinsic-block-size:auto 12500px}
 }
+
+/* Lightweight, optional Hub-only two-color palette. The equipped global
+   theme remains in the existing store, and high contrast always wins. */
+#fw-hub-palette{border:1px solid currentColor;border-radius:12px;min-width:0;margin:10px 0;padding:10px}
+#fw-hub-palette legend{font-weight:800;font-size:14px;padding:0 5px}
+#fw-hub-palette p{margin:6px 0}
+#fw-hub-palette .fw-hp-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#fw-hub-palette .fw-hp-presets button{margin:0;display:flex;align-items:center;gap:6px;min-width:0;min-height:44px;padding:5px 7px;text-align:left;font-size:12px;line-height:1.4;font-weight:700}
+#fw-hub-palette .fw-hp-presets button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+#fw-hub-palette .fw-hp-swatches{display:flex;flex:none;overflow:hidden;border:1px solid #888;border-radius:5px}
+#fw-hub-palette .fw-hp-swatches i{display:block;width:12px;height:20px;background:var(--swatch)}
+#fw-hub-palette .fw-hp-custom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
+#fw-hub-palette .fw-hp-custom label{display:grid;gap:3px;min-width:0;margin:0;padding:4px 0;border:0;font-size:12px;font-weight:700}
+#fw-hub-palette .fw-hp-custom input{width:100%;min-height:44px;padding:4px;border:1px solid currentColor;border-radius:8px;cursor:pointer}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast){
+ --pf-bg:var(--hp-bg);--pf-panel:var(--hp-panel);--pf-ink:var(--hp-ink);--pf-muted:var(--hp-muted);--pf-line:var(--hp-line);--pf-soft:var(--hp-soft);--pf-accent:var(--hp-accent);
+ --fw-hub-action-bg:var(--hp-soft);--fw-hub-action-ink:var(--hp-accent);--fw-hub-action-border:var(--hp-line);--fw-hub-action-hover:var(--hp-mint);
+ background:var(--hp-bg)!important;color:var(--hp-ink)!important;
+}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) > header{background:var(--hp-panel)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) > header .fw-hub-logo{color:var(--hp-ink)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) > header .fw-hub-logo .fw-hub-form{color:var(--hp-accent)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-playfirst-intro.hero{background:linear-gradient(115deg,var(--hp-mint),var(--hp-soft))!important;border-color:var(--hp-line)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-playfirst-intro h1{color:var(--hp-ink)!important;-webkit-text-fill-color:var(--hp-ink)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-playfirst-intro :is(.heroBadge,.fw-brand-slogan,.fw-brand-subtitle){color:var(--hp-muted)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-playfirst-random{background:var(--hp-accent)!important;color:var(--hp-accent-on)!important;border-color:var(--hp-accent)!important;box-shadow:0 2px 0 var(--hp-line)}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a[aria-current=page]{background:var(--hp-mint)!important;border-color:var(--hp-accent)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a[aria-current=page],html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-main-content > #fw-horizon-nav a[aria-current=page] span{color:var(--hp-accent)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #projects :is(.filterButton,.sortSelect,.sortDirectionButton){background:var(--hp-panel)!important;border-color:var(--hp-line)!important;color:var(--hp-ink)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #projects .filterButton.active{background:var(--hp-mint)!important;border-color:var(--hp-accent)!important;color:var(--hp-accent)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #cards :is(.cardTitle,.cardCategory,.description,.fw-thumbnail-description,.fw-maturity-caption){color:var(--hp-ink)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) :is(.fw-playfirst-copy,.resultText,.fw-playfirst-heading){color:var(--hp-ink)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) :is(.fw-playfirst-copy>span,.fw-playfirst-heading>span){color:var(--hp-muted)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) :is(#fw-horizon-library,#fw-notice-response,#fw-settings-panel){background:var(--hp-panel)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-settings-panel :is(button,select,input,textarea){background:var(--hp-soft)!important;color:var(--hp-ink)!important;border-color:var(--hp-line)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-settings-panel :is(button[aria-pressed=true],button[aria-selected=true]){background:var(--hp-mint)!important;color:var(--hp-accent)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-settings-panel small{color:var(--hp-muted)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-settings-panel :is(label,section){border-color:var(--hp-line)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-notice-response :is(button,select,textarea){background:var(--hp-soft)!important;color:var(--hp-ink)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) :is(#fw-settings-panel,#fw-main-content) :is(a,button,input,select,summary):focus-visible{outline-color:var(--hp-accent)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #search::placeholder{color:var(--hp-muted)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) footer,html[data-fw-hub-palette] body:not(.fw-v2-contrast) footer :is(.footerLogo,.fw-trace){color:var(--hp-muted)!important;border-color:var(--hp-line)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) footer a{color:var(--hp-accent)!important}
+html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-main-content>.fw-hub-fold{background:var(--hp-panel);color:var(--hp-ink);border-color:var(--hp-line)}
