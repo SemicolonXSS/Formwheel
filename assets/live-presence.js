@@ -3,7 +3,7 @@ import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.14.1/
 import {getAuth,onAuthStateChanged,signInAnonymously,getIdTokenResult} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {claimVisibleTime} from "../shared/visitor-time.js";
 import {stayProjectKey} from "../shared/form-rank-core.mjs";
-import {getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp,runTransaction} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import {getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp,runTransaction,get} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",storageBucket:"formwheel.firebasestorage.app",messagingSenderId:"431583088241",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
 const app=getApps().find(x=>x.name==="[DEFAULT]")||initializeApp(config);
 const auth=getAuth(app),db=getDatabase(app);
@@ -432,9 +432,10 @@ window.addEventListener("pagehide",()=>{
 
 /* Administrator presence inspector: UI gate only, not a Firebase security boundary. */
 const presenceRoot=document.getElementById("fw-live-presence");
-let adminUnlocked=false,profileCache=new Map(),profileLoad=0;
+let adminUnlocked=false,profileCache=new Map(),profileLoad=0,visitorEmailsVisible=false;
 function lockInspector(){
  adminUnlocked=false;profileLoad++;profileCache.clear();
+ if(typeof visitorEmailsVisible!=="undefined")visitorEmailsVisible=false;
  const panel=document.getElementById("presence-inspector");
  if(panel)panel.hidden=true;
  const form=document.getElementById("presence-code-form");if(form)form.hidden=false;
@@ -536,6 +537,24 @@ function visitorMatchesType(x,type){
   case "repeat":return repeat;
   case "account-repeat":return kind==="account"&&repeat;
   default:return kind===type;
+ }
+}
+function canShowVisitorEmails(){
+ const user=auth.currentUser;
+ return canPublish&&adminUnlocked&&!!user&&!user.isAnonymous&&user.emailVerified===true&&user.email==="not404spam@gmail.com";
+}
+async function showVisitorEmail(uid,element){
+ if(!canShowVisitorEmails()||!visitorEmailsVisible)return;
+ const ticket=profileLoad,session=authGeneration;
+ element.textContent=" · 이메일 확인 중…";
+ try{
+  const snap=await get(ref(db,"formwheelV2/privateVisitorEmailsV1/entries/"+uid));
+  if(ticket!==profileLoad||session!==authGeneration||!canShowVisitorEmails()||!visitorEmailsVisible||!element.isConnected)return;
+  const row=snap.val();
+  const email=typeof row?.email==="string"&&row.email.length<=254&&/^[^\s@]+@[^\s@]+$/.test(row.email)?row.email:null;
+  element.textContent=email?" · 이메일: "+email+(row.verified===true?"":" (이메일 미인증)"):" · 이메일 기록 없음 / 동기화 대기";
+ }catch{
+  if(ticket===profileLoad&&session===authGeneration&&canShowVisitorEmails()&&visitorEmailsVisible&&element.isConnected)element.textContent=" · 이메일 조회 불가";
  }
 }
 function visitorTypeControl(records,selected,onSelect){
@@ -775,6 +794,13 @@ function renderVisitorAdmin(){
  const filterHint=document.createElement("p");filterHint.style.cssText="font-size:11px;color:#687388;margin:5px 0";
  filterHint.textContent="로그인 회원은 로그인 유형이 확인된 기록만, 재방문자는 2회 이상 추정 세션만 표시합니다. 필터는 개별 기록 및 방문 기록 CSV에 적용되며 위 전체 통계는 유지됩니다.";
  root.appendChild(filterHint);
+ if(canShowVisitorEmails()){
+  const toggle=document.createElement("button");toggle.type="button";toggle.id="fw-visitor-email-toggle";
+  toggle.setAttribute("aria-pressed",String(visitorEmailsVisible));toggle.textContent=visitorEmailsVisible?"이메일 숨기기":"이메일 표시 (소유자 전용)";
+  toggle.style.cssText="font:inherit;font-size:12px;font-weight:650;padding:10px 12px;min-height:44px;border-radius:9px;border:1px solid #ccd2e2;color:#3439bd;background:#fff;cursor:pointer";
+  toggle.onclick=()=>{const panel=root.closest("#presence-inspector"),scrollTop=panel?.scrollTop;visitorEmailsVisible=!visitorEmailsVisible;renderVisitorAdmin();if(panel)panel.scrollTop=scrollTop;root.querySelector("#fw-visitor-email-toggle")?.focus({preventScroll:true})};
+  root.appendChild(toggle);
+ }
  const search=document.createElement("input");search.type="search";search.placeholder="UID 일부 검색 (관리용)";search.setAttribute("aria-label","방문자 검색");search.value=visitorView.query;search.style.cssText="display:block;box-sizing:border-box;width:100%;padding:10px;margin:9px 0;border:1px solid #ccd2e2;border-radius:10px;font:inherit;font-size:12px";search.onchange=()=>{visitorView.query=search.value.trim().toLowerCase();visitorView.page=0;renderVisitorAdmin()};root.appendChild(search);
  let filtered=matchingQuery.filter(x=>visitorMatchesType(x,visitorView.type));
  const order=visitorView.sort==="recent"?"last":visitorView.sort==="duration"?"ms":visitorView.sort==="visits"?"visits":"first";filtered.sort((a,b)=>b[order]-a[order]);
@@ -800,6 +826,10 @@ function renderVisitorAdmin(){
  for(const [index,x] of filtered.slice(visitorView.page*VISITOR_PAGE_SIZE,(visitorView.page+1)*VISITOR_PAGE_SIZE).entries()){
   const item=document.createElement("details");item.style.cssText="padding:9px 0;border-top:1px solid #e7eaf1;font-size:12px";
   const head=document.createElement("summary");head.style.cssText="cursor:pointer;line-height:1.7";head.textContent=(visitorView.page*VISITOR_PAGE_SIZE+index+1)+". "+(visitorKindLabel(x.v))+(x.uid===auth.currentUser?.uid?" (내 계정)":"")+" · "+displayWhen(x.first)+" · "+formatDuration(x.ms);item.appendChild(head);
+  if(visitorKind(x.v)==="account"&&visitorEmailsVisible&&canShowVisitorEmails()){
+   const email=document.createElement("span");email.style.cssText="display:block;overflow-wrap:anywhere;color:#3439bd;font-size:12px;padding-left:12px";
+   head.appendChild(email);void showVisitorEmail(x.uid,email);
+  }
   const detail=document.createElement("div");detail.style.cssText="padding:7px 10px;line-height:1.8;color:#526079;overflow-wrap:anywhere";
   const projectList=Object.entries(x.projects).filter(([,ms])=>safeNumber(ms)>0).sort((a,b)=>safeNumber(b[1])-safeNumber(a[1])).map(([name,ms])=>name+" "+formatDuration(safeNumber(ms))).join(" / ");
   detail.textContent="마지막 방문: "+displayWhen(x.last)+" · 세션 추정 "+x.visits+"회 · 재방문 "+(x.visits-1)+"회 · 누적 접속 "+formatDuration(x.ms)+" · 프로젝트: "+(projectList||"기록 없음")+" · 식별자(일부): "+x.uid.slice(0,8)+"…";item.appendChild(detail);root.appendChild(item);

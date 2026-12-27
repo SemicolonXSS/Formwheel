@@ -5,6 +5,8 @@
  */
 import { initializeApp, cert, getApps, deleteApp } from "firebase-admin/app";
 import { getDatabase, ServerValue } from "firebase-admin/database";
+import { getAuth } from "firebase-admin/auth";
+import { buildPrivateVisitorEmailIndex } from "./private-visitor-email-index.mjs";
 
 const json = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!json) throw new Error("Missing FIREBASE_SERVICE_ACCOUNT GitHub Actions secret.");
@@ -102,6 +104,19 @@ async function publishUniqueTotal() {
       return aggregate;
     }, undefined, false);
     console.log(JSON.stringify({ publishedAnalytics: analyticsTx.committed, publicCountries: aggregate.countryCount }));
+  }
+  // Only the existing trusted service account writes this separate, owner-only index.
+  // Replace the whole index after a complete lookup so deleted/disabled users disappear.
+  // Never emit the lookup data, email addresses, UIDs or underlying Auth errors in CI logs.
+  try {
+    const privateIndex=await buildPrivateVisitorEmailIndex(entries,getAuth(app),checkedAt);
+    const saved=await db.ref(root+"/privateVisitorEmailsV1").transaction(current=>{
+      if(Number(current?.updatedAt)>=checkedAt)return;
+      return privateIndex;
+    },undefined,false);
+    console.log(JSON.stringify({privateVisitorEmailSync:saved.committed}));
+  }catch{
+    console.warn("Owner-only visitor email synchronization unavailable; public visitor totals are unaffected.");
   }
 }
 

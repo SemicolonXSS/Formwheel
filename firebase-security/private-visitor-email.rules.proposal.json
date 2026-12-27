@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "formwheelV2": {
+      "privateVisitorEmailsV1": {
+        ".read": false,
+        ".write": false,
+        "entries": {
+          "$uid": {
+            ".read": "auth != null && auth.token.email === 'not404spam@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('formwheelV2/privateVisitorEmailsV1/updatedAt').isNumber() && root.child('formwheelV2/privateVisitorEmailsV1/updatedAt').val() <= now && root.child('formwheelV2/privateVisitorEmailsV1/updatedAt').val() >= now - 86400000"
+          }
+        }
+      }
+    }
+  }
+}

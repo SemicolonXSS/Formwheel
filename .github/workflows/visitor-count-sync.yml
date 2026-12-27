@@ -2,6 +2,11 @@
 name: Sync public Formwheel visitor count
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/private-visitor-email-index.mjs
+      - scripts/sync-visitor-count.mjs
   schedule:
     # UTC 기준 매시간 2, 7, 12, 17 ... 57분
     # GitHub Actions 예약 실행은 지연되거나 누락될 수 있음
