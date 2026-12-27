@@ -14,3 +14,6 @@ const advance=vm.runInContext("nextPickBook",ctx);
 export function updatePicks(old,at,signals){
  return structuredClone(advance(old,at,signals));
 }
+
+// Canonical catalog is the same source used by the live Hub.
+export const rankCatalogEntries=()=>structuredClone(vm.runInContext("formRankCatalogEntries()",ctx));

@@ -138,7 +138,7 @@ async function publishUniqueTotal() {
 
 async function publishFormRank(){
  // Load ranking dependencies only here so their failures cannot stop visitor totals.
- const [{updatePicks},{aggregateRank},{projectUpdates,externalUpdates,liveBonuses,mergeLeague}]=await Promise.all([
+ const [{updatePicks,rankCatalogEntries},{aggregateRank,ROUTES},{projectUpdates,externalUpdates,liveBonuses,mergeLeague}]=await Promise.all([
   import("./pick-book.mjs"),
   import("../shared/form-rank-core.mjs"),
   import("./form-rank-metadata.mjs"),
@@ -147,19 +147,20 @@ async function publishFormRank(){
  const aggregate=aggregateRank(snapshot.val(),at);
  const rankRef=db.ref(root+"/publicVisitorCounts/formRank");
  const currentSnapshot=(await rankRef.get()).val();
- const external=await externalUpdates(at,currentSnapshot,process.env.GITHUB_TOKEN);
- const updates={...projectUpdates(at),...external.updates};
+ const catalog=rankCatalogEntries(),routes={...ROUTES,...Object.fromEntries(catalog.map(({route,id})=>[route,id]))};
+ const external=await externalUpdates(at,currentSnapshot,process.env.GITHUB_TOKEN,fetch,routes);
+ const updates={...projectUpdates(at,undefined,routes),...external.updates};
  let live={};
- try{live=liveBonuses((await db.ref(root+"/liveHubSessions").get()).val(),at);}
+ try{live=liveBonuses((await db.ref(root+"/liveHubSessions").get()).val(),at,routes);}
  catch{console.warn("FORM RANK live signal unavailable; left neutral");}
  await rankRef.transaction(current=>{
   if(Number(current?.updatedAt)>=at)return;
   // Transaction callbacks may retry; do not mutate a reused aggregate.
-  const next=mergeLeague(structuredClone(aggregate),updates,live,current,external.checkedAt);
+  const next=mergeLeague(structuredClone(aggregate),updates,live,current,external.checkedAt,catalog);
   next.picks=updatePicks(current?.picks,at,next.league.projects);
   return next;
  },undefined,false);
- console.log(JSON.stringify({formRankProjects:Object.keys(aggregate.projects).length}));
+ console.log(JSON.stringify({formRankProjects:Object.keys(aggregate.projects).length,formRankCatalog:catalog.length}));
 }
 async function retryTransient(label, operation) {
   const maxAttempts = 3;

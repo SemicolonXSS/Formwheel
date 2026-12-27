@@ -79,10 +79,10 @@ assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),100);
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),163);
-// Newly discoverable standalone pages must not change existing ranked cards or daily picks.
-assert.equal(evalIn("projects.filter(p=>p.rankExcluded&&!p.mergedInto).length"),1);
-assert.ok(evalIn("projects.filter(p=>p.rankExcluded).every(p=>!formRankBuildView(now).has(p.url)&&!formRankKey(p))"));
-assert.ok(evalIn("dailyPick(projects,constructionWarnings,kstDay(now)).every(p=>!p.rankExcluded)"));
+// All standalone projects join the rank catalog; legacy recommendation pool stays unchanged.
+assert.equal(evalIn("projects.filter(p=>p.rankExcluded&&!p.mergedInto).length"),0);
+assert.ok(evalIn("projects.filter(p=>!p.mergedInto).every(p=>formRankBuildView(now).has(p.url)&&formRankKey(p))"));
+assert.ok(evalIn("dailyPick(projects,constructionWarnings,kstDay(now)).every(p=>!p.pickExcluded&&Object.hasOwn(formRankRoutes,formRankCatalogRoute(p)))"));
 // Button was retired from the Hub; historical visit data may still exist.
 assert.ok(evalIn("!projects.some(p=>p.name==='Button'||formRankKey(p)==='button')"),"Retired Button must not appear in the active catalog");
 assert.equal(evalIn("Object.hasOwn(constructionWarnings,'Button')"),false,"Retired Button must not carry an active review notice");
@@ -118,7 +118,7 @@ assert.equal(evalIn("formRankEvaluate({name:'FORMWHEEL CTF',url:'https://semicol
 assert.ok(evalIn("formRankEvaluate({name:'FORM PARKING',url:'https://semicolonxss.github.io/Formwheel/parking.html'},now,new Set(),{}).parts.some(p=>p.label==='FWES 잠정 품질 · 8.50/10'&&p.points===4)"));
 console.log("FORM RANK score league, metadata, daily picks and shared ranks passed");
 
-import {updatePicks} from "./pick-book.mjs";
+import {updatePicks,rankCatalogEntries} from "./pick-book.mjs";
 // Recommendations are deterministic, independent of catalog order and earned points.
 const select=(old,at=now,signals={})=>updatePicks(old,at,signals).ids;
 const oldBook={day:day-1,ids:["parking","escape","code","workshop"],counts:{parking:2,escape:2,code:2,workshop:2},totals:{parking:9,escape:8,code:7,workshop:6}};
@@ -171,7 +171,7 @@ ctx.dayOne=dayOne;ctx.dayTwo=dayTwo;
 assert.equal(evalIn("formRankSnapshot={picks:dayOne};var yesterday=JSON.stringify([...pickScores(kstDay(now))]);formRankSnapshot={picks:dayTwo};JSON.stringify([...pickScores(kstDay(now))])"),evalIn("yesterday"));
 // Rank history uses the same comparator and reconstructs yesterday's pick parts.
 ctx.signals={escape:{points:{growth:4}},parking:{points:{live:8}}};
-ctx.historyAt=Math.max(now,Date.UTC(2026,11,22));
+ctx.historyAt=Math.max(now,Date.UTC(2026,11,28));
 ctx.nextAt=ctx.historyAt+86400000;
 ctx.dayOne=updatePicks(null,ctx.historyAt,{});
 ctx.dayTwo=updatePicks(ctx.dayOne,ctx.nextAt,{});
@@ -187,7 +187,7 @@ console.log("FormRank tie criteria, competition ranks, Rank Lab and prior-day re
 assert.equal(evalIn("delete dayTwo.previous;formRankSnapshot.picks=dayTwo;[...formRankBuildView(nextAt).values()].every(r=>r.rankDelta===null)"),true);
 // Exercise the Hub's actual sort statement with a reversed input and compare rank tiers.
 const hubSort=hub.match(/if \(sortElement.value === "formrank"\) \{\s*list\.sort\(.*?\);\s*\}/s)[0];
-assert.equal(evalIn("formRankView=formRankBuildView(nextAt);var sortElement={value:'formrank'},list=projects.filter(p=>!p.mergedInto).reverse();"+hubSort+";list.filter(p=>!p.rankExcluded).every((p,i,ranked)=>i===0||formRankView.get(ranked[i-1].url).displayOrder<formRankView.get(p.url).displayOrder)&&list.slice(-1).every(p=>p.rankExcluded)"),true);
+assert.equal(evalIn("formRankView=formRankBuildView(nextAt);var sortElement={value:'formrank'},list=projects.filter(p=>!p.mergedInto).reverse();"+hubSort+";list.filter(p=>!p.rankExcluded).every((p,i,ranked)=>i===0||formRankView.get(ranked[i-1].url).displayOrder<formRankView.get(p.url).displayOrder)"),true);
 
 // Swapping display keys moves only the fully tied projects, without changing rank numbers.
 assert.equal(evalIn("formRankDisplayKeys.set('A',0.1);formRankDisplayKeys.set('A2',0.9);JSON.stringify(formRankAssignRanks(fixture).slice(1,3).map(r=>[r.project.name,r.rank]))"),JSON.stringify([["A",2],["A2",2]]));
@@ -232,3 +232,28 @@ assert.equal(visitorCurveBonus(40),0);
 assert.equal(visitorCurveBonus(50),1.29);
 assert.ok(visitorCurveBonus(900)>visitorCurveBonus(800));
 console.log("FormRank logarithmic 40+ visitor curve, rounded scores, legacy snapshots and model transition passed");
+
+
+// Trusted catalog membership is derived directly from the Hub, including
+// unmapped new projects. No member/visitor data is fabricated.
+const catalogEntries=rankCatalogEntries();
+assert.equal(catalogEntries.length,evalIn("projects.filter(p=>!p.mergedInto).length"));
+assert.equal(new Set(catalogEntries.map(p=>p.id)).size,catalogEntries.length);
+assert.ok(catalogEntries.some(p=>p.route==="/formwheel/holdem.html"));
+assert.ok(catalogEntries.some(p=>p.route==="/formwheel/nexus.html"));
+assert.ok(catalogEntries.some(p=>p.route==="/formwheel_form"));
+assert.ok(!catalogEntries.some(p=>p.id==="button"||p.id==="prompt"));
+const future=JSON.parse(evalIn(`JSON.stringify(formRankCatalogEntries([{name:"Future project",url:"https://semicolonxss.github.io/Formwheel/future-project.html"}]))`));
+assert.equal(future.length,1);assert.match(future[0].id,/^auto-/);
+assert.equal(evalIn(`formRankKey({url:"https://example.com/Formwheel/future.html"})`),null);
+assert.equal(evalIn(`formRankKey({url:"https://semicolonxss.github.io/Blitz/"})`),null);
+const registry=[...catalogEntries,...future];
+const registered=mergeLeague(aggregateRank({},now),{}, {},null,null,registry);
+for(const {id} of registry){assert.deepEqual(registered.league.projects[id],{bonuses:{},catalogRegistered:true});assert.equal(registered.projects[id],undefined)}
+ctx.registered=registered;
+ctx.registered.picks=updatePicks(null,now,{});
+assert.equal(evalIn(`formRankSnapshot=registered;formRankMarketSnapshot(now).rows.filter(r=>r.serverKnown).length`),catalogEntries.length);
+assert.equal(evalIn(`formRankMarketSnapshot(now).rows.every(r=>!r.activityKnown)`),true);
+assert.equal(evalIn(`formRankSnapshot={...registered,league:{...registered.league,projects:{}}};formRankMarketSnapshot(now).rows.filter(r=>r.serverKnown).length`),0);
+assert.equal(evalIn(`formRankMarketSnapshot(now).rows.length`),catalogEntries.length);
+console.log("Full automatic rank catalog, future project registration and privacy passed");

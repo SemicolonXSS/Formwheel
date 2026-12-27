@@ -16,9 +16,11 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:['--no-sandbox']}:{})});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/Formwheel/';
+  const {rankCatalogEntries}=await import("../scripts/pick-book.mjs");
+  const registry=rankCatalogEntries();
   const now=Date.UTC(2026,11,27,8),day=Math.floor((now+9*3600000)/86400000);
   const fixture=(at,boost=false,day=Math.floor((at+9*3600000)/86400000))=>({
-   schema:2,updatedAt:at,projects:{},league:{model:4,day,snapshotAt:at,projects:{parking:{activityQualified:true,points:boost?{growth:6,weekUsers:60,todayUsers:9,live:18}:{growth:-2,weekUsers:6}},escape:{updatedAt:at-1000,activityQualified:true,points:{weekUsers:30,todayUsers:18,live:18}}},
+   schema:2,updatedAt:at,projects:{},league:{model:4,day,snapshotAt:at,projects:{...(boost?Object.fromEntries(registry.map(({id})=>[id,{catalogRegistered:true,bonuses:{}}])):{}),parking:{activityQualified:true,points:boost?{growth:6,weekUsers:60,todayUsers:9,live:18}:{growth:-2,weekUsers:6}},escape:{updatedAt:at-1000,activityQualified:true,points:{weekUsers:30,todayUsers:18,live:18}}},
     previous:{day:day-1,model:4,snapshotAt:at-86400000,projects:{parking:{activityQualified:true,points:{growth:2,weekUsers:6}},escape:{updatedAt:at-86401000}}}},
    picks:{day,ids:['parking','escape','atom','ai'],previous:{day:day-1,ids:['eokgga','pulse','grid','code']},totals:{parking:3,escape:2,atom:2,ai:1,eokgga:3,pulse:2,grid:2,code:1}}
   });
@@ -39,7 +41,15 @@ const server=http.createServer((req,res)=>{
    await page.goto(url+'?rankMarket=1&utm_source=chatgpt');
    const dialog=page.locator('#fw-rank-market');
    await dialog.waitFor();await dialog.getByRole('button',{name:/FORM PARKING/}).waitFor();
+   await dialog.getByText(/거래 가능 2개/).waitFor();
    assert.match(await dialog.innerText(),/100 칩/);assert.match(await dialog.innerText(),/공식 집계/);
+   assert.equal(await dialog.locator('.rm-project').count(),registry.length);
+   await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('holdem');
+   const holdem=dialog.getByRole('button',{name:/CHAOS HOLD.EM/}).first();
+   // Search uses display name; its apostrophe can be included.
+   if(await holdem.count()===0)await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill("hold'em");
+   await holdem.click();assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),true);
+   assert.match(await dialog.locator('.rm-selection').first().innerText(),/다음 공식 FormRank 집계/);
    const d=await dialog.boundingBox();assert.ok(d.x>=0&&d.x+d.width<=width+1&&d.y>=0&&d.y+d.height<=901,'dialog bounds '+width);
    const overflow=await dialog.evaluate(d=>({client:d.clientWidth,scroll:d.scrollWidth}));
    assert.ok(overflow.scroll<=overflow.client+1,'horizontal dialog overflow '+JSON.stringify(overflow));
@@ -65,6 +75,7 @@ const server=http.createServer((req,res)=>{
    await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
    boost=true;await page.evaluate(t=>{window.__predictClock=t},now+31000);await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
    await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
+   assert.match(await dialog.locator('.rm-main > .rm-notice').last().innerText(),new RegExp('거래 가능 '+registry.length+'개'));
    await dialog.getByRole('button',{name:'매도',exact:true}).first().click();
    await dialog.getByText('매도 완료!',{exact:false}).waitFor();
    const closed=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);

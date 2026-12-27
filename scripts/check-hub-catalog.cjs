@@ -83,7 +83,7 @@ for (const route of restored) {
   const href = 'https://semicolonxss.github.io/Formwheel/' + route;
   const project = projects.find(p => p.url === href);
   assert(project && !project.mergedInto, 'Standalone public project missing from Hub: ' + route);
-  assert(project.rankExcluded === true, 'Unverified rank integration: ' + route);
+  assert(project.rankExcluded !== true, 'Standalone public project must join the rank catalog: ' + route);
   assert(fallbackCatalog.includes('href="' + href + '"'), 'Fallback catalog missing: ' + route);
 }
 // The owner confirmed Duck is retired; a surviving historical page is not an active project.

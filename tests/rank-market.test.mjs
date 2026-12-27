@@ -55,7 +55,8 @@ test("market quotes agree with Hub score, rank and prior snapshot; stale data ne
   projects:{parking:{activityQualified:true,points:{growth:6,weekUsers:18}},escape:{updatedAt:now-1000}},
   previous:{day:day-1,model:4,snapshotAt:now-86400000,projects:{parking:{activityQualified:true,points:{growth:2,weekUsers:6}},escape:{updatedAt:now-1000-86400000}}}},
   picks:{day,ids:["parking","escape","atom","ai"],previous:{day:day-1,ids:["eokgga","pulse","grid","code"]},totals:{parking:3,escape:2,atom:2,ai:1,eokgga:3,pulse:2,grid:2,code:1}}};`);
- assert.equal(run("formRankMarketSnapshot(now).rows.length"),2);
+ assert.equal(run("formRankMarketSnapshot(now).rows.filter(r=>r.serverKnown).length"),2);
+ assert.equal(run("formRankMarketSnapshot(now).rows.length"),run("projects.filter(p=>!p.mergedInto).length"));
  assert.equal(run(`formRankMarketSnapshot(now).rows.every(q=>{const r=[...formRankBuildView(now).values()].find(r=>formRankKey(r.project)===q.id);return q.score===r.score&&q.rank===r.rank&&q.delta===r.delta})`),true);
  assert.equal(run("formRankMarketSnapshot(now).prior.rows.length"),2);
  assert.equal(run("formRankMarketSnapshot(now+3600001)"),null);

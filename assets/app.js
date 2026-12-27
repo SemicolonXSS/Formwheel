@@ -628,7 +628,7 @@ const projects = [
   },
 
   // Restored standalone public pages; no new ranked/DAILY PICK or Awards eligibility.
-  {"name":"CHAOS HOLD'EM","keywords":"Holdem 홀덤 카드 족보 연습 텍사스 홀덤","icon":"🃏","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"봇과 카드 족보를 연습하는 무료 카드 시뮬레이션. 실제 돈이나 구매 기능 없이 연습용 포인트만 사용합니다.","url":"https://semicolonxss.github.io/Formwheel/holdem.html","addedAt":"2026-12-27T03:42:37Z","recent":true,"rankExcluded":true},
+  {"name":"CHAOS HOLD'EM","keywords":"Holdem 홀덤 카드 족보 연습 텍사스 홀덤","icon":"🃏","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"봇과 카드 족보를 연습하는 무료 카드 시뮬레이션. 실제 돈이나 구매 기능 없이 연습용 포인트만 사용합니다.","url":"https://semicolonxss.github.io/Formwheel/holdem.html","addedAt":"2026-12-27T03:42:37Z","recent":true,"pickExcluded":true},
 
 ];
 
@@ -829,8 +829,32 @@ const formRankRoutes={"/formwheel/parking.html":"parking","/formwheel/ctf.html":
 const pickWeights=[3,2,2,1];
 let formRankSnapshot=null;
 let formRankView=new Map();
+function formRankCatalogRoute(project){
+  try{
+    const url=new URL(project.url);
+    if(url.origin!=="https://semicolonxss.github.io")return null;
+    const route=url.pathname.toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"");
+    return /^(?:\/formwheel\/[a-z0-9][a-z0-9_.-]*(?:\/[a-z0-9][a-z0-9_.-]*)*|\/formwheel_[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_.-]*)*)$/.test(route)?route:null;
+  }catch{return null}
+}
 function formRankKey(project){
-  try{return formRankRoutes[new URL(project.url).pathname.toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")]||null}catch{return null}
+  const route=formRankCatalogRoute(project);
+  if(!route)return null;
+  if(Object.hasOwn(formRankRoutes,route))return formRankRoutes[route];
+  // Stable ID for new catalog pages. Keep legacy tracked IDs unchanged.
+  let hash=2166136261;for(const ch of route){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619)}
+  const slug=route.slice(1).replace(/[^a-z0-9]+/g,"-").slice(0,60).replace(/-+$/,"");
+  return "auto-"+slug+"-"+(hash>>>0).toString(36);
+}
+function formRankCatalogEntries(list=projects){
+  const entries=[],ids=new Set(),routes=new Set();
+  for(const project of list){
+    if(project.mergedInto)continue;
+    const route=formRankCatalogRoute(project),id=formRankKey(project);
+    if(!id||ids.has(id)||routes.has(route))throw Error("Invalid or duplicate rank catalog route: "+project.name);
+    ids.add(id);routes.add(route);entries.push({id,route});
+  }
+  return entries;
 }
 function dailyPickHash(value,day){
   // Deterministic daily recommendation seed; independent of FormRank ordering.
@@ -965,7 +989,7 @@ function formRankBuildView(at=Date.now()){
   const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
   const league=fresh?formRankSnapshot.league:null;
   const previous=[2,3,4].includes(league?.model)&&league.previous?.model===league.model&&league.previous.day===day-1?league.previous:null;
-  const makeRows=(time,pickSet,signals,history=false,model=4)=>projects.filter(project=>!project.mergedInto&&!project.rankExcluded&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
+  const makeRows=(time,pickSet,signals,history=false,model=4)=>projects.filter(project=>!project.mergedInto&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
     project,...formRankEvaluate(project,time,pickSet,signals,model)
   }));
   const assignRanks=rows=>new Map(formRankAssignRanks(rows).map(row=>[row.project.url,row]));
@@ -997,6 +1021,9 @@ function formRankBuildView(at=Date.now()){
 }
 // Market quotes are the exact Hub score/rank formula evaluated at the
 // trusted public snapshot timestamp. Never turn fallback 100 into a quote.
+function formRankMarketCatalog(){
+  return projects.filter(p=>!p.mergedInto&&formRankKey(p)).map(p=>({id:formRankKey(p),name:p.name,icon:p.icon,serverKnown:false}));
+}
 function formRankMarketSnapshot(at=Date.now()){
   const snapshot=formRankSnapshot,league=snapshot?.league,day=kstDay(at);
   const quoteAt=league?.snapshotAt;
@@ -1004,7 +1031,7 @@ function formRankMarketSnapshot(at=Date.now()){
      !Number.isSafeInteger(quoteAt)||quoteAt>at+60000||at-quoteAt>3600000||kstDay(quoteAt)!==day||league.day!==day||
      ![2,3,4].includes(league.model)||snapshot.picks?.day!==day)return null;
   const view=[...formRankBuildView(quoteAt).values()];
-  const rows=view.filter(r=>formRankKey(r.project)&&r.serverKnown).map(r=>({
+  const rows=view.filter(r=>formRankKey(r.project)).map(r=>({
     id:formRankKey(r.project),name:r.project.name,icon:r.project.icon,score:r.score,rank:r.rank,tied:r.tied,
     delta:r.delta,rankDelta:r.rankDelta,serverKnown:r.serverKnown,activityKnown:r.activityKnown,
     parts:r.parts.map(p=>({label:p.label,points:p.points}))
@@ -1752,7 +1779,7 @@ function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=fo
  const seen=new Set(),eligible=[],last=pickLastDays(book);
  for(const p of projects){
   const id=formRankKey(p);
-  if(!id||seen.has(id)||p.mergedInto||p.rankExcluded||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
+  if(!id||!Object.hasOwn(formRankRoutes,formRankCatalogRoute(p)||"")||seen.has(id)||p.mergedInto||p.rankExcluded||p.pickExcluded||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
   if(!["game","create","tool"].includes(p.category))continue;
   seen.add(id);
   const count=Number.isSafeInteger(book?.counts?.[id])?Math.max(0,book.counts[id]):0;
@@ -1896,8 +1923,8 @@ window.FormwheelOpenRankLab=function(root){
   if(opening||document.getElementById("fw-rank-market"))return;
   opening=true;
   try{
-   const {openRankMarket}=await import("./rank-market-page.mjs?v=5");
-   openRankMarket({source:formRankMarketSnapshot,refresh:loadFormRank,trigger});
+   const {openRankMarket}=await import("./rank-market-page.mjs?v=6");
+   openRankMarket({source:formRankMarketSnapshot,catalog:formRankMarketCatalog(),refresh:loadFormRank,trigger});
   }catch{
    link.textContent="📈 PREDICT · 다시 시도";
   }finally{opening=false}
