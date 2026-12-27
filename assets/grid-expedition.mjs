@@ -81,12 +81,12 @@ export function nextAction(stage,state,action){
  if(tile==='exit'&&state.gates!==allMask(stage.gates))return {...state,events:['모든 잠긴 게이트를 열어야 탈출할 수 있습니다.']};
  }else if(action==='potion'){
  if(!state.potions||state.hp>=MAX_HP)return {...state,events:['지금은 포션을 사용할 수 없습니다.']};
- result.potions--;result.hp=Math.min(MAX_HP,result.hp+2);result.events.push('포션으로 에너지 +2.');
+ result.potions--;const gained=Math.min(2,MAX_HP-result.hp);result.hp+=gained;result.events.push('포션으로 에너지 +'+gained+'.');
  }else if(action!=='wait')return state;
  result.pos=destination;result.turn++;
  if(tile==='key'){result.keys|=bit(stage.keys.indexOf(destination));result.keyCount++;result.events.push('액세스 키 획득!')}
  if(tile==='gate'){result.gates|=bit(stage.gates.indexOf(destination));result.keyCount--;result.events.push('게이트 잠금 해제!')}
- if(tile==='potion'){result.items|=bit(stage.items.indexOf(destination));result.potions++;result.events.push('회복 포션 획득!')}
+ if(tile==='potion'){result.items|=bit(stage.items.indexOf(destination));if(result.hp<MAX_HP){const gained=Math.min(2,MAX_HP-result.hp);result.hp+=gained;result.events.push('회복 포션 획득 · 에너지 +'+gained+' (즉시 회복)!')}else{result.potions++;result.events.push('회복 포션 획득 · 풀피라 포션 보관!')}}
  if(tile==='trap'){result.traps|=bit(stage.traps.indexOf(destination));result.hp--;result.events.push('전기 함정: 에너지 -1.')}
  const beam=stage.lasers.some(l=>laserActive(l,result.turn)&&l.cells.includes(destination));
  if(beam){result.hp-=2;result.events.push('레이저 피격: 에너지 -2.')}

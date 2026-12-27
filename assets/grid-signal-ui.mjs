@@ -1,4 +1,4 @@
-import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record} from './grid-expedition.mjs';
+import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record} from './grid-expedition.mjs?v=20261228-potion';
 const $=id=>document.getElementById(id);
 const sprite={
  player:'<rect x="5" y="6" width="22" height="21" rx="7" fill="#4df2cb"/><circle cx="16" cy="5" r="2.6" fill="#d7fff5"/><path d="M16 7v4" stroke="#dafaf0" stroke-width="2"/><rect x="9" y="12" width="14" height="8" rx="4" fill="#102d3c"/><circle cx="12.5" cy="16" r="1.6" fill="#fff"/><circle cx="19.5" cy="16" r="1.6" fill="#fff"/><path d="M10 26v3m12-3v3" stroke="#56d6c2" stroke-width="3" stroke-linecap="round"/>',
@@ -40,7 +40,7 @@ function render(){
  $('keys').textContent=gates+' / '+stage.gates.length;
  $('gate-info').textContent='보유 키 '+state.keyCount+' · 회수 '+stage.keys.filter((_,i)=>state.keys&(1<<i)).length+' / '+stage.keys.length;
  $('monster-info').textContent='센티널 '+stage.foes.length+'기 · 다음 행동 '+stage.foes.filter(f=>monsterMoves(f,state.turn+1)).length+'기';
- $('potion').textContent='포션 ×'+state.potions+' · +2';
+ $('potion').textContent='포션 ×'+state.potions+' · 최대 +2';
  $('potion').disabled=state.outcome!=='playing'||state.potions===0||state.hp===MAX_HP;
  document.querySelectorAll('.control-grid button').forEach(b=>b.disabled=state.outcome!=='playing');
  $('next-stage').hidden=state.outcome!=='clear'||index===STAGES.length-1;

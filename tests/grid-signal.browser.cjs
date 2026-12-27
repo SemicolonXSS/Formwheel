@@ -47,6 +47,17 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'Spac
    assert.match(await page.locator('#stage').textContent(),/02 \/ 30/);
    await page.reload({waitUntil:'domcontentloaded'});await page.locator('.tile.player').waitFor();
    assert.match(await page.locator('#best-steps').textContent(),/최고 기록/);
+   // Reproduce the reported stage 3 pickup: trap reduces HP to 4, the safe
+   // potion tile immediately restores to 5 instead of silently storing it.
+   await page.locator('#stage-select').selectOption('2');
+   const play=async c=>{if(width<500)await page.locator('[data-action='+action[c]+']').tap();else{await page.locator('#fw-main-content').focus();await page.keyboard.press(keys[c]);}};
+   for(let i=0;i<5;i++)await play('D');
+   assert.equal(await page.locator('#hp').textContent(),'4 / 5');
+   await play('D');assert.equal(await page.locator('#hp').textContent(),'5 / 5');
+   assert.match(await page.locator('#status').textContent(),/즉시 회복/);
+   assert.match(await page.locator('#potion').textContent(),/×1/);
+   for(const c of solutions[2].slice(6))await play(c);
+   assert.match(await page.locator('#result-title').textContent(),/STAGE CLEAR/);
    if(process.env.GRID_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.GRID_SCREENSHOT_DIR,'grid-'+width+'.png'),fullPage:true});
    assert.deepEqual(errors,[]);
    await context.close();
