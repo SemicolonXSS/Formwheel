@@ -38,7 +38,7 @@ jobs:
       - name: Offline cache regression tests
         run: node --test tests/*.test.cjs
       - name: New puzzle and debugging mode regression tests
-        run: node --test tests/code-counterexample.test.mjs
+        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs
       - name: Security core regression tests
         run: node firebase-security/tests/core.test.cjs
       - name: FormRank visitor collection and score regression
@@ -94,6 +94,8 @@ jobs:
         run: node tests/code-wave4.browser.cjs
       - name: Exercise inline live notice and per-notice controls across viewports
         run: node tests/notice-response.browser.cjs
+      - name: Exercise GRID Signal Run failure, campaign and mobile controls
+        run: node tests/grid-signal.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports
         run: node tests/genesis-card.browser.cjs
       - name: Exercise FormRank popup, touch and card navigation

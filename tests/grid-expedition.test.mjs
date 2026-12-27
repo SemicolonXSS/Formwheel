@@ -1,0 +1,55 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {STAGES,STAGE_COUNT,MAX_HP,startGame,nextAction,laserActive,laserWarning,monsterMoves,generateStage,readProgress,record,unlocked,SAVE_KEY,LEGACY_KEY} from '../assets/grid-expedition.mjs';
+const routes=JSON.parse(fs.readFileSync(new URL('./grid-solutions.json',import.meta.url)));
+const decode={U:'up',D:'down',L:'left',R:'right',W:'wait',P:'potion'};
+const small={number:1,w:5,h:5,map:'#####'+'#...#'+'#...#'+'#...#'+'#####',start:6,exit:18,keys:[7],gates:[12],items:[11],traps:[16],lasers:[],foes:[],turnLimit:20,startHp:5,startPotions:1};
+test('30 distinct reproducible stages, real foes and lasers scaled across 3 chapters',()=>{
+ assert.equal(STAGES.length,STAGE_COUNT);assert.equal(new Set(STAGES.map(s=>s.map)).size,30);
+ for(const [i,s] of STAGES.entries()){
+  assert.deepEqual(s,generateStage(i,s.seed));assert.ok(s.foes.length>=Math.floor(i/10)+1);assert.ok(s.lasers.length>=Math.floor(i/10)+1);
+  assert.equal(s.keys.length,s.gates.length);assert.ok(s.map[s.start]!== '#'&&s.map[s.exit]!=='#');
+  assert.equal(new Set([s.start,s.exit,...s.keys,...s.gates,...s.items,...s.traps,...s.foes.map(f=>f.spawn)]).size,2+s.keys.length+s.gates.length+s.items.length+s.traps.length+s.foes.length);
+ }
+});
+for(const [i,stage] of STAGES.entries())test('known valid action route clears stage '+stage.number+' using exact gameplay mechanics',()=>{
+ let s=startGame(stage);
+ for(const c of routes[i])s=nextAction(stage,s,decode[c]);
+ assert.equal(s.outcome,'clear');assert.ok(s.hp>0);assert.ok(s.turn<=stage.turnLimit);assert.equal(s.gates,(1<<stage.gates.length)-1);
+});
+test('wall and locked door do not advance turns; key opens required gate; exit cannot be bypassed',()=>{
+ const s=startGame(small);assert.equal(nextAction(small,s,'up').turn,0);
+ const bypass={...s,pos:17};assert.equal(nextAction(small,bypass,'right').outcome,'playing');assert.equal(nextAction(small,bypass,'right').turn,0);
+ let a=nextAction(small,s,'down');assert.equal(nextAction(small,a,'right').turn,a.turn);
+ a=nextAction(small,s,'right');assert.equal(a.keyCount,1);a=nextAction(small,a,'down');assert.equal(a.keyCount,0);assert.equal(a.gates,1);
+ a=nextAction(small,a,'right');a=nextAction(small,a,'down');assert.equal(a.outcome,'clear');
+});
+test('laser warns exactly one action before damage; waiting and moving can avoid a shot',()=>{
+ const laser={cells:[7,8],orientation:'h',period:4,offset:2},stage={...small,lasers:[laser]};
+ assert.ok(laserWarning(laser,0));assert.ok(laserActive(laser,1));
+ const hit=nextAction(stage,startGame(stage),'right');assert.equal(hit.hp,3);
+ let safe=nextAction(stage,startGame(stage),'wait');safe=nextAction(stage,safe,'right');assert.equal(safe.hp,5);
+});
+test('sensor monster chases, attacks at cadence and failure blocks more actions',()=>{
+ const foe={spawn:8,cadence:1,range:5,offset:0,damage:3},stage={...small,foes:[foe]};
+ assert.equal(monsterMoves(foe,1),true);
+ let s=nextAction(stage,startGame(stage),'wait');assert.equal(s.foes[0],7);
+ s=nextAction(stage,s,'wait');assert.equal(s.hp,2);assert.equal(s.foes[0],8);
+ s=nextAction(stage,s,'wait');s=nextAction(stage,s,'wait');assert.equal(s.hp,0);assert.equal(s.outcome,'failed');assert.equal(nextAction(stage,s,'right'),s);
+});
+test('potions heal only 2 energy and consume a turn; traps consume energy; turn deadline causes failure',()=>{
+ const stage={...small,turnLimit:4};let s=nextAction(stage,startGame(stage),'down');assert.equal(s.potions,2);
+ s=nextAction(stage,s,'down');assert.equal(s.hp,4);
+ s=nextAction(stage,s,'potion');assert.equal(s.hp,5);assert.equal(s.potions,1);assert.equal(s.turn,3);
+ s=nextAction(stage,s,'wait');assert.equal(s.outcome,'failed');
+});
+test('legacy records preserved; campaign scores unlock and persist separately; failed attempts never save',()=>{
+ const data=new Map([[LEGACY_KEY,'{"0":12,"1":20}']]),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const p=readProgress(storage);assert.equal(unlocked(p),2);assert.equal(record(p,2,{outcome:'failed',turn:2,hp:0},storage),false);
+ assert.equal(record(p,2,{outcome:'clear',turn:15,hp:2},storage),true);assert.equal(unlocked(p),3);
+ assert.equal(record(p,2,{outcome:'clear',turn:15,hp:1},storage),false);
+ assert.equal(record(p,2,{outcome:'clear',turn:15,hp:3},storage),true);
+ assert.equal(data.get(LEGACY_KEY),'{"0":12,"1":20}');assert.equal(JSON.parse(data.get(SAVE_KEY))['2'].hp,3);
+ assert.deepEqual(readProgress(storage),p);
+});

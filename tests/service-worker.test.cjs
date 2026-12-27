@@ -99,3 +99,12 @@ test('offline Optical Chaos chapter 5 precaches dynamic import and its geometry 
  const ui=fs.readFileSync(path.join(root,'assets/spectrum-split.mjs'),'utf8');
  assert.match(ui,/from '\.\.\/shared\/spectrum-split\.mjs'/);assert.ok(assets.includes('/Formwheel/shared/spectrum-split.mjs'));
 });
+
+test('offline GRID Signal Run includes both UI and the deterministic engine',()=>{
+ const root=path.join(__dirname,'..'),source=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ const context={self:{addEventListener(){}},URL,Promise};vm.createContext(context);vm.runInContext(source,context);
+ const assets=vm.runInContext('OFFLINE_ASSETS',context);
+ assert.ok(assets.includes('/Formwheel/assets/grid-signal-ui.mjs?v=20261227'));
+ assert.match(fs.readFileSync(path.join(root,'assets/grid-signal-ui.mjs'),'utf8'),/from '\.\/grid-expedition\.mjs'/);
+ assert.ok(assets.includes('/Formwheel/assets/grid-expedition.mjs'));
+});
