@@ -94,3 +94,84 @@ export function summary(rows,profile=null){
  const decided=completed.filter(f=>f.status!=="tie").length;
  return {points:STARTING_BALANCE+(profile?.days||0)*DAILY_VISIT_POINTS+hits*CORRECT_POINTS,hits,decided,accuracy:decided?Math.round(100*hits/decided):null,pending:rows.filter(f=>f.status==="pending").length};
 }
+
+// PREDICT 2.0 — simulated chip portfolio. A rank number becoming smaller is
+// a gain. Each rank position changes value by 5% of the ORIGINAL principal.
+// Values use integer hundredths of a chip, never real currency.
+export const PORTFOLIO_KEY="fw:predict:portfolio:v2";
+export const RANK_PERCENT=5, MAX_POSITIONS=72;
+export function chipCents(input){
+ const x=String(input).trim();if(!/^(?:\d{1,9})(?:\.\d{1,2})?$/.test(x))throw Error("칩은 소수점 둘째 자리까지 입력해 주세요.");
+ const [whole,fraction=""]=x.split(".");const n=Number(whole)*100+Number(fraction.padEnd(2,"0"));
+ if(!Number.isSafeInteger(n)||n<=0)throw Error("0.01칩 이상을 입력해 주세요.");
+ return n;
+}
+export function rankReturn(stake,entryRank,rank){
+ if(!Number.isSafeInteger(stake)||stake<=0||!validRank(entryRank)||!validRank(rank))throw Error("순위나 투자 칩이 잘못되었어요.");
+ const percent=Math.max(-100,(entryRank-rank)*RANK_PERCENT);
+ const value=Number((BigInt(stake)*BigInt(100+percent)+50n)/100n);
+ if(!Number.isSafeInteger(value))throw Error("계산 가능한 칩 범위를 초과했어요.");
+ return {percent,value,profit:value-stake};
+}
+const validPosition=p=>{
+ if(!p||!validId(p.id)||typeof p.name!=="string"||p.name.length<1||p.name.length>120||!validRank(p.entryRank)||
+  !Number.isSafeInteger(p.stake)||p.stake<=0||p.stake>100000000000||![2,3,4].includes(p.model)||
+  !validTimestamp(p.quoteAt)||!validTimestamp(p.boughtAt)||p.quoteAt>p.boughtAt+60000||
+  !["open","sold","refunded"].includes(p.status))return false;
+ if(p.status==="open")return p.soldAt===undefined&&p.proceeds===undefined;
+ if(!validTimestamp(p.soldAt)||p.soldAt<p.boughtAt||!validTimestamp(p.exitQuoteAt)||p.exitQuoteAt<p.quoteAt||p.exitQuoteAt>p.soldAt+60000||
+  !Number.isSafeInteger(p.proceeds)||p.proceeds<0)return false;
+ if(p.status==="refunded")return p.proceeds===p.stake&&p.exitRank===undefined;
+ return validRank(p.exitRank)&&p.proceeds===rankReturn(p.stake,p.entryRank,p.exitRank).value;
+};
+export function readPortfolio(storage){
+ const raw=storage.getItem(PORTFOLIO_KEY);if(raw===null)return [];
+ const p=JSON.parse(raw);
+ if(!Array.isArray(p)||p.length>10000||!p.every(validPosition))throw Error("투자 기록을 읽을 수 없어요.");
+ const active=new Set();for(const item of p)if(item.status==="open"){if(active.has(item.id))throw Error("중복 투자 기록");active.add(item.id)}
+ if(active.size>MAX_POSITIONS)throw Error("보유 한도 초과");
+ return p;
+}
+export function writePortfolio(storage,positions){storage.setItem(PORTFOLIO_KEY,JSON.stringify(positions))}
+export function portfolioBalance(positions,earnedPoints){
+ const base=Math.round(earnedPoints*100);
+ if(!Number.isSafeInteger(base)||base<0)throw Error("잔액 오류");
+ const balance=positions.reduce((n,p)=>n-p.stake+(p.status==="open"?0:p.proceeds),base);
+ if(!Number.isSafeInteger(balance)||balance<0)throw Error("저장된 칩 잔액 오류");
+ return balance;
+}
+export function investmentQuote(position,market,now=Date.now()){
+ if(!fresh(market,now)||market.at<position.quoteAt)return null;
+ if(market.model!==position.model)return {refund:true,percent:0,value:position.stake,profit:0};
+ const row=market.rows.find(r=>r.id===position.id&&r.serverKnown&&validRank(r.rank));
+ return row?{...rankReturn(position.stake,position.entryRank,row.rank),rank:row.rank,refund:false}:null;
+}
+export function buyPosition(positions,market,id,amount,earnedPoints,now=Date.now()){
+ if(!fresh(market,now))throw Error("최신 공식 집계를 기다려 주세요.");
+ if(positions.length>=10000)throw Error("이 브라우저의 투자 기록 한도에 도달했어요.");
+ if(positions.some(p=>p.status==="open"&&p.id===id))throw Error("이 프로젝트는 이미 보유 중이에요. 매도한 후 다시 투자할 수 있어요.");
+ if(positions.filter(p=>p.status==="open").length>=MAX_POSITIONS)throw Error("보유 한도에 도달했어요.");
+ const stake=chipCents(amount);
+ if(stake>portfolioBalance(positions,earnedPoints))throw Error("보유 칩이 부족해요.");
+ const row=market.rows.find(r=>r.id===id&&r.serverKnown&&validRank(r.rank));
+ if(!row)throw Error("현재 순위를 확인할 수 없어요.");
+ const item={id:row.id,name:row.name,entryRank:row.rank,stake,model:market.model,quoteAt:market.at,boughtAt:now,status:"open"};
+ if(!validPosition(item))throw Error("공식 순위를 확인할 수 없어요.");
+ return [...positions,item];
+}
+export function sellPosition(positions,market,id,now=Date.now()){
+ const i=positions.findIndex(p=>p.status==="open"&&p.id===id);
+ if(i<0)throw Error("보유 중인 프로젝트가 아니에요.");
+ const p=positions[i],q=investmentQuote(p,market,now);
+ if(!q)throw Error("최신 순위를 확인할 수 없어 매도할 수 없어요.");
+ const sold={...p,status:q.refund?"refunded":"sold",soldAt:now,exitQuoteAt:market.at,proceeds:q.value,...(q.refund?{}:{exitRank:q.rank})};
+ if(!validPosition(sold))throw Error("매도 정보를 확인할 수 없어요.");
+ return positions.map((x,j)=>j===i?sold:x);
+}
+export function portfolioSummary(positions,earnedPoints,market,now=Date.now()){
+ const cash=portfolioBalance(positions,earnedPoints),open=positions.filter(p=>p.status==="open");
+ let value=0,missing=0,principal=0;
+ for(const p of open){principal+=p.stake;const q=investmentQuote(p,market,now);if(q)value+=q.value;else missing++}
+ const realized=positions.filter(p=>p.status!=="open").reduce((n,p)=>n+p.proceeds-p.stake,0);
+ return {cash,open:open.length,principal,value:missing?null:value,total:missing?null:cash+value,missing,realized};
+}

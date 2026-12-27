@@ -17,21 +17,21 @@ const server=http.createServer((req,res)=>{
  try{
   const url='http://127.0.0.1:'+server.address().port+'/Formwheel/';
   const now=Date.UTC(2026,11,27,8),day=Math.floor((now+9*3600000)/86400000);
-  const fixture=at=>({
-   schema:2,updatedAt:at,projects:{},league:{model:4,day,snapshotAt:at,projects:{parking:{activityQualified:true,points:{growth:6,weekUsers:18}},escape:{updatedAt:at-1000}},
+  const fixture=(at,boost=false)=>({
+   schema:2,updatedAt:at,projects:{},league:{model:4,day,snapshotAt:at,projects:{parking:{activityQualified:true,points:boost?{growth:6,weekUsers:60,todayUsers:9,live:18}:{growth:-2,weekUsers:6}},escape:{updatedAt:at-1000,activityQualified:true,points:{weekUsers:30,todayUsers:18,live:18}}},
     previous:{day:day-1,model:4,snapshotAt:at-86400000,projects:{parking:{activityQualified:true,points:{growth:2,weekUsers:6}},escape:{updatedAt:at-86401000}}}},
    picks:{day,ids:['parking','escape','atom','ai'],previous:{day:day-1,ids:['eokgga','pulse','grid','code']},totals:{parking:3,escape:2,atom:2,ai:1,eokgga:3,pulse:2,grid:2,code:1}}
   });
   for(const width of [320,390,1280]){
    const context=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
-   await context.addInitScript(t=>{const Clock=Date;class FixedDate extends Clock{constructor(...args){super(...(args.length?args:[t]))}static now(){return t}};window.Date=FixedDate;},now);
-   let writes=0,rankReads=0;
+   await context.addInitScript(t=>{const Clock=Date;window.__predictClock=t;class FixedDate extends Clock{constructor(...args){super(...(args.length?args:[window.__predictClock]))}static now(){return window.__predictClock}};window.Date=FixedDate;},now);
+   let writes=0,rankReads=0,boost=false;
    await context.route('**/*',route=>{
     const request=route.request(),target=new URL(request.url());
     if(target.hostname==='127.0.0.1')return route.continue();
     if(request.method()!=='GET')writes++;
     if(target.pathname.endsWith('/publicVisitorCounts/formRank.json')&&request.method()==='GET'){
-     rankReads++;return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture(now))});
+     rankReads++;return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture(now+(boost?31000:0),boost))});
     }
     return route.abort();
    });
@@ -39,20 +39,48 @@ const server=http.createServer((req,res)=>{
    await page.goto(url+'?rankMarket=1&utm_source=chatgpt');
    const dialog=page.locator('#fw-rank-market');
    await dialog.waitFor();await dialog.getByRole('button',{name:/FORM PARKING/}).waitFor();
-   assert.match(await dialog.innerText(),/100 P/);assert.match(await dialog.innerText(),/공식 집계/);
+   assert.match(await dialog.innerText(),/100 칩/);assert.match(await dialog.innerText(),/공식 집계/);
    const d=await dialog.boundingBox();assert.ok(d.x>=0&&d.x+d.width<=width+1&&d.y>=0&&d.y+d.height<=901,'dialog bounds '+width);
    const overflow=await dialog.evaluate(d=>({client:d.clientWidth,scroll:d.scrollWidth}));
    assert.ok(overflow.scroll<=overflow.client+1,'horizontal dialog overflow '+JSON.stringify(overflow));
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('parking');
    assert.equal(await dialog.locator('.rm-project').count(),1);
-   await dialog.getByRole('button',{name:/FORM PARKING/}).click();
-   await dialog.getByRole('button',{name:'▲ 점수 상승'}).click();
-   await dialog.getByText('예측 완료!',{exact:false}).waitFor();
-   assert.equal(await dialog.getByRole('button',{name:'▲ 점수 상승'}).isDisabled(),true);
-   assert.match(await dialog.innerText(),/4 \/ 5/);
-   await page.reload();await dialog.getByRole('button',{name:/FORM PARKING/}).waitFor();
-   assert.match(await dialog.innerText(),/100 P/);assert.match(await dialog.innerText(),/FORM PARKING · 점수 ▲ 상승/);
-   assert.match(await dialog.innerText(),/4 \/ 5/);
+   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('50');
+   await dialog.getByRole('button',{name:'매수',exact:true}).click();
+   await dialog.getByText('매수 완료!',{exact:false}).waitFor();
+   assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),true);
+   const position=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);
+   assert.equal(position.stake,5000);assert.equal(position.status,'open');
+   await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('escape');
+   await dialog.getByRole('button',{name:/ESCAPE/i}).first().click();
+   await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('50');
+   await dialog.getByRole('button',{name:'매수',exact:true}).click();
+   await dialog.getByText('매수 완료!',{exact:false}).waitFor();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2')).length===2);
+   assert.match(await dialog.locator('.rm-metrics').innerText(),/0 칩/);
+
+   await page.reload();await dialog.getByRole('button',{name:/FORM PARKING/}).first().waitFor();
+   assert.match(await dialog.locator('.rm-metrics').innerText(),/0 칩/);
+   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   boost=true;await page.evaluate(t=>{window.__predictClock=t},now+31000);await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
+   await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
+   await dialog.getByRole('button',{name:'매도',exact:true}).first().click();
+   await dialog.getByText('매도 완료!',{exact:false}).waitFor();
+   const closed=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);
+   console.log("rank trade",closed.entryRank,closed.exitRank,rankReads);assert.equal(closed.status,'sold');assert.ok(closed.exitRank<closed.entryRank,'fixture must raise actual Hub rank');
+   assert.equal(closed.proceeds,Math.round(5000*(100+(closed.entryRank-closed.exitRank)*5)/100));
+   assert.ok(closed.proceeds>5000);
+   await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('escape');
+   await dialog.getByRole('button',{name:/ESCAPE/i}).first().click();
+   await dialog.locator('.rm-actions').getByRole('button',{name:'매도',exact:true}).click();
+   await dialog.getByText('매도 완료!',{exact:false}).waitFor();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[1]?.status==='sold');
+   const loss=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[1]);
+   assert.equal(loss.status,'sold');assert.ok(loss.exitRank>loss.entryRank);
+   assert.equal(loss.proceeds,Math.round(5000*Math.max(0,100+(loss.entryRank-loss.exitRank)*5)/100));
+   assert.ok(loss.proceeds<5000);
+
    await dialog.getByRole('button',{name:'순위 예측 닫기'}).click();
    await dialog.waitFor({state:'detached'});
    await page.locator('#fw-rank-market-link').click();
@@ -60,7 +88,7 @@ const server=http.createServer((req,res)=>{
    if(width>=500){await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});}
    else await dialog.getByRole('button',{name:'순위 예측 닫기'}).click();
    assert.ok(rankReads>0);assert.equal(writes,0,'prediction reads only');
-   console.log('PASS PREDICT '+width+'px: actual Hub entry, snapshot, forecast, persistence, close/reopen, no external writes');
+   console.log('PASS PREDICT '+width+'px: actual Hub entry, snapshot, chip buy/sell, persistence, close/reopen, no external writes');
    await context.close();
   }
  }finally{await browser.close()}

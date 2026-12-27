@@ -1,4 +1,4 @@
-import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,MAX_DAILY,LOCK_BEFORE_MS,dayKey,dayLabel,closingAt,readForecasts,writeForecasts,placeForecast,settleForecasts,summary} from "../shared/rank-market-core.mjs?v=1";
+import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn} from "../shared/rank-market-core.mjs?v=2";
 
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(className)node.className=className;return node;};
 const button=(label,action,cls)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",action);return b;};
@@ -47,6 +47,11 @@ const css=`
 #fw-rank-market .rm-selection strong{font-size:22px}
 #fw-rank-market .rm-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #fw-rank-market .rm-actions button{white-space:normal}
+#fw-rank-market .rm-chip-input{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}
+#fw-rank-market .rm-chip-input label{display:grid;gap:4px;min-width:0}
+#fw-rank-market .rm-chip-input input{width:100%}
+#fw-rank-market .rm-record .rm-row{justify-content:space-between;margin-top:6px}
+#fw-rank-market .rm-record button{font-size:13px;min-height:40px}
 #fw-rank-market .rm-actions .up{background:#e3f6eb;border-color:#459c71}
 #fw-rank-market .rm-actions .down{background:#fcecf0;border-color:#c97a91}
 #fw-rank-market .rm-history{display:grid;gap:5px;max-height:270px;overflow:auto}
@@ -62,14 +67,13 @@ const css=`
 export function openRankMarket({source,refresh,trigger}){
  if(document.getElementById("fw-rank-market"))return;
  const dialog=el("dialog");dialog.id="fw-rank-market";dialog.setAttribute("aria-labelledby","fw-rank-market-title");
- const style=el("style",css);
- const head=el("div",null,"rm-head"),heading=el("div"),title=el("h2","PREDICT");
+ const style=el("style",css),head=el("div",null,"rm-head"),heading=el("div"),title=el("h2","PREDICT");
  title.id="fw-rank-market-title";
- heading.append(el("span","📈 FORM RANK · MARKET","rm-eyebrow"),title,el("p","어떤 프로젝트의 점수나 순위가 오를까? 실제 FormRank로 매일 예측해 보세요."));
+ heading.append(el("span","📈 FORM RANK · CHIP MARKET","rm-eyebrow"),title,el("p","실제 FormRank 순위로 가상 칩을 투자하고 수익률을 확인하세요."));
  const close=button("×",()=>dialog.close(),"rm-close");close.setAttribute("aria-label","순위 예측 닫기");head.append(heading,close);
- const main=el("div",null,"rm-main"),notice=el("p","공식 FormRank 공개 집계만 사용합니다. 첫 시작 100 P, 이후 KST 날짜별 첫 방문 +10 P. 하루 5개 예측, 가상 점수만 획득. 실제 돈·Rapid·구매·베팅·현금화·상품과 무관하며 개인 브라우저 기록으로만 남습니다.","rm-notice");
- const metrics=el("div",null,"rm-metrics"),points=el("strong"),accuracy=el("strong"),remaining=el("strong");
- for(const [label,value] of [["가상 잔액",points],["적중률",accuracy],["오늘 남은 예측",remaining]]){const tile=el("div",null,"rm-metric");tile.append(el("small",label),value);metrics.append(tile);}
+ const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 +10칩. 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 브라우저 모의 투자입니다.","rm-notice");
+ const metrics=el("div",null,"rm-metrics"),points=el("strong"),total=el("strong"),realized=el("strong");
+ for(const [label,value] of [["사용 가능 칩",points],["총 평가 칩",total],["실현 손익",realized]]){const tile=el("div",null,"rm-metric");tile.append(el("small",label),value);metrics.append(tile);}
  const info=el("p","공식 집계 연결 중…","rm-notice");info.setAttribute("role","status");
  const body=el("div",null,"rm-body"),board=el("section",null,"rm-panel"),personal=el("section",null,"rm-panel");
  const search=el("input");search.type="search";search.placeholder="프로젝트 검색";search.setAttribute("aria-label","프로젝트 검색");
@@ -78,46 +82,60 @@ export function openRankMarket({source,refresh,trigger}){
  const tools=el("div",null,"rm-row rm-tools");tools.append(search,sort);
  const reload=button("↻ 최신 집계",async()=>{
   reload.disabled=true;message.textContent="공개 집계를 확인 중…";
-  try{await refresh();update();message.textContent="현재 확인 가능한 공식 집계를 표시했어요."}catch{message.textContent="집계 확인에 실패했어요. 잠시 후 다시 시도해 주세요."}
+  try{await refresh();await update();message.textContent="현재 확인 가능한 공식 집계를 표시했어요."}catch{message.textContent="집계 확인에 실패했어요. 잠시 후 다시 시도해 주세요."}
   finally{reload.disabled=false}
  });
- const boardHead=el("div",null,"rm-row");boardHead.style.justifyContent="space-between";boardHead.append(el("h3","오늘의 마켓"),reload);
- const caption=el("p","전일 마지막 공개 집계 대비 변동입니다.","rm-caption"),list=el("div",null,"rm-list");
+ const boardHead=el("div",null,"rm-row");boardHead.style.justifyContent="space-between";boardHead.append(el("h3","프로젝트 마켓"),reload);
+ const caption=el("p","전일 마지막 공개 집계 대비 변동 · 수익률은 매수한 순위 기준입니다.","rm-caption"),list=el("div",null,"rm-list");
  board.append(boardHead,caption,tools,list);
  const picked=el("div",null,"rm-selection"),actions=el("div",null,"rm-actions");
+ const inputWrap=el("div",null,"rm-chip-input"),label=el("label","투자할 칩");
+ const amount=el("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.inputMode="decimal";amount.value="10";amount.setAttribute("aria-label","투자할 칩");
+ label.append(amount);const max=button("전액",()=>{amount.value=String(stats().cash/100)});inputWrap.append(label,max);
+ const buy=button("매수",()=>void trade("buy",selected,amount.value),"up"),sell=button("매도",()=>void trade("sell",selected),"down");
+ actions.append(buy,sell);
  const message=el("p","","rm-contact");message.setAttribute("aria-live","polite");
- const history=el("div",null,"rm-history");
- personal.append(el("h3","내 예측"),picked,el("p","현재 공개 점수를 기준으로 오늘 마지막 공개 집계에서 상승·하락 여부를 판단해요. 23:30에 입력 마감, 다음 날 공개 집계로 결과 확인. 적중 +100 P, 미적중·동점 0 P. 다음 날 자료를 확인하지 못하면 무효입니다.","rm-caption"),actions,message,el("h3","예측 기록"),history);
+ const holdings=el("div",null,"rm-history"),history=el("div",null,"rm-history"),legacy=el("details",null,"rm-parts"),oldHistory=el("div",null,"rm-history");
+ legacy.append(el("summary","기존 예측 기록 (이전 버전)"),oldHistory);
+ personal.append(el("h3","투자 / 매도"),picked,inputWrap,actions,el("p","예: 10위에서 100칩 투자 → 8위 110칩 · 12위 90칩. 원하는 때 최신 공식 순위로 매도하여 확정합니다.","rm-caption"),message,el("h3","보유 프로젝트"),holdings,el("h3","거래 기록"),history,legacy);
  body.append(board,personal);main.append(notice,metrics,info,body);dialog.append(style,head,main);document.body.append(dialog);
- let saved=[],visits=null,persistence=true,storageBroken=false,market=null,selected=null;
- try{saved=readForecasts(localStorage);visits=readVisits(localStorage)}catch{
-  // Do not overwrite malformed saved data; play for the current session only.
-  persistence=false;storageBroken=true;
+ let saved=[],positions=[],visits=null,persistence=true,storageBroken=false,market=null,selected=null;
+ const chips=n=>n==null?"—":number(n/100)+" 칩",change=n=>n==null?"—":signed(n/100)+" 칩";
+ const earned=()=>summary(saved,visits).points;
+ const stats=()=>portfolioSummary(positions,earned(),market);
+ try{saved=readForecasts(localStorage);visits=readVisits(localStorage);positions=readPortfolio(localStorage);portfolioSummary(positions,earned(),null)}catch{
+  persistence=false;storageBroken=true;positions=[];
  }
  function commit(next){
-  saved=next;
-  if(persistence){try{writeForecasts(localStorage,saved)}catch{persistence=false;storageBroken=true;}}
+  if(persistence){try{writePortfolio(localStorage,next)}catch{persistence=false;storageBroken=true;}}
+  positions=next;
  }
  function mergeStorage(){
   if(!persistence)return;
-  try{saved=readForecasts(localStorage);visits=readVisits(localStorage)}catch{persistence=false;storageBroken=true;}
+  try{const a=readForecasts(localStorage),b=readVisits(localStorage),p=readPortfolio(localStorage);portfolioSummary(p,summary(a,b).points,null);saved=a;visits=b;positions=p}catch{persistence=false;storageBroken=true;}
  }
- async function choose(metric,way){
-  const apply=()=>{
+ async function locked(apply){
+  if(navigator.locks?.request){
+   try{await navigator.locks.request(STORAGE_KEY,apply)}
+   catch{message.textContent="다른 탭에서 기록 저장 중이에요. 다시 시도해 주세요."}
+  }else apply();
+ }
+ async function trade(kind,id,value){
+  buy.disabled=true;sell.disabled=true;
+  await locked(()=>{
    mergeStorage();market=source();
    try{
-    const next=placeForecast(saved,market,selected,metric,way);commit(next);
-    message.textContent="예측 완료! 오늘 마지막 공식 집계로 결과를 확인할 수 있어요.";
+    if(kind==="buy"){
+     const next=buyPosition(positions,market,id,value,earned());commit(next);
+     message.textContent="매수 완료! "+next.at(-1).name+" · "+chips(next.at(-1).stake);
+    }else{
+     const next=sellPosition(positions,market,id),closed=next.find((p,i)=>p!==positions[i]);
+     commit(next);message.textContent=closed.status==="refunded"?"순위 산정 방식 변경으로 투자 칩을 반환했어요.":"매도 완료! "+chips(closed.proceeds)+" (손익 "+change(closed.proceeds-closed.stake)+")";
+    }
    }catch(e){message.textContent=e.message}
    draw();
-  };
-  // Prevent same-browser multi-tab writes where supported; points remain local.
-  if(navigator.locks?.request){try{await navigator.locks.request(STORAGE_KEY,apply)}catch{message.textContent="다른 탭에서 예측 저장 중이에요. 다시 시도해 주세요."}}
-  else apply();
- }
- const actionButtons=[];
- for(const [label,metric,way] of [["▲ 점수 상승","score","up"],["▼ 점수 하락","score","down"],["▲ 순위 상승","rank","up"],["▼ 순위 하락","rank","down"]]){
-  const b=button(label,()=>void choose(metric,way),way);actions.append(b);actionButtons.push(b);
+  });
+  drawSelected();
  }
  function drawBoard(){
   list.replaceChildren();
@@ -134,61 +152,67 @@ export function openRankMarket({source,refresh,trigger}){
    b.append(left,right);list.append(b);
   }
  }
+
  function drawSelected(){
   picked.replaceChildren();
-  const row=market?.rows.find(r=>r.id===selected);
-  const today=market?.day??dayKey(Date.now());
-  const used=saved.filter(f=>f.day===today);
-  const existing=used.find(f=>f.id===selected);
-  const enabled=!!row&&!existing&&used.length<MAX_DAILY&&Date.now()<closingAt(today)-LOCK_BEFORE_MS;
-  for(const b of actionButtons)b.disabled=!enabled;
+  const row=market?.rows.find(r=>r.id===selected),position=positions.find(p=>p.id===selected&&p.status==="open"),quote=position&&investmentQuote(position,market);
+  buy.disabled=!row||!!position||stats().cash<=0;amount.disabled=buy.disabled;max.disabled=buy.disabled;
+  amount.max=String(stats().cash/100);
+  sell.disabled=!position||!quote;sell.textContent=quote?.refund?"원금 반환":"매도";
   if(!row){picked.append(el("p","왼쪽 또는 위 마켓에서 프로젝트를 선택하세요."));return}
   picked.append(el("h3",row.name),el("strong",number(row.score)+"점 · "+(row.tied?"공동 ":"")+row.rank+"위"),
-   el("p","전일 대비 "+(row.delta==null?"자료 없음":signed(row.delta)+"점")+" · "+(row.rankDelta==null?"순위 자료 없음":signed(row.rankDelta)+"위"),"rm-delta "+direction(row.delta)),
+   el("p","전일 대비 "+(row.delta==null?"자료 없음":signed(row.delta)+"점")+" · "+(row.rankDelta==null?"순위 자료 없음":signed(row.rankDelta)+"위"),"rm-delta "+direction(row.rankDelta)),
    el("p",row.activityKnown?"공개 활동 지표 반영":"활동 지표 부족/미수집 · 공개된 기타 점수 항목만 반영","rm-muted"));
+  if(position){
+   picked.append(el("p","매수 "+position.entryRank+"위 · 원금 "+chips(position.stake),"rm-caption"));
+   if(quote)picked.append(el("strong",chips(quote.value)+" ("+signed(quote.percent)+"%)",direction(quote.profit)));
+   else picked.append(el("p","최신 평가 대기 · 실제 순위를 확인할 수 없어요.","rm-muted"));
+  }
   const explanation=el("details",null,"rm-parts");explanation.append(el("summary","점수 구성 보기"));const ul=el("ul");
   ul.append(el("li","기본 점수 100"));for(const p of row.parts||[])ul.append(el("li",p.label+" "+signed(p.points)));explanation.append(ul);picked.append(explanation);
-  if(existing)picked.append(el("p","오늘 이미 "+(existing.metric==="score"?"점수":"순위")+" "+(existing.direction==="up"?"상승":"하락")+" 예측을 완료했어요.","rm-muted"));
-  else if(Date.now()>=closingAt(today)-LOCK_BEFORE_MS)picked.append(el("p","오늘 예측 입력 마감 · 내일 다시 참여하세요.","rm-muted"));
  }
  function draw(){
-  const today=market?.day??dayKey(Date.now()),stats=summary(saved,visits),used=saved.filter(f=>f.day===today).length;
-  points.textContent=number(stats.points)+" P";accuracy.textContent=stats.accuracy==null?"—":stats.accuracy+"%";remaining.textContent=(MAX_DAILY-used)+" / "+MAX_DAILY;
-  info.textContent=(market?"공식 집계 · "+time(market.at)+" KST · "+market.rows.length+"개 프로젝트":"공식 집계 대기 · 최신 공개 자료가 없어 새 예측을 만들 수 없어요.")+
-   (storageBroken?" · 기기 저장 불가: 이번 화면에만 기록":" · 이 브라우저에만 저장");
+  const s=stats();points.textContent=chips(s.cash);total.textContent=chips(s.total);realized.textContent=change(s.realized);realized.className=direction(s.realized);
+  info.textContent=(market?"공식 집계 · "+time(market.at)+" KST · "+market.rows.length+"개 프로젝트":"공식 집계 대기 · 최신 공개 자료가 없어 매수·매도할 수 없어요.")+
+   (s.missing?" · "+s.missing+"개 보유 평가 대기":"")+(storageBroken?" · 기기 저장 불가: 이번 화면에만 기록":" · 이 브라우저에만 저장");
   if(!market?.rows.some(r=>r.id===selected))selected=market?.rows[0]?.id??null;
-  drawBoard();drawSelected();history.replaceChildren();
-  if(!saved.length)history.append(el("p","아직 저장된 예측이 없어요.","rm-muted"));
-  for(const f of [...saved].reverse()){
-   const record=el("div",null,"rm-record"),metric=f.metric==="score"?"점수":"순위",unit=f.metric==="score"?"점":"위";
-   record.append(el("strong",f.name+" · "+metric+" "+(f.direction==="up"?"▲ 상승":"▼ 하락")),
-    el("span",dayLabel(f.day)+" · "+number(f.baseline)+unit+(Number.isFinite(f.final)?" → "+number(f.final)+unit:"")),
-    el("p",outcome[f.status],f.status==="correct"?"up":f.status==="wrong"?"down":"rm-caption"));
+  drawBoard();drawSelected();holdings.replaceChildren();history.replaceChildren();oldHistory.replaceChildren();
+  const active=positions.filter(p=>p.status==="open");
+  if(!active.length)holdings.append(el("p","아직 보유한 프로젝트가 없어요.","rm-muted"));
+  for(const p of active){
+   const q=investmentQuote(p,market),record=el("div",null,"rm-record"),row=el("div",null,"rm-row");
+   record.append(el("strong",p.name),el("span","매수 "+p.entryRank+"위 · 원금 "+chips(p.stake)));
+   const current=el("p",q?(q.refund?"산정 변경 · 원금 반환":chips(q.value)+" · "+signed(q.percent)+"% · "+change(q.profit)):"현재 평가 대기",q?direction(q.profit):"rm-muted");
+   const btn=button(q?.refund?"원금 반환":"매도",()=>void trade("sell",p.id));btn.disabled=!q;row.append(current,btn);record.append(row);holdings.append(record);
+  }
+  const closed=positions.filter(p=>p.status!=="open").sort((a,b)=>b.soldAt-a.soldAt);
+  if(!closed.length)history.append(el("p","아직 확정된 거래가 없어요.","rm-muted"));
+  for(const p of closed){
+   const record=el("div",null,"rm-record");record.append(el("strong",p.name),el("span",time(p.soldAt)+" · "+p.entryRank+"위 → "+(p.exitRank?p.exitRank+"위":"산정 변경")),
+    el("p",chips(p.stake)+" → "+chips(p.proceeds)+" · "+change(p.proceeds-p.stake),direction(p.proceeds-p.stake)));
    history.append(record);
   }
+  if(!saved.length)oldHistory.append(el("p","이전 예측 기록 없음","rm-muted"));
+  for(const f of [...saved].reverse()){
+   const record=el("div",null,"rm-record");record.append(el("strong",f.name+" · "+(f.metric==="score"?"점수":"순위")+" "+(f.direction==="up"?"▲ 상승":"▼ 하락")),el("span",dayLabel(f.day)),el("p",outcome[f.status]));oldHistory.append(record);
+  }
  }
- function update(enter=false){
-  const apply=()=>{
+ async function update(enter=false){
+  await locked(()=>{
    market=source();mergeStorage();
-   if(enter){
-    const credited=visitCredit(visits);
-    if(credited!==visits){visits=credited;if(persistence){try{writeVisits(localStorage,visits)}catch{persistence=false;storageBroken=true}}}
-   }
+   if(enter){const credited=visitCredit(visits);if(credited!==visits){visits=credited;if(persistence){try{writeVisits(localStorage,visits)}catch{persistence=false;storageBroken=true}}}}
    const settled=settleForecasts(saved,market);
-   if(settled!==saved)commit(settled);
+   if(settled!==saved){saved=settled;if(persistence){try{writeForecasts(localStorage,saved)}catch{persistence=false;storageBroken=true}}}
    draw();
-  };
-  if(navigator.locks?.request)void navigator.locks.request(STORAGE_KEY,apply).catch(()=>{if(dialog.isConnected)apply()});
-  else apply();
+  });
  }
  search.addEventListener("input",drawBoard);sort.addEventListener("change",drawBoard);
- const onStorage=e=>{if(e.key===STORAGE_KEY||e.key===VISIT_KEY||e.key===null)update()};
+ const onStorage=e=>{if([STORAGE_KEY,VISIT_KEY,PORTFOLIO_KEY,null].includes(e.key))void update()};
  window.addEventListener("storage",onStorage);
- const onPublished=()=>update();
- window.addEventListener("fw-picks-loaded",onPublished);
- const timer=setInterval(update,60000);
+ const onPublished=()=>void update();window.addEventListener("fw-picks-loaded",onPublished);
+ const timer=setInterval(()=>void update(),60000);
  dialog.addEventListener("close",()=>{clearInterval(timer);window.removeEventListener("storage",onStorage);window.removeEventListener("fw-picks-loaded",onPublished);dialog.remove();trigger?.focus({preventScroll:true})},{once:true});
  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
  try{dialog.showModal()}catch{dialog.setAttribute("open","");dialog.setAttribute("aria-modal","true")}
- update(true);close.focus();
+ void update(true);close.focus();
 }

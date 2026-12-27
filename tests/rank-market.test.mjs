@@ -71,3 +71,53 @@ test("PREDICT opens with 100 P and grants 10 P for each subsequent KST first vis
  profile=visitCredit(profile,now+4*86400000);assert.equal(summary([],profile).points,120);
  assert.equal(summary([],visitCredit(profile,now)).points,120);
 });
+
+import {chipCents,rankReturn,buyPosition,sellPosition,portfolioBalance,portfolioSummary,investmentQuote,readPortfolio,writePortfolio} from "../shared/rank-market-core.mjs";
+test("rank-based chip return: one position is ±5%, two are ±10%, losses cannot exceed investment",()=>{
+ assert.deepEqual(rankReturn(10000,10,9),{percent:5,value:10500,profit:500});
+ assert.deepEqual(rankReturn(10000,10,8),{percent:10,value:11000,profit:1000});
+ assert.deepEqual(rankReturn(10000,10,12),{percent:-10,value:9000,profit:-1000});
+ assert.deepEqual(rankReturn(10000,40,1),{percent:195,value:29500,profit:19500});
+ assert.deepEqual(rankReturn(10000,1,80),{percent:-100,value:0,profit:-10000});
+ assert.deepEqual(rankReturn(123,10,10),{percent:0,value:123,profit:0});
+ assert.equal(chipCents("0.01"),1);assert.equal(chipCents("12.34"),1234);
+ for(const v of ["0","-2","1.001","1e5","Infinity","", "NaN"])assert.throws(()=>chipCents(v));
+});
+const portfolioFixture=(r,at=now,model=4)=>({...today,at,day:dayKey(at),model,rows:[{...rows[0],rank:r},{...rows[1],rank:20}]});
+test("deposit debits available chips; sell at current official rank returns appreciated/depreciated chips once",()=>{
+ const p=buyPosition([],portfolioFixture(10),rows[0].id,"100",100,now);
+ assert.equal(portfolioBalance(p,100),0);assert.equal(portfolioSummary(p,100,portfolioFixture(8),now).total,11000);
+ assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[1].id,"1",100,now),/부족/);
+ assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[0].id,"1",100,now),/이미/);
+ const gained=sellPosition(p,portfolioFixture(8,now+1),rows[0].id,now+1);
+ assert.equal(portfolioBalance(gained,100),11000);
+ assert.equal(gained[0].proceeds,11000);
+ assert.throws(()=>sellPosition(gained,portfolioFixture(8),rows[0].id,now),/아니에요/);
+ const lost=sellPosition(p,portfolioFixture(12,now+1),rows[0].id,now+1);
+ assert.equal(portfolioBalance(lost,100),9000);
+ const zero=sellPosition(p,portfolioFixture(36,now+1),rows[0].id,now+1);
+ assert.equal(portfolioBalance(zero,100),0);
+});
+test("stale/absent quotes cannot trade and scoring-model changes refund only principal",()=>{
+ const p=buyPosition([],portfolioFixture(10),rows[0].id,"30",100,now);
+ assert.equal(investmentQuote(p[0],null,now),null);
+ assert.equal(portfolioSummary(p,100,null,now).total,null);
+ assert.throws(()=>sellPosition(p,portfolioFixture(10,now-1),rows[0].id,now),/최신/);
+ assert.throws(()=>sellPosition(p,{...portfolioFixture(10),rows:[]},rows[0].id,now),/최신/);
+ assert.throws(()=>buyPosition([],portfolioFixture(10,now-3600001),rows[0].id,"1",100,now),/최신/);
+ const refunded=sellPosition(p,portfolioFixture(2,now+10,3),rows[0].id,now+10);
+ assert.equal(refunded[0].status,"refunded");assert.equal(portfolioBalance(refunded,100),10000);
+});
+test("investments persist, retain previous predictions and daily visit credits without resetting or duplicating",()=>{
+ let raw=null;const storage={getItem:()=>raw,setItem:(_,s)=>{raw=s}};
+ const p=buyPosition([],portfolioFixture(10),rows[0].id,"23.45",100,now);
+ writePortfolio(storage,p);assert.deepEqual(readPortfolio(storage),p);
+ const v=visitCredit(visitCredit(null,now),now+86400000);
+ assert.equal(portfolioBalance(readPortfolio(storage),summary([],v).points),8655);
+ const settled=settleForecasts(place([]),tomorrow([{...rows[0],score:110}]),now+86400000);
+ assert.equal(portfolioBalance(readPortfolio(storage),summary(settled,v).points),18655);
+ const sold=sellPosition(p,portfolioFixture(8,now+1),rows[0].id,now+1);
+ writePortfolio(storage,sold);assert.deepEqual(readPortfolio(storage),sold);
+ writePortfolio(storage,[{...sold[0],proceeds:999999}]);assert.throws(()=>readPortfolio(storage));
+ writePortfolio(storage,[p[0],p[0]]);assert.throws(()=>readPortfolio(storage));
+});
