@@ -77,8 +77,8 @@ assert.ok(evalIn("formRankView=formRankBuildView(now);formRankPopupContent(formR
 assert.ok(evalIn("formRankCard(projects[0]).startsWith('<button')"));
 assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')"));
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),100);
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),163);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),104);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),167);
 // All standalone projects join the rank catalog; legacy recommendation pool stays unchanged.
 assert.equal(evalIn("projects.filter(p=>p.rankExcluded&&!p.mergedInto).length"),0);
 assert.ok(evalIn("projects.filter(p=>!p.mergedInto).every(p=>formRankBuildView(now).has(p.url)&&formRankKey(p))"));
@@ -113,7 +113,8 @@ for(const [value,want] of [[null,-1],[undefined,-1],[0,-5],[9,-5],[10,-4],[39,-2
 assert.equal(evalIn("formRankEvaluate({name:'Reflex',url:'https://semicolonxss.github.io/Formwheel_Reflex/'},now,new Set(),{}).parts.find(p=>p.label.startsWith('FWES 잠정 품질')).points"),4);
 assert.equal(evalIn("formRankEvaluate({name:'FORMWHEEL CTF',url:'https://semicolonxss.github.io/Formwheel/CTF.html'},now,new Set(),{}).parts.find(p=>p.label==='FWES 잠정 품질 · 8.29/10').points"),4);
 for(const [value,want] of [[null,0],[undefined,0],[-1,0],[1001,0],[0,-5],[399,-2],[500,1],[793,3],[850,4],[893,4],[900,5],[1000,5]])assert.equal(evalIn("formRankFwesPoints("+String(value)+")"),want);
-assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.find(p=>p.label==='FWES 품질 · 평가 대기').points"),0);
+assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.find(p=>p.label==='FWES 잠정 품질 · 8.34/10').points"),4);
+assert.equal(evalIn("formRankEvaluate({name:'Not yet evaluated',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).parts.find(p=>p.label==='FWES 품질 · 평가 대기').points"),0);
 assert.equal(evalIn("formRankEvaluate({name:'FORMWHEEL CTF',url:'https://semicolonxss.github.io/Formwheel/CTF.html'},now,new Set(),{},4,'legacy-maturity').parts.find(p=>p.label==='개발 진행률 평가 대기').points"),-1);
 assert.ok(evalIn("formRankEvaluate({name:'FORM PARKING',url:'https://semicolonxss.github.io/Formwheel/parking.html'},now,new Set(),{}).parts.some(p=>p.label==='FWES 잠정 품질 · 8.50/10'&&p.points===4)"));
 console.log("FORM RANK score league, metadata, daily picks and shared ranks passed");

@@ -60,7 +60,7 @@ const projects = [
   {"name":"CITY TYCOON","keywords":"Formwheel tycoon city 도시 타이쿤 경영 건설 자동수익 업그레이드 오프라인 시티타이쿤 도시경영","icon":"🏙️","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"쉬움","description":"노점에서 시작해 카페·공장·스카이 타워까지 키우는 도시 경영 게임! 자동 수익·광고·오프라인 수익·자동 저장 지원.","url":"https://semicolonxss.github.io/Formwheel/tycoon/","addedAt":"2026-11-17T03:51:00Z","recent":true},
   {"name":"RULETORY","keywords":"Formwheel Ruletory 룰토리 공장 자동화 규칙 변경 컨베이어 물류 저장고 샌드박스 생산","icon":"🏭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"규칙을 바꾸며 공장을 건설하고 컨베이어로 물품을 저장고까지 운반하는 자동화 샌드박스.","url":"https://semicolonxss.github.io/Formwheel_Ruletory/","addedAt":"2026-11-17T00:00:00Z","recent":true},
 
-  {"name":"Grid","keywords":"Formwheel Grid 격자 탐험 아이템 포션 열쇠 체력 HUD TOAST Tooltip 그리드 퍼즐","icon":"🧩","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"쉬움","description":"포션과 열쇠를 활용해 문을 열고 출구를 찾는 격자 탐험 게임. HUD·알림·아이템 설명 지원.","url":"https://semicolonxss.github.io/Formwheel/grid.html","addedAt":"2026-11-16T00:00:00Z","recent":true},
+  {"name":"Grid","keywords":"Formwheel Grid SIGNAL RUN 격자 전략 미로 몬스터 센티널 추격 레이저 타이밍 포션 열쇠 탈출 퍼즐","icon":"🧩","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"턴 기반 몬스터 추격과 예고 레이저를 피해 열쇠를 모아 탈출하는 30스테이지 전략 미로.","url":"https://semicolonxss.github.io/Formwheel/grid.html","addedAt":"2026-11-16T00:00:00Z","recent":true},
   {"name":"PIXEL WAR","keywords":"픽셀 전쟁 r/place 그림 협동 멀티 실시간 픽셀워 픽셀아트","icon":"🎨","className":"purple","category":"game","mode":"multi","connection":"online","difficulty":"쉬움","description":"30초마다 픽셀 한 칸! 모두가 함께 그리는 확장형 실시간 캔버스.","url":"https://semicolonxss.github.io/Formwheel/pixel-war.html","addedAt":"2026-11-15T00:00:00Z","recent":true},
   {"name":"Atom","mergedInto":"EDU","keywords":"원소 주기율표 원자번호 주기 자연원소 인공원소 발견자 원소비교 혼합물 화합물 합금 화학 atom periodic table 아톰 과학","icon":"⚛️","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"118개 원소 주기율표·비교·5문제 학습·오답 복습·발견 도감·전자껍질 모형과 EDU 과학 연계.","url":"https://semicolonxss.github.io/Formwheel/atom.html","addedAt":"2026-11-14T00:00:00Z","recent":true},
 
@@ -750,7 +750,7 @@ const maturityScore = name => {
    UI hierarchy/status, UX onboarding, feature scope, integration navigation,
    accessibility structure. Unverified criteria excluded.
    Separate from projectMaturity (FormRank, daily pick, maturity sort). */
-const projectFwesReview = Object.freeze({
+const projectFwesLegacyReview = Object.freeze({
   "CODE": 893,
   "Reflex": 893,
   "Note": 893,
@@ -784,16 +784,70 @@ const projectFwesReview = Object.freeze({
   // Prompt: engine guidance, form labels, result status, limitations and hub link.
   "PROMPT": 893
 });
+// FWES v1.0 source indicators audited against exact project source revisions on 2026-12-27.
+// The 14% subset and its evidence are documented in docs/FWES-SOURCE-AUDIT-2026-12-27.md.
+// Retain earlier reviews separately; new entries cannot overwrite a previously reviewed project.
+const projectFwesSourceReview = Object.freeze({
+  "FORM GENESIS": 806,
+  "TWO": 834,
+  "TIME CAPSULE": 731,
+  "UNITE FINALE": 971,
+  "SECOL LAB": 920,
+  "PLAY PASSPORT": 791,
+  "명예의 전당": 849,
+  "Workshop": 929,
+  "Typing Lab": 891,
+  "CITY TYCOON": 891,
+  "RULETORY": 971,
+  "Grid": 920,
+  "PIXEL WAR": 840,
+  "Random Lab": 920,
+  "DAILY CHALLENGE": 783,
+  "Formwheel SNS": 929,
+  "BETA LAB": 817,
+  "Rapid 2.0": 971,
+  "Game Festival": 863,
+  "Calendar": 986,
+  "SYNC": 766,
+  "Scribble": 957,
+  "Glitch": 891,
+  "Maze": 869,
+  "Wheel": 703,
+  "Quiz": 783,
+  "Edit": 943,
+  "Check": 1000,
+  "Chat": 929,
+  "AI": 957,
+  "Wiki": 891,
+  "AQS": 869,
+  "Story": 826,
+  "Territory": 920,
+  "Bomb": 886,
+  "Wheel Battle": 886,
+  "Spy": 943,
+  "Dice Duel": 971,
+  "Marble": 986,
+  "GCrown": 957,
+  "Fate": 957,
+  "Time": 971,
+  "Piano": 943,
+  "Balance": 971,
+  "Vault": 957,
+  "Risk": 914,
+  "CHAOS HOLD'EM": 891
+});
+const projectFwesReview = Object.freeze({...projectFwesSourceReview,...projectFwesLegacyReview});
 const maturityLabel = score => score == null ? '평가 대기' : score >= 85 ? '안정화' : score >= 70 ? '개발 중' : score >= 50 ? '베타' : '초기 개발';
 function projectProgressCard(name){
   const reviewed = Object.hasOwn(projectFwesReview,name) ? projectFwesReview[name] : null;
   if(reviewed != null){
     const percent = reviewed / 10;
     const score = (reviewed / 100).toFixed(2);
-    return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="2026-12-23 FWES v1.0 정적 소스 평가 · 검증 배점 14% · 전체 품질 확정 점수 아님">
+    const reviewDate=Object.hasOwn(projectFwesLegacyReview,name)?"2026-12-23":"2026-12-27";
+    return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="${reviewDate} FWES v1.0 정적 소스 평가 · 평가 배점 14% · 전체 품질 확정 점수 아님">
       <div class="fw-maturity-caption"><span>FWES 품질 <small>(잠정)</small></span><strong>${score}/10</strong></div>
       <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 잠정 품질" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${score}/10 · 검증 배점 14%"><div class="fw-maturity-fill" style="width:${percent}%"></div></div>
-      <div style="font-size:11px;opacity:.8;margin-top:4px">정적 평가 14% · 실행 미검증</div>
+      <div style="font-size:11px;opacity:.8;margin-top:4px">정적 부분평가 14% · 실행 미검증</div>
     </div>`;
   }
   return `<div class="fw-maturity" data-band="pending" title="FWES v1.0 평가 대기 · 검증된 점수 없음">
@@ -1091,7 +1145,7 @@ function formRankPopupContent(row){
     ${row.visitorCounts?'<div>누적 고유 방문자 '+row.visitorCounts.unique.toLocaleString("ko-KR")+'명 · 누적 방문 '+row.visitorCounts.visits.toLocaleString("ko-KR")+'회</div>':""}
     ${!row.serverKnown?'<div>서버 지표 집계 대기 · 해당 지표만 제외</div>':!row.activityKnown?'<div>활동 데이터 부족 · 고유 방문자 5명 미만 또는 미수집 · 활동 지표 제외</div>':""}
     ${row.parts.some(p=>p.label.startsWith("Firebase 점검 공지"))?'<div>Firebase: 기존 점검 공지 기준 · 실시간 장애 감지 아님</div>':""}
-    <div>FWES는 정적 소스 평가(검증 배점 14%)의 잠정 점수입니다. 미평가 항목은 0점 가감이며 실제 실행 검증 결과가 아닙니다.</div>
+    <div>FWES는 정적 소스 부분평가(배점 14%)의 잠정 점수입니다. 나머지 86% 및 실제 실행은 미검증입니다. 점수 없는 프로젝트는 0점 가감입니다.</div>
   </div>`;
 }
 function openFormRankPopup(trigger){
