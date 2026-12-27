@@ -57,7 +57,7 @@ test("market quotes agree with Hub score, rank and prior snapshot; stale data ne
   picks:{day,ids:["parking","escape","atom","ai"],previous:{day:day-1,ids:["eokgga","pulse","grid","code"]},totals:{parking:3,escape:2,atom:2,ai:1,eokgga:3,pulse:2,grid:2,code:1}}};`);
  assert.equal(run("formRankMarketSnapshot(now).rows.filter(r=>r.serverKnown).length"),2);
  assert.equal(run("formRankMarketSnapshot(now).rows.length"),run("projects.filter(p=>!p.mergedInto).length"));
- assert.equal(run(`formRankMarketSnapshot(now).rows.every(q=>{const r=[...formRankBuildView(now).values()].find(r=>formRankKey(r.project)===q.id);return q.score===r.score&&q.rank===r.rank&&q.delta===r.delta})`),true);
+ assert.equal(run(`formRankMarketSnapshot(now).rows.every(q=>{const r=[...formRankBuildView(now).values()].find(r=>formRankKey(r.project)===q.id);return q.score===r.score&&q.rank===r.rank&&q.delta===r.delta&&q.description===r.project.description&&q.url===r.project.url})`),true);
  assert.equal(run("formRankMarketSnapshot(now).prior.rows.length"),2);
  assert.equal(run("formRankMarketSnapshot(now+3600001)"),null);
  assert.equal(run("formRankSnapshot=null;formRankMarketSnapshot(now)"),null);
@@ -236,4 +236,35 @@ test("previously credited visits remain unchanged, new days earn exactly the per
  assert.equal(summary([],v).points,120);
  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,val)=>map.set(k,val)};
  writeVisits(storage,v);assert.equal(summary([],readVisits(storage)).points,120);
+});
+
+import {marketHighlights} from "../shared/rank-market-core.mjs";
+test("trending uses only verified same-model prior ranks; discovery rotates lower half, not top projects",()=>{
+ const ranked=Array.from({length:12},(_,i)=>({id:"p-"+i,name:"Project "+i,rank:i+1,score:120-i,serverKnown:true,rankDelta:0,delta:0}));
+ ranked[0]={...ranked[0],rankDelta:4,delta:2};
+ ranked[1]={...ranked[1],rankDelta:2,delta:1};
+ ranked[2]={...ranked[2],rankDelta:99,delta:99}; // missing prior evidence
+ ranked[7]={...ranked[7],rankDelta:1,delta:1};
+ ranked[11].serverKnown=false;
+ const previous=ranked.filter(r=>r.id!=="p-2").map(r=>({...r,rank:r.rank+r.rankDelta,score:r.score-r.delta}));
+ const fixture=t=>({day:dayKey(t),at:t,model:4,rows:ranked,prior:{day:dayKey(t)-1,at:t-DAY_MS,model:4,rows:previous}});
+ const h=marketHighlights(fixture(now),now);
+ assert.deepEqual(h.trending.map(r=>r.id),["p-0","p-1","p-7"]);
+ assert.equal(h.trendMetric,"rank");
+ assert.ok(h.discovery.every(r=>r.rank>=6&&r.serverKnown&&!h.trending.some(t=>t.id===r.id)));
+ assert.equal(new Set(h.discovery.map(r=>r.id)).size,h.discovery.length);
+ assert.deepEqual(marketHighlights(fixture(now),now),h);
+ assert.notDeepEqual(marketHighlights(fixture(now+DAY_MS),now+DAY_MS).discovery.map(r=>r.id),h.discovery.map(r=>r.id));
+ assert.deepEqual(marketHighlights({...fixture(now),at:now-3600001},now).trending,[]);
+ const unknown={...fixture(now),prior:null};
+ assert.equal(marketHighlights(unknown,now).trending.length,0);
+ assert.ok(marketHighlights(unknown,now).discovery.length>0);
+ const tied=ranked.map(r=>({...r,rank:1,rankDelta:0,delta:0}));
+ assert.deepEqual(marketHighlights({...fixture(now),rows:tied},now).discovery,[]);
+});
+test("score-only trending is explicitly identified and not invented",()=>{
+ const row={...rows[0],rankDelta:0,delta:5,score:105};
+ const m={...today,rows:[row],prior:{day:day-1,at:now-DAY_MS,model:4,rows:[{...row,score:100}]}};
+ assert.deepEqual(marketHighlights(m,now),{trendMetric:"score",trending:[row],discovery:[]});
+ assert.equal(marketHighlights({...m,prior:{...m.prior,model:3}},now).trending.length,0);
 });

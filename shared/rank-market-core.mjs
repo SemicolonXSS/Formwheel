@@ -241,3 +241,30 @@ export function repayChips(loan,amount,cash,now=Date.now()){
  if(rawDebt(next)===0)delete next.active;
  if(!validLoan(next))throw Error("상환 기록 오류");return next;
 }
+
+// Read-only discovery. Ranking movements require a real prior quote. Rotate
+// through the lower half by KST date, without changing ranking or rewards.
+export function marketHighlights(market,now=Date.now(),limit=3){
+ if(!fresh(market,now))return {trending:[],discovery:[],trendMetric:"rank"};
+ const eligible=market.rows.filter(r=>r.serverKnown&&validId(r.id)&&validRank(r.rank));
+ const previous=market.prior;
+ const priorRows=new Map((previous?.day===market.day-1&&previous.model===market.model&&validTimestamp(previous.at)&&dayKey(previous.at)===previous.day?previous.rows||[]:[]).filter(r=>r.serverKnown).map(r=>[r.id,r]));
+ const order=(a,b)=>a.id.localeCompare(b.id);
+ const comparable=eligible.filter(r=>priorRows.has(r.id));
+ let trending=comparable.filter(r=>validRank(priorRows.get(r.id).rank)&&Number.isSafeInteger(r.rankDelta)&&r.rankDelta>0&&r.rankDelta===priorRows.get(r.id).rank-r.rank)
+  .sort((a,b)=>b.rankDelta-a.rankDelta||(b.delta||0)-(a.delta||0)||order(a,b)),trendMetric="rank";
+ if(!trending.length){
+  trendMetric="score";
+  trending=comparable.filter(r=>validScore(priorRows.get(r.id).score)&&validScore(r.score)&&Number.isFinite(r.delta)&&r.delta>0&&Math.round((r.score-priorRows.get(r.id).score)*100)/100===r.delta).sort((a,b)=>b.delta-a.delta||order(a,b));
+ }
+ trending=trending.slice(0,limit);
+ const highlighted=new Set(trending.map(r=>r.id)),ranked=[...eligible].sort((a,b)=>a.rank-b.rank||order(a,b));
+ const cutoff=ranked[Math.floor(ranked.length/2)]?.rank;
+ const lower=ranked.filter(r=>r.rank>=cutoff&&r.rank>ranked[0]?.rank&&!highlighted.has(r.id)).sort(order);
+ const discovery=[];
+ if(lower.length){
+  const offset=(dayKey(now)*limit)%lower.length;
+  for(let i=0;i<Math.min(limit,lower.length);i++)discovery.push(lower[(offset+i)%lower.length]);
+ }
+ return {trending,trendMetric,discovery};
+}

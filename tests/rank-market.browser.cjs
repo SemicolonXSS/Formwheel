@@ -31,6 +31,7 @@ const server=http.createServer((req,res)=>{
    await context.route('**/*',route=>{
     const request=route.request(),target=new URL(request.url());
     if(target.hostname==='127.0.0.1')return route.continue();
+    if(target.origin==='https://semicolonxss.github.io'&&target.pathname==='/Formwheel/parking.html'&&request.isNavigationRequest())return route.fulfill({status:200,contentType:'text/html',body:'<title>Isolated parking visit test</title>'});
     if(request.method()!=='GET')writes++;
     if(target.pathname.endsWith('/publicVisitorCounts/formRank.json')&&request.method()==='GET'){
      rankReads++;return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture(now+advance+(boost?31000:0),boost))});
@@ -40,12 +41,22 @@ const server=http.createServer((req,res)=>{
    const page=await context.newPage();
    await page.goto(url+'?rankMarket=1&utm_source=chatgpt');
    const dialog=page.locator('#fw-rank-market');
-   await dialog.waitFor();await dialog.getByRole('button',{name:/FORM PARKING/}).waitFor();
+   await dialog.waitFor();await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).waitFor();
    await dialog.getByText(/거래 가능 2개/).waitFor();
    assert.match(await dialog.innerText(),/100 칩/);assert.match(await dialog.innerText(),/공식 집계/);
    assert.equal(await dialog.locator('.rm-project').count(),registry.length);
+   assert.equal(await dialog.locator('.rm-list .rm-visit').count(),registry.length);
+   assert.equal(await dialog.getByRole('region',{name:'오늘의 트렌딩'}).count(),1);
+   assert.equal(await dialog.getByRole('region',{name:'새로운 발견'}).count(),1);
+   const desc=await page.evaluate(()=>projects.find(p=>p.name==='FORM PARKING').description);
+   assert.ok(desc);
+   const parkingCard=dialog.locator('.rm-project-row').filter({has:page.getByRole('button',{name:/FORM PARKING/})});
+   assert.equal(await parkingCard.locator('.rm-project-desc').textContent(),desc);
+   assert.equal(await parkingCard.getByRole('link').getAttribute('href'),'https://semicolonxss.github.io/Formwheel/parking.html');
+   assert.equal(await parkingCard.getByRole('link').getAttribute('target'),'_blank');
+   const popupPromise=page.waitForEvent('popup');await parkingCard.getByRole('link').click();const popup=await popupPromise;await popup.waitForURL('https://semicolonxss.github.io/Formwheel/parking.html');await popup.close();assert.ok(await dialog.isVisible());
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('holdem');
-   const holdem=dialog.getByRole('button',{name:/CHAOS HOLD.EM/}).first();
+   const holdem=dialog.locator('.rm-list').getByRole('button',{name:/CHAOS HOLD.EM/}).first();
    // Search uses display name; its apostrophe can be included.
    if(await holdem.count()===0)await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill("hold'em");
    await holdem.click();assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),true);
@@ -55,7 +66,9 @@ const server=http.createServer((req,res)=>{
    assert.ok(overflow.scroll<=overflow.client+1,'horizontal dialog overflow '+JSON.stringify(overflow));
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('parking');
    assert.equal(await dialog.locator('.rm-project').count(),1);
-   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().click();
+   assert.equal(await dialog.locator('.rm-selection').first().locator('.rm-full-description').textContent(),desc);
+   assert.equal(await dialog.locator('.rm-selection').first().getByRole('link').getAttribute('href'),'https://semicolonxss.github.io/Formwheel/parking.html');
    await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('50');
    await dialog.getByRole('button',{name:'매수',exact:true}).click();
    await dialog.getByText('매수 완료!',{exact:false}).waitFor();
@@ -63,19 +76,24 @@ const server=http.createServer((req,res)=>{
    const position=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);
    assert.equal(position.stake,5000);assert.equal(position.status,'open');
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('escape');
-   await dialog.getByRole('button',{name:/ESCAPE/i}).first().click();
+   await dialog.locator('.rm-list').getByRole('button',{name:/ESCAPE/i}).first().click();
    await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('50');
    await dialog.getByRole('button',{name:'매수',exact:true}).click();
    await dialog.getByText('매수 완료!',{exact:false}).waitFor();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2')).length===2);
    assert.match(await dialog.locator('.rm-metrics').innerText(),/0 칩/);
 
-   await page.reload();await dialog.getByRole('button',{name:/FORM PARKING/}).first().waitFor();
+   await page.reload();await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().waitFor();
    assert.match(await dialog.locator('.rm-metrics').innerText(),/0 칩/);
-   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().click();
    boost=true;await page.evaluate(t=>{window.__predictClock=t},now+31000);await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
    await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
    assert.match(await dialog.locator('.rm-main > .rm-notice').last().innerText(),new RegExp('거래 가능 '+registry.length+'개'));
+   assert.ok(await dialog.getByRole('region',{name:'새로운 발견'}).locator('.rm-feature-card').count()>0);
+   for(const card of await dialog.getByRole('region',{name:'새로운 발견'}).locator('.rm-feature-card').all()){
+    assert.match(await card.innerText(),/하위권 발견/);
+    assert.ok((await card.getByRole('link').getAttribute('href')).startsWith('https://semicolonxss.github.io/'));
+   }
    await dialog.getByRole('button',{name:'매도',exact:true}).first().click();
    await dialog.getByText('매도 완료!',{exact:false}).waitFor();
    const closed=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);
@@ -83,7 +101,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(closed.proceeds,Math.round(5000*(100+(closed.entryRank-closed.exitRank)*5)/100));
    assert.ok(closed.proceeds>5000);
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('escape');
-   await dialog.getByRole('button',{name:/ESCAPE/i}).first().click();
+   await dialog.locator('.rm-list').getByRole('button',{name:/ESCAPE/i}).first().click();
    await dialog.locator('.rm-actions').getByRole('button',{name:'매도',exact:true}).click();
    await dialog.getByText('매도 완료!',{exact:false}).waitFor();
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[1]?.status==='sold');
@@ -98,7 +116,7 @@ const server=http.createServer((req,res)=>{
    await dialog.getByText('대출 완료!',{exact:false}).waitFor();
    assert.match(await dialog.locator('.rm-metrics').innerText(),/105 칩/);
    assert.equal(await dialog.getByRole('button',{name:'대출 받기'}).isDisabled(),true);
-   await page.reload();await dialog.getByRole('button',{name:/FORM PARKING/}).first().waitFor();
+   await page.reload();await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().waitFor();
    assert.match(await dialog.locator('.rm-metrics').innerText(),/105 칩/);
    await dialog.getByRole('spinbutton',{name:'대출 또는 상환할 칩'}).fill('25');
    await dialog.getByRole('button',{name:'상환하기'}).click();
@@ -110,7 +128,7 @@ const server=http.createServer((req,res)=>{
    await dialog.getByRole('button',{name:'순위 예측 닫기'}).click();
    await dialog.waitFor({state:'detached'});
    await page.locator('#fw-predict-feature').click();
-   await dialog.waitFor();await dialog.getByRole('button',{name:/FORM PARKING/}).waitFor();
+   await dialog.waitFor();await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).waitFor();
    await dialog.getByRole('spinbutton',{name:'대출 또는 상환할 칩'}).fill('100');
    await dialog.getByRole('button',{name:'대출 받기'}).click();
    await dialog.getByText('대출 완료!',{exact:false}).waitFor();
@@ -119,7 +137,7 @@ const server=http.createServer((req,res)=>{
    await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
    await dialog.getByText(/기한 경과 \/ 보너스 감소/).waitFor();
    assert.match(await dialog.locator('.rm-metrics').innerText(),/112 칩/);
-   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().click();
    assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),false);
    assert.match(await dialog.innerText(),/일일 보너스 \+9칩/);
    await dialog.getByRole('button',{name:'전액 상환'}).click();
@@ -149,7 +167,7 @@ const server=http.createServer((req,res)=>{
    advance+=3600000;await page.evaluate(t=>{window.__predictClock=t;window.dispatchEvent(new Event('fw-picks-loaded'))},cutoff);
    await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
    await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
-   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().click();
    assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),false);
    assert.equal(await dialog.getByRole('button',{name:'대출 받기'}).isDisabled(),false);
    if(width>=500){await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});}

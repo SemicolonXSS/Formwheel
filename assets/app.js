@@ -1022,7 +1022,7 @@ function formRankBuildView(at=Date.now()){
 // Market quotes are the exact Hub score/rank formula evaluated at the
 // trusted public snapshot timestamp. Never turn fallback 100 into a quote.
 function formRankMarketCatalog(){
-  return projects.filter(p=>!p.mergedInto&&formRankKey(p)).map(p=>({id:formRankKey(p),name:p.name,icon:p.icon,serverKnown:false}));
+  return projects.filter(p=>!p.mergedInto&&formRankKey(p)).map(p=>({id:formRankKey(p),name:p.name,icon:p.icon,description:p.description,url:p.url,serverKnown:false}));
 }
 function formRankMarketSnapshot(at=Date.now()){
   const snapshot=formRankSnapshot,league=snapshot?.league,day=kstDay(at);
@@ -1032,7 +1032,7 @@ function formRankMarketSnapshot(at=Date.now()){
      ![2,3,4].includes(league.model)||snapshot.picks?.day!==day)return null;
   const view=[...formRankBuildView(quoteAt).values()];
   const rows=view.filter(r=>formRankKey(r.project)).map(r=>({
-    id:formRankKey(r.project),name:r.project.name,icon:r.project.icon,score:r.score,rank:r.rank,tied:r.tied,
+    id:formRankKey(r.project),name:r.project.name,icon:r.project.icon,description:r.project.description,url:r.project.url,score:r.score,rank:r.rank,tied:r.tied,
     delta:r.delta,rankDelta:r.rankDelta,serverKnown:r.serverKnown,activityKnown:r.activityKnown,
     parts:r.parts.map(p=>({label:p.label,points:p.points}))
   }));
@@ -1923,7 +1923,7 @@ window.FormwheelOpenRankLab=function(root){
   if(opening||document.getElementById("fw-rank-market"))return;
   opening=true;
   try{
-   const {openRankMarket}=await import("./rank-market-page.mjs?v=6");
+   const {openRankMarket}=await import("./rank-market-page.mjs?v=7");
    openRankMarket({source:formRankMarketSnapshot,catalog:formRankMarketCatalog(),refresh:loadFormRank,trigger});
   }catch{
    link.textContent="📈 PREDICT · 다시 시도";

@@ -1,7 +1,14 @@
-import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS} from "../shared/rank-market-core.mjs?v=5";
+import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights} from "../shared/rank-market-core.mjs?v=6";
 
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(className)node.className=className;return node;};
 const button=(label,action,cls)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",action);return b;};
+const visitLink=row=>{
+ try{
+  const url=new URL(row.url);if(url.origin!=="https://semicolonxss.github.io")return null;
+  const a=el("a","프로젝트 방문하기 ↗","rm-visit");a.href=url.href;a.target="_blank";a.rel="noopener";
+  a.setAttribute("aria-label",row.name+" 프로젝트 방문하기 (새 탭)");return a;
+ }catch{return null}
+};
 const number=n=>Number.isFinite(n)?n.toLocaleString("ko-KR",{maximumFractionDigits:2}):"—";
 const signed=n=>!Number.isFinite(n)?"—":n===0?"0":(n>0?"+":"−")+number(Math.abs(n));
 const direction=n=>n==null?"":n>0?"up":n<0?"down":"flat";
@@ -39,6 +46,18 @@ const css=`
 #fw-rank-market .rm-list{display:grid;gap:6px;max-height:420px;overflow:auto;padding:3px}
 #fw-rank-market .rm-project{width:100%;display:grid;grid-template-columns:1fr auto;gap:6px;text-align:left;align-items:center;min-height:63px;padding:8px}
 #fw-rank-market .rm-project[aria-pressed=true]{border-color:#097b69;background:#e2f7ee;outline:2px solid #097b69}
+#fw-rank-market .rm-project-row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border:1px solid #d2e8e2;border-radius:12px;padding:5px;min-width:0}
+#fw-rank-market .rm-project-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:400;color:#365d56;overflow-wrap:anywhere;margin-top:3px}
+#fw-rank-market .rm-full-description{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#fw-rank-market .rm-visit{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:6px 10px;border:1px solid #a0c3bb;border-radius:10px;background:#fff;color:#155d51;font-size:12px;font-weight:750;text-decoration:none;overflow-wrap:anywhere;text-align:center}
+#fw-rank-market .rm-visit:focus-visible{outline:3px solid #0c7998;outline-offset:2px}
+#fw-rank-market .rm-featured{display:grid;gap:10px}
+#fw-rank-market .rm-feature-section{display:grid;gap:6px;min-width:0}
+#fw-rank-market .rm-feature-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
+#fw-rank-market .rm-feature-card{display:grid;gap:4px;padding:9px;border:1px solid #c6e2d9;border-radius:12px;background:#fff;min-width:0;overflow-wrap:anywhere}
+#fw-rank-market .rm-feature-card button{display:grid;text-align:left;gap:4px;min-width:0;border:none;padding:3px;background:transparent}
+#fw-rank-market .rm-feature-card button strong{font-size:14px}
+#fw-rank-market .rm-feature-card .rm-visit{min-height:44px}
 #fw-rank-market .rm-project-name{font-size:14px;overflow-wrap:anywhere;display:block}
 #fw-rank-market .rm-quote{text-align:right;white-space:nowrap;font-size:16px;font-weight:850;display:block}
 #fw-rank-market .rm-delta{font-variant-numeric:tabular-nums;display:block;font-size:12px}
@@ -61,7 +80,7 @@ const css=`
 #fw-rank-market .rm-parts{font-size:12px;color:#416a60}
 #fw-rank-market .rm-parts summary{min-height:38px;padding:6px 0;cursor:pointer}
 #fw-rank-market .rm-parts ul{padding-inline-start:20px;margin:4px 0}
-@media(max-width:680px){#fw-rank-market{width:calc(100% - 12px);max-height:95vh;max-height:95dvh;border-radius:14px}.rm-body{grid-template-columns:1fr!important}#fw-rank-market .rm-main{padding:10px;gap:10px}#fw-rank-market .rm-head{padding:14px}#fw-rank-market .rm-panel{padding:10px}#fw-rank-market .rm-list{max-height:220px}#fw-rank-market .rm-metric{padding:8px}}
+@media(max-width:680px){#fw-rank-market{width:calc(100% - 12px);max-height:95vh;max-height:95dvh;border-radius:14px}.rm-body{grid-template-columns:1fr!important}#fw-rank-market .rm-main{padding:10px;gap:10px}#fw-rank-market .rm-head{padding:14px}#fw-rank-market .rm-panel{padding:10px}#fw-rank-market .rm-list{max-height:220px}#fw-rank-market .rm-metric{padding:8px}#fw-rank-market .rm-feature-list{display:grid;grid-template-columns:none;grid-auto-columns:minmax(190px,78%);grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}#fw-rank-market .rm-feature-card{scroll-snap-align:start}}
 `;
 
 export function openRankMarket({source,catalog=[],refresh,trigger}){
@@ -74,6 +93,11 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
  const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 브라우저 모의 투자입니다.","rm-notice");
  const metrics=el("div",null,"rm-metrics"),points=el("strong"),total=el("strong"),realized=el("strong"),debtValue=el("strong"),netValue=el("strong");
  for(const [label,value] of [["사용 가능 칩",points],["총 평가 칩",total],["실현 손익",realized],["남은 빚",debtValue],["순자산",netValue]]){const tile=el("div",null,"rm-metric");tile.append(el("small",label),value);metrics.append(tile);}
+ const featured=el("div",null,"rm-featured"),trending=el("div",null,"rm-feature-list"),discovery=el("div",null,"rm-feature-list");
+ const trendSection=el("section",null,"rm-feature-section"),discoverySection=el("section",null,"rm-feature-section");
+ trendSection.setAttribute("aria-label","오늘의 트렌딩");discoverySection.setAttribute("aria-label","새로운 발견");
+ trendSection.append(el("h3","🔥 오늘의 트렌딩"),el("p","전일 공식 집계 대비 실제 순위·점수 상승","rm-caption"),trending);
+ discoverySection.append(el("h3","🔎 새로운 발견"),el("p","하위권 프로젝트를 매일 순환 소개합니다.","rm-caption"),discovery);featured.append(trendSection,discoverySection);
  const info=el("p","공식 집계 연결 중…","rm-notice");info.setAttribute("role","status");
  const body=el("div",null,"rm-body"),board=el("section",null,"rm-panel"),personal=el("section",null,"rm-panel");
  const search=el("input");search.type="search";search.placeholder="프로젝트 검색";search.setAttribute("aria-label","프로젝트 검색");
@@ -106,7 +130,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
  const holdings=el("div",null,"rm-history"),history=el("div",null,"rm-history"),legacy=el("details",null,"rm-parts"),oldHistory=el("div",null,"rm-history");
  legacy.append(el("summary","기존 예측 기록 (이전 버전)"),oldHistory);
  personal.append(el("h3","투자 / 매도"),picked,inputWrap,actions,el("p","예: 10위에서 100칩 투자 → 8위 110칩 · 12위 90칩. 원하는 때 최신 공식 순위로 매도하여 확정합니다.","rm-caption"),message,loanPanel,el("h3","보유 프로젝트"),holdings,el("h3","거래 기록"),history,legacy);
- body.append(board,personal);main.append(notice,metrics,info,body);dialog.append(style,head,main);document.body.append(dialog);
+ body.append(board,personal);main.append(featured,notice,metrics,info,body);dialog.append(style,head,main);document.body.append(dialog);
  let saved=[],positions=[],loan=emptyLoan(),visits=null,persistence=true,storageBroken=false,market=null,selected=null;
  const chips=n=>n==null?"—":number(n/100)+" 칩",change=n=>n==null?"—":signed(n/100)+" 칩";
  const earned=()=>summary(saved,visits).points;
@@ -178,6 +202,27 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
   drawLoan();
  }
  loanAmount.addEventListener("input",drawLoan);
+ function selectProject(id,scroll=false){
+  selected=id;if(scroll)search.value="";drawBoard();drawSelected();
+  if(scroll){picked.setAttribute("tabindex","-1");picked.focus({preventScroll:true});picked.scrollIntoView({block:"nearest",behavior:"instant"});}
+  else list.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+ }
+ function drawFeatured(){
+  const h=marketHighlights(market);
+  const render=(container,rows,metric)=>{
+   container.replaceChildren();
+   if(!rows.length){container.append(el("p",market?(metric==="discovery"?"현재 소개할 하위권 프로젝트가 없어요.":"확인된 상승 프로젝트가 아직 없어요."):"공식 집계를 기다리는 중이에요.","rm-muted"));return;}
+   for(const row of rows){
+    const tile=el("article",null,"rm-feature-card");
+    const open=button("",()=>selectProject(row.id,true));open.setAttribute("aria-label",row.name+" 상세 보기");
+    open.append(el("strong",(row.icon||"✦")+" "+row.name),
+     el("span",metric==="rank"?"▲ "+row.rankDelta+"위 상승 · "+row.rank+"위":metric==="score"?"▲ "+number(row.delta)+"점 · "+row.rank+"위":"현재 "+row.rank+"위 · 하위권 발견",metric==="discovery"?"rm-caption":"rm-delta up"),
+     el("span",row.description||"","rm-project-desc"));
+    tile.append(open);const link=visitLink(row);if(link)tile.append(link);container.append(tile);
+   }
+  };
+  render(trending,h.trending,h.trendMetric);render(discovery,h.discovery,"discovery");
+ }
  function drawBoard(){
   list.replaceChildren();
   const rows=(market?.rows||catalog).filter(r=>r.name.toLowerCase().includes(search.value.trim().toLowerCase()));
@@ -185,12 +230,13 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
   rows.sort((a,b)=>Number(!!b.serverKnown)-Number(!!a.serverKnown)||(a.serverKnown&&b.serverKnown?cmp[sort.value](a,b)||a.rank-b.rank:0)||a.name.localeCompare(b.name,"ko"));
   if(!rows.length){list.append(el("p",market?"검색 결과가 없어요.":"공식 집계가 준비되면 프로젝트가 표시됩니다.","rm-muted"));return}
   for(const row of rows){
-   const b=button("",()=>{selected=row.id;drawBoard();drawSelected();list.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})},"rm-project");
+   const b=button("",()=>selectProject(row.id),"rm-project");
    b.setAttribute("aria-pressed",String(selected===row.id));
    const left=el("span"),right=el("span");
    left.append(el("strong",(row.icon||"✦")+" "+row.name,"rm-project-name"),el("span",row.serverKnown?(row.tied?"공동 ":"")+row.rank+"위 · "+(row.rankDelta==null?"전일 자료 없음":row.rankDelta===0?"순위 유지":(row.rankDelta>0?"▲ ":"▼ ")+Math.abs(row.rankDelta)+"위"):"공식 집계 대기","rm-caption"));
    right.append(el("strong",row.serverKnown?number(row.score)+"점":"—","rm-quote"),el("span",!row.serverKnown?"거래 대기":row.delta==null?"전일 자료 없음":signed(row.delta)+"점","rm-delta "+direction(row.delta)));
-   b.append(left,right);list.append(b);
+   if(row.description)left.append(el("span",row.description,"rm-project-desc"));
+   b.append(left,right);const wrap=el("div",null,"rm-project-row");wrap.append(b);const link=visitLink(row);if(link)wrap.append(link);list.append(wrap);
   }
  }
 
@@ -201,8 +247,9 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
   amount.max=String(stats().cash/100);
   sell.disabled=!position||!quote;sell.textContent=quote?.refund?"원금 반환":"매도";
   if(!row){picked.append(el("p","왼쪽 또는 위 마켓에서 프로젝트를 선택하세요."));return}
-  if(!row.serverKnown){picked.append(el("h3",row.name),el("p","다음 공식 FormRank 집계 후 투자할 수 있어요. 임의 점수는 사용하지 않습니다.","rm-muted"));return}
-  picked.append(el("h3",row.name),el("strong",number(row.score)+"점 · "+(row.tied?"공동 ":"")+row.rank+"위"),
+  picked.append(el("h3",row.name));if(row.description)picked.append(el("p",row.description,"rm-full-description"));const projectLink=visitLink(row);if(projectLink)picked.append(projectLink);
+  if(!row.serverKnown){picked.append(el("p","다음 공식 FormRank 집계 후 투자할 수 있어요. 임의 점수는 사용하지 않습니다.","rm-muted"));return}
+  picked.append(el("strong",number(row.score)+"점 · "+(row.tied?"공동 ":"")+row.rank+"위"),
    el("p","전일 대비 "+(row.delta==null?"자료 없음":signed(row.delta)+"점")+" · "+(row.rankDelta==null?"순위 자료 없음":signed(row.rankDelta)+"위"),"rm-delta "+direction(row.rankDelta)),
    el("p",row.activityKnown?"공개 활동 지표 반영":"활동 지표 부족/미수집 · 공개된 기타 점수 항목만 반영","rm-muted"));
   if(position){
@@ -218,7 +265,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
   info.textContent=(market?"공식 집계 · "+time(market.at)+" KST · "+market.rows.length+"개 프로젝트 · 거래 가능 "+market.rows.filter(r=>r.serverKnown).length+"개":"공식 집계 대기 · 최신 공개 자료가 없어 매수·매도할 수 없어요.")+
    (s.missing?" · "+s.missing+"개 보유 평가 대기":"")+(storageBroken?" · 기기 저장 불가: 이번 화면에만 기록":" · 이 브라우저에만 저장");
   const available=market?.rows||catalog;if(!available.some(r=>r.id===selected))selected=available.find(r=>r.serverKnown)?.id??available[0]?.id??null;
-  drawBoard();drawSelected();holdings.replaceChildren();history.replaceChildren();oldHistory.replaceChildren();
+  drawFeatured();drawBoard();drawSelected();holdings.replaceChildren();history.replaceChildren();oldHistory.replaceChildren();
   const active=positions.filter(p=>p.status==="open");
   if(!active.length)holdings.append(el("p","아직 보유한 프로젝트가 없어요.","rm-muted"));
   for(const p of active){
