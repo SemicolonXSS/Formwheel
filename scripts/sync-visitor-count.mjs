@@ -108,14 +108,19 @@ async function publishUniqueTotal() {
   // Only the existing trusted service account writes this separate, owner-only index.
   // Replace the whole index after a complete lookup so deleted/disabled users disappear.
   // Never emit the lookup data, email addresses, UIDs or underlying Auth errors in CI logs.
+  let emailSyncPhase="auth-lookup";
   try {
-    const privateIndex=await buildPrivateVisitorEmailIndex(entries,getAuth(app),checkedAt);
+    const privateIndex=JSON.parse(JSON.stringify(await buildPrivateVisitorEmailIndex(entries,getAuth(app),checkedAt)));
+    emailSyncPhase="private-index-write";
     const saved=await db.ref(root+"/privateVisitorEmailsV1").transaction(current=>{
       if(Number(current?.updatedAt)>=checkedAt)return;
       return privateIndex;
     },undefined,false);
     console.log(JSON.stringify({privateVisitorEmailSync:saved.committed}));
-  }catch{
+  }catch(error){
+    const rawCode=typeof error?.code==="string"?error.code:"";
+    const code=/^(auth|database|app)\/[a-z-]+$/.test(rawCode)?rawCode:error?.name==="TypeError"?"type-error":"unclassified";
+    console.warn(JSON.stringify({privateVisitorEmailSync:false,phase:emailSyncPhase,code}));
     console.warn("Owner-only visitor email synchronization unavailable; public visitor totals are unaffected.");
   }
 }
