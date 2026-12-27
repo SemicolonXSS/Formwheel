@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v14-catalog-20261227";
+const CACHE = "formwheel-hub-v15-genesis-20261227";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
@@ -22,6 +22,7 @@ const OFFLINE_ASSETS = [
   "/Formwheel/shared/spectrum-split.mjs",
   "/Formwheel/shared/form-signal.js?v=091",
   "/Formwheel/shared/form-genesis.js",
+  "/Formwheel/shared/form-genesis.js?v=20261227-card",
   "/Formwheel/shared/form-playback.js?v=20261222",
   "/Formwheel/shared/share-card-v2.js?v=20261123",
   "/Formwheel/shared/game-discovery.js?v=20261124",
@@ -39,6 +40,7 @@ const OFFLINE_GAMES = [
   "/Formwheel/polyrhythm.html",
   "/Formwheel/afterbeat.html",
   "/Formwheel/optical-chaos.html",
+  "/Formwheel/genesis.html",
   "/Formwheel/sudoku.html",
   "/Formwheel/holdem.html",
   "/Formwheel/loop.html",

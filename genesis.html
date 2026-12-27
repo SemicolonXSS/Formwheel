@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORM GENESIS · 연계 도전 | Formwheel</title>
+<meta name="description" content="Optical Chaos → Polyrhythm. 도움 없이 빠르게 풀면 다음 게임에서 목숨을 최대 2개 더 얻습니다.">
+<link rel="canonical" href="https://semicolonxss.github.io/Formwheel/genesis.html">
+<meta property="og:title" content="FORM GENESIS · 연계 도전 | Formwheel">
+<meta property="og:description" content="Optical Chaos → Polyrhythm. 도움 없이 빠르게 풀면 다음 게임에서 목숨을 최대 2개 더 얻습니다.">
+<meta property="og:url" content="https://semicolonxss.github.io/Formwheel/genesis.html">
+<link rel="icon" href="./assets/formwheel-favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f7;color:#17352e;font-family:system-ui,sans-serif;line-height:1.6}main{width:min(100% - 32px,640px);margin:32px auto}a{color:#185e4c;font-weight:700}h1{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.2;margin:18px 0 6px}p{margin:10px 0}.panel{background:#fff;border:1px solid #d3e1db;border-radius:20px;padding:clamp(16px,4vw,28px);margin-top:20px}.route{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}.route span{background:#e7f3ee;border-radius:10px;padding:8px 12px}fieldset{border:0;margin:20px 0;padding:0;min-width:0}legend{font-weight:700;margin-bottom:8px}.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.choices label{display:flex;align-items:center;justify-content:center;gap:5px;min-height:48px;border:1px solid #b6c9bf;border-radius:10px;cursor:pointer}.choices label:has(input:checked){background:#d5f1e5;border-color:#206b52;font-weight:700}input{accent-color:#206b52}button{width:100%;min-height:48px;border:0;border-radius:12px;background:#206b52;color:white;font:inherit;font-weight:700;cursor:pointer}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #1d58ab;outline-offset:3px}#genesis-result{padding:12px;border-radius:10px;background:#e7f3ee}#genesis-status:empty{display:none}@media(max-width:360px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<a href="./">← Formwheel 허브</a>
+<h1>FORM GENESIS</h1>
+<p>연계 도전</p>
+<section class="panel" aria-label="도전 설정">
+<div class="route"><span>Optical Chaos</span> → <span>Polyrhythm</span></div>
+<p>도움 없이 빠르게 풀면 다음 게임에서 목숨을 최대 2개 더 얻습니다.</p>
+<p id="genesis-result" role="status" hidden></p>
+<form id="genesis-form">
+<fieldset><legend>리듬 성공 횟수</legend><div class="choices">
+<label><input type="radio" name="target" value="5">5</label>
+<label><input type="radio" name="target" value="10" checked>10</label>
+<label><input type="radio" name="target" value="20">20</label>
+<label><input type="radio" name="target" value="30">30</label>
+</div></fieldset>
+<button type="submit">도전 시작</button>
+<p id="genesis-status" role="status"></p>
+</form>
+<noscript>도전을 시작하려면 JavaScript를 활성화해 주세요.</noscript>
+</section>
+</main>
+<script src="./shared/form-genesis.js?v=20261227-card" data-genesis-page="1"></script>
+</body>
+</html>

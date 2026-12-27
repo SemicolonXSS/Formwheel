@@ -33,6 +33,7 @@ IMPORTANT:
 
 
 const projects = [
+  {"name":"FORM GENESIS","keywords":"genesis 제네시스 연계 도전 Optical Chaos Polyrhythm 광학 리듬","icon":"🔗","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"Optical Chaos → Polyrhythm. 도움 없이 빠르게 풀면 다음 게임에서 목숨을 최대 2개 더 얻습니다.","url":"https://semicolonxss.github.io/Formwheel/genesis.html","addedAt":"2026-12-27","recent":true,"pickExcluded":true},
   {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"경차부터 픽시까지, 전면·후면·평행 주차와 미로 코스에 도전해 보세요.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
   {"name":"FORM NEXUS","keywords":"nexus 통합 에너지 코어 합성 퀘스트 개인 세계 FormRank","icon":"✦","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"실제 게임·학습 기록으로 8종 에너지와 개인 세계를 성장시키고 코어를 합성하세요. 공개 참여 순위는 서버 연동 베타.","url":"https://semicolonxss.github.io/Formwheel/nexus.html","addedAt":"2026-12-19T10:15:00Z","recent":true},
   {"name":"FORMWHEEL CTF","keywords":"ctf capture the flag 보안 교육 암호 비트 논리 기록 분석 디지털 안전 EDU Code 퍼즐","icon":"🔐","className":"green","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"가상 서비스 7종에서 각 3개 독립 미션에 도전하고 FLAG와 CTF 포인트를 획득하세요. 총 21개 미션.","url":"https://semicolonxss.github.io/Formwheel/CTF.html","addedAt":"2026-12-19T06:00:00Z","recent":true},
