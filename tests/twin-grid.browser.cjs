@@ -17,10 +17,34 @@ const server=http.createServer((req,res)=>{
   await page.addInitScript(()=>{window.missions=[];window.FormWorldMission={record:(x)=>window.missions.push(x)};});
   await page.goto(base+'/sudoku.html?utm_source=chatgpt');
   await page.locator('#board .cell').first().waitFor();
+  // Note-only gameplay is real progress: the new-puzzle button must ask
+  // before discarding it, and cancelling must preserve the exact saved notes.
+  const protectNotes=async(key,board,notesButton,numbers,newButton,cellIndex)=>{
+   const read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+   const initial=await read(),i=cellIndex(initial);
+   assert.equal(initial.puzzle[i],0);
+   const cell=page.locator(board+' .cell').nth(i);
+   await cell.click();await page.locator(notesButton).click();
+   await page.locator(numbers+' button').nth(initial.solution[i]-1).click();
+   const before=await read();assert.deepEqual(before.values,before.puzzle);
+   assert.deepEqual(before.notes[i],[initial.solution[i]]);
+   await page.reload();await page.locator(board+' .cell').first().waitFor();
+   let prompts=0;page.once('dialog',async d=>{prompts++;assert.equal(d.type(),'confirm');await d.dismiss()});
+   await page.locator(newButton).click();
+   assert.equal(prompts,1,'note-only progress must require confirmation');
+   const after=await read();assert.deepEqual(after.puzzle,before.puzzle);assert.deepEqual(after.notes,before.notes);assert.deepEqual(after.history,before.history);
+   assert.equal(await cell.locator('.notes').textContent(),String(initial.solution[i]));
+   // Confirming the same action intentionally clears progress.
+   let accepted=0;page.once('dialog',async d=>{accepted++;await d.accept()});
+   await page.locator(newButton).click();assert.equal(accepted,1);
+   const replaced=await read();assert.ok(replaced.notes.every(n=>n.length===0));assert.equal(replaced.history.length,0);
+  };
+  await protectNotes('formwheel-sudoku-v1','#board','#notes','#numbers','#new',s=>s.puzzle.indexOf(0));
   const classic=await page.evaluate(()=>JSON.parse(localStorage.getItem('formwheel-sudoku-v1')).puzzle);
   await page.locator('#twin-link').click();
   await page.locator('#twin-board-0 .cell').first().waitFor();
   assert.ok(page.url().includes('utm_source=chatgpt'));assert.ok(await page.locator('#classic-mode').isHidden());
+  await protectNotes('formwheel-sudoku-twin-v1','#twin-board-0','#twin-notes','#twin-numbers','#twin-new',s=>[30,31,32,39,40,41,48,49,50].find(i=>!s.puzzle[i]));
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('formwheel-sudoku-twin-v1')));
   const index=[30,31,32,39,40,41,48,49,50].find(i=>!state.puzzle[i]);assert.notEqual(index,undefined);
   const cell=(b,i)=>page.locator('#twin-board-'+b+' [data-twin-cell="'+i+'"]');
