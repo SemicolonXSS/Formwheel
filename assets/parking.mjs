@@ -2,7 +2,7 @@ import "../shared/form-playback.js?v=20261222";
 import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-traits";
 import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-traits";
 import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
-import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord} from "../shared/parking-shift.mjs?v=20261226-shift-v2";
+import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord,targetLocked,shiftGateHint} from "../shared/parking-shift.mjs?v=20261227-switch-gate";
 let shift=null,shiftNote="";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
@@ -186,7 +186,7 @@ function updateHud(){
   $("time").textContent=shift.elapsed.toFixed(1)+"초";$("hits").textContent=collisionRetries+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
   $("stageSub").textContent=vehicle.name+" · "+parkedCount(shift)+"/"+shift.cars.length+" 주차";$("shiftSwitch").textContent="교대 "+(shift.active+1)+"/"+shift.cars.length;
   $("shiftSwitch").disabled=shift.clear||Math.abs(state.speed)>.01;
-  setStatus(shift.clear?"모든 차량 주차 완료!":performance.now()<collisionUntil?"충돌! 퍼즐 처음부터 다시 시작합니다.":shiftNote||"색상별 주차칸 · 정차 후 차량 교대(V)");
+  setStatus(shift.clear?"모든 차량 주차 완료!":performance.now()<collisionUntil?"충돌! 퍼즐 처음부터 다시 시작합니다.":shiftNote||shiftGateHint(shift)||"색상별 주차칸 · 정차 후 차량 교대(V)");
   return;
  }
  if(demo){
@@ -349,11 +349,24 @@ function draw(stateToDraw=state){
  if(shift){
   shift.walls.forEach(w=>shape(w,"#697c7e","#b8c5c0"));
   shift.cars.forEach((c,i)=>{
-   const done=parked(c.state,{target:c.target},c.state.speed),active=i===shift.active;
-   shape(c.target,done?"#357e65":active?"#2d5e55":"#293e40",c.vehicle.color);
+   const locked=targetLocked(shift,i),done=!locked&&parked(c.state,{target:c.target},c.state.speed),active=i===shift.active;
+   shape(c.target,locked?"#57413b":done?"#357e65":active?"#2d5e55":"#293e40",locked?"#ff9b82":c.vehicle.color);
    ctx.save();ctx.translate(c.target.x,c.target.y);ctx.rotate(c.target.a);ctx.strokeStyle=c.vehicle.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(5,-9);ctx.moveTo(14,0);ctx.lineTo(5,9);ctx.stroke();ctx.restore();
-   ctx.fillStyle=c.vehicle.color;ctx.font="bold 15px system-ui";ctx.fillText(done?"✓ "+(i+1):String(i+1),c.target.x-6,c.target.y-Math.max(c.target.length,c.target.width)/2-5);
+   ctx.fillStyle=c.vehicle.color;ctx.font="bold 15px system-ui";ctx.fillText(locked?"LOCK "+(i+1):done?"✓ "+(i+1):String(i+1),c.target.x-6,c.target.y-Math.max(c.target.length,c.target.width)/2-5);
   });
+  for(const lock of shift.locks||[]){
+   shape(lock.pad,lock.open?"#39ad79":"#ffc55d",lock.open?"#c8ffe4":"#fff0bc");
+   ctx.save();ctx.font="bold 15px system-ui";ctx.fillStyle=lock.open?"#b9ffe0":"#ffe09b";ctx.textAlign="center";
+   ctx.fillText((lock.open?"✓ ":"")+lock.label+" · "+VEHICLES[lock.vehicleIndex].name,lock.pad.x,lock.pad.y-20);ctx.restore();
+   if(lock.open){
+    ctx.save();ctx.setLineDash([5,5]);shape(lock.gate,"#293e40","#60dfaa");ctx.restore();
+   }else{
+    shape(lock.gate,"#a64b3f","#ffad85");
+    ctx.save();ctx.translate(lock.gate.x,lock.gate.y);ctx.rotate(lock.gate.a);ctx.strokeStyle="#ffda98";ctx.lineWidth=3;
+    for(let x=-lock.gate.length/2+6;x<lock.gate.length/2-4;x+=13){ctx.beginPath();ctx.moveTo(x-4,lock.gate.width/2-2);ctx.lineTo(x+4,-lock.gate.width/2+2);ctx.stroke()}ctx.restore();
+   }
+   ctx.save();ctx.fillStyle=lock.open?"#7ef0bb":"#ffc0a3";ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillText(lock.label+(lock.open?" OPEN":" LOCK"),lock.gate.x,lock.gate.y-14);ctx.restore();
+  }
   shift.cars.forEach((c,i)=>{
    drawCar(c.state,c.vehicle.color,i===shift.active,c.vehicle,i+1);
    if(i===shift.active){ctx.strokeStyle="#fff";ctx.lineWidth=3;const points=corners(c.state);ctx.beginPath();points.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}
@@ -484,4 +497,11 @@ for(const type of ["touchend","touchcancel"])gearToggle.addEventListener(type,e=
 gearToggle.addEventListener("click",e=>{if(e.detail===0)gearTo(-gear)});
 $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicle").onchange=()=>{vehiclePreference=$("vehicle").value;reset(true)};$("restart").onclick=$("retry").onclick=()=>reset();
 $("next").onclick=advance;
+// Optional deep link for a specific SHIFT stage; existing default stays unchanged.
+const initialQuery=new URLSearchParams(location.search);
+if(initialQuery.get("mode")==="shift"){
+ $("mode").value="shift";
+ const selected=Number(initialQuery.get("stage"));
+ if(Number.isInteger(selected)&&selected>=1&&selected<=SHIFT_STAGES.length)$("shiftStage").value=String(selected-1);
+}
 syncMobileLayout();reset();requestAnimationFrame(frame);

@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,parkedCount,switchShift,tickShift,saveShiftRecord} from "../shared/parking-shift.mjs";
-import {blocked,overlaps} from "../shared/parking-core.mjs";
+import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,parkedCount,switchShift,tickShift,saveShiftRecord,closedShiftGates,targetLocked,activeStage} from "../shared/parking-shift.mjs";
+import {blocked,overlaps,VEHICLES,rect} from "../shared/parking-core.mjs";
 import fs from "node:fs";
 const plans=JSON.parse(fs.readFileSync(new URL("./fixtures/parking-shift-v2-plans.json",import.meta.url),"utf8"));
 test("all 30 SHIFT v2 layouts require joystick or keyboard steering and solve using real physics",()=>{
- assert.equal(SHIFT_STAGES.length,30);
- assert.equal(new Set(SHIFT_STAGES).size,30);
+ assert.equal(SHIFT_STAGES.length,33);
+ assert.equal(new Set(SHIFT_STAGES).size,33);
  assert.deepEqual(SHIFT_STAGES.slice(0,3),["1 · SUV와 픽시","2 · 반대편 코너","3 · 물류센터"]);
  assert.ok(new Set(Array.from({length:30},(_,i)=>createShift(i).cars.length)).size>=4);
  let reverseInsertion=0;
- for(let i=0;i<SHIFT_STAGES.length;i++){
+ for(let i=0;i<plans.length;i++){
   const s=createShift(i);assert.ok(s.walls.length>=5);
   for(const c of s.cars){
    assert.equal(blocked(c.state,{obstacles:[...s.walls,...s.cars.filter(o=>o!==c).map(o=>o.state)]}),false,s.name+" start");
@@ -56,4 +56,69 @@ test("shift V2 records favor stars over time without touching old records",()=>{
  s.elapsed=12;saveShiftRecord(storage,s,{stars:1,accuracy:70});
  assert.deepEqual(JSON.parse(map.get(SHIFT_RECORD_KEY))[0],{time:25,switches:2,stars:3,accuracy:95});
  assert.equal(JSON.parse(map.get(LEGACY_SHIFT_RECORD_KEY))[0].time,3);
+});
+
+
+const gatePlans=[
+ [[[1,1,89],[1,0,235]],[[1,-1,125],[1,0,240]]],
+ [[[1,1,89],[1,0,235]],[[-1,-1,164],[-1,0,280]]],
+ [[[1,1,89],[1,0,235]],[[1,1,106],[1,0,290]],[[1,-1,125],[1,0,240]]]
+];
+function drivePlan(s,route){
+ const c=currentCar(s);
+ for(const [gear,steer,frames] of route){
+  for(let f=0;f<frames&&!s.hit;f++)tickShift(s,{gear,gas:true,steer},1/120);
+  for(let f=0;f<600&&!s.hit;f++){tickShift(s,{gear,gas:false,steer},1/120);if(Math.abs(c.state.speed)<.01){for(let n=0;n<4;n++)tickShift(s,{gear,gas:false,steer:0},1/120);break}}
+ }
+ for(let f=0;f<100&&!c.state.clear&&!s.hit;f++)tickShift(s,{gear:route.at(-1)[0],gas:false,steer:0},1/120);
+}
+test("three SWITCH GATE layouts clear with actual driving and each pad unlocks its physical gate",()=>{
+ for(let i=30;i<33;i++){
+  const s=createShift(i),count=s.locks.length;
+  assert.equal(count,i===32?2:1);
+  for(const c of s.cars){
+   assert.equal(blocked(c.state,{obstacles:[...s.walls,...closedShiftGates(s),...s.cars.filter(o=>o!==c).map(o=>o.state)]}),false,s.name+" start");
+   assert.equal(blocked({...c.target,length:c.vehicle.length,width:c.vehicle.width},{obstacles:s.walls}),false,s.name+" goal");
+  }
+  assert.equal(targetLocked(s,s.cars.length-1),true);
+  for(let j=0;j<s.cars.length;j++){
+   drivePlan(s,gatePlans[i-30][j]);
+   assert.equal(s.hit,false,s.name+" car "+j);
+   assert.equal(currentCar(s).state.clear,true);
+   assert.equal(parkedCount(s),j+1);
+   assert.equal(s.locks.filter(l=>l.open).length,Math.min(j+1,count));
+   if(j<s.cars.length-1){assert.equal(s.clear,false);assert.equal(switchShift(s,j+1),true)}
+  }
+  assert.equal(s.clear,true);assert.equal(closedShiftGates(s).length,0);
+  assert.equal(targetLocked(s,s.cars.length-1),false);
+ }
+});
+test("SUV cannot physically fit into either narrow switch pocket at any orientation",()=>{
+ for(let i=30;i<33;i++){
+  const s=createShift(i);
+  for(const lock of s.locks){
+   const p=lock.pad;const vehicle=VEHICLES[lock.vehicleIndex];
+   const small=rect(p.x,p.y,vehicle.length,vehicle.width,i===31?Math.PI/2:0);
+   assert.equal(blocked(small,{obstacles:s.walls}),false);
+   for(let deg=0;deg<180;deg++)assert.equal(blocked(rect(p.x,p.y,VEHICLES[2].length,VEHICLES[2].width,deg*Math.PI/180),{obstacles:s.walls}),true,s.name+" "+lock.label+" "+deg);
+  }
+ }
+});
+test("locked gates block wrong order, both double switches are required, and reset closes every gate",()=>{
+ for(let i=30;i<33;i++){
+  const s=createShift(i),last=s.cars.length-1;
+  assert.equal(switchShift(s,last),true);
+  assert.equal(activeStage(s).obstacles.includes(s.locks[0].gate),true);
+  drivePlan(s,gatePlans[i-30][last]);
+  assert.equal(s.hit,true);assert.equal(s.clear,false);assert.equal(s.locks.some(l=>l.open),false);
+ }
+ const s=createShift(32);drivePlan(s,gatePlans[2][0]);assert.equal(s.locks[0].open,true);assert.equal(s.locks[1].open,false);
+ assert.equal(switchShift(s,2),true);drivePlan(s,gatePlans[2][2]);assert.equal(s.hit,true);assert.equal(s.clear,false);
+ const retry=createShift(32);assert.ok(retry.locks.every(l=>!l.open));assert.equal(parkedCount(retry),0);
+});
+test("a wrong small vehicle crossing the other switch cannot unlock it",()=>{
+ const s=createShift(32);assert.equal(switchShift(s,1),true);
+ const car=currentCar(s);Object.assign(car.state,{x:345,y:196,a:0,speed:0});
+ tickShift(s,{gear:1,gas:false,steer:0},1/120);
+ assert.equal(s.hit,false);assert.equal(s.locks[0].open,false);assert.equal(s.locks[1].open,false);
 });

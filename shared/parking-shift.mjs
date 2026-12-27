@@ -1,5 +1,5 @@
 // Multi-car puzzles use the same arcade physics as the original game.
-import {VEHICLES,rect,initialState,step,parked} from "./parking-core.mjs";
+import {VEHICLES,rect,initialState,step,parked,overlaps} from "./parking-core.mjs";
 // V2 replaces the linear convoy layouts with tight turning bays. V1 best
 // times remain intact under their original key and cannot mask V2 records.
 export const LEGACY_SHIFT_RECORD_KEY="fw:parking:shift:v1";
@@ -38,12 +38,32 @@ const layouts=[
  {name:"마스터 대열",cars:[[4,420,260,0,433.570472,189.840423,1.606032],[2,348,260,3.141593,526.579818,387.958203,-1.549675],[8,264,260,0,564.247698,187.216435,1.591568],[2,180,260,0,408.03476,386.288681,1.562821],[14,82,260,3.141593,691.610365,197.126916,1.586189]],walls:[[305,310,47,32,0],[240,310,47,32,0],[695,310,47,32,0],[175,310,47,32,0],[760,310,47,32,0],[110,310,47,32,0],[45,310,47,32,0],[150,205,270,20,0],[370,180,47,32,0],[760,180,47,32,0],[305,375,47,32,0],[630,375,47,32,0]]},
  {name:"FINAL · 최종 5대 주차",cars:[[2,380,280,3.141593,271.226351,406.288681,1.578772],[7,461,280,3.141593,233.088204,209.765207,1.549453],[4,524,280,0,422.558845,379.529438,-1.607359],[8,590,280,3.141593,504.507163,207.216435,1.550025],[11,673,280,3.141593,126.142124,407.994758,1.529037]],walls:[[650,335,270,20,3.141593],[365,375,54,36,3.141593],[495,375,54,36,3.141593],[560,375,54,36,3.141593],[625,375,54,36,3.141593],[40,375,54,36,3.141593],[690,375,54,36,3.141593],[755,375,54,36,3.141593],[300,180,54,36,3.141593],[560,180,54,36,3.141593],[625,180,54,36,3.141593],[40,180,54,36,3.141593]]}
 ];
+// SWITCH GATE: physically narrow switch pockets (28–30 units) admit the
+// 18-unit fixie / 21-unit bicycle but cannot admit the 40-unit SUV.
+// The gated SUV bay is enclosed on three sides. Each plate latches its gate
+// open for the entire attempt; resets discard activation along with car state.
+const fixieTunnel=[[310,172,190,20,0],[310,220,190,20,0],[410,196,20,68,0]];
+const suvBay=[[535,210,20,220,0],[615,210,20,220,0],[575,90,100,20,0]];
+const fixieCar=[18,120,230,-Math.PI/2,353.649,195.561,-.00934];
+const suvCar=[2,510,440,0,574.436,178.437,-1.56282];
+const padA={label:"A",vehicleIndex:18,pad:[362,196,20,22,0],gate:[575,320,60,18,0],targetCar:1};
+layouts.push(
+ {name:"SWITCH GATE · 픽시의 열쇠",cars:[fixieCar,suvCar],walls:[...fixieTunnel,...suvBay],locks:[padA]},
+ {name:"REVERSE GATE · SUV 후진",cars:[
+  [18,200,120,0,234.439,353.649,1.561456],[2,690,440,0,629.005,204.469,1.58144]
+ ],walls:[[210,310,20,190,0],[258,310,20,190,0],[234,410,68,20,0],[590,220,20,220,0],[670,220,20,220,0],[630,100,100,20,0]],
+ locks:[{label:"A",vehicleIndex:18,pad:[234,362,22,20,0],gate:[630,330,60,18,0],targetCar:1}]},
+ {name:"DOUBLE SWITCH · 이중 잠금",cars:[fixieCar,[19,120,455,-Math.PI/2,351.761,415.046,.00748],suvCar],
+ walls:[...fixieTunnel,...suvBay,[310,390,190,20,0],[310,440,190,20,0],[410,415,20,70,0]],
+ locks:[{...padA,targetCar:2},{label:"B",vehicleIndex:19,pad:[362,415,20,24,0],gate:[575,262,60,18,0],targetCar:2}]}
+);
 export const SHIFT_STAGES=layouts.map((x,i)=>`${i+1} · ${x.name}`);
 export function createShift(index=0){
  index=Math.max(0,Math.min(layouts.length-1,Math.trunc(index)||0));
  const layout=layouts[index];
  return {index,name:SHIFT_STAGES[index],active:0,elapsed:0,switches:0,clear:false,hit:false,
  walls:layout.walls.map(w=>rect(...w)),
+ locks:(layout.locks||[]).map(l=>({...l,pad:rect(...l.pad),gate:rect(...l.gate),open:false})),
  cars:layout.cars.map(([v,x,y,a,tx,ty,ta=a])=>{
   const vehicle=VEHICLES[v],start=rect(x,y,vehicle.length,vehicle.width,a),target=rect(tx,ty,vehicle.length+(index<10?16:index<23?12:10),vehicle.width+(index<10?12:index<23?10:8),ta);
   return {vehicle,vehicleIndex:v,target,state:initialState({start}),gear:1};
@@ -52,9 +72,18 @@ export function createShift(index=0){
 export const currentCar=s=>s.cars[s.active];
 export function activeStage(s){
  const c=currentCar(s);
- return {name:s.name,index:-1,target:c.target,start:c.state,obstacles:[...s.cars.filter((_,i)=>i!==s.active).map(c=>c.state),...s.walls],maze:true};
+ return {name:s.name,index:-1,target:c.target,start:c.state,obstacles:[...s.cars.filter((_,i)=>i!==s.active).map(c=>c.state),...s.walls,...closedShiftGates(s)],maze:true};
 }
-export function parkedCount(s){return s.cars.filter(c=>parked(c.state,{target:c.target},c.state.speed)).length}
+export const closedShiftGates=s=>(s.locks||[]).filter(l=>!l.open).map(l=>l.gate);
+export const targetLocked=(s,i)=>(s.locks||[]).some(l=>!l.open&&l.targetCar===i);
+export function parkedCount(s){return s.cars.filter((c,i)=>!targetLocked(s,i)&&parked(c.state,{target:c.target},c.state.speed)).length}
+export function shiftGateHint(s){
+ const locks=s.locks||[];
+ if(!locks.length)return "";
+ const pending=locks.filter(l=>!l.open);
+ if(!pending.length)return "문 "+locks.length+"/"+locks.length+" 열림! 모든 차량을 주차하세요.";
+ return pending.map(l=>VEHICLES[l.vehicleIndex].name+"로 "+l.label+" 스위치 밟기").join(" · ")+" · 문 "+(locks.length-pending.length)+"/"+locks.length+" 열림";
+}
 export function switchShift(s,index){
  if(s.clear||s.hit||!Number.isInteger(index)||index<0||index>=s.cars.length||index===s.active||Math.abs(currentCar(s).state.speed)>.01)return false;
  currentCar(s).state.steer=0;currentCar(s).state.hold=0;
@@ -70,7 +99,12 @@ export function tickShift(s,input,dt){
  if(input.gas||Math.abs(c.state.speed)>.01)s.started=true;
  if(s.started)s.elapsed+=dt;
  s.hit=c.state.hits>0;
- s.clear=!s.hit&&c.state.clear&&parkedCount(s)===s.cars.length;
+ // A collision never triggers a plate. Only the matching small vehicle's
+ // actual collision rectangle can touch the plate; input alone cannot open it.
+ if(!s.hit){
+  for(const lock of s.locks||[])if(!lock.open&&c.vehicleIndex===lock.vehicleIndex&&overlaps(c.state,lock.pad))lock.open=true;
+ }
+ s.clear=!s.hit&&(s.locks||[]).every(l=>l.open)&&c.state.clear&&parkedCount(s)===s.cars.length;
 }
 export function saveShiftRecord(storage,s,rating=null){
  if(!s.clear)return false;
