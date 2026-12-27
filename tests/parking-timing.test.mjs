@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VEHICLES,STAGES,TIMING_START,makeStage,initialState,step,movingWallStates,blocked,rect} from '../shared/parking-core.mjs';
+import {VEHICLES,STAGES,TIMING_START,HARD_TIMING_START,makeStage,initialState,step,movingWallStates,blocked,rect} from '../shared/parking-core.mjs';
 import {solveParking,verifyPath} from '../shared/parking-solver.mjs';
 const dt=1/120;
 test('timing stages append without changing legacy course IDs and genuinely move on the physics clock',()=>{
- assert.equal(TIMING_START,36);assert.equal(STAGES.length,39);
+ assert.equal(TIMING_START,36);assert.equal(STAGES.length,48);
  const v=VEHICLES[2],st=makeStage(TIMING_START,v);
  let s=initialState(st);
  const start=movingWallStates(st,0)[0];
@@ -29,7 +29,7 @@ test('the closed shutter blocks every vehicle; stationary vehicle hit by the clo
  assert.equal(s.hits,1);assert.equal(s.speed,0);assert.equal(s.clear,false);
 });
 test('all three timing layouts have a verified real-physics AI path for every one of the 20 vehicles',()=>{
- for(let index=TIMING_START;index<STAGES.length;index++){
+ for(let index=TIMING_START;index<HARD_TIMING_START;index++){
   let waitingSolutions=0;
   for(const vehicle of VEHICLES){
   const stage=makeStage(index,vehicle,20261227),solution=solveParking(stage,vehicle);
@@ -38,5 +38,29 @@ test('all three timing layouts have a verified real-physics AI path for every on
   if(solution.path.some(p=>p[2]===0&&p[3]>0))waitingSolutions++;
   }
   assert.ok(waitingSolutions>0,'timing gate must require deliberate waits for at least some vehicles');
+ }
+});
+test('paired shutters have exactly two seconds of full simultaneous opening each twelve-second cycle',()=>{
+ const v=VEHICLES[0],stage=makeStage(HARD_TIMING_START,v);
+ assert.equal(stage.movingWalls.length,2);
+ const simultaneous=Array.from({length:1440},(_,i)=>movingWallStates(stage,(i+.5)*dt).every(w=>w.status==='open')).filter(Boolean);
+ assert.equal(simultaneous.length,240);
+ for(const t of [0,3,4,9,11]){
+  const walls=movingWallStates(stage,t);
+  assert.ok(walls.some(w=>w.status!=='open'));
+ }
+});
+test('nine harder timing stages require real gated crossings, every vehicle can clear without contact',()=>{
+ assert.equal(HARD_TIMING_START,39);assert.equal(STAGES.length,48);
+ for(let index=HARD_TIMING_START;index<STAGES.length;index++){
+  let waiters=0;
+  for(const v of VEHICLES){
+   const stage=makeStage(index,v),sol=solveParking(stage,v);
+   assert.ok(sol.path,stage.name+' '+v.name);
+   assert.ok(verifyPath(stage,v,sol.path)?.clear,stage.name+' '+v.name);
+   if(sol.path.some(p=>p[2]===0&&p[3]>0))waiters++;
+  }
+  assert.ok(waiters>=15,'most vehicles must time a deliberate wait');
+  if(index>HARD_TIMING_START)assert.ok(makeStage(index,VEHICLES[0]).movingWalls.length>=4);
  }
 });

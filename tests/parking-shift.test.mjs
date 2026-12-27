@@ -4,9 +4,9 @@ import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,curren
 import {blocked,overlaps,VEHICLES,rect} from "../shared/parking-core.mjs";
 import fs from "node:fs";
 const plans=JSON.parse(fs.readFileSync(new URL("./fixtures/parking-shift-v2-plans.json",import.meta.url),"utf8"));
-test("all 30 SHIFT v2 layouts require joystick or keyboard steering and solve using real physics",()=>{
- assert.equal(SHIFT_STAGES.length,33);
- assert.equal(new Set(SHIFT_STAGES).size,33);
+test("all 30 original SHIFT v2 layouts require joystick or keyboard steering and solve using real physics",()=>{
+ assert.equal(SHIFT_STAGES.length,37);
+ assert.equal(new Set(SHIFT_STAGES).size,37);
  assert.deepEqual(SHIFT_STAGES.slice(0,3),["1 · SUV와 픽시","2 · 반대편 코너","3 · 물류센터"]);
  assert.ok(new Set(Array.from({length:30},(_,i)=>createShift(i).cars.length)).size>=4);
  let reverseInsertion=0;
@@ -136,4 +136,57 @@ test("the gated SUV room is spacious, with a wide entrance and ample turning/par
   }
   assert.equal(targetLocked(s,s.cars.length-1),true);
  }
+});
+
+
+// All authored one-way maps are real drives, not teleport or assumed paths.
+// Track center crossings so each arrow is proven to be usable in its direction.
+test("four ONE WAY layouts clear with mandatory direction gates and forward/reverse gears",()=>{
+ const variants=[0,2,10,29];
+ for(const [n,base] of variants.entries()){
+  const s=createShift(33+n),gates=s.oneWays;
+  assert.equal(gates.length,[3,4,5,5][n]);
+  assert.equal(s.cars.length,n+2);
+  let traversed=new Set();
+  for(let j=0;j<s.cars.length;j++){
+   const c=currentCar(s),route=plans[base][j];
+   assert.equal(blocked(c.state,activeStage(s)),false,s.name+" start");
+   const tick=input=>{
+    const before={...c.state};
+    tickShift(s,input,1/120);
+    for(const g of gates){
+     const pos=p=>(p.x-g.gate.x)*g.nx+(p.y-g.gate.y)*g.ny;
+     if(pos(before)<=0&&pos(c.state)>0&&overlaps(c.state,g.gate))traversed.add(g.label);
+    }
+   };
+   for(const [gear,steer,frames] of route){
+    for(let f=0;f<frames&&!s.hit;f++)tick({gear,gas:true,steer});
+    for(let f=0;f<600&&!s.hit;f++){tick({gear,gas:false,steer});if(Math.abs(c.state.speed)<.01){for(let k=0;k<4;k++)tick({gear,gas:false,steer:0});break}}
+   }
+   for(let f=0;f<100&&!c.state.clear&&!s.hit;f++)tick({gear:route.at(-1)[0],gas:false,steer:0});
+   assert.equal(s.hit,false,s.name+" car "+j);
+   assert.equal(c.state.clear,true,s.name+" car "+j);
+   assert.equal(parkedCount(s),j+1);
+   if(j<s.cars.length-1)assert.equal(switchShift(s,j+1),true);
+  }
+  assert.equal(s.clear,true,s.name);
+  assert.equal(traversed.size,gates.length,s.name+" gates traversed "+[...traversed]);
+ }
+});
+test("wrong one-way room is a genuine trap, backing out fails even after switching cars",()=>{
+ const s=createShift(33),c=currentCar(s);
+ // Unlike its correct upper target, the SUV can elect to enter the
+ // lower fixie parking chamber. Every surrounding wall is real.
+ const drive=(gear,steer,frames)=>{
+  for(let f=0;f<frames&&!s.hit;f++)tickShift(s,{gear,gas:true,steer},1/120);
+  for(let f=0;f<600&&!s.hit;f++){tickShift(s,{gear,gas:false,steer},1/120);if(Math.abs(c.state.speed)<.01){for(let k=0;k<4;k++)tickShift(s,{gear,gas:false,steer:0},1/120);break}}
+ };
+ drive(1,0,65);drive(1,1,125);drive(1,0,100);
+ assert.equal(s.hit,false);assert.ok(c.state.y>390);
+ assert.equal(c.state.clear,false);assert.equal(switchShift(s,1),true);
+ assert.equal(switchShift(s,0),true);
+ drive(-1,0,200);
+ assert.equal(s.hit,true);assert.equal(s.oneWayHit,"3");assert.equal(c.state.hits,1);assert.equal(s.clear,false);
+ assert.equal(c.state.speed,0);assert.equal(switchShift(s,1),false);
+ const retry=createShift(33);assert.equal(retry.hit,false);assert.equal(retry.oneWayHit,undefined);assert.equal(retry.cars[0].state.hits,0);
 });

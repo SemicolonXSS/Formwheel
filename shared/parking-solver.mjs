@@ -1,6 +1,6 @@
 // Arcade game only: search stopped keyboard-input sequences, then replay the
 // original 120 Hz physics to reject every candidate with a collision.
-import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates} from "./parking-core.mjs?v=20261227-timing";
+import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates,overlaps} from "./parking-core.mjs?v=20261227-hard-timing";
 export const TICK=1/120, SETTLE=60;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const SUV_EXAMPLE=[[1,0,100,34],[1,-1,68,24],[1,0,140,42],[1,0,140,42],[1,1,24,9],[-1,-1,140,31],[-1,0,100,31],[-1,1,40,14],[1,-1,24,9],[1,-1,40,14],[-1,1,40,14],[1,-1,40,14],[-1,1,40,14],[-1,1,24,9],[1,-1,40,14]];
@@ -104,7 +104,84 @@ function solveTiming(stage,vehicle){
  }
  return {path:verifyPath(stage,vehicle,path)?path:null,visited};
 }
+// A timed route is assembled from stopped straight/arc primitives. Search
+// the phase of each segment rather than teleporting: every returned command
+// is replayed through the normal 120Hz collision physics.
+function solveHardTiming(stage,vehicle){
+ const staticStage={...stage,movingWalls:[]};
+ const route=stage.route,gear=stage.reverse?-1:1,radius=vehicle.base/Math.tan(.67);
+ let state=initialState(stage),path=[],visited=0;
+ const distance=n=>{
+  let speed=0,d=0,b=0;
+  for(let f=0;f<n;f++){speed=Math.min(vehicle.max*(gear<0?.72:1),speed+105*TICK);d+=speed*TICK}
+  while(speed>.01){speed=Math.max(0,speed-(vehicle.trait==="brake-lock"?145:310)*TICK);d+=speed*TICK;b++}
+  return {d,b};
+ };
+ const control=(length,steer)=>{
+  let lo=0,hi=1500;
+  while(distance(hi).d<length)hi*=2;
+  while(lo+1<hi){const m=(lo+hi)>>1;if(distance(m).d<length)lo=m;else hi=m}
+  const n=Math.abs(distance(hi).d-length)<Math.abs(distance(lo).d-length)?hi:lo;
+  return [gear,steer,n,distance(n).b];
+ };
+ const simulate=(from,command,st,collect)=>{
+  let x=from;const [g,steer,n,b]=command;
+  for(let i=0;i<SETTLE+n+b;i++){
+   const gas=i>=SETTLE&&i<SETTLE+n;
+   x=step(x,st,vehicle,{gear:g,steer,gas,brake:i>=SETTLE+n&&vehicle.trait!=="brake-lock"},TICK);
+   if(x.hits||x.bounces||x.wallShieldUsed)return null;
+   if(collect)collect(x,i+1);
+  }
+  return x;
+ };
+ const segment=(length,steer)=>{
+  if(length<.1)return true;
+  const command=control(length,steer),samples=[];
+  // Only near a gate's swept rectangle can a sample collide with that gate.
+  const near=(car,w)=>{const ex=vehicle.length/2+12,along=w.axis==="y"?"y":"x",cross=along==="y"?"x":"y";return Math.abs(car[cross]-w.closed[cross])<ex&&Math.abs(car[along]-w.closed[along])<ex+w.closed.length/2+Math.abs(w.travel)};
+  const candidate=simulate(state,command,staticStage,(car,t)=>{
+   const gates=stage.movingWalls.map((w,i)=>near(car,w)?i:-1).filter(i=>i>=0);
+   if(gates.length)samples.push({car,t,gates});
+  });
+  if(!candidate)return false;
+  const stationary=stage.movingWalls.some(w=>near(state,w)); // may not wait inside a moving gate
+  for(let wait=0;wait<=1440;wait+=6){
+   if(wait>0&&wait<SETTLE)continue;
+   if(wait>0&&stationary){
+    let safe=true;
+    for(let k=1;k<=wait;k+=6)if(movingWallStates(stage,state.elapsed+k*TICK).some(w=>overlaps(state,w))){safe=false;break}
+    if(!safe)continue;
+   }
+   let safe=true;
+   for(const sample of samples){
+    const walls=movingWallStates(stage,state.elapsed+(wait+sample.t)*TICK);
+    if(sample.gates.some(i=>overlaps(sample.car,walls[i]))){safe=false;break}
+   }
+   if(!safe)continue;
+   let x=state,waiting=null;
+   if(wait){waiting=[gear,0,0,wait-SETTLE];x=simulate(x,waiting,stage);if(!x)continue}
+   x=simulate(x,command,stage);visited++;
+   if(!x)continue;
+   // A stopped pose must be safe to wait in until the next maneuver starts.
+   if(waiting)path.push(waiting);path.push(command);state=x;return true;
+  }
+  return false;
+ };
+ for(let i=0;i<route.length-1;i++){
+  const [x,y]=route[i],[nx,ny]=route[i+1],heading=Math.atan2(ny-y,nx-x);
+  const length=Math.hypot(nx-x,ny-y)-(i?radius:0)-(i<route.length-2?radius:0);
+  // Long corridors have separated gates with a safe waiting pocket between.
+  const cuts=stage.splitLong!==false&&length>300?2:1;
+  for(let k=0;k<cuts;k++)if(!segment(length/cuts,0))return {path:null,visited};
+  if(i<route.length-2){
+   const [fx,fy]=route[i+2],next=Math.atan2(fy-ny,fx-nx);
+   if(!segment(radius*Math.PI/2,Math.sign(wrap(next-heading))*gear))return {path:null,visited};
+  }
+ }
+ return {path:verifyPath(stage,vehicle,path)?path:null,visited};
+}
 export function solveParking(stage,vehicle,{maxNodes=24000,maxMs=12000,onProgress=()=>{}}={}){
+ if(stage.hardTiming)return solveHardTiming(stage,vehicle);
  if(stage.timing)return solveTiming(stage,vehicle);
  const example=stage.index===6&&EXTREME_EXAMPLES.get(vehicle.name);
  if(example&&verifyPath(stage,vehicle,example))return {path:example,visited:0};

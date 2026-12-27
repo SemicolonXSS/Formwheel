@@ -58,12 +58,55 @@ layouts.push(
  walls:[...fixieTunnel,...suvBay,[310,390,190,20,0],[310,440,190,20,0],[410,415,20,70,0]],
  locks:[{...padA,targetCar:2},{label:"B",vehicleIndex:19,pad:[362,415,20,24,0],gate:[575,262,180,18,0],targetCar:2}]}
 );
+// ONE-WAY: continuous directional barriers split the parking area into
+// irreversible rooms. Walls fill the rest of each partition, so the arrows
+// are a mandatory passage and not decorative obstacles you can bypass.
+function oneWayLayout(name,base,partitions){
+ const source=layouts[base],walls=source.walls.map(w=>[...w]),oneWays=[];
+ for(const [axis,across,lo,hi,openings] of partitions){
+  const a=axis==="x"?0:Math.PI/2;
+  const part=(along,len)=>axis==="x"?[along,across,len,14,a]:[across,along,len,14,a];
+  let cursor=lo;
+  for(const [from,to,direction] of openings){
+   if(from>cursor)walls.push(part((cursor+from)/2,from-cursor));
+   oneWays.push({label:String(oneWays.length+1),gate:part((from+to)/2,to-from),
+    nx:axis==="y"?direction:0,ny:axis==="x"?direction:0});
+   cursor=to;
+  }
+  if(hi>cursor)walls.push(part((cursor+hi)/2,hi-cursor));
+ }
+ return {name,cars:source.cars.map(c=>[...c]),walls,oneWays};
+}
+layouts.push(
+ oneWayLayout("ONE WAY · 되돌릴 수 없는 방",0,[
+  ["y",450,8,552,[[202,350,1]]],
+  ["x",225,450,792,[[606,746,-1]]],
+  ["x",342,450,792,[[455,545,1]]]
+ ]),
+ oneWayLayout("ONE WAY · 세 갈래 분기",2,[
+  ["y",460,8,552,[[215,367,1]]],
+  ["x",227,460,792,[[609,750,-1]]],
+  ["x",349,460,792,[[488,601,1]]],
+  ["x",340,8,460,[[326,427,1]]]
+ ]),
+ oneWayLayout("ONE WAY · 네 대의 순서",10,[
+  ["y",460,8,552,[[215,370,1]]],
+  ["x",230,460,792,[[467,548,-1]]],
+  ["x",350,460,792,[[479,588,1],[615,716,1]]],
+  ["x",232,8,460,[[350,449,-1]]]
+ ]),
+ oneWayLayout("ONE WAY · 역방향 FINAL",29,[
+  ["y",451,8,552,[[145,236,1],[240,344,-1]]],
+  ["x",347,8,451,[[83,164,1],[216,323,1],[385,450,1]]]
+ ])
+);
 export const SHIFT_STAGES=layouts.map((x,i)=>`${i+1} · ${x.name}`);
 export function createShift(index=0){
  index=Math.max(0,Math.min(layouts.length-1,Math.trunc(index)||0));
  const layout=layouts[index];
  return {index,name:SHIFT_STAGES[index],active:0,elapsed:0,switches:0,clear:false,hit:false,
  walls:layout.walls.map(w=>rect(...w)),
+ oneWays:(layout.oneWays||[]).map(g=>({...g,gate:rect(...g.gate)})),
  locks:(layout.locks||[]).map(l=>({...l,pad:rect(...l.pad),gate:rect(...l.gate),open:false})),
  cars:layout.cars.map(([v,x,y,a,tx,ty,ta=a],carIndex)=>{
   const wide=layout.locks?.some(l=>l.targetCar===carIndex);
@@ -81,7 +124,7 @@ export const targetLocked=(s,i)=>(s.locks||[]).some(l=>!l.open&&l.targetCar===i)
 export function parkedCount(s){return s.cars.filter((c,i)=>!targetLocked(s,i)&&parked(c.state,{target:c.target},c.state.speed)).length}
 export function shiftGateHint(s){
  const locks=s.locks||[];
- if(!locks.length)return "";
+ if(!locks.length)return s.oneWays?.length?"일방통행 "+s.oneWays.length+"곳 · 흰색 화살표 방향만 통과 (역방향 충돌)":"";
  const pending=locks.filter(l=>!l.open);
  if(!pending.length)return "문 "+locks.length+"/"+locks.length+" 열림! 모든 차량을 주차하세요.";
  return pending.map(l=>VEHICLES[l.vehicleIndex].name+"로 "+l.label+" 스위치 밟기").join(" · ")+" · 문 "+(locks.length-pending.length)+"/"+locks.length+" 열림";
@@ -98,6 +141,19 @@ export function tickShift(s,input,dt){
  // ordinary vehicles and the fixie's original brake-lock characteristic.
  const before={...c.state,clear:false};
  c.state=step(before,activeStage(s),c.vehicle,input,dt);
+ // Direction is displacement, not vehicle heading: reversing through an
+ // arrow in its allowed direction works; crossing back never does.
+ // Every physics tick checks the entire collision rectangle, including a
+ // vehicle already straddling the gate. Switching vehicles cannot bypass it.
+ if(c.state.hits===before.hits){
+  const dx=c.state.x-before.x,dy=c.state.y-before.y;
+  const wrong=(s.oneWays||[]).find(({gate,nx,ny})=>
+   dx*nx+dy*ny < -1e-7 && (overlaps(before,gate)||overlaps(c.state,gate)));
+  if(wrong){
+   s.oneWayHit=wrong.label;
+   c.state={...c.state,x:before.x,y:before.y,a:before.a,speed:0,hits:before.hits+1,contact:true,clear:false,hold:0};
+  }
+ }
  if(input.gas||Math.abs(c.state.speed)>.01)s.started=true;
  if(s.started)s.elapsed+=dt;
  s.hit=c.state.hits>0;

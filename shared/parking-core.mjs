@@ -54,7 +54,11 @@ export const LEGACY_STAGE_COUNT=7;
 const MAZE_NAMES=["미로 1 · S자 갈림길","미로 2 · 역방향 S자","미로 3 · 교차 통로","미로 4 · 지하 갈림길","미로 5 · U자 막다른 길","미로 6 · 후진 미로"];
 export const MAZE_START=LEGACY_STAGE_COUNT+EXTRA_STAGES.length;
 export const TIMING_START=MAZE_START+MAZE_NAMES.length;
-const TIMING_NAMES=["타이밍 1 · 이동 셔터","타이밍 2 · 더블 셔터","타이밍 3 · 엇갈린 게이트"];
+export const HARD_TIMING_START=TIMING_START+3;
+const TIMING_NAMES=["타이밍 1 · 이동 셔터","타이밍 2 · 더블 셔터","타이밍 3 · 엇갈린 게이트",
+ "타이밍 4 · 2초 동시 개방","타이밍 5 · S자 셔터 미로","타이밍 6 · 역방향 S자 연쇄문",
+ "타이밍 7 · 교차 통로 트윈락","타이밍 8 · 역교차 셔터","타이밍 9 · U자 5연속 셔터",
+ "타이밍 10 · 후진 연쇄 셔터","타이밍 11 · 트윈락 미로","타이밍 12 · FINAL 스네이크 4코너"];
 export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES,...TIMING_NAMES];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -188,6 +192,70 @@ function timingStage(index,vehicle,seed){
   target:rect(400,80,vehicle.length+32,vehicle.width+24,-Math.PI/2),
   parTime:[27,42,48][difficulty]};
 }
+// Each barrier spans a real corridor; shutter pairs occupy the entire
+// opening independently and are separated by a thin, non-waitable gap.
+// For a pair: 5 seconds open per panel, phase offset 3 => exactly 2s
+// when both are fully retracted, per 12-second cycle.
+function hardTimingStage(index,vehicle,seed){
+ const n=index-HARD_TIMING_START;
+ const kind=n===0?-1:n<=2?0:n<=4?1:n<=7?2:3;
+ const flip=n===2||n===4||n===6,reverse=n===6;
+ const pose=(x,y,a,L,W)=>rect(flip?WIDTH-x:x,y,L,W,Math.atan2(Math.sin(a+(reverse?Math.PI:0)),(flip?-1:1)*Math.cos(a+(reverse?Math.PI:0))));
+ const mirror=([x,y])=>[flip?WIDTH-x:x,y];
+ const points=kind===-1?[[400,480],[400,80]]:kind===0?[[100,430],[400,430],[400,130],[700,130]]:kind===1?[[130,75],[130,280],[670,280],[670,485]]:kind===2?[[100,430],[680,430],[680,130],[100,130]]:[[100,80],[100,460],[400,460],[400,100],[700,100],[700,480]];
+ const staticWalls=kind===-1?[]:kind===0?[[250,175,24,334],[550,385,24,334],[70,230,125,24],[730,330,125,24]]:kind===1?[[515,190,554,24],[285,370,554,24],[410,66,24,116],[390,494,24,116]]:kind===2?[[264,280,512,118],[780,280,24,110]]:[[250,175,24,334],[550,385,24,334]];
+ const obstacles=staticWalls.map(([x,y,l,w])=>rect(...mirror([x,y]),l,w));
+ const movingWalls=[];let group=0;
+ // x axis denotes a horizontal barrier, y axis a vertical barrier.
+ const barrier=(x,y,axis,lo,hi,gap,phase,pair=false)=>{
+  // The slow cultivator is wider-open geometrically, but has the same 2s full-open overlap.
+  if(vehicle.max<=45){gap+=40;if(n===8)pair=false;}
+  const center=axis==="x"?x:y,low=center-gap/2,high=center+gap/2;
+  const a=axis==="x"?0:Math.PI/2;
+  const make=(along,across,length,width)=>rect(...mirror(axis==="x"?[along,across]:[across,along]),length,width,a);
+  const cross=axis==="x"?y:x;
+  if(low>lo)obstacles.push(make((lo+low)/2,cross,low-lo,16));
+  if(hi>high)obstacles.push(make((high+hi)/2,cross,hi-high,16));
+  group++;
+  for(let j=0;j<(pair?2:1);j++){
+   const closed=make(center,cross+(pair?(j?8:-8):0),gap,16);
+   const direction=(j?-1:1)*(flip&&axis==="x"?-1:1);
+   movingWalls.push({label:String(movingWalls.length+1),closed,axis,group,paired:pair,panel:j,travel:direction*(gap+14),
+    closedFor:4,moveFor:1.5,openFor:5,phase:(phase+(j?3:0))%12});
+  }
+ };
+ if(kind===-1){
+  barrier(400,280,"x",8,792,76,0,true);
+ }else if(kind===0){
+  barrier(210,430,"y",342,552,84,1,n===2);
+  barrier(400,280,"x",262,538,82,4,true);
+  barrier(590,130,"y",8,218,84,8,n===2);
+ }else if(kind===1){
+  barrier(130,136,"x",8,238,86,1,false);
+  barrier(290,280,"y",202,358,76,4,true);
+  barrier(510,280,"y",202,358,76,8,n===4);
+  barrier(670,424,"x",562,792,86,2,false);
+ }else if(kind===2){
+  barrier(245,430,"y",339,552,80,1,n===7);
+  barrier(465,430,"y",339,552,78,5,n===7);
+  barrier(680,280,"x",520,768,86,8,n!==6);
+  barrier(465,130,"y",8,221,78,3,n===7);
+  barrier(245,130,"y",8,221,80,7,n===7);
+ }else{
+  barrier(100,250,"x",8,238,76,1,true);
+  barrier(250,460,"y",342,552,78,4,true);
+  barrier(400,280,"x",262,538,80,7,true);
+  barrier(550,100,"y",8,218,78,10,true);
+  barrier(700,320,"x",562,792,76,2,true);
+ }
+ const first=points[0],next=points[1],last=points.at(-1),prev=points.at(-2);
+ const heading=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0]);
+ return {index,name:STAGES[index],seed,maze:true,timing:true,hardTiming:true,
+  route:points.map(mirror),splitLong:kind!==3,reverse,obstacles,movingWalls,
+  start:pose(...first,heading(first,next),vehicle.length,vehicle.width),
+  target:pose(...last,heading(prev,last),vehicle.length+32,vehicle.width+24),
+  parTime:[20,60,70,80,90,100,125,145,150][n]};
+}
 export function movingWallStates(stage,elapsed=0){
  return (stage.movingWalls||[]).map(w=>{
   const period=w.closedFor+2*w.moveFor+w.openFor;
@@ -200,11 +268,12 @@ export function movingWallStates(stage,elapsed=0){
   }else if(t>=w.closedFor+w.moveFor+w.openFor){
    progress=(period-t)/w.moveFor;status="closing";remaining=period-t;
   }
-  return {...w.closed,x:w.closed.x+w.travel*progress,label:w.label,status,remaining,progress};
+  return {...w.closed,x:w.closed.x+(w.axis==="y"?0:w.travel*progress),y:w.closed.y+(w.axis==="y"?w.travel*progress:0),label:w.label,group:w.group,paired:w.paired,panel:w.panel,status,remaining,progress};
  });
 }
 export function makeStage(index,vehicle,seed=0){
  index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
+ if(index>=HARD_TIMING_START)return hardTimingStage(index,vehicle,seed);
  if(index>=TIMING_START)return timingStage(index,vehicle,seed);
  if(index>=MAZE_START)return mazeStage(index,vehicle,seed);
  const {length:L,width:W}=vehicle,random=seedRandom(seed),r=seed?Math.round((random()-.5)*56):0;
