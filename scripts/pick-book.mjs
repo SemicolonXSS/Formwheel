@@ -17,3 +17,19 @@ export function updatePicks(old,at,signals){
 
 // Canonical catalog is the same source used by the live Hub.
 export const rankCatalogEntries=()=>structuredClone(vm.runInContext("formRankCatalogEntries()",ctx));
+
+// Publish the exact Hub quote alongside its public aggregate, not a second
+// ranking formula. The standalone page never evaluates downloaded code.
+export function marketQuoteForSnapshot(snapshot,previousMarket=null){
+ ctx.publishedMarketInput=snapshot;
+ try{
+  const quote=structuredClone(vm.runInContext("formRankSnapshot=publishedMarketInput;formRankMarketSnapshot(publishedMarketInput.updatedAt)",ctx));
+  if(!quote)return null;
+  // Retain confirmed historical events, but remove tombstones for restored
+  // projects. A missing catalog row by itself has no lifecycle event.
+  const lifecycle={...previousMarket?.lifecycle,...structuredClone(vm.runInContext("formRankCatalogLifecycle()",ctx))};
+  for(const row of quote.rows)delete lifecycle[row.id];
+  quote.lifecycle=lifecycle;return quote;
+ }
+ finally{ctx.publishedMarketInput=null;}
+}

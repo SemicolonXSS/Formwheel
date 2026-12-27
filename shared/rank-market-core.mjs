@@ -114,16 +114,32 @@ export function rankReturn(stake,entryRank,rank){
  if(!Number.isSafeInteger(value))throw Error("계산 가능한 칩 범위를 초과했어요.");
  return {percent,value,profit:value-stake};
 }
+// Top-three special returns. Holding rewards require at least 24 hours
+// between acquisition and the official quote to prevent immediate chip loops.
+export function rankMarketReturn(stake,entryRank,rank,heldMs=0){
+ const base=rankReturn(stake,entryRank,rank);
+ let percent=base.percent,bonusKind=null;
+ if(entryRank===rank&&entryRank<=3&&heldMs>=DAY_MS){percent=20-5*entryRank;bonusKind="hold";}
+ else if((entryRank===2&&rank===1)||(entryRank===3&&rank===1)){percent=15;bonusKind="rise";}
+ else if(entryRank===3&&rank===2){percent=10;bonusKind="rise";}
+ const value=Number((BigInt(stake)*BigInt(100+percent)+50n)/100n);
+ if(!Number.isSafeInteger(value))throw Error("계산 가능한 칩 범위를 초과했어요.");
+ return {percent,value,profit:value-stake,bonusKind};
+}
 const validPosition=p=>{
  if(!p||!validId(p.id)||typeof p.name!=="string"||p.name.length<1||p.name.length>120||!validRank(p.entryRank)||
   !Number.isSafeInteger(p.stake)||p.stake<=0||p.stake>100000000000||![2,3,4].includes(p.model)||
   !validTimestamp(p.quoteAt)||!validTimestamp(p.boughtAt)||p.quoteAt>p.boughtAt+60000||
-  !["open","sold","refunded"].includes(p.status))return false;
- if(p.status==="open")return p.soldAt===undefined&&p.proceeds===undefined;
+  !["open","sold","refunded","retired","merged"].includes(p.status))return false;
+ if(p.status==="open")return p.soldAt===undefined&&p.proceeds===undefined&&p.returnRule===undefined;
  if(!validTimestamp(p.soldAt)||p.soldAt<p.boughtAt||!validTimestamp(p.exitQuoteAt)||p.exitQuoteAt<p.quoteAt||p.exitQuoteAt>p.soldAt+60000||
   !Number.isSafeInteger(p.proceeds)||p.proceeds<0)return false;
- if(p.status==="refunded")return p.proceeds===p.stake&&p.exitRank===undefined;
- return validRank(p.exitRank)&&p.proceeds===rankReturn(p.stake,p.entryRank,p.exitRank).value;
+ if(p.status==="refunded")return p.proceeds===p.stake&&p.exitRank===undefined&&p.returnRule===undefined;
+ if(p.status==="retired")return p.proceeds===Math.round(p.stake*0.95)&&p.exitRank===undefined&&p.returnRule===undefined;
+ if(p.status==="merged")return p.proceeds===p.stake&&p.exitRank===undefined&&p.returnRule===undefined&&validId(p.mergedInto)&&p.mergedInto!==p.id;
+ if(!validRank(p.exitRank)||![undefined,2].includes(p.returnRule))return false;
+ const achieved=p.returnRule===2?rankMarketReturn(p.stake,p.entryRank,p.exitRank,p.exitQuoteAt-p.boughtAt):rankReturn(p.stake,p.entryRank,p.exitRank);
+ return p.proceeds===achieved.value;
 };
 export function readPortfolio(storage){
  const raw=storage.getItem(PORTFOLIO_KEY);if(raw===null)return [];
@@ -145,7 +161,7 @@ export function investmentQuote(position,market,now=Date.now()){
  if(!fresh(market,now)||market.at<position.quoteAt)return null;
  if(market.model!==position.model)return {refund:true,percent:0,value:position.stake,profit:0};
  const row=market.rows.find(r=>r.id===position.id&&r.serverKnown&&validRank(r.rank));
- return row?{...rankReturn(position.stake,position.entryRank,row.rank),rank:row.rank,refund:false}:null;
+ return row?{...rankMarketReturn(position.stake,position.entryRank,row.rank,market.at-position.boughtAt),rank:row.rank,refund:false}:null;
 }
 export function buyPosition(positions,market,id,amount,earnedPoints,now=Date.now(),loan=emptyLoan()){
  if(loanStatus(loan,now).blocked)throw Error("연체로 인한 신규 투자 제한 기간이에요. 기존 투자는 매도하고 빚을 상환할 수 있어요.");
@@ -166,9 +182,46 @@ export function sellPosition(positions,market,id,now=Date.now()){
  if(i<0)throw Error("보유 중인 프로젝트가 아니에요.");
  const p=positions[i],q=investmentQuote(p,market,now);
  if(!q)throw Error("최신 순위를 확인할 수 없어 매도할 수 없어요.");
- const sold={...p,status:q.refund?"refunded":"sold",soldAt:now,exitQuoteAt:market.at,proceeds:q.value,...(q.refund?{}:{exitRank:q.rank})};
+ const sold={...p,status:q.refund?"refunded":"sold",soldAt:now,exitQuoteAt:market.at,proceeds:q.value,...(q.refund?{}:{exitRank:q.rank,returnRule:2})};
  if(!validPosition(sold))throw Error("매도 정보를 확인할 수 없어요.");
  return positions.map((x,j)=>j===i?sold:x);
+}
+// Explicit lifecycle events only. Missing or stale quotes never trigger
+// a refund. Merged principal moves to the destination at its current rank.
+export function settleLifecycle(positions,market,now=Date.now()){
+ if(!fresh(market,now)||!market.lifecycle)return positions;
+ let next=positions;
+ for(const source of positions.filter(p=>p.status==="open")){
+  const i=next.indexOf(source);if(i<0||next[i].status!=="open"||market.at<source.quoteAt||now<source.boughtAt)continue;
+  if(market.rows.some(r=>r.id===source.id))continue;
+  let id=source.id,event=market.lifecycle[id];const seen=new Set();
+  while(event?.kind==="merged"&&validId(event.targetId)&&!seen.has(id)){
+   seen.add(id);id=event.targetId;event=market.lifecycle[id];
+  }
+  if(seen.has(id))continue;
+  const common={...source,soldAt:now,exitQuoteAt:market.at};
+  if(event?.kind==="retired"){
+   const retired={...common,status:"retired",proceeds:Math.round(source.stake*0.95)};
+   if(validPosition(retired))next=next.map((p,j)=>j===i?retired:p);
+   continue;
+  }
+  if(id===source.id||event)continue;
+  const target=market.rows.find(r=>r.id===id&&r.serverKnown&&validRank(r.rank));
+  if(!target||next.length>=10000)continue;
+  const existing=next.find(p=>p.status==="open"&&p.id===id);
+  if(existing&&now<existing.boughtAt)continue;
+  const merged={...common,status:"merged",proceeds:source.stake,mergedInto:id};
+  let candidate=next.map((p,j)=>j===i?merged:p),stake=source.stake;
+  // If destination already held, realize its verified value and combine with
+  // the incoming original principal. No synthetic gain from rank re-numbering.
+  if(existing){
+   const q=investmentQuote(existing,market,now);if(!q)continue;
+   candidate=sellPosition(candidate,market,id,now);stake+=q.value;
+  }
+  const position={id:target.id,name:target.name,entryRank:target.rank,stake,model:market.model,quoteAt:market.at,boughtAt:now,status:"open"};
+  if(validPosition(merged)&&validPosition(position))next=[...candidate,position];
+ }
+ return next;
 }
 export function portfolioSummary(positions,earnedPoints,market,now=Date.now(),loan=emptyLoan()){
  const cash=portfolioBalance(positions,earnedPoints,loan),open=positions.filter(p=>p.status==="open");
@@ -267,4 +320,30 @@ export function marketHighlights(market,now=Date.now(),limit=3){
   for(let i=0;i<Math.min(limit,lower.length);i++)discovery.push(lower[(offset+i)%lower.length]);
  }
  return {trending,trendMetric,discovery};
+}
+
+// The new page consumes trusted published market data only. Never guess data
+// from a stale or malformed payload, and do not execute remote JavaScript.
+export function readPublishedMarket(data){
+ const m=data?.market,l=data?.league;
+ if(data?.schema!==2||!m||!l||!validTimestamp(data.updatedAt)||m.at!==data.updatedAt||l.snapshotAt!==m.at||
+ m.day!==l.day||m.day!==dayKey(m.at)||m.model!==l.model||![2,3,4].includes(m.model)||data.picks?.day!==m.day||
+ !Array.isArray(m.rows)||m.rows.length<1||m.rows.length>10000)return null;
+ const ids=new Set();
+ for(const r of m.rows){
+  if(!r||!validId(r.id)||ids.has(r.id)||typeof r.name!=="string"||!r.name||r.name.length>120||
+   typeof r.description!=="string"||r.description.length>10000||!validScore(r.score)||!validRank(r.rank)||
+   typeof r.serverKnown!=="boolean"||r.serverKnown!==Object.hasOwn(l.projects||{},r.id)||
+   typeof r.activityKnown!=="boolean"||!Array.isArray(r.parts)||r.parts.length>100||
+   !r.parts.every(p=>p&&typeof p.label==="string"&&Number.isFinite(p.points)))return null;
+  try{if(new URL(r.url).origin!=="https://semicolonxss.github.io")return null;}catch{return null}
+  ids.add(r.id);
+ }
+ if(m.lifecycle!==undefined&&(!m.lifecycle||typeof m.lifecycle!=="object"||Array.isArray(m.lifecycle)||
+  !Object.entries(m.lifecycle).every(([id,event])=>validId(id)&&!ids.has(id)&&event&&
+   (event.kind==="retired"||event.kind==="merged"&&validId(event.targetId)&&event.targetId!==id))))return null;
+ return m;
+}
+export function currentPublishedMarket(data,now=Date.now()){
+ const m=readPublishedMarket(data);return fresh(m,now)?m:null;
 }

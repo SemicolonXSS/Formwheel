@@ -268,3 +268,61 @@ test("score-only trending is explicitly identified and not invented",()=>{
  assert.deepEqual(marketHighlights(m,now),{trendMetric:"score",trending:[row],discovery:[]});
  assert.equal(marketHighlights({...m,prior:{...m.prior,model:3}},now).trending.length,0);
 });
+
+import {rankMarketReturn,settleLifecycle,readPublishedMarket,currentPublishedMarket} from "../shared/rank-market-core.mjs";
+import {marketQuoteForSnapshot,rankCatalogEntries,updatePicks} from "../scripts/pick-book.mjs";
+import {mergeLeague} from "../scripts/form-rank-metadata.mjs";
+import {aggregateRank} from "../shared/form-rank-core.mjs";
+test("top-three special gains and time-gated maintenance bonus preserve legacy sales",()=>{
+ for(const [entry,exit,held,want] of [[1,1,DAY_MS,15],[2,2,DAY_MS,10],[3,3,DAY_MS,5],[1,1,DAY_MS-1,0],[2,2,0,0],[3,3,0,0],[2,1,1000,15],[3,1,1000,15],[3,2,1000,10],[3,5,DAY_MS,-10],[4,3,DAY_MS,5]]){
+  const q=rankMarketReturn(10000,entry,exit,held);assert.equal(q.percent,want);assert.equal(q.value,10000+100*want);
+ }
+ const p=buyPosition([],portfolioFixture(2),rows[0].id,"50",100,now);
+ const old={...p[0],status:"sold",soldAt:now+1,exitQuoteAt:now+1,exitRank:1,proceeds:5250};
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ writePortfolio(storage,[old]);assert.deepEqual(readPortfolio(storage),[old]);
+ const sold=sellPosition(p,portfolioFixture(1,now+1),rows[0].id,now+1);
+ assert.equal(sold[0].proceeds,5750);assert.equal(sold[0].returnRule,2);
+ writePortfolio(storage,sold);assert.deepEqual(readPortfolio(storage),sold);
+ const first=buyPosition([],portfolioFixture(1),rows[0].id,"100",100,now);
+ assert.equal(sellPosition(first,portfolioFixture(1,now+1),rows[0].id,now+1)[0].proceeds,10000);
+ assert.equal(sellPosition(first,portfolioFixture(1,now+DAY_MS),rows[0].id,now+DAY_MS)[0].proceeds,11500);
+});
+test("explicit retirement returns 95% exactly once; unavailable quote is not retirement",()=>{
+ const p=buyPosition([],portfolioFixture(10),rows[0].id,"100",100,now);
+ const later={...today,at:now+1,rows:[]};
+ assert.equal(settleLifecycle(p,later,now+1),p);
+ const retired={...later,lifecycle:{[rows[0].id]:{kind:"retired"}}};
+ assert.equal(settleLifecycle(p,retired,now+DAY_MS),p);
+ const result=settleLifecycle(p,retired,now+1);assert.equal(result[0].status,"retired");assert.equal(result[0].proceeds,9500);
+ assert.equal(portfolioBalance(result,100),9500);assert.equal(settleLifecycle(result,retired,now+1),result);
+});
+test("confirmed merger moves principal to target, combines existing at current value, never duplicates",()=>{
+ let p=buyPosition([],portfolioFixture(10),rows[0].id,"50",100,now);
+ p=buyPosition(p,portfolioFixture(10),rows[1].id,"50",100,now);
+ const m={...today,at:now+1,rows:[{...rows[1],rank:18}],lifecycle:{[rows[0].id]:{kind:"merged",targetId:rows[1].id}}};
+ const result=settleLifecycle(p,m,now+1);
+ assert.equal(result[0].status,"merged");assert.equal(result[0].proceeds,5000);
+ assert.equal(result[1].status,"sold");assert.equal(result[1].proceeds,5500);
+ assert.equal(result[2].status,"open");assert.equal(result[2].id,rows[1].id);assert.equal(result[2].stake,10500);assert.equal(result[2].entryRank,18);
+ assert.equal(portfolioBalance(result,100),0);assert.equal(settleLifecycle(result,m,now+1),result);
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};writePortfolio(storage,result);assert.deepEqual(readPortfolio(storage),result);
+ assert.equal(settleLifecycle(p,{...m,rows:[]},now+1),p);
+ const only=settleLifecycle([p[0]],m,now+1);
+ assert.equal(only[1].stake,5000);assert.equal(only[1].entryRank,18);
+});
+test("standalone trusted published data matches canonical catalog, descriptions, and lifecycle",()=>{
+ const data=mergeLeague(aggregateRank({},now),{}, {},null,null,rankCatalogEntries());
+ data.picks=updatePicks(null,now,data.league.projects);data.market=marketQuoteForSnapshot(data);
+ assert.equal(data.market.rows.length,rankCatalogEntries().length);
+ assert.ok(data.market.rows.every(r=>r.description&&r.url&&r.serverKnown));
+ assert.equal(data.market.lifecycle.prompt.targetId,"ai");
+ assert.equal(data.market.lifecycle.button.kind,"retired");
+ assert.equal(readPublishedMarket(data),data.market);
+ assert.equal(currentPublishedMarket(data,now),data.market);
+ assert.equal(currentPublishedMarket(data,now+DAY_MS),null);
+ assert.equal(readPublishedMarket({...data,market:{...data.market,at:now+1}}),null);
+ // Reproduce RTDB's omitted null fields: the quote remains usable.
+ const serialized=JSON.parse(JSON.stringify(data,(_,v)=>v===null?undefined:v));
+ assert.equal(currentPublishedMarket(serialized,now).rows.length,rankCatalogEntries().length);
+});

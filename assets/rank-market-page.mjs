@@ -1,4 +1,4 @@
-import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights} from "../shared/rank-market-core.mjs?v=6";
+import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights,settleLifecycle} from "../shared/rank-market-core.mjs?v=7";
 
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(className)node.className=className;return node;};
 const button=(label,action,cls)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",action);return b;};
@@ -15,12 +15,11 @@ const direction=n=>n==null?"":n>0?"up":n<0?"down":"flat";
 const time=at=>new Date(at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
 const outcome={pending:"마감 대기",correct:"적중 +100 P",wrong:"미적중 · 0 P",tie:"변동 없음 · 0 P",void:"자료 없음 · 무효"};
 const css=`
-#fw-rank-market{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(1000px,calc(100% - 24px));max-width:none;max-height:min(90vh,900px);max-height:min(90dvh,900px);overflow:auto;border:1px solid #a8d8d0;border-radius:22px;background:#f2faf8;color:#153b38;padding:0;box-shadow:0 28px 80px #09272266;font:15px/1.5 system-ui,sans-serif;z-index:2147483646}
-#fw-rank-market::backdrop{background:#092b32a6}
+#fw-rank-market{box-sizing:border-box;width:min(1180px,100%);margin:0 auto;background:#f2faf8;color:#153b38;min-height:100dvh;padding:0;font:15px/1.5 system-ui,sans-serif}
 #fw-rank-market *{box-sizing:border-box}
 #fw-rank-market a{color:#155d51}
-#fw-rank-market h2,#fw-rank-market h3,#fw-rank-market p{margin:0;color:inherit}
-#fw-rank-market h2{font-size:clamp(25px,5vw,40px);font-weight:850;line-height:1.12;overflow-wrap:anywhere}
+#fw-rank-market h1,#fw-rank-market h2,#fw-rank-market h3,#fw-rank-market p{margin:0;color:inherit}
+#fw-rank-market h1{font-size:clamp(25px,5vw,40px);font-weight:850;line-height:1.12;overflow-wrap:anywhere}
 #fw-rank-market h3{font-size:19px}
 #fw-rank-market button,#fw-rank-market select,#fw-rank-market input{min-height:44px;max-width:100%;border:1px solid #a0c3bb;border-radius:10px;background:#fff;color:#153b38;padding:8px 11px;font:inherit;font-weight:650}
 #fw-rank-market button{cursor:pointer}
@@ -29,7 +28,7 @@ const css=`
 #fw-rank-market .rm-head{background:linear-gradient(125deg,#0d3937,#165f53);color:#fff;padding:20px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 #fw-rank-market .rm-head p{margin-top:6px;color:#e2f7f1;font-size:13px}
 #fw-rank-market .rm-eyebrow{display:block;letter-spacing:1.6px;color:#a5f0d8;font-size:11px;font-weight:800;margin-bottom:6px}
-#fw-rank-market .rm-close{flex:0 0 44px;color:#153b38;font-size:22px;padding:0}
+#fw-rank-market .rm-close{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 13px;border:1px solid #b6ded2;border-radius:10px;background:#fff;color:#153b38;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
 #fw-rank-market .rm-main{padding:16px 20px 20px;display:grid;gap:14px}
 #fw-rank-market .rm-notice{border:1px solid #beded5;background:#fff;border-radius:12px;padding:11px 12px;font-size:13px;overflow-wrap:anywhere}
 #fw-rank-market .rm-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -80,17 +79,17 @@ const css=`
 #fw-rank-market .rm-parts{font-size:12px;color:#416a60}
 #fw-rank-market .rm-parts summary{min-height:38px;padding:6px 0;cursor:pointer}
 #fw-rank-market .rm-parts ul{padding-inline-start:20px;margin:4px 0}
-@media(max-width:680px){#fw-rank-market{width:calc(100% - 12px);max-height:95vh;max-height:95dvh;border-radius:14px}.rm-body{grid-template-columns:1fr!important}#fw-rank-market .rm-main{padding:10px;gap:10px}#fw-rank-market .rm-head{padding:14px}#fw-rank-market .rm-panel{padding:10px}#fw-rank-market .rm-list{max-height:220px}#fw-rank-market .rm-metric{padding:8px}#fw-rank-market .rm-feature-list{display:grid;grid-template-columns:none;grid-auto-columns:minmax(190px,78%);grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}#fw-rank-market .rm-feature-card{scroll-snap-align:start}}
+@media(max-width:680px){#fw-rank-market{width:100%;min-height:100dvh}.rm-body{grid-template-columns:1fr!important}#fw-rank-market .rm-main{padding:10px;gap:10px}#fw-rank-market .rm-head{padding:14px}#fw-rank-market .rm-panel{padding:10px}#fw-rank-market .rm-list{max-height:220px}#fw-rank-market .rm-metric{padding:8px}#fw-rank-market .rm-feature-list{display:grid;grid-template-columns:none;grid-auto-columns:minmax(190px,78%);grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}#fw-rank-market .rm-feature-card{scroll-snap-align:start}}
 `;
 
-export function openRankMarket({source,catalog=[],refresh,trigger}){
+export function mountRankMarket({source,catalog=[],refresh,root}){
  if(document.getElementById("fw-rank-market"))return;
- const dialog=el("dialog");dialog.id="fw-rank-market";dialog.setAttribute("aria-labelledby","fw-rank-market-title");
- const style=el("style",css),head=el("div",null,"rm-head"),heading=el("div"),title=el("h2","PREDICT");
+ const dialog=el("div");dialog.id="fw-rank-market";dialog.setAttribute("aria-labelledby","fw-rank-market-title");
+ const style=el("style",css),head=el("div",null,"rm-head"),heading=el("div"),title=el("h1","PREDICT");
  title.id="fw-rank-market-title";
  heading.append(el("span","📈 FORM RANK · CHIP MARKET","rm-eyebrow"),title,el("p","실제 FormRank 순위로 가상 칩을 투자하고 수익률을 확인하세요."));
- const close=button("×",()=>dialog.close(),"rm-close");close.setAttribute("aria-label","순위 예측 닫기");head.append(heading,close);
- const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 브라우저 모의 투자입니다.","rm-notice");
+ const close=el("a","⌂ 허브","rm-close");const home=new URL("./",location.href);for(const key of ["utm_source","fwTheme"]){const value=new URL(location.href).searchParams.get(key);if(value!==null)home.searchParams.set(key,value);}close.href=home.href;close.setAttribute("aria-label","Formwheel 허브 돌아가기");head.append(heading,close);
+ const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 1~3위 특별 수익률이 우선 적용됩니다. 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 브라우저 모의 투자입니다.","rm-notice");
  const metrics=el("div",null,"rm-metrics"),points=el("strong"),total=el("strong"),realized=el("strong"),debtValue=el("strong"),netValue=el("strong");
  for(const [label,value] of [["사용 가능 칩",points],["총 평가 칩",total],["실현 손익",realized],["남은 빚",debtValue],["순자산",netValue]]){const tile=el("div",null,"rm-metric");tile.append(el("small",label),value);metrics.append(tile);}
  const featured=el("div",null,"rm-featured"),trending=el("div",null,"rm-feature-list"),discovery=el("div",null,"rm-feature-list");
@@ -112,6 +111,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
  const boardHead=el("div",null,"rm-row");boardHead.style.justifyContent="space-between";boardHead.append(el("h3","프로젝트 마켓"),reload);
  const caption=el("p","전일 마지막 공개 집계 대비 변동 · 수익률은 매수한 순위 기준입니다.","rm-caption"),list=el("div",null,"rm-list");
  board.append(boardHead,caption,tools,list);
+ const topBonus=el("section",null,"rm-panel");topBonus.append(el("h3","🏆 TOP 3 특별 수익률"),el("p","24시간 이상 보유 후 공식 순위 유지: 1위 +15% · 2위 +10% · 3위 +5%. 상승: 2위→1위 +15% · 3위→1위 +15% · 3위→2위 +10%. 나머지는 기존 순위당 ±5%입니다.","rm-caption"),el("p","공식 섭종: 투자 원금 95% 반환. 공식 합병: 원금을 합병 대상의 현재 순위에 자동 이전. 이미 보유한 대상은 현재 평가액과 합칩니다.","rm-caption"));
  const picked=el("div",null,"rm-selection"),actions=el("div",null,"rm-actions");
  const inputWrap=el("div",null,"rm-chip-input"),label=el("label","투자할 칩");
  const amount=el("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.inputMode="decimal";amount.value="10";amount.setAttribute("aria-label","투자할 칩");
@@ -130,7 +130,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
  const holdings=el("div",null,"rm-history"),history=el("div",null,"rm-history"),legacy=el("details",null,"rm-parts"),oldHistory=el("div",null,"rm-history");
  legacy.append(el("summary","기존 예측 기록 (이전 버전)"),oldHistory);
  personal.append(el("h3","투자 / 매도"),picked,inputWrap,actions,el("p","예: 10위에서 100칩 투자 → 8위 110칩 · 12위 90칩. 원하는 때 최신 공식 순위로 매도하여 확정합니다.","rm-caption"),message,loanPanel,el("h3","보유 프로젝트"),holdings,el("h3","거래 기록"),history,legacy);
- body.append(board,personal);main.append(featured,notice,metrics,info,body);dialog.append(style,head,main);document.body.append(dialog);
+ body.append(board,personal);main.append(featured,notice,topBonus,metrics,info,body);dialog.append(style,head,main);root.append(dialog);
  let saved=[],positions=[],loan=emptyLoan(),visits=null,persistence=true,storageBroken=false,market=null,selected=null;
  const chips=n=>n==null?"—":number(n/100)+" 칩",change=n=>n==null?"—":signed(n/100)+" 칩";
  const earned=()=>summary(saved,visits).points;
@@ -163,6 +163,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
   await locked(()=>{
    mergeStorage();syncLoan();market=source();
    try{
+    const migrated=settleLifecycle(positions,market);if(migrated!==positions)commit(migrated);
     if(kind==="buy"){
      const next=buyPosition(positions,market,id,value,earned(),Date.now(),loan);commit(next);
      message.textContent="매수 완료! "+next.at(-1).name+" · "+chips(next.at(-1).stake);
@@ -254,7 +255,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
    el("p",row.activityKnown?"공개 활동 지표 반영":"활동 지표 부족/미수집 · 공개된 기타 점수 항목만 반영","rm-muted"));
   if(position){
    picked.append(el("p","매수 "+position.entryRank+"위 · 원금 "+chips(position.stake),"rm-caption"));
-   if(quote)picked.append(el("strong",chips(quote.value)+" ("+signed(quote.percent)+"%)",direction(quote.profit)));
+   if(quote){picked.append(el("strong",chips(quote.value)+" ("+signed(quote.percent)+"%)",direction(quote.profit)));if(quote.bonusKind)picked.append(el("p",quote.bonusKind==="hold"?"TOP 3 · 24시간 유지 보너스":"TOP 3 · 순위 상승 보너스","rm-caption"));}
    else picked.append(el("p","최신 평가 대기 · 실제 순위를 확인할 수 없어요.","rm-muted"));
   }
   const explanation=el("details",null,"rm-parts");explanation.append(el("summary","점수 구성 보기"));const ul=el("ul");
@@ -277,7 +278,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
   const closed=positions.filter(p=>p.status!=="open").sort((a,b)=>b.soldAt-a.soldAt);
   if(!closed.length)history.append(el("p","아직 확정된 거래가 없어요.","rm-muted"));
   for(const p of closed){
-   const record=el("div",null,"rm-record");record.append(el("strong",p.name),el("span",time(p.soldAt)+" · "+p.entryRank+"위 → "+(p.exitRank?p.exitRank+"위":"산정 변경")),
+   const record=el("div",null,"rm-record");record.append(el("strong",p.name),el("span",time(p.soldAt)+" · "+p.entryRank+"위 → "+(p.exitRank?p.exitRank+"위":p.status==="retired"?"섭종 95% 반환":p.status==="merged"?"합병 → "+((market?.rows||catalog).find(r=>r.id===p.mergedInto)?.name||p.mergedInto):"산정 변경")),
     el("p",chips(p.stake)+" → "+chips(p.proceeds)+" · "+change(p.proceeds-p.stake),direction(p.proceeds-p.stake)));
    history.append(record);
   }
@@ -289,6 +290,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
  async function update(enter=false){
   await locked(()=>{
    market=source();mergeStorage();syncLoan();
+   const migrated=settleLifecycle(positions,market);if(migrated!==positions){commit(migrated);message.textContent="공식 섭종·합병에 따른 보유 기록을 정리했어요.";}
    if(enter){const now=Date.now(),credited=visitCredit(visits,now,loanStatus(loan,now).dailyBonus);if(credited!==visits){visits=credited;if(persistence){try{writeVisits(localStorage,visits)}catch{persistence=false;storageBroken=true}}}}
    const settled=settleForecasts(saved,market);
    if(settled!==saved){saved=settled;if(persistence){try{writeForecasts(localStorage,saved)}catch{persistence=false;storageBroken=true}}}
@@ -299,9 +301,7 @@ export function openRankMarket({source,catalog=[],refresh,trigger}){
  const onStorage=e=>{if([STORAGE_KEY,VISIT_KEY,PORTFOLIO_KEY,LOAN_KEY,null].includes(e.key))void update()};
  window.addEventListener("storage",onStorage);
  const onPublished=()=>void update();window.addEventListener("fw-picks-loaded",onPublished);
- const timer=setInterval(()=>void update(),60000);
- dialog.addEventListener("close",()=>{clearInterval(timer);window.removeEventListener("storage",onStorage);window.removeEventListener("fw-picks-loaded",onPublished);dialog.remove();trigger?.focus({preventScroll:true})},{once:true});
- dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
- try{dialog.showModal()}catch{dialog.setAttribute("open","");dialog.setAttribute("aria-modal","true")}
- void update(true);close.focus();
+ setInterval(()=>void update(),60000);
+ window.addEventListener("pageshow",()=>void update());
+ void update(true);
 }

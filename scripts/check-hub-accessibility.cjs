@@ -38,6 +38,7 @@ const pages = [
   "pixel-war.html",
   "playtest.html",
   "profile.html",
+  "predict.html",
   "project-rush.html",
   "quest.html",
   "random-lab.html",
@@ -68,8 +69,8 @@ const aliases = {
   'random-mission.html': './random-lab.html#random-mission',
   'text-sorter.html': 'https://semicolonxss.github.io/Formwheel_Tool/#text'
 };
-assert.equal(pages.length, 50, 'Expected exactly 50 checked pages');
-assert.equal(new Set(pages).size, 50, 'Duplicate page in checklist');
+assert.equal(pages.length, 51, 'Expected exactly 51 checked pages');
+assert.equal(new Set(pages).size, 51, 'Duplicate page in checklist');
 for (const page of pages) {
   const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
   const prefix = page + ': ';
@@ -100,4 +101,4 @@ for (const page of pages) {
   const mainStart = html.indexOf(main[0]);
   assert(bodyStart >= 0 && bodyStart < skipStart && skipStart < mainStart, prefix + 'skip link must precede main inside body');
 }
-console.log('PASS: 42 document pages with keyboard skip navigation and 8 redirect aliases with fallback links (2 sibling destinations not inspected).');
+console.log('PASS: 43 document pages with keyboard skip navigation and 8 redirect aliases with fallback links (2 sibling destinations not inspected).');

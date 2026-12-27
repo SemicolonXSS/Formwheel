@@ -850,12 +850,29 @@ function formRankKey(project){
 function formRankCatalogEntries(list=projects){
   const entries=[],ids=new Set(),routes=new Set();
   for(const project of list){
-    if(project.mergedInto)continue;
+    if(project.mergedInto||project.retired)continue;
     const route=formRankCatalogRoute(project),id=formRankKey(project);
     if(!id||ids.has(id)||routes.has(route))throw Error("Invalid or duplicate rank catalog route: "+project.name);
     ids.add(id);routes.add(route);entries.push({id,route});
   }
   return entries;
+}
+// Owner-confirmed retirement markers. Future entries may also use retired:true
+// in the canonical catalog; disappearance alone never creates a retirement.
+const formRankRetiredIds=["button",formRankKey({url:"https://semicolonxss.github.io/Formwheel/duck.html"})];
+function formRankCatalogLifecycle(list=projects){
+ const byName=new Map(list.map(p=>[p.name,p])),active=new Set(formRankCatalogEntries(list).map(p=>p.id)),result={};
+ for(const id of formRankRetiredIds)if(id&&!active.has(id))result[id]={kind:"retired"};
+ for(const p of list){
+  const id=formRankKey(p);if(!id||active.has(id))continue;
+  if(p.retired){result[id]={kind:"retired"};continue;}
+  if(p.mergedInto){
+   const target=byName.get(p.mergedInto),targetId=target&&formRankKey(target);
+   if(!targetId||targetId===id)throw Error("Invalid project merger: "+p.name);
+   result[id]={kind:"merged",targetId};
+  }
+ }
+ return result;
 }
 function dailyPickHash(value,day){
   // Deterministic daily recommendation seed; independent of FormRank ordering.
@@ -990,7 +1007,7 @@ function formRankBuildView(at=Date.now()){
   const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
   const league=fresh?formRankSnapshot.league:null;
   const previous=[2,3,4].includes(league?.model)&&league.previous?.model===league.model&&league.previous.day===day-1?league.previous:null;
-  const makeRows=(time,pickSet,signals,history=false,model=4)=>projects.filter(project=>!project.mergedInto&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
+  const makeRows=(time,pickSet,signals,history=false,model=4)=>projects.filter(project=>!project.mergedInto&&!project.retired&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
     project,...formRankEvaluate(project,time,pickSet,signals,model)
   }));
   const assignRanks=rows=>new Map(formRankAssignRanks(rows).map(row=>[row.project.url,row]));
@@ -1023,7 +1040,7 @@ function formRankBuildView(at=Date.now()){
 // Market quotes are the exact Hub score/rank formula evaluated at the
 // trusted public snapshot timestamp. Never turn fallback 100 into a quote.
 function formRankMarketCatalog(){
-  return projects.filter(p=>!p.mergedInto&&formRankKey(p)).map(p=>({id:formRankKey(p),name:p.name,icon:p.icon,description:p.description,url:p.url,serverKnown:false}));
+  return projects.filter(p=>!p.mergedInto&&!p.retired&&formRankKey(p)).map(p=>({id:formRankKey(p),name:p.name,icon:p.icon,description:p.description,url:p.url,serverKnown:false}));
 }
 function formRankMarketSnapshot(at=Date.now()){
   const snapshot=formRankSnapshot,league=snapshot?.league,day=kstDay(at);
@@ -1335,7 +1352,7 @@ function render(){
 
   // MERGER W1: merged modes retain legacy routes and data; one visible card per suite.
   let list =
-    projects.filter(project => !project.mergedInto);
+    projects.filter(project => !project.mergedInto&&!project.retired);
 
 
   /* SEARCH */
@@ -1780,7 +1797,7 @@ function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=fo
  const seen=new Set(),eligible=[],last=pickLastDays(book);
  for(const p of projects){
   const id=formRankKey(p);
-  if(!id||!Object.hasOwn(formRankRoutes,formRankCatalogRoute(p)||"")||seen.has(id)||p.mergedInto||p.rankExcluded||p.pickExcluded||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
+  if(!id||!Object.hasOwn(formRankRoutes,formRankCatalogRoute(p)||"")||seen.has(id)||p.mergedInto||p.retired||p.rankExcluded||p.pickExcluded||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
   if(!["game","create","tool"].includes(p.category))continue;
   seen.add(id);
   const count=Number.isSafeInteger(book?.counts?.[id])?Math.max(0,book.counts[id]):0;
@@ -1916,20 +1933,6 @@ window.FormwheelOpenRankLab=function(root){
  const bar=el("div");bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0";bar.append(reset,update);root.append(title,note,stamp,form,bar,results);refresh();
 };
 
-// Load the market only on demand; no second data source, requests or visitor writes.
-(()=>{
- const link=document.getElementById("fw-rank-market-link"),feature=document.getElementById("fw-predict-feature");if(!link)return;
- let opening=false;
- async function open(trigger=link){
-  if(opening||document.getElementById("fw-rank-market"))return;
-  opening=true;
-  try{
-   const {openRankMarket}=await import("./rank-market-page.mjs?v=7");
-   openRankMarket({source:formRankMarketSnapshot,catalog:formRankMarketCatalog(),refresh:loadFormRank,trigger});
-  }catch{
-   link.textContent="📈 PREDICT · 다시 시도";
-  }finally{opening=false}
- }
- for(const entry of [link,feature].filter(Boolean))entry.addEventListener("click",e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();void open(entry)});
- if(typeof location!=="undefined"&&new URL(location.href).searchParams.get("rankMarket")==="1")void open();
-})();
+// PREDICT is an independent document; its native Hub links need no script.
+// Native links retain explicit acquisition/theme parameters without a popup.
+(()=>{if(typeof location==="undefined")return;const params=new URL(location.href).searchParams;for(const id of ["fw-rank-market-link","fw-predict-feature"]){const a=document.getElementById(id);if(!a?.href)continue;const target=new URL(a.href);for(const key of ["utm_source","fwTheme"])if(params.has(key))target.searchParams.set(key,params.get(key));a.href=target.href;}})();

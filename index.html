@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>(()=>{const params=new URLSearchParams(location.search);if(params.get("rankMarket")==="1"){params.delete("rankMarket");const target=new URL("./predict.html",location.href);target.search=params.toString();location.replace(target.href)}})();</script>
 <meta charset="UTF-8">
 <meta name="metabus-site-verification" content="mb_S391329699_516aed" />
 <!-- WhatAreYouDoingHere -->
@@ -78,7 +79,7 @@ window.addEventListener('error', function(event) {
 
 
 <link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
-<link rel="preload" href="./assets/app.js?v=20261227-genesis-card" as="script">
+<link rel="preload" href="./assets/app.js?v=20261227-genesis-predict-page" as="script">
 <link rel="preload" href="./shared/settings-state.js?v=20261226-fixed-nav" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=20261108-settings3"></script>
@@ -576,7 +577,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 </section></section>
 <section id="projects">
 <style>body:is([data-horizon-view="create"],[data-horizon-view="tool"]) #fw-predict-feature{display:none!important}#fw-predict-feature{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:8px 0 14px;border:1px solid currentColor;border-radius:14px;background:var(--fw-hub-action-bg,transparent);color:inherit;text-decoration:none;min-width:0}#fw-predict-feature .predict-copy{flex:1;min-width:0}#fw-predict-feature strong{display:block;font-size:16px}#fw-predict-feature small{display:block;font-size:12px;line-height:1.45}#fw-predict-feature .predict-launch{font-size:13px;font-weight:800;flex-shrink:0}#fw-predict-feature:hover,#fw-predict-feature:focus-visible{background:var(--fw-hub-action-hover,transparent)}</style>
-<a id="fw-predict-feature" href="?rankMarket=1" aria-haspopup="dialog"><span aria-hidden="true" style="font-size:26px">📈</span><span class="predict-copy"><strong>PREDICT · 가상 칩 투자</strong><small>FormRank 순위 ±5% · 100칩으로 시작 · 가상 대출·상환</small></span><span class="predict-launch">실행 ›</span></a>
+<a id="fw-predict-feature" href="./predict.html"><span aria-hidden="true" style="font-size:26px">📈</span><span class="predict-copy"><strong>PREDICT · 가상 칩 투자</strong><small>FormRank 순위 ±5% · 100칩으로 시작 · 가상 대출·상환</small></span><span class="predict-launch">실행 ›</span></a>
 
 
 <!-- TOOLBAR -->
@@ -673,7 +674,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 
 </select>
 <button id="sortDirection" class="sortDirectionButton" type="button" aria-label="내림차순 · 클릭하면 오름차순" title="내림차순 · 클릭하면 오름차순" aria-pressed="false">↓</button>
-<a id="fw-rank-market-link" href="?rankMarket=1" aria-haspopup="dialog" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 11px;font-size:13px;font-weight:800;border:1px solid currentColor;border-radius:10px;color:inherit;text-decoration:none;white-space:nowrap">📈 PREDICT</a>
+<a id="fw-rank-market-link" href="./predict.html" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 11px;font-size:13px;font-weight:800;border:1px solid currentColor;border-radius:10px;color:inherit;text-decoration:none;white-space:nowrap">📈 PREDICT</a>
 
 
 </div>
@@ -878,7 +879,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
   });
 });
 </script>
-<script src="./assets/app.js?v=20261227-genesis-card" id="fw43-app"></script>
+<script src="./assets/app.js?v=20261227-genesis-predict-page" id="fw43-app"></script>
 <script>
 /* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
 (()=>{
