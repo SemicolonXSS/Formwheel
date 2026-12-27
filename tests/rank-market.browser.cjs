@@ -75,6 +75,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),true);
    const position=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);
    assert.equal(position.stake,5000);assert.equal(position.status,'open');
+   assert.equal(await parkingCard.getAttribute("data-owned"),"true");assert.match(await parkingCard.locator(".rm-owned").textContent(),/보유 중 · 50 칩/);
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('escape');
    await dialog.locator('.rm-list').getByRole('button',{name:/ESCAPE/i}).first().click();
    await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('50');
@@ -85,6 +86,7 @@ const server=http.createServer((req,res)=>{
 
    await page.reload();await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().waitFor();
    assert.match(await dialog.locator('.rm-metrics').innerText(),/0 칩/);
+   assert.equal(await dialog.locator(".rm-project-row[data-owned=true]").count(),2);
    await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).first().click();
    boost=true;await page.evaluate(t=>{window.__predictClock=t;sessionStorage.setItem("__predictTestClock",String(t))},now+31000);await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
    await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
@@ -99,6 +101,7 @@ const server=http.createServer((req,res)=>{
    const closed=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);
    console.log("rank trade",closed.entryRank,closed.exitRank,rankReads);assert.equal(closed.status,'sold');assert.ok(closed.exitRank<closed.entryRank,'fixture must raise actual Hub rank');
    assert.equal(closed.proceeds,5750);
+   assert.equal(await parkingCard.locator('.rm-owned').count(),0);assert.equal(await parkingCard.getAttribute('data-owned'),null);
    assert.ok(closed.proceeds>5000);
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('escape');
    await dialog.locator('.rm-list').getByRole('button',{name:/ESCAPE/i}).first().click();
