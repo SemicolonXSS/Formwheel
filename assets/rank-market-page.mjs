@@ -1,4 +1,4 @@
-import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS} from "../shared/rank-market-core.mjs?v=4";
+import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS} from "../shared/rank-market-core.mjs?v=5";
 
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(className)node.className=className;return node;};
 const button=(label,action,cls)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",action);return b;};
@@ -71,7 +71,7 @@ export function openRankMarket({source,refresh,trigger}){
  title.id="fw-rank-market-title";
  heading.append(el("span","📈 FORM RANK · CHIP MARKET","rm-eyebrow"),title,el("p","실제 FormRank 순위로 가상 칩을 투자하고 수익률을 확인하세요."));
  const close=button("×",()=>dialog.close(),"rm-close");close.setAttribute("aria-label","순위 예측 닫기");head.append(heading,close);
- const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 +10칩. 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 브라우저 모의 투자입니다.","rm-notice");
+ const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 브라우저 모의 투자입니다.","rm-notice");
  const metrics=el("div",null,"rm-metrics"),points=el("strong"),total=el("strong"),realized=el("strong"),debtValue=el("strong"),netValue=el("strong");
  for(const [label,value] of [["사용 가능 칩",points],["총 평가 칩",total],["실현 손익",realized],["남은 빚",debtValue],["순자산",netValue]]){const tile=el("div",null,"rm-metric");tile.append(el("small",label),value);metrics.append(tile);}
  const info=el("p","공식 집계 연결 중…","rm-notice");info.setAttribute("role","status");
@@ -98,10 +98,10 @@ export function openRankMarket({source,refresh,trigger}){
  const loanAmount=el("input");loanAmount.type="number";loanAmount.min="0.01";loanAmount.step="0.01";loanAmount.inputMode="decimal";loanAmount.value="50";loanAmount.setAttribute("aria-label","대출 또는 상환할 칩");
  const loanLabel=el("label","대출 또는 상환할 칩");loanLabel.append(loanAmount);
  const loanWrap=el("div",null,"rm-chip-input"),loanMax=button("최대",()=>{const s=stats();loanAmount.value=String((s.debt?Math.min(s.cash,s.debt):MAX_LOAN)/100);drawLoan()});loanWrap.append(loanLabel,loanMax);
- const loanPreview=el("p","","rm-caption"),loanMessage=el("p","","rm-contact");loanMessage.setAttribute("aria-live","polite");
+ const loanPreview=el("p","","rm-caption"),bonusStatus=el("p","","rm-caption"),loanMessage=el("p","","rm-contact");loanMessage.setAttribute("aria-live","polite");
  const loanActions=el("div",null,"rm-actions"),borrow=button("대출 받기",()=>void loanAction("borrow")),repay=button("상환하기",()=>void loanAction("repay")),repayAll=button("전액 상환",()=>void loanAction("all"));
  loanActions.append(borrow,repay,repayAll);
- loanPanel.append(el("h3","가상 칩 대출"),el("p","최대 100칩 · 최초 5% 수수료 + 원금 기준 24시간마다 1% 단리, 최대 7일. 칩 단위 올림(0.01칩). 7일 안에 상환하세요. 기한 후 추가 이자는 없고 신규 매수만 제한됩니다. 실제 돈과 무관합니다.","rm-caption"),loanWrap,loanPreview,loanActions,loanMessage);
+ loanPanel.append(el("h3","가상 칩 대출"),el("p","최대 100칩 · 최초 5% 수수료 + 원금 기준 24시간마다 1% 단리, 최대 7일. 칩 단위 올림(0.01칩). 7일 안에 상환하세요. 연체 1회마다 일일 보너스가 영구적으로 1칩 감소(최소 1칩). 그 이후 연체할 때마다 신규 투자·대출 제한: 1시간 → 3시간 → 12시간 → 1일 → 2일 → 3일 → 5일 → 7일(최대). 기한 후 추가 이자 없음. 실제 돈과 무관합니다.","rm-caption"),loanWrap,loanPreview,bonusStatus,loanActions,loanMessage);
  const message=el("p","","rm-contact");message.setAttribute("aria-live","polite");
  const holdings=el("div",null,"rm-history"),history=el("div",null,"rm-history"),legacy=el("details",null,"rm-parts"),oldHistory=el("div",null,"rm-history");
  legacy.append(el("summary","기존 예측 기록 (이전 버전)"),oldHistory);
@@ -155,10 +155,11 @@ export function openRankMarket({source,refresh,trigger}){
   const s=stats(),terms=loanStatus(loan);let amount=null;try{amount=chipCents(loanAmount.value)}catch{}
   loanAmount.max=String((s.debt?Math.min(s.cash,s.debt):MAX_LOAN)/100);
   loanAmount.disabled=!persistence;loanMax.disabled=!persistence;
-  borrow.disabled=!persistence||s.debt>0||amount===null||amount>MAX_LOAN;
+  borrow.disabled=!persistence||terms.blocked||s.debt>0||amount===null||amount>MAX_LOAN;
   repay.disabled=!persistence||s.debt===0||amount===null||amount>s.debt||amount>s.cash;
   repayAll.disabled=!persistence||s.debt===0||s.cash<s.debt;
-  loanPreview.textContent=!persistence?"기기 저장 불가: 빚의 안전한 보존을 위해 대출·상환을 사용할 수 없어요.":s.debt?"갚아야 할 칩 "+chips(s.debt)+" · 상환 가능 "+chips(Math.min(s.cash,s.debt))+(terms.legacy?" · 기존 대출: 기한·추가 이자 없음":" · 누적 이자 "+chips(terms.interest)+" · 상환 기한 "+time(terms.dueAt)+" KST"+(terms.overdue?" · 기한 경과 / 신규 매수 제한":" · "+Math.max(0,Math.ceil((terms.dueAt-Date.now())/86400000))+"일 남음")):amount!==null&&amount<=MAX_LOAN?"받는 칩 "+chips(amount)+" · 즉시 상환 "+chips(amount+loanFee(amount))+" · 7일 후 최대 "+chips(amount+loanFee(amount)+loanInterest(amount,LOAN_TERM_DAYS)):"0.01~100칩을 입력하세요.";
+  loanPreview.textContent=!persistence?"기기 저장 불가: 빚의 안전한 보존을 위해 대출·상환을 사용할 수 없어요.":s.debt?"갚아야 할 칩 "+chips(s.debt)+" · 상환 가능 "+chips(Math.min(s.cash,s.debt))+(terms.legacy?" · 기존 대출: 기한·추가 이자 없음":" · 누적 이자 "+chips(terms.interest)+" · 상환 기한 "+time(terms.dueAt)+" KST"+(terms.overdue?" · 기한 경과 / 보너스 감소":" · "+Math.max(0,Math.ceil((terms.dueAt-Date.now())/86400000))+"일 남음")):amount!==null&&amount<=MAX_LOAN?"받는 칩 "+chips(amount)+" · 즉시 상환 "+chips(amount+loanFee(amount))+" · 7일 후 최대 "+chips(amount+loanFee(amount)+loanInterest(amount,LOAN_TERM_DAYS)):"0.01~100칩을 입력하세요.";
+  bonusStatus.textContent="일일 보너스 +"+terms.dailyBonus+"칩 · 누적 연체 "+terms.penalties+"회"+(terms.blocked?" · 신규 투자·대출 제한: "+time(terms.blockedUntil)+" KST까지":"");
  }
  async function loanAction(kind){
   borrow.disabled=repay.disabled=repayAll.disabled=true;
@@ -196,7 +197,7 @@ export function openRankMarket({source,refresh,trigger}){
  function drawSelected(){
   picked.replaceChildren();
   const row=market?.rows.find(r=>r.id===selected),position=positions.find(p=>p.id===selected&&p.status==="open"),quote=position&&investmentQuote(position,market);
-  buy.disabled=!row||!!position||stats().cash<=0||loanStatus(loan).overdue;amount.disabled=buy.disabled;max.disabled=buy.disabled;
+  buy.disabled=!row||!!position||stats().cash<=0||loanStatus(loan).blocked;amount.disabled=buy.disabled;max.disabled=buy.disabled;
   amount.max=String(stats().cash/100);
   sell.disabled=!position||!quote;sell.textContent=quote?.refund?"원금 반환":"매도";
   if(!row){picked.append(el("p","왼쪽 또는 위 마켓에서 프로젝트를 선택하세요."));return}
@@ -240,7 +241,7 @@ export function openRankMarket({source,refresh,trigger}){
  async function update(enter=false){
   await locked(()=>{
    market=source();mergeStorage();syncLoan();
-   if(enter){const credited=visitCredit(visits);if(credited!==visits){visits=credited;if(persistence){try{writeVisits(localStorage,visits)}catch{persistence=false;storageBroken=true}}}}
+   if(enter){const now=Date.now(),credited=visitCredit(visits,now,loanStatus(loan,now).dailyBonus);if(credited!==visits){visits=credited;if(persistence){try{writeVisits(localStorage,visits)}catch{persistence=false;storageBroken=true}}}}
    const settled=settleForecasts(saved,market);
    if(settled!==saved){saved=settled;if(persistence){try{writeForecasts(localStorage,saved)}catch{persistence=false;storageBroken=true}}}
    draw();

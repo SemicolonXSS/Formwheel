@@ -12,14 +12,15 @@ const validDay=d=>Number.isSafeInteger(d)&&d>=0&&d<100000;
 export function readVisits(storage){
  const raw=storage.getItem(VISIT_KEY);if(raw===null)return null;
  const v=JSON.parse(raw);
- if(!v||!validDay(v.firstDay)||!validDay(v.lastDay)||v.firstDay>v.lastDay||!Number.isSafeInteger(v.days)||v.days<0||v.days>v.lastDay-v.firstDay)throw Error("invalid visits");
+ if(!v||!validDay(v.firstDay)||!validDay(v.lastDay)||v.firstDay>v.lastDay||!Number.isSafeInteger(v.days)||v.days<0||v.days>v.lastDay-v.firstDay||(v.lostBonus!==undefined&&(!Number.isSafeInteger(v.lostBonus)||v.lostBonus<0||v.lostBonus>9*v.days)))throw Error("invalid visits");
  return v;
 }
-export function visitCredit(profile,now=Date.now()){
+export function visitCredit(profile,now=Date.now(),bonus=DAILY_VISIT_POINTS){
+ if(!Number.isInteger(bonus)||bonus<1||bonus>DAILY_VISIT_POINTS)throw Error("일일 보너스 오류");
  const day=dayKey(now);
  if(!profile)return {firstDay:day,lastDay:day,days:0};
  if(day<=profile.lastDay)return profile;
- return {...profile,lastDay:day,days:profile.days+1};
+ return {...profile,lastDay:day,days:profile.days+1,lostBonus:(profile.lostBonus||0)+DAILY_VISIT_POINTS-bonus};
 }
 export function writeVisits(storage,profile){storage.setItem(VISIT_KEY,JSON.stringify(profile));}
 const validTimestamp=t=>Number.isSafeInteger(t)&&t>=0;
@@ -92,7 +93,7 @@ export function summary(rows,profile=null){
  const completed=rows.filter(f=>["correct","wrong","tie"].includes(f.status));
  const hits=completed.filter(f=>f.status==="correct").length;
  const decided=completed.filter(f=>f.status!=="tie").length;
- return {points:STARTING_BALANCE+(profile?.days||0)*DAILY_VISIT_POINTS+hits*CORRECT_POINTS,hits,decided,accuracy:decided?Math.round(100*hits/decided):null,pending:rows.filter(f=>f.status==="pending").length};
+ return {points:STARTING_BALANCE+(profile?.days||0)*DAILY_VISIT_POINTS-(profile?.lostBonus||0)+hits*CORRECT_POINTS,hits,decided,accuracy:decided?Math.round(100*hits/decided):null,pending:rows.filter(f=>f.status==="pending").length};
 }
 
 // PREDICT 2.0 — simulated chip portfolio. A rank number becoming smaller is
@@ -147,7 +148,7 @@ export function investmentQuote(position,market,now=Date.now()){
  return row?{...rankReturn(position.stake,position.entryRank,row.rank),rank:row.rank,refund:false}:null;
 }
 export function buyPosition(positions,market,id,amount,earnedPoints,now=Date.now(),loan=emptyLoan()){
- if(loanStatus(loan,now).overdue)throw Error("상환 기한이 지났어요. 빚을 갚은 뒤 신규 매수할 수 있어요.");
+ if(loanStatus(loan,now).blocked)throw Error("연체로 인한 신규 투자 제한 기간이에요. 기존 투자는 매도하고 빚을 상환할 수 있어요.");
  if(!fresh(market,now))throw Error("최신 공식 집계를 기다려 주세요.");
  if(positions.length>=10000)throw Error("이 브라우저의 투자 기록 한도에 도달했어요.");
  if(positions.some(p=>p.status==="open"&&p.id===id))throw Error("이 프로젝트는 이미 보유 중이에요. 매도한 후 다시 투자할 수 있어요.");
@@ -182,23 +183,33 @@ export function portfolioSummary(positions,earnedPoints,market,now=Date.now(),lo
 // original principal per completed 24 hours, max seven days. No compounding.
 // Prior loans keep their original no-deadline terms. No real currency.
 export const LOAN_KEY="fw:predict:loan:v1", MAX_LOAN=10000, LOAN_FEE_PERCENT=5, LOAN_DAILY_PERCENT=1, LOAN_TERM_DAYS=7;
+export const LATE_PAUSE_HOURS=Object.freeze([1,3,12,24,48,72,120,168]);
+export function latePauseMs(count){const i=count-DAILY_VISIT_POINTS;return i<0?0:LATE_PAUSE_HOURS[Math.min(i,LATE_PAUSE_HOURS.length-1)]*3600000;}
 export const emptyLoan=()=>({borrowed:0,fees:0,repaid:0});
 const rawDebt=l=>l.borrowed+l.fees-l.repaid;
 export const loanFee=principal=>Math.ceil(principal*LOAN_FEE_PERCENT/100);
 export const loanInterest=(principal,days)=>Math.ceil(principal*LOAN_DAILY_PERCENT*days/100);
 const validLoan=l=>l&&[l.borrowed,l.fees,l.repaid].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12)&&
- l.fees<=2*l.borrowed&&l.repaid<=l.borrowed+l.fees&&rawDebt(l)<=MAX_LOAN+loanFee(MAX_LOAN)+loanInterest(MAX_LOAN,LOAN_TERM_DAYS)&&
+ (l.penalties===undefined||Number.isSafeInteger(l.penalties)&&l.penalties>=0&&l.penalties<=1e6)&&
+ (l.blockedUntil===undefined||validTimestamp(l.blockedUntil))&&l.fees<=2*l.borrowed&&l.repaid<=l.borrowed+l.fees&&rawDebt(l)<=MAX_LOAN+loanFee(MAX_LOAN)+loanInterest(MAX_LOAN,LOAN_TERM_DAYS)&&
  (l.active===undefined?rawDebt(l)<=MAX_LOAN+loanFee(MAX_LOAN):l.active&&
  Number.isSafeInteger(l.active.principal)&&l.active.principal>0&&l.active.principal<=MAX_LOAN&&l.active.principal<=l.borrowed&&
- validTimestamp(l.active.openedAt)&&Number.isSafeInteger(l.active.days)&&l.active.days>=0&&l.active.days<=LOAN_TERM_DAYS&&
+ validTimestamp(l.active.openedAt)&&Number.isSafeInteger(l.active.days)&&l.active.days>=0&&l.active.days<=LOAN_TERM_DAYS&&(l.active.penalized===undefined||typeof l.active.penalized==="boolean")&&
  rawDebt(l)>0&&rawDebt(l)<=l.active.principal+loanFee(l.active.principal)+loanInterest(l.active.principal,l.active.days));
 export function accrueLoan(loan,now=Date.now()){
  if(!validLoan(loan))throw Error("대출 기록이 잘못되었어요.");
  if(!loan.active)return loan;
  const {principal,openedAt,days}=loan.active;
  const elapsed=Math.min(LOAN_TERM_DAYS,Math.max(days,Math.floor((now-openedAt)/DAY_MS)));
- if(elapsed===days)return loan;
+ const penaltyDue=elapsed>=LOAN_TERM_DAYS&&!loan.active.penalized;
+ if(elapsed===days&&!penaltyDue)return loan;
  const next={...loan,fees:loan.fees+loanInterest(principal,elapsed)-loanInterest(principal,days),active:{...loan.active,days:elapsed}};
+ if(penaltyDue){
+  const count=(loan.penalties||0)+1;
+  next.penalties=count;next.active.penalized=true;
+  const pause=latePauseMs(count);
+  if(pause>0)next.blockedUntil=Math.max(loan.blockedUntil||0,openedAt+LOAN_TERM_DAYS*DAY_MS+pause);
+ }
  if(!validLoan(next))throw Error("이자 계산 오류");
  return next;
 }
@@ -206,7 +217,8 @@ export function loanDebt(loan,now=Date.now()){return rawDebt(accrueLoan(loan,now
 export function loanStatus(loan,now=Date.now()){
  const l=accrueLoan(loan,now),debt=rawDebt(l),a=l.active;
  return {debt,dueAt:a?a.openedAt+LOAN_TERM_DAYS*DAY_MS:null,interest:a?loanInterest(a.principal,a.days):0,
-  days:a?.days||0,overdue:!!a&&a.days>=LOAN_TERM_DAYS,legacy:debt>0&&!a};
+  days:a?.days||0,overdue:!!a&&a.days>=LOAN_TERM_DAYS,legacy:debt>0&&!a,penalties:l.penalties||0,
+  dailyBonus:Math.max(1,DAILY_VISIT_POINTS-(l.penalties||0)),blockedUntil:l.blockedUntil||0,blocked:(l.blockedUntil||0)>now};
 }
 export function readLoan(storage){
  const raw=storage.getItem(LOAN_KEY);if(raw===null)return emptyLoan();
@@ -214,6 +226,7 @@ export function readLoan(storage){
 }
 export function writeLoan(storage,loan){if(!validLoan(loan))throw Error("대출 기록이 잘못되었어요.");storage.setItem(LOAN_KEY,JSON.stringify(loan));}
 export function borrowChips(loan,amount,now=Date.now()){
+ if(loanStatus(loan,now).blocked)throw Error("연체로 인한 신규 대출 제한 기간이에요.");
  if(loanDebt(loan,now)>0)throw Error("기존 빚을 모두 갚은 뒤 다시 대출할 수 있어요.");
  const principal=chipCents(amount);
  if(principal>MAX_LOAN)throw Error("최대 100칩까지 대출할 수 있어요.");

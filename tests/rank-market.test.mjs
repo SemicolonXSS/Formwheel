@@ -171,11 +171,12 @@ test("new terms accrue simple daily interest only after completed 24h, cap at da
  assert.equal(loanDebt(accrued,now),11200);
  assert.equal(loanStatus(accrued,now).overdue,true);
 });
-test("overdue loan blocks new purchases but permits selling and partial/full repayment",()=>{
+test("initial overdue loan decreases daily reward and permits new purchases and repayment",()=>{
  const l=borrowChips(emptyLoan(),"100",now);
  const p=buyPosition([],portfolioFixture(10),rows[0].id,"50",100,now,l);
  const due=now+7*DAY_MS,market=portfolioFixture(9,due);
- assert.throws(()=>buyPosition(p,market,rows[1].id,"1",100,due,l),/상환 기한/);
+ assert.doesNotThrow(()=>buyPosition(p,market,rows[1].id,"1",100,due,l));
+ assert.equal(loanStatus(l,due).dailyBonus,9);
  const sold=sellPosition(p,market,rows[0].id,due);
  const partial=repayChips(l,"12",portfolioBalance(sold,100,l),due);
  assert.equal(loanDebt(partial,due),10000);
@@ -183,6 +184,7 @@ test("overdue loan blocks new purchases but permits selling and partial/full rep
  const paid=repayChips(partial,"100",portfolioBalance(sold,100,partial),due);
  assert.equal(loanDebt(paid,due),0);
  assert.equal(paid.active,undefined);
+ assert.equal(loanStatus(paid,due).dailyBonus,9);
  assert.doesNotThrow(()=>buyPosition(sold,market,rows[1].id,"1",100,due,paid));
 });
 test("grandfather outstanding previous loans; partial repayment doesn't erase later interest or compound it",()=>{
@@ -194,4 +196,43 @@ test("grandfather outstanding previous loans; partial repayment doesn't erase la
  assert.equal(loanDebt(partial,now+7*DAY_MS),6200);
  const paid=repayChips(partial,"62",15000,now+7*DAY_MS);
  assert.equal(loanDebt(paid,now+365*DAY_MS),0);
+});
+
+test("each late loan reduces future daily bonus once, never past one; further defaults use exact escalating hour/day pause",()=>{
+ let l=emptyLoan(),t=now;
+ for(let count=1;count<=18;count++){
+  l=borrowChips(l,"1",t);
+  const due=t+7*DAY_MS;
+  assert.equal(loanStatus(l,due-1).penalties,count-1);
+  l=accrueLoan(l,due);
+  const s=loanStatus(l,due);
+  assert.equal(s.penalties,count);
+  assert.equal(s.dailyBonus,Math.max(1,10-count));
+  assert.equal(accrueLoan(l,due+DAY_MS),l);
+  const hours=count<10?0:[1,3,12,24,48,72,120,168][Math.min(count-10,7)];
+  const duration=hours*3600000;
+  assert.equal(s.blocked,duration>0);
+  if(duration){
+   const market=portfolioFixture(10,due);
+   assert.throws(()=>buyPosition([],market,rows[0].id,"1",100,due,l),/제한 기간/);
+   assert.equal(s.blockedUntil,due+duration);
+   assert.equal(loanStatus(l,s.blockedUntil-1).blocked,true);
+  }
+  l=repayChips(l,String(s.debt/100),10000,due);
+  assert.equal(loanStatus(l,due).dailyBonus,Math.max(1,10-count));
+  if(duration)assert.throws(()=>borrowChips(l,"1",due),/제한 기간/);
+  t=due+duration+1;
+  assert.equal(loanStatus(l,t).blocked,false);
+ }
+});
+test("previously credited visits remain unchanged, new days earn exactly the permanent reduced bonus",()=>{
+ let v=visitCredit(null,now);v=visitCredit(v,now+DAY_MS);
+ assert.equal(summary([],v).points,110);
+ v=visitCredit(v,now+2*DAY_MS,9);
+ assert.equal(summary([],v).points,119);
+ assert.equal(visitCredit(v,now+2*DAY_MS+1,1),v);
+ v=visitCredit(v,now+4*DAY_MS,1);
+ assert.equal(summary([],v).points,120);
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,val)=>map.set(k,val)};
+ writeVisits(storage,v);assert.equal(summary([],readVisits(storage)).points,120);
 });

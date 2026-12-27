@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
  try{
   const url='http://127.0.0.1:'+server.address().port+'/Formwheel/';
   const now=Date.UTC(2026,11,27,8),day=Math.floor((now+9*3600000)/86400000);
-  const fixture=(at,boost=false)=>({
+  const fixture=(at,boost=false,day=Math.floor((at+9*3600000)/86400000))=>({
    schema:2,updatedAt:at,projects:{},league:{model:4,day,snapshotAt:at,projects:{parking:{activityQualified:true,points:boost?{growth:6,weekUsers:60,todayUsers:9,live:18}:{growth:-2,weekUsers:6}},escape:{updatedAt:at-1000,activityQualified:true,points:{weekUsers:30,todayUsers:18,live:18}}},
     previous:{day:day-1,model:4,snapshotAt:at-86400000,projects:{parking:{activityQualified:true,points:{growth:2,weekUsers:6}},escape:{updatedAt:at-86401000}}}},
    picks:{day,ids:['parking','escape','atom','ai'],previous:{day:day-1,ids:['eokgga','pulse','grid','code']},totals:{parking:3,escape:2,atom:2,ai:1,eokgga:3,pulse:2,grid:2,code:1}}
@@ -25,13 +25,13 @@ const server=http.createServer((req,res)=>{
   for(const width of [320,390,1280]){
    const context=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
    await context.addInitScript(t=>{const Clock=Date;window.__predictClock=t;class FixedDate extends Clock{constructor(...args){super(...(args.length?args:[window.__predictClock]))}static now(){return window.__predictClock}};window.Date=FixedDate;},now);
-   let writes=0,rankReads=0,boost=false;
+   let writes=0,rankReads=0,boost=false,advance=0;
    await context.route('**/*',route=>{
     const request=route.request(),target=new URL(request.url());
     if(target.hostname==='127.0.0.1')return route.continue();
     if(request.method()!=='GET')writes++;
     if(target.pathname.endsWith('/publicVisitorCounts/formRank.json')&&request.method()==='GET'){
-     rankReads++;return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture(now+(boost?31000:0),boost))});
+     rankReads++;return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture(now+advance+(boost?31000:0),boost))});
     }
     return route.abort();
    });
@@ -103,13 +103,44 @@ const server=http.createServer((req,res)=>{
    await dialog.getByRole('spinbutton',{name:'대출 또는 상환할 칩'}).fill('100');
    await dialog.getByRole('button',{name:'대출 받기'}).click();
    await dialog.getByText('대출 완료!',{exact:false}).waitFor();
-   await page.evaluate(t=>{const l=JSON.parse(localStorage.getItem('fw:predict:loan:v1'));window.__predictClock=l.active.openedAt+7*86400000;window.dispatchEvent(new Event('fw-picks-loaded'))},now);
-   await dialog.getByText(/기한 경과 \/ 신규 매수 제한/).waitFor();
+   advance=7*86400000; await page.evaluate(()=>{const l=JSON.parse(localStorage.getItem('fw:predict:loan:v1'));window.__predictClock=l.active.openedAt+7*86400000;window.dispatchEvent(new Event('fw-picks-loaded'))});
+   await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
+   await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
+   await dialog.getByText(/기한 경과 \/ 보너스 감소/).waitFor();
    assert.match(await dialog.locator('.rm-metrics').innerText(),/112 칩/);
-   assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),true);
+   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),false);
+   assert.match(await dialog.innerText(),/일일 보너스 \+9칩/);
    await dialog.getByRole('button',{name:'전액 상환'}).click();
    await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('fw:predict:loan:v1')).active);
    assert.match(await dialog.locator('.rm-metrics').innerText(),/83 칩/);
+   await dialog.getByRole('button',{name:'순위 예측 닫기'}).click();
+   await page.locator('#fw-predict-feature').click();await dialog.getByText(/일일 보너스 \+9칩/).waitFor();
+   assert.match(await dialog.locator('.rm-metrics').innerText(),/92 칩/);
+   // Isolated fixture simulates nine prior defaults, then verifies the tenth
+   // actually disables new investment/borrowing in the Hub for exactly 1 hour.
+   await page.evaluate(()=>{const k='fw:predict:loan:v1',l=JSON.parse(localStorage.getItem(k));l.penalties=9;localStorage.setItem(k,JSON.stringify(l));window.dispatchEvent(new Event('fw-picks-loaded'));});
+   await dialog.getByText(/일일 보너스 \+1칩/).waitFor();
+   await dialog.getByRole('spinbutton',{name:'대출 또는 상환할 칩'}).fill('1');
+   await dialog.getByRole('button',{name:'대출 받기'}).click();
+   await dialog.getByText('대출 완료!',{exact:false}).waitFor();
+   advance=14*86400000;
+   await page.evaluate(()=>{const l=JSON.parse(localStorage.getItem('fw:predict:loan:v1'));window.__predictClock=l.active.openedAt+7*86400000;window.dispatchEvent(new Event('fw-picks-loaded'))});
+   await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
+   await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
+   await dialog.getByText(/누적 연체 10회 · 신규 투자·대출 제한:/).waitFor();
+   assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),true);
+   await dialog.getByRole('button',{name:'전액 상환'}).click();
+   await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('fw:predict:loan:v1')).active);
+   assert.equal(await dialog.getByRole('button',{name:'대출 받기'}).isDisabled(),true);
+   const cutoff=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:loan:v1')).blockedUntil);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:loan:v1')).blockedUntil-window.__predictClock),3600000);
+   advance+=3600000;await page.evaluate(t=>{window.__predictClock=t;window.dispatchEvent(new Event('fw-picks-loaded'))},cutoff);
+   await dialog.getByRole('button',{name:'↻ 최신 집계'}).click();
+   await dialog.getByText('현재 확인 가능한 공식 집계를 표시했어요.').waitFor();
+   await dialog.getByRole('button',{name:/FORM PARKING/}).first().click();
+   assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),false);
+   assert.equal(await dialog.getByRole('button',{name:'대출 받기'}).isDisabled(),false);
    if(width>=500){await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});}
    else await dialog.getByRole('button',{name:'순위 예측 닫기'}).click();
    assert.ok(rankReads>0);assert.equal(writes,0,'prediction reads only');
