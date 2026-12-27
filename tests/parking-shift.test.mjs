@@ -122,3 +122,18 @@ test("a wrong small vehicle crossing the other switch cannot unlock it",()=>{
  tickShift(s,{gear:1,gas:false,steer:0},1/120);
  assert.equal(s.hit,false);assert.equal(s.locks[0].open,false);assert.equal(s.locks[1].open,false);
 });
+
+
+test("the gated SUV room is spacious, with a wide entrance and ample turning/parking clearance",()=>{
+ for(let i=30;i<33;i++){
+  const s=createShift(i),car=s.cars.at(-1);
+  assert.ok(s.locks.every(l=>l.gate.length>=180));
+  assert.ok(car.target.width>=66&&car.target.length>=116);
+  // The car can turn through 180 degrees within the room, rather than being
+  // forced into a 60-unit slot; its entry must still be opened by switches.
+  for(let deg=0;deg<180;deg+=5){
+   assert.equal(blocked(rect(car.target.x,car.target.y,car.vehicle.length,car.vehicle.width,deg*Math.PI/180),{obstacles:s.walls}),false,s.name+" room turn "+deg);
+  }
+  assert.equal(targetLocked(s,s.cars.length-1),true);
+ }
+});

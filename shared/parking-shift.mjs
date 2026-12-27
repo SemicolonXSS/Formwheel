@@ -43,19 +43,20 @@ const layouts=[
 // The gated SUV bay is enclosed on three sides. Each plate latches its gate
 // open for the entire attempt; resets discard activation along with car state.
 const fixieTunnel=[[310,172,190,20,0],[310,220,190,20,0],[410,196,20,68,0]];
-const suvBay=[[535,210,20,220,0],[615,210,20,220,0],[575,90,100,20,0]];
+// Wide 180-unit SUV room: only the small switch tunnel stays narrow.
+const suvBay=[[475,210,20,220,0],[675,210,20,220,0],[575,90,220,20,0]];
 const fixieCar=[18,120,230,-Math.PI/2,353.649,195.561,-.00934];
 const suvCar=[2,510,440,0,574.436,178.437,-1.56282];
-const padA={label:"A",vehicleIndex:18,pad:[362,196,20,22,0],gate:[575,320,60,18,0],targetCar:1};
+const padA={label:"A",vehicleIndex:18,pad:[362,196,20,22,0],gate:[575,320,180,18,0],targetCar:1};
 layouts.push(
  {name:"SWITCH GATE · 픽시의 열쇠",cars:[fixieCar,suvCar],walls:[...fixieTunnel,...suvBay],locks:[padA]},
  {name:"REVERSE GATE · SUV 후진",cars:[
   [18,200,120,0,234.439,353.649,1.561456],[2,690,440,0,629.005,204.469,1.58144]
- ],walls:[[210,310,20,190,0],[258,310,20,190,0],[234,410,68,20,0],[590,220,20,220,0],[670,220,20,220,0],[630,100,100,20,0]],
- locks:[{label:"A",vehicleIndex:18,pad:[234,362,22,20,0],gate:[630,330,60,18,0],targetCar:1}]},
+ ],walls:[[210,310,20,190,0],[258,310,20,190,0],[234,410,68,20,0],[530,220,20,220,0],[730,220,20,220,0],[630,100,220,20,0]],
+ locks:[{label:"A",vehicleIndex:18,pad:[234,362,22,20,0],gate:[630,330,180,18,0],targetCar:1}]},
  {name:"DOUBLE SWITCH · 이중 잠금",cars:[fixieCar,[19,120,455,-Math.PI/2,351.761,415.046,.00748],suvCar],
  walls:[...fixieTunnel,...suvBay,[310,390,190,20,0],[310,440,190,20,0],[410,415,20,70,0]],
- locks:[{...padA,targetCar:2},{label:"B",vehicleIndex:19,pad:[362,415,20,24,0],gate:[575,262,60,18,0],targetCar:2}]}
+ locks:[{...padA,targetCar:2},{label:"B",vehicleIndex:19,pad:[362,415,20,24,0],gate:[575,262,180,18,0],targetCar:2}]}
 );
 export const SHIFT_STAGES=layouts.map((x,i)=>`${i+1} · ${x.name}`);
 export function createShift(index=0){
@@ -64,8 +65,9 @@ export function createShift(index=0){
  return {index,name:SHIFT_STAGES[index],active:0,elapsed:0,switches:0,clear:false,hit:false,
  walls:layout.walls.map(w=>rect(...w)),
  locks:(layout.locks||[]).map(l=>({...l,pad:rect(...l.pad),gate:rect(...l.gate),open:false})),
- cars:layout.cars.map(([v,x,y,a,tx,ty,ta=a])=>{
-  const vehicle=VEHICLES[v],start=rect(x,y,vehicle.length,vehicle.width,a),target=rect(tx,ty,vehicle.length+(index<10?16:index<23?12:10),vehicle.width+(index<10?12:index<23?10:8),ta);
+ cars:layout.cars.map(([v,x,y,a,tx,ty,ta=a],carIndex)=>{
+  const wide=layout.locks?.some(l=>l.targetCar===carIndex);
+  const vehicle=VEHICLES[v],start=rect(x,y,vehicle.length,vehicle.width,a),target=rect(tx,ty,vehicle.length+(wide?36:index<10?16:index<23?12:10),vehicle.width+(wide?26:index<10?12:index<23?10:8),ta);
   return {vehicle,vehicleIndex:v,target,state:initialState({start}),gear:1};
  })};
 }
