@@ -21,6 +21,8 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/spectrum-split.mjs?v=20261227",
   "/Formwheel/shared/spectrum-split.mjs",
   "/Formwheel/shared/form-signal.js?v=091",
+  // The GENESIS launcher is a dependency of the linked challenge, not a standalone game.
+  "/Formwheel/genesis.html",
   "/Formwheel/shared/form-genesis.js",
   "/Formwheel/shared/form-genesis.js?v=20261227-card",
   "/Formwheel/shared/form-playback.js?v=20261222",
@@ -40,7 +42,6 @@ const OFFLINE_GAMES = [
   "/Formwheel/polyrhythm.html",
   "/Formwheel/afterbeat.html",
   "/Formwheel/optical-chaos.html",
-  "/Formwheel/genesis.html",
   "/Formwheel/sudoku.html",
   "/Formwheel/holdem.html",
   "/Formwheel/loop.html",
