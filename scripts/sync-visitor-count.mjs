@@ -6,7 +6,7 @@
 import { initializeApp, cert, getApps, deleteApp } from "firebase-admin/app";
 import { getDatabase, ServerValue } from "firebase-admin/database";
 import { getAuth } from "firebase-admin/auth";
-import { buildPrivateVisitorEmailIndex } from "./private-visitor-email-index.mjs";
+import { buildPrivateVisitorEmailIndex,buildPrivateAccountEmailIndex } from "./private-visitor-email-index.mjs";
 
 const json = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!json) throw new Error("Missing FIREBASE_SERVICE_ACCOUNT GitHub Actions secret.");
@@ -108,15 +108,26 @@ async function publishUniqueTotal() {
   // Only the existing trusted service account writes this separate, owner-only index.
   // Replace the whole index after a complete lookup so deleted/disabled users disappear.
   // Never emit the lookup data, email addresses, UIDs or underlying Auth errors in CI logs.
-  let emailSyncPhase="auth-lookup";
+  let emailSyncPhase="auth-lookup",registeredAccountSync=false;
   try {
-    const privateIndex=JSON.parse(JSON.stringify(await buildPrivateVisitorEmailIndex(entries,getAuth(app),checkedAt)));
+    const auth=getAuth(app);
+    let index;
+    try{
+      index=await buildPrivateAccountEmailIndex(auth,checkedAt);
+      registeredAccountSync=true;
+    }catch{
+      // Keep existing visitor email lookup working if directory enumeration is unavailable.
+      // Never log any directory lookup details or publish an incomplete registration list.
+      console.warn("Owner-only registered account directory synchronization unavailable; falling back to visitor email lookup.");
+      index=await buildPrivateVisitorEmailIndex(entries,auth,checkedAt);
+    }
+    const privateIndex=JSON.parse(JSON.stringify(index));
     emailSyncPhase="private-index-write";
     const saved=await db.ref(root+"/privateVisitorEmailsV1").transaction(current=>{
       if(Number(current?.updatedAt)>=checkedAt)return;
       return privateIndex;
     },undefined,false);
-    console.log(JSON.stringify({privateVisitorEmailSync:saved.committed}));
+    console.log(JSON.stringify({privateVisitorEmailSync:saved.committed,privateRegisteredEmailSync:saved.committed&&registeredAccountSync}));
   }catch(error){
     const rawCode=typeof error?.code==="string"?error.code:"";
     const code=/^(auth|database|app)\/[a-z-]+$/.test(rawCode)?rawCode:error?.name==="TypeError"?"type-error":"unclassified";

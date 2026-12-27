@@ -433,15 +433,17 @@ window.addEventListener("pagehide",()=>{
 /* Administrator presence inspector: UI gate only, not a Firebase security boundary. */
 const presenceRoot=document.getElementById("fw-live-presence");
 let adminUnlocked=false,profileCache=new Map(),profileLoad=0,visitorEmailsVisible=false;
+const registeredView={visible:false,page:0,load:0,checkedAt:0};
 function lockInspector(){
  adminUnlocked=false;profileLoad++;profileCache.clear();
  if(typeof visitorEmailsVisible!=="undefined")visitorEmailsVisible=false;
+ registeredView.visible=false;registeredView.page=0;registeredView.checkedAt=0;registeredView.load++;
  const panel=document.getElementById("presence-inspector");
  if(panel)panel.hidden=true;
  const form=document.getElementById("presence-code-form");if(form)form.hidden=false;
  const code=document.getElementById("presence-code");if(code)code.value="";
  const message=document.getElementById("presence-message");if(message)message.textContent="";
- for(const id of ["presence-list","visitor-list"]){
+ for(const id of ["presence-list","registered-email-list","visitor-list"]){
   const list=document.getElementById(id);if(list){list.hidden=true;list.replaceChildren()}
  }
 }
@@ -453,7 +455,7 @@ if(presenceRoot){
  presenceRoot.appendChild(trigger);
  const panel=document.createElement("section");panel.id="presence-inspector";panel.hidden=true;
  panel.style.cssText="position:fixed;z-index:10002;top:10vh;left:50%;transform:translateX(-50%);width:min(92vw,540px);max-height:80vh;overflow:auto;padding:22px;background:white;color:#242842;border:1px solid #dce1ee;border-radius:20px;box-shadow:0 20px 75px #15204055;text-align:left";
- panel.innerHTML='<button type="button" id="presence-close" style="float:right;border:0;background:transparent;font-size:23px;cursor:pointer" aria-label="닫기">×</button><h2 style="margin:0 0 10px">📊 접속 통계</h2><form id="presence-code-form"><label for="presence-code">확인 코드</label><input id="presence-code" type="password" autocomplete="off" required style="display:block;margin:8px 0;padding:12px;width:100%;box-sizing:border-box;border:1px solid #ccd2e2;border-radius:10px"><button type="submit" style="background:#3439bd;color:white;border:0;border-radius:10px;padding:10px 18px;cursor:pointer">확인</button></form><p id="presence-message" role="status" style="font-size:13px;color:#64708a"></p><div id="presence-list" hidden></div><div id="visitor-list" hidden></div><p style="font-size:11px;color:#687388">공통 접속 기록이 활성화된 게임 기준 · 마지막 갱신 10분 초과 시 확인 목록에서 자동 제외 · 누적 방문 기록은 유지됩니다.</p>';
+ panel.innerHTML='<button type="button" id="presence-close" style="float:right;border:0;background:transparent;font-size:23px;cursor:pointer" aria-label="닫기">×</button><h2 style="margin:0 0 10px">📊 접속 통계</h2><form id="presence-code-form"><label for="presence-code">확인 코드</label><input id="presence-code" type="password" autocomplete="off" required style="display:block;margin:8px 0;padding:12px;width:100%;box-sizing:border-box;border:1px solid #ccd2e2;border-radius:10px"><button type="submit" style="background:#3439bd;color:white;border:0;border-radius:10px;padding:10px 18px;cursor:pointer">확인</button></form><p id="presence-message" role="status" style="font-size:13px;color:#64708a"></p><div id="presence-list" hidden></div><div id="registered-email-list" hidden></div><div id="visitor-list" hidden></div><p style="font-size:11px;color:#687388">공통 접속 기록이 활성화된 게임 기준 · 마지막 갱신 10분 초과 시 확인 목록에서 자동 제외 · 누적 방문 기록은 유지됩니다.</p>';
  const report=document.createElement("p");report.id="fw-count-report";panel.appendChild(report);
  document.body.appendChild(panel);
  reportCount("live",countsReport.live);
@@ -480,6 +482,7 @@ function renderAdmin(){
  if(!adminUnlocked||!presenceRoot)return;
  const list=document.getElementById("presence-list");if(!list)return;
  if(!canPublish){renderPublicPresence();renderVisitorAdmin();return;}
+ renderRegisteredAccountAdmin();
  const entries=Object.entries(latestSessions).map(([uid,sessions])=>[uid,inspectorEntries(sessions)]).filter(([,sessions])=>sessions.length);
  list.replaceChildren();
  const header=document.createElement("p");header.style.fontWeight="700";const gameCounts={};for(const [,sessions] of entries){for(const game of new Set(activeEntries(sessions).map(v=>typeof v?.project==="string"?(v.project==="Formwheel"?"Hub":v.project.replace(/^Formwheel_/i,"")):"알 수 없음"))){gameCounts[game]=(gameCounts[game]||0)+1}}header.textContent="현재 접속 "+entries.filter(([,s])=>activeEntries(s).length).length+"명 · 확인 목록 "+entries.length+"명 (마지막 갱신 10분 이내) · 위치별 "+Object.entries(gameCounts).map(([k,v])=>k+" "+v+"명").join(" / ");list.appendChild(header);
@@ -557,6 +560,77 @@ async function showVisitorEmail(uid,element){
   if(ticket===profileLoad&&session===authGeneration&&canShowVisitorEmails()&&visitorEmailsVisible&&element.isConnected)element.textContent=" · 이메일 조회 불가";
  }
 }
+
+// This list is independent of visit statistics. It reads only one owner-authorized
+// page and its referenced individual entries after an explicit reveal.
+const REGISTERED_MAX_AGE=86400000,REGISTERED_PAGE_SIZE=15;
+const isCurrentEmailIndex=t=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+60000&&Date.now()-t<=REGISTERED_MAX_AGE;
+const isPrivateUid=uid=>typeof uid==="string"&&uid.length>0&&uid.length<=128&&!/[.#$\[\]/\u0000-\u001f\u007f]/.test(uid);
+const isPrivateEmail=email=>typeof email==="string"&&email.length<=254&&/^[^\s@]+@[^\s@]+$/.test(email);
+function registeredButton(label,fn){
+ const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="font:inherit;font-size:12px;font-weight:650;min-height:44px;padding:8px 12px;margin:4px;border-radius:9px;border:1px solid #ccd2e2;background:white;color:#3439bd;cursor:pointer";b.onclick=fn;return b;
+}
+function hideRegisteredAccounts(){
+ registeredView.visible=false;registeredView.checkedAt=0;registeredView.page=0;registeredView.load++;
+ const root=document.getElementById("registered-email-list");
+ if(root){root.replaceChildren();renderRegisteredAccountAdmin()}
+}
+function renderRegisteredAccountAdmin(){
+ const root=document.getElementById("registered-email-list");if(!root)return;
+ if(!canShowVisitorEmails()){root.hidden=true;root.replaceChildren();registeredView.visible=false;registeredView.checkedAt=0;registeredView.load++;return}
+ root.hidden=false;
+ if(registeredView.visible&&registeredView.checkedAt&&!isCurrentEmailIndex(registeredView.checkedAt)){hideRegisteredAccounts();return}
+ if(root.childElementCount)return;
+ root.style.cssText="border:1px solid #dce1ee;border-radius:12px;padding:10px;margin:10px 0;overflow-wrap:anywhere";
+ const h=document.createElement("strong");h.textContent="✉ 회원가입 이메일 (소유자 전용)";
+ const note=document.createElement("p");note.style.cssText="font-size:12px;color:#526079;line-height:1.6;margin:6px 0";note.textContent="Firebase Auth에 등록된 이메일 계정입니다. 방문 기록 없이 가입한 회원도 포함하며, 정기 동기화 후 반영됩니다. 게스트는 제외됩니다.";
+ const toggle=registeredButton("가입 이메일 확인",()=>{if(registeredView.visible){hideRegisteredAccounts();return}registeredView.visible=true;toggle.textContent="가입 이메일 숨기기";toggle.setAttribute("aria-expanded","true");void loadRegisteredPage(0)});
+ toggle.id="fw-registered-email-toggle";toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-controls","fw-registered-email-content");
+ const content=document.createElement("div");content.id="fw-registered-email-content";content.setAttribute("aria-live","polite");
+ root.append(h,note,toggle,content);
+}
+async function loadRegisteredPage(requested){
+ if(!canShowVisitorEmails()||!registeredView.visible)return;
+ const load=++registeredView.load,session=authGeneration,ticket=profileLoad;
+ const content=document.getElementById("fw-registered-email-content");
+ if(!content)return;
+ const active=()=>load===registeredView.load&&session===authGeneration&&ticket===profileLoad&&canShowVisitorEmails()&&registeredView.visible&&content.isConnected;
+ const rootPath="formwheelV2/privateVisitorEmailsV1";
+ registeredView.checkedAt=0;content.textContent="가입 이메일 동기화 확인 중…";
+ try{
+  const summary=(await get(ref(db,rootPath+"/registeredSummary"))).val();
+  if(!active())return;
+  if(!summary||!isCurrentEmailIndex(summary.updatedAt)||!Number.isSafeInteger(summary.count)||summary.count<0||summary.pageSize!==REGISTERED_PAGE_SIZE)throw Error("directory unavailable");
+  const pageCount=Math.max(1,Math.ceil(summary.count/REGISTERED_PAGE_SIZE)),page=Math.max(0,Math.min(requested,pageCount-1));
+  const expected=Math.min(REGISTERED_PAGE_SIZE,Math.max(0,summary.count-page*REGISTERED_PAGE_SIZE));
+  let rows=[];
+  if(expected){
+   const batch=(await get(ref(db,rootPath+"/registeredPages/p"+page))).val();
+   if(!active())return;
+   if(batch?.updatedAt!==summary.updatedAt||!Array.isArray(batch.uids)||batch.uids.length!==expected||!batch.uids.every(isPrivateUid)||new Set(batch.uids).size!==expected)throw Error("directory page unavailable");
+   rows=await Promise.all(batch.uids.map(uid=>get(ref(db,rootPath+"/entries/"+uid)).then(snap=>snap.val())));
+   if(!active())return;
+   if(rows.some(row=>row?.checkedAt!==summary.updatedAt||!isPrivateEmail(row?.email)))throw Error("directory updated");
+  }
+  if(!active()||!isCurrentEmailIndex(summary.updatedAt))return;
+  registeredView.page=page;registeredView.checkedAt=summary.updatedAt;
+  content.replaceChildren();
+  const status=document.createElement("p");status.style.cssText="font-size:12px;line-height:1.6";status.textContent="이메일 등록 회원 "+summary.count.toLocaleString("ko-KR")+"명 · "+(page+1)+"/"+pageCount+" 페이지 · 동기화 "+new Date(summary.updatedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})+" (KST)";content.appendChild(status);
+  if(!rows.length){const empty=document.createElement("p");empty.textContent="등록 이메일이 없습니다.";content.appendChild(empty)}
+  for(const row of rows){
+   const line=document.createElement("div");line.style.cssText="border-top:1px solid #e7eaf1;padding:8px 0;font-size:12px;overflow-wrap:anywhere";
+   const email=document.createElement("strong");email.textContent=row.email;
+   const detail=document.createElement("div");detail.style.color="#526079";detail.textContent=(row.verified===true?"인증됨":"이메일 미인증")+" · Auth 계정 생성 "+(row.createdAt>0&&Number.isFinite(row.createdAt)&&row.createdAt<=summary.updatedAt?new Date(row.createdAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})+" (KST)":"시각 미상");
+   line.append(email,detail);content.appendChild(line);
+  }
+  const nav=document.createElement("div");nav.style.cssText="display:flex;flex-wrap:wrap;gap:4px";
+  const prev=registeredButton("이전 가입 회원",()=>void loadRegisteredPage(page-1)),next=registeredButton("다음 가입 회원",()=>void loadRegisteredPage(page+1)),refresh=registeredButton("가입 목록 새로고침",()=>void loadRegisteredPage(page));
+  prev.disabled=page===0;next.disabled=page+1>=pageCount;nav.append(prev,next,refresh);content.appendChild(nav);
+ }catch{
+  if(active()){content.textContent="가입 이메일 조회 불가 · 신규 동기화 또는 보안 규칙 적용을 확인해 주세요.";content.appendChild(registeredButton("가입 목록 다시 확인",()=>void loadRegisteredPage(requested)))}
+ }
+}
+
 function visitorTypeControl(records,selected,onSelect){
  const group=document.createElement("div");
  group.id="fw-visitor-type-controls";group.setAttribute("role","group");group.setAttribute("aria-label","방문자 구분");
@@ -838,3 +912,6 @@ function renderVisitorAdmin(){
  for(const [label,delta] of [["← 이전",-1],["다음 →",1]]){const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=delta<0?visitorView.page===0:visitorView.page>=pageCount-1;b.style.cssText="padding:8px 12px;border-radius:9px;border:1px solid #ccd2e2;background:white;color:#3439bd;cursor:pointer";b.onclick=()=>{visitorView.page+=delta;renderVisitorAdmin()};pages.appendChild(b)}root.appendChild(pages);
  const caveat=document.createElement("p");caveat.style.cssText="font-size:11px;color:#7a8191;line-height:1.6";caveat.textContent="주의: 신규 방문 추이는 firstSeen 기준이며, 최근 활동 UID는 lastVisitAt 기준입니다. 과거 날짜별 전체 방문 횟수나 유입 경로는 현재 데이터만으로 알 수 없습니다. 관리자 확인 코드는 화면 표시용이며 데이터베이스 보안 권한을 대신하지 않습니다.";root.appendChild(caveat);
 }
+
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&registeredView.visible)hideRegisteredAccounts()});
+window.addEventListener("pagehide",()=>{if(registeredView.visible)hideRegisteredAccounts()});

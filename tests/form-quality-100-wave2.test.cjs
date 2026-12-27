@@ -24,12 +24,13 @@ test('settings tabs have one tab stop, linked panels, and a labelled tablist in 
  assert.match(html,/<div class="fw21-tabs" role="tablist" aria-label="[^"]+"/);
 });
 test('inspector reset purges sensitive DOM, names, and invalidates pending profile lookups',()=>{
- const nodes=new Map(['presence-inspector','presence-code-form','presence-code','presence-message','presence-list','visitor-list'].map(id=>[id,{hidden:false,value:'old',textContent:'old',children:['old'],replaceChildren(){this.children=[]}}]));
- const c={document:{getElementById:id=>nodes.get(id)},adminUnlocked:true,profileCache:new Map([['uid','name']]),profileLoad:7};
+ const nodes=new Map(['presence-inspector','presence-code-form','presence-code','presence-message','presence-list','registered-email-list','visitor-list'].map(id=>[id,{hidden:false,value:'old',textContent:'old',children:['old'],replaceChildren(){this.children=[]}}]));
+ const c={document:{getElementById:id=>nodes.get(id)},adminUnlocked:true,profileCache:new Map([['uid','name']]),profileLoad:7,registeredView:{visible:true,page:2,load:5,checkedAt:123}};
  vm.runInNewContext(between(presence,'function lockInspector(){','setInterval(()=>{if(adminUnlocked)')+'lockInspector()',c);
  assert.equal(c.adminUnlocked,false);assert.equal(c.profileCache.size,0);assert.equal(c.profileLoad,8);
+ assert.deepEqual(c.registeredView,{visible:false,page:0,load:6,checkedAt:0});
  assert.equal(nodes.get('presence-inspector').hidden,true);assert.equal(nodes.get('presence-code-form').hidden,false);assert.equal(nodes.get('presence-code').value,'');
- for(const id of ['presence-list','visitor-list']){assert.equal(nodes.get(id).hidden,true);assert.equal(nodes.get(id).children.length,0)}
+ for(const id of ['presence-list','registered-email-list','visitor-list']){assert.equal(nodes.get(id).hidden,true);assert.equal(nodes.get(id).children.length,0)}
  assert.match(presence,/const ticket=\+\+authGeneration;canPublish=false;presenceRetries=0;\s*if\(!keepPublicInspector\)lockInspector\(\)/);
 });
 test('queued callbacks after permission changes cannot repopulate detail records',()=>{
