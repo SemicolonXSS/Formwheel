@@ -872,10 +872,6 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 
 <script>
 /* Hub usability: keep the main shortcut and filters functional without changing game logic. */
-document.getElementById("fw-hero-solo")?.addEventListener("click",function(e){
-  e.preventDefault();
-  document.getElementById("fw-nav-solo")?.click();
-});
 const hubSearch = document.getElementById("search");
 hubSearch?.setAttribute("aria-label","프로젝트 이름 검색");
 document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
@@ -981,20 +977,22 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
   if (!button) return;
   const style = document.createElement("style");
   style.textContent = `
-    .fw-solo-backdrop{position:fixed;inset:0;z-index:100000;background:rgba(8,11,30,.86);display:grid;place-items:center;padding:20px;box-sizing:border-box;backdrop-filter:blur(10px)}
-    .fw-solo-backdrop[hidden]{display:none!important}
-    .fw-solo-panel{width:min(440px,100%);padding:34px 24px;text-align:center;border:1px solid rgba(255,255,255,.22);border-radius:26px;background:linear-gradient(150deg,#26205b,#121b39);color:#fff;box-shadow:0 22px 90px #0008;box-sizing:border-box}
+    #fw-solo-backdrop{position:fixed!important;inset:0!important;z-index:100000!important;background:rgba(8,11,30,.86);display:grid;place-items:center;padding:20px;box-sizing:border-box;backdrop-filter:blur(10px)}
+    #fw-solo-backdrop[hidden]{display:none!important}
+    .fw-solo-panel{width:min(440px,100%);padding:26px 20px;text-align:center;max-height:100%;overflow:auto;border:1px solid rgba(255,255,255,.22);border-radius:26px;background:linear-gradient(150deg,#26205b,#121b39);color:#fff;box-shadow:0 22px 90px #0008;box-sizing:border-box}
     .fw-solo-drum{font-size:33px;margin-bottom:12px;animation:fw-solo-bounce .38s ease-in-out infinite alternate}
     .fw-solo-title{font-size:22px;font-weight:800;margin:0 0 10px}
     .fw-solo-choice{min-height:96px;display:grid;place-items:center;font-size:30px;font-weight:850;color:#ffdf83;overflow-wrap:anywhere}
     .fw-solo-hint{font-size:13px;opacity:.8;margin:8px 0 24px}
     .fw-solo-skip{width:100%;padding:13px 18px;border:0;border-radius:14px;background:#ffcf6b;color:#211a32;font-size:16px;font-weight:800;cursor:pointer}
-    .fw-solo-skip:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .fw-solo-cancel{margin-top:8px;width:100%;min-height:44px;border:1px solid #fff7;border-radius:14px;background:transparent;color:#fff;font-weight:700;cursor:pointer}
+    .fw-solo-skip:focus-visible,.fw-solo-cancel:focus-visible{outline:3px solid #fff;outline-offset:3px}
     @keyframes fw-solo-bounce{to{transform:scale(1.14) rotate(7deg)}}
     @media(prefers-reduced-motion:reduce){.fw-solo-drum{animation:none}}
   `;
   document.head.appendChild(style);
   const overlay = document.createElement("div");
+  overlay.id = "fw-solo-backdrop";
   overlay.className = "fw-solo-backdrop";
   overlay.hidden = true;
   overlay.innerHTML = `<div class="fw-solo-panel" role="dialog" aria-modal="true" aria-labelledby="fw-solo-heading">
@@ -1003,12 +1001,16 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
     <div class="fw-solo-choice" id="fw-solo-choice" aria-live="off">🎲</div>
     <p class="fw-solo-hint">잠시 후 랜덤 게임으로 텔레포트!</p>
     <button type="button" class="fw-solo-skip">⏩ 스킵하고 바로 이동</button>
+    <button type="button" class="fw-solo-cancel">닫기</button>
   </div>`;
   document.body.appendChild(overlay);
   const choice = overlay.querySelector("#fw-solo-choice");
   const skip = overlay.querySelector(".fw-solo-skip");
+  const cancel = overlay.querySelector(".fw-solo-cancel");
+  const triggers = [button,document.getElementById("fw-playfirst-random"),document.getElementById("fw-hero-solo")].filter(Boolean);
+  for (const trigger of triggers) { trigger.setAttribute("aria-haspopup","dialog"); trigger.setAttribute("aria-expanded","false"); trigger.setAttribute("aria-controls",overlay.id); }
   const title = overlay.querySelector("#fw-solo-heading");
-  let ticker = null, revealTimer = null, goTimer = null, target = null, previousFocus = null;
+  let ticker = null, revealTimer = null, goTimer = null, target = null, previousFocus = null, previousOverflow = "";
   function clearTimers() {
     clearInterval(ticker); clearTimeout(revealTimer); clearTimeout(goTimer);
     ticker = revealTimer = goTimer = null;
@@ -1021,23 +1023,27 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
   function close() {
     clearTimers();
     overlay.hidden = true;
+    document.body.style.overflow=previousOverflow;
+    for (const trigger of triggers) trigger.setAttribute("aria-expanded","false");
     target = null;
-    if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+    if (previousFocus && previousFocus.isConnected) previousFocus.focus({preventScroll:true});
   }
   skip.addEventListener("click", navigate);
+  cancel.addEventListener("click", close);
   overlay.addEventListener("keydown", event => {
     if (event.key === "Escape") { event.preventDefault(); close(); }
-    if (event.key === "Tab") { event.preventDefault(); skip.focus(); }
+    if (event.key === "Tab") { event.preventDefault(); (document.activeElement === skip ? cancel : skip).focus({preventScroll:true}); }
   });
   overlay.addEventListener("click", event => {
     if (event.target === overlay) close();
   });
-  button.addEventListener("click", event => {
+  function open(event) {
     event.preventDefault();
     if (!overlay.hidden) return;
     const candidates = (typeof projects !== "undefined" ? projects : [])
       .filter(project => project.category === "game"
         && (project.mode === "solo" || project.mode === "both")
+        && !project.retired && !project.mergedInto
         && project.name !== "Casino"
         && project.name !== "Story"
         && typeof project.url === "string"
@@ -1051,16 +1057,17 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
       ? (crypto.getRandomValues(random), random[0] % candidates.length)
       : Math.floor(Math.random() * candidates.length);
     target = candidates[index];
-    previousFocus = document.activeElement;
+    previousFocus = event.currentTarget;
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    for (const trigger of triggers) trigger.setAttribute("aria-expanded","true");
     overlay.hidden = false;
     title.textContent = "두구두구... 오늘의 게임은?";
     choice.textContent = "🎲";
-    skip.focus();
-    let count = 0;
+    skip.focus({preventScroll:true});
     ticker = setInterval(() => {
       const display = candidates[Math.floor(Math.random() * candidates.length)];
       choice.textContent = (display.icon || "🎮") + " " + display.name;
-      count++;
     }, 110);
     revealTimer = setTimeout(() => {
       clearInterval(ticker);
@@ -1069,7 +1076,8 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
       choice.textContent = (target.icon || "🎮") + " " + target.name;
       goTimer = setTimeout(navigate, 850);
     }, 2700);
-  });
+  }
+  for (const trigger of triggers) trigger.addEventListener("click",open);
 })();
 </script>
 <script type="module" src="./assets/random-match.js?v=20261124-scoped-room-handoff"></script>
@@ -1568,7 +1576,7 @@ apply();
 })();
 </script>
 <script id="fw43-state">(function(){const cards=document.getElementById('cards'),empty=document.getElementById('empty'),status=document.getElementById('fw43-load'),count=document.getElementById('count');let ready=false,failed=false;function check(){if(!/^\d+$/.test(count.textContent.trim()))return;if(!cards.children.length&&!empty.classList.contains('show'))return;ready=true;cards.setAttribute('aria-busy','false');status.hidden=true;observer.disconnect();document.body.dataset.fwCatalogReady='true';}function fail(){if(ready||failed)return;failed=true;cards.setAttribute('aria-busy','false');status.hidden=false;status.textContent=navigator.onLine?'프로젝트 목록을 불러오지 못했습니다. ':'오프라인 상태입니다. ';const b=document.createElement('button');b.type='button';b.textContent='다시 시도';b.onclick=()=>location.reload();status.append(b);const a=document.createElement("a");a.href="./catalogue.html";a.textContent=" 기본 프로젝트 목록 열기";status.append(a);}const observer=new MutationObserver(check);observer.observe(cards,{childList:true});observer.observe(count,{childList:true,characterData:true,subtree:true});observer.observe(empty,{attributes:true,attributeFilter:['class']});window.addEventListener('load',()=>{check();if(!ready)setTimeout(()=>{check();if(!ready)fail()},5000)});window.addEventListener('offline',()=>{if(!ready)fail()});check();})();</script><script id="fw48-interaction">(function(){const link=document.getElementById('fw48-search-link'),search=document.getElementById('search'),nav=document.getElementById('fw-horizon-nav');link.addEventListener('click',e=>{e.preventDefault();if(document.body.dataset.horizonView==='events')nav.querySelector('[data-horizon-view="home"]').click();search.scrollIntoView({block:'center'});search.focus({preventScroll:true});});const tabs=[...document.querySelectorAll('.fw21-tabs [role="tab"]')];tabs.forEach(t=>{t.setAttribute('aria-controls','fw21-view-'+t.dataset.fw21);t.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;let i=tabs.indexOf(t);if(e.key==='ArrowRight')i=(i+1)%tabs.length;else if(e.key==='ArrowLeft')i=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')i=0;else if(e.key==='End')i=tabs.length-1;else return;e.preventDefault();tabs[i].click();tabs[i].focus();});});})();</script><script id="fw49-more-fix">(function(){const a=document.getElementById('fw49-more-link');a.addEventListener('click',function(e){if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation();window.location.assign(a.href);},true);})();</script><script id="fw-ecosystem-map">(function(){const groups={"EDU":["FORMWHEEL CTF","Typing Lab","Atom","CODE","EDU","Quiz","Decode"],"CREATE":["PROMPT","LOOP","Workshop","RULETORY","Whiteboard","Paint","Animation","Form","Edit","Music"],"PLAY":["CHAOS HOLD'EM","억까 맞추기.io","Escape","DUAL ORBIT","Polyrhythm","Pulse","AFTERBEAT","CITY TYCOON","Grid","Optical Chaos","Sudoku","Sports","Mix","Glitch","Maze","Story","PVP","Territory","Cook","Button","Reflex","Clicker","Marble","GCrown","Fate","Time","Vault"],"CONNECT":["TWO","명예의 전당","PIXEL WAR","Formwheel SNS","Party","Board","SYNC","Scribble","Vote","Chat","Battle","Bomb","Wheel Battle","Spy","Dice Duel","Piano","Balance","Risk"],"LAB":["FORK LAB","IMPACT MAP","SECOL LAB","Random Lab","BETA LAB","AI"],"SYSTEM":["TIME CAPSULE","PROJECT RUSH","UNITE FINALE","PLAY PASSPORT","ALARM","DAILY CHALLENGE","Rapid 2.0","Game Festival","Calendar","Wheel","Tool","Check","Note","Wiki","AQS","Spotlight"]};function init(){if(typeof projects==='undefined'||!Array.isArray(projects))return;const lookup=new Map(Object.entries(groups).flatMap(([k,ns])=>ns.map(n=>[n,k])));const counts={};for(const p of projects){const k=lookup.get(p.name)||(p.category==='game'?'PLAY':p.category==='create'?'CREATE':'SYSTEM');const list=document.querySelector('[data-fw-eco-list="'+k+'"]');if(!list)continue;const a=document.createElement('a');a.href=p.url;a.textContent=p.name;a.title=p.description||p.name;list.append(a);counts[k]=(counts[k]||0)+1;}for(const k of Object.keys(groups)){document.querySelector('[data-fw-eco-count="'+k+'"]').textContent=(counts[k]||0)+'개';}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();</script>
-<script src="./assets/hub-play-first.js?v=20261226-compact-stats"></script><script type="module" src="./assets/awards-hub-badges.mjs"></script></body>
+<script src="./assets/hub-play-first.js?v=20261227-random-modal"></script><script type="module" src="./assets/awards-hub-badges.mjs"></script></body>
 </html>
 
 

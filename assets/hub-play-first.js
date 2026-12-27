@@ -8,7 +8,6 @@ function sync(){const value=normalized();root.dataset.fwHubLayout=value;if(selec
 sync();window.addEventListener('fw-settings-v2-changed',sync);
 select?.addEventListener('change',()=>{const value=select.value==='list'?'list':'grid';const result=window.FormwheelSettings?.write?.({hubLayout:value});if(result?.ok){sync();$('fw-playfirst-layout-status').textContent='이 기기에 보기 방식 저장 완료';}else{root.dataset.fwHubLayout=value;select.value=value;$('fw-playfirst-layout-status').textContent='저장할 수 없어 이번 방문에만 적용됩니다.';}window.dispatchEvent(new Event('fw-hub-display-changed'));});
 navSelect?.addEventListener('change',()=>{const value=navSelect.value==='vertical'?'vertical':'horizontal';const result=window.FormwheelSettings?.write?.({hubNavLayout:value});if(result?.ok){sync();$('fw-playfirst-nav-layout-status').textContent='이 기기에 메뉴 바 방향 저장 완료';}else{root.dataset.fwHubNavLayout=value;navSelect.value=value;$('fw-playfirst-nav-layout-status').textContent='저장할 수 없어 이번 방문에만 적용됩니다.';}window.dispatchEvent(new Event('fw-hub-display-changed'));});
-$('fw-playfirst-random')?.addEventListener('click',()=> $('fw-nav-solo')?.click());
 // Header login invokes the already-registered production Google login handler.
 // While auth is loading, the original account panel is the accessible fallback.
 const link=document.querySelector('.fw-header-login-link'),login=$('fw-id-login'),logout=$('fw-id-logout');
