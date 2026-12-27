@@ -1890,18 +1890,18 @@ window.FormwheelOpenRankLab=function(root){
 
 // Load the market only on demand; no second data source, requests or visitor writes.
 (()=>{
- const link=document.getElementById("fw-rank-market-link");if(!link)return;
+ const link=document.getElementById("fw-rank-market-link"),feature=document.getElementById("fw-predict-feature");if(!link)return;
  let opening=false;
- async function open(){
+ async function open(trigger=link){
   if(opening||document.getElementById("fw-rank-market"))return;
   opening=true;
   try{
-   const {openRankMarket}=await import("./rank-market-page.mjs?v=3");
-   openRankMarket({source:formRankMarketSnapshot,refresh:loadFormRank,trigger:link});
+   const {openRankMarket}=await import("./rank-market-page.mjs?v=4");
+   openRankMarket({source:formRankMarketSnapshot,refresh:loadFormRank,trigger});
   }catch{
    link.textContent="📈 PREDICT · 다시 시도";
   }finally{opening=false}
  }
- link.addEventListener("click",e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();void open()});
+ for(const entry of [link,feature].filter(Boolean))entry.addEventListener("click",e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();void open(entry)});
  if(typeof location!=="undefined"&&new URL(location.href).searchParams.get("rankMarket")==="1")void open();
 })();

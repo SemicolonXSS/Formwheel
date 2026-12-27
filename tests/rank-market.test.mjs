@@ -155,3 +155,43 @@ test("loan persistence survives refresh and rejects invalid debt fields",()=>{
  writeLoan(storage,l);assert.deepEqual(readLoan(storage),l);assert.equal(loanDebt(readLoan(storage)),5250);
  map.set(LOAN_KEY,JSON.stringify({...l,repaid:99999}));assert.throws(()=>readLoan(storage));
 });
+
+import {accrueLoan,loanStatus,DAY_MS} from "../shared/rank-market-core.mjs";
+test("new terms accrue simple daily interest only after completed 24h, cap at day seven",()=>{
+ const l=borrowChips(emptyLoan(),"100",now);
+ assert.equal(loanDebt(l,now+DAY_MS-1),10500);
+ assert.equal(loanDebt(l,now+DAY_MS),10600);
+ assert.equal(loanDebt(l,now+3*DAY_MS),10800);
+ assert.equal(loanDebt(l,now+7*DAY_MS),11200);
+ assert.equal(loanDebt(l,now+99*DAY_MS),11200);
+ assert.equal(loanStatus(l,now+7*DAY_MS-1).overdue,false);
+ assert.equal(loanStatus(l,now+7*DAY_MS).overdue,true);
+ const accrued=accrueLoan(l,now+7*DAY_MS);
+ assert.equal(accrueLoan(accrued,now),accrued);
+ assert.equal(loanDebt(accrued,now),11200);
+ assert.equal(loanStatus(accrued,now).overdue,true);
+});
+test("overdue loan blocks new purchases but permits selling and partial/full repayment",()=>{
+ const l=borrowChips(emptyLoan(),"100",now);
+ const p=buyPosition([],portfolioFixture(10),rows[0].id,"50",100,now,l);
+ const due=now+7*DAY_MS,market=portfolioFixture(9,due);
+ assert.throws(()=>buyPosition(p,market,rows[1].id,"1",100,due,l),/상환 기한/);
+ const sold=sellPosition(p,market,rows[0].id,due);
+ const partial=repayChips(l,"12",portfolioBalance(sold,100,l),due);
+ assert.equal(loanDebt(partial,due),10000);
+ assert.equal(loanStatus(partial,due).overdue,true);
+ const paid=repayChips(partial,"100",portfolioBalance(sold,100,partial),due);
+ assert.equal(loanDebt(paid,due),0);
+ assert.equal(paid.active,undefined);
+ assert.doesNotThrow(()=>buyPosition(sold,market,rows[1].id,"1",100,due,paid));
+});
+test("grandfather outstanding previous loans; partial repayment doesn't erase later interest or compound it",()=>{
+ const old={borrowed:10000,fees:500,repaid:2000};
+ assert.equal(loanDebt(old,now+100*DAY_MS),8500);
+ assert.equal(loanStatus(old,now+100*DAY_MS).legacy,true);
+ const l=borrowChips(emptyLoan(),"100",now);
+ const partial=repayChips(l,"50",20000,now+DAY_MS);
+ assert.equal(loanDebt(partial,now+7*DAY_MS),6200);
+ const paid=repayChips(partial,"62",15000,now+7*DAY_MS);
+ assert.equal(loanDebt(paid,now+365*DAY_MS),0);
+});
