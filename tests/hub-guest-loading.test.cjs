@@ -34,13 +34,17 @@ for(const blocked of [false,true]){
 async function publicCounts(){
  const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').match(/<script id="fw-public-count-fallback">([\s\S]*?)<\/script>/)[1];
  for(const scenario of ['denied','valid','invalid','existing']){
-  const total={textContent:scenario==='existing'?'9명':'—'},live={textContent:'—'},pending=[],calls=[];
-  const ctx={document:{getElementById:id=>id.includes('total')?total:live},AbortController,setTimeout:(fn,ms)=>{if(ms===8000)pending.push(fn);return 0},clearTimeout(){},fetch:async(url,options)=>{calls.push({url,options});return {ok:scenario!=='denied',json:async()=>({count:scenario==='invalid'?-1:1234})}}};
-  vm.runInNewContext(source,ctx);pending[0]();await new Promise(resolve=>setImmediate(resolve));
+  const total={textContent:scenario==='existing'?'9명':'—'},live={textContent:'—'},peak={textContent:scenario==='existing'?'12명':'—'},note={textContent:'모든 게임 포함 · Firebase 연결 중'},pending=[],calls=[];
+  const elements={'fw-total-visitor-count':total,'fw-live-count':live,'fw-live-peak':peak,'fw-live-note':note};
+  const ctx={document:{getElementById:id=>elements[id]},AbortController,setTimeout:(fn,ms)=>{if(ms===8000)pending.push(fn);return 0},clearTimeout(){},fetch:async(url,options)=>{calls.push({url,options});return {ok:scenario!=='denied',json:async()=>({count:scenario==='invalid'?-1:1234})}}};
+  vm.runInNewContext(source,ctx);await pending[0]();
   assert.equal(total.textContent,scenario==='existing'?'9명':scenario==='valid'?'1,234명':'조회 불가');
   assert.equal(live.textContent,['valid','existing'].includes(scenario)?'마지막 공개 집계 1,234명':'조회 불가');
-  assert(calls.every(c=>c.options.credentials==='omit'&&/publicVisitorCounts\/(total|live)\.json$/.test(c.url)));
-  if(scenario==='existing')assert.equal(calls.length,1);
+  assert.equal(peak.textContent,scenario==='existing'?'12명':scenario==='valid'?'1,234명':'조회 불가');
+  assert.match(note.textContent,/실시간 연결 지연/);
+  assert(calls.every(c=>c.options.credentials==='omit'&&/(publicVisitorCounts\/(total|live)|visitorStats\/livePeak)\.json$/.test(c.url)));
+  if(scenario!=='existing')assert.deepEqual(calls.map(c=>c.url.split('.com/')[1]).sort(),['formwheelV2/publicVisitorCounts/live.json','formwheelV2/publicVisitorCounts/total.json','formwheelV2/visitorStats/livePeak.json']);
+  if(scenario==='existing')assert.deepEqual(calls.map(c=>c.url.split('.com/')[1]),['formwheelV2/publicVisitorCounts/live.json']);
   console.log('PASS public counts',scenario);
  }
 }
