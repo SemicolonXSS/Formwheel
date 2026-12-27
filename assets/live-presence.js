@@ -523,6 +523,35 @@ async function loadName(uid){
 /* Dashboard filters are kept outside render so live Firebase updates don't reset them. */
 const visitorView={period:"all",sort:"newest",type:"all",query:"",page:0,dailyOpen:false,channelOpen:true};
 const VISITOR_PAGE_SIZE=15;
+const visitorTypes=[
+ ["all","전체"],["account","로그인 회원"],["repeat","재방문자"],
+ ["account-repeat","로그인 + 재방문"],["guest","게스트"],["unknown","미확인"]
+];
+const visitorKind=v=>v?.accountType==="account"?"account":v?.accountType==="guest"?"guest":"unknown";
+const visitorKindLabel=v=>({account:"로그인 회원",guest:"게스트",unknown:"계정 유형 미확인"})[visitorKind(v)];
+function visitorMatchesType(x,type){
+ const kind=visitorKind(x.v),repeat=x.visits>1;
+ switch(type){
+  case "all":return true;
+  case "repeat":return repeat;
+  case "account-repeat":return kind==="account"&&repeat;
+  default:return kind===type;
+ }
+}
+function visitorTypeControl(records,selected,onSelect){
+ const group=document.createElement("div");
+ group.id="fw-visitor-type-controls";group.setAttribute("role","group");group.setAttribute("aria-label","방문자 구분");
+ group.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0";
+ for(const [key,label] of visitorTypes){
+  const button=document.createElement("button"),active=key===selected;
+  button.type="button";button.dataset.visitorType=key;button.setAttribute("aria-pressed",String(active));
+  button.textContent=label+" ("+records.filter(x=>visitorMatchesType(x,key)).length.toLocaleString("ko-KR")+")";
+  button.style.cssText="font:inherit;font-size:12px;font-weight:650;min-height:44px;padding:8px 10px;border:1px solid "+(active?"#3439bd":"#ccd2e2")+";border-radius:10px;background:"+(active?"#3439bd":"#fff")+";color:"+(active?"#fff":"#3439bd")+";cursor:pointer;max-width:100%;white-space:normal";
+  button.onclick=()=>onSelect(key);
+  group.appendChild(button);
+ }
+ return group;
+}
 const kstDay=value=>{
  const n=Number(value);
  return Number.isFinite(n)&&n>0?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(n)):"";
@@ -663,7 +692,6 @@ function renderVisitorAdmin(){
  const toolbar=document.createElement("div");toolbar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0";
  function selector(aria,options,current,key){const s=document.createElement("select");s.setAttribute("aria-label",aria);s.style.cssText="font:inherit;font-size:12px;padding:9px;border:1px solid #ccd2e2;border-radius:9px;max-width:100%";options.forEach(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;s.appendChild(o)});s.value=current;s.onchange=()=>{visitorView[key]=s.value;visitorView.page=0;renderVisitorAdmin()};toolbar.appendChild(s);}
  selector("분석 기간",[["all","전체 기간"],["today","오늘"],["7d","최근 7일"],["30d","최근 30일"]],visitorView.period,"period");
- selector("방문자 구분",[["all","전체 유형"],["guest","게스트"],["account","로그인/기타"],["repeat","재방문 기록 있음"]],visitorView.type,"type");
  selector("정렬",[["newest","최근 최초 방문"],["recent","마지막 방문"],["duration","체류 시간"],["visits","방문 횟수"]],visitorView.sort,"sort");
  root.appendChild(toolbar);
  // Country data must come from a verified country-level collection pipeline.
@@ -709,7 +737,8 @@ function renderVisitorAdmin(){
   [["누적 방문자",all.length.toLocaleString("ko-KR")+"명"],[selectedPeriod+" 신규",newPeriod.length+"명"]],
   [[selectedPeriod+" 최근 활동",recentlySeen.length+"명"],["기존 방문자 활동",visitorView.period==="all"?"—":returned.length+"명"]],
   [["평균 누적 체류",formatDuration(all.length?totalMs/all.length:0)],["재방문 기록",all.filter(x=>x.visits>1).length+"명"]],
-  [["총 기록 세션",all.reduce((sum,x)=>sum+x.visits,0).toLocaleString("ko-KR")+"회"],["게스트",all.filter(x=>x.v.accountType==="guest").length+"명"]]
+  [["총 기록 세션",all.reduce((sum,x)=>sum+x.visits,0).toLocaleString("ko-KR")+"회"],["게스트",all.filter(x=>visitorKind(x.v)==="guest").length+"명"]],
+  [["로그인 회원 기록",all.filter(x=>visitorKind(x.v)==="account").length+"명"],["계정 유형 미확인",all.filter(x=>visitorKind(x.v)==="unknown").length+"명"]]
  ];
  rows.forEach((cells,i)=>{const tr=document.createElement("tr");cells.forEach(([name,value])=>{const td=document.createElement("td");td.style.cssText="padding:7px 8px;border-bottom:1px solid #e7eaf1;vertical-align:middle;width:50%";const nameEl=document.createElement("span");nameEl.style.cssText="font-size:11px;color:#687388;display:block";nameEl.textContent=name;const valueEl=document.createElement("strong");valueEl.style.cssText="font-size:14px;display:block;margin-top:2px";valueEl.textContent=value;td.append(nameEl,valueEl);tr.appendChild(td)});statsTable.appendChild(tr)});root.appendChild(statsTable);
  const goalTarget=10000;
@@ -735,8 +764,19 @@ function renderVisitorAdmin(){
  const more=document.createElement("details");const moreLabel=document.createElement("summary");moreLabel.textContent="나머지 프로젝트 "+Math.max(0,ranking.length-8)+"개";more.appendChild(moreLabel);
  ranking.forEach(([name,ms],i)=>{const line=document.createElement("div");line.style.cssText="padding:6px 0;border-bottom:1px solid #edf0f6";const bar=document.createElement("div");bar.style.cssText="height:5px;background:#e8eaf5;border-radius:5px;margin-top:4px;overflow:hidden";const fill=document.createElement("div");fill.style.cssText="height:100%;background:#6069dc;width:"+Math.max(1,ms/ranking[0][1]*100)+"%";bar.appendChild(fill);const caption=document.createElement("div");caption.textContent=(i+1)+". "+name+" · "+formatDuration(ms);line.append(caption,bar);(i<8?rankingEl:more).appendChild(line)});if(ranking.length>8)rankingEl.appendChild(more);root.appendChild(rankingEl);
  const header=document.createElement("strong");header.textContent="👥 개별 방문 기록";root.appendChild(header);
+ const periodRecords=all.filter(x=>visitorView.period==="all"||x.last>=start||x.first>=start);
+ const matchingQuery=periodRecords.filter(x=>!visitorView.query||x.uid.toLowerCase().includes(visitorView.query));
+ root.appendChild(visitorTypeControl(matchingQuery,visitorView.type,key=>{
+  const panel=root.closest("#presence-inspector"),scrollTop=panel?.scrollTop;
+  visitorView.type=key;visitorView.page=0;renderVisitorAdmin();
+  if(panel)panel.scrollTop=scrollTop;
+  root.querySelector('[data-visitor-type="'+key+'"]')?.focus({preventScroll:true});
+ }));
+ const filterHint=document.createElement("p");filterHint.style.cssText="font-size:11px;color:#687388;margin:5px 0";
+ filterHint.textContent="로그인 회원은 로그인 유형이 확인된 기록만, 재방문자는 2회 이상 추정 세션만 표시합니다. 필터는 개별 기록 및 방문 기록 CSV에 적용되며 위 전체 통계는 유지됩니다.";
+ root.appendChild(filterHint);
  const search=document.createElement("input");search.type="search";search.placeholder="UID 일부 검색 (관리용)";search.setAttribute("aria-label","방문자 검색");search.value=visitorView.query;search.style.cssText="display:block;box-sizing:border-box;width:100%;padding:10px;margin:9px 0;border:1px solid #ccd2e2;border-radius:10px;font:inherit;font-size:12px";search.onchange=()=>{visitorView.query=search.value.trim().toLowerCase();visitorView.page=0;renderVisitorAdmin()};root.appendChild(search);
- let filtered=all.filter(x=>visitorView.period==="all"||x.last>=start||x.first>=start).filter(x=>visitorView.type==="all"||(visitorView.type==="guest"?x.v.accountType==="guest":visitorView.type==="account"?x.v.accountType!=="guest":x.visits>1)).filter(x=>!visitorView.query||x.uid.toLowerCase().includes(visitorView.query));
+ let filtered=matchingQuery.filter(x=>visitorMatchesType(x,visitorView.type));
  const order=visitorView.sort==="recent"?"last":visitorView.sort==="duration"?"ms":visitorView.sort==="visits"?"visits":"first";filtered.sort((a,b)=>b[order]-a[order]);
 
  // Export the currently filtered records, across all pages. Do not export Firebase UIDs.
@@ -745,20 +785,21 @@ function renderVisitorAdmin(){
  function downloadCsv(filename,rows){const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  function exportButton(label,callback){const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="padding:10px 12px;border-radius:9px;background:#3439bd;color:white;border:0;font:inherit;font-size:12px;cursor:pointer";b.onclick=callback;exportBar.appendChild(b)}
  const dayGroups=new Map();
- for(const x of all){const day=kstDay(x.first)||"날짜 미상";const v=dayGroups.get(day)||{newCount:0,guest:0,account:0};v.newCount++;if(x.v.accountType==="guest")v.guest++;else v.account++;dayGroups.set(day,v)}
- exportButton("⬇ 방문 기록 CSV",()=>downloadCsv("formwheel-visitors-"+today+".csv",[["번호","계정 유형","최초 방문 (KST)","최근 방문 (KST)","추정 방문 횟수","재방문 횟수","누적 체류 (초)","프로젝트별 체류 (초)"],...filtered.map((x,i)=>[i+1,x.v.accountType==="guest"?"게스트":"로그인/기타",displayWhen(x.first),displayWhen(x.last),x.visits,Math.max(0,x.visits-1),Math.round(x.ms/1000),Object.entries(x.projects).map(([p,ms])=>p+":"+Math.round(safeNumber(ms)/1000)).join(" | ")])]));
+ for(const x of all){const day=kstDay(x.first)||"날짜 미상";const v=dayGroups.get(day)||{newCount:0,guest:0,account:0,unknown:0};v.newCount++;v[visitorKind(x.v)]++;dayGroups.set(day,v)}
+ exportButton("⬇ 방문 기록 CSV",()=>downloadCsv("formwheel-visitors-"+today+".csv",[["번호","계정 유형","최초 방문 (KST)","최근 방문 (KST)","추정 방문 횟수","재방문 횟수","누적 체류 (초)","프로젝트별 체류 (초)"],...filtered.map((x,i)=>[i+1,visitorKindLabel(x.v),displayWhen(x.first),displayWhen(x.last),x.visits,Math.max(0,x.visits-1),Math.round(x.ms/1000),Object.entries(x.projects).map(([p,ms])=>p+":"+Math.round(safeNumber(ms)/1000)).join(" | ")])]));
  exportButton("⬇ 유입 경로 CSV",()=>downloadCsv("formwheel-sources-"+today+".csv",[["유입 경로","고유 방문자 수"],...[...channelCounts].sort((a,b)=>b[1]-a[1]).map(([channel,count])=>[channelNames[channel]||channel,count])]));
- exportButton("⬇ 일별 신규 방문 CSV",()=>downloadCsv("formwheel-daily-"+today+".csv",[["날짜 (KST)","신규 UID","게스트","로그인/기타"],...[...dayGroups].sort((a,b)=>a[0].localeCompare(b[0])).map(([d,v])=>[d,v.newCount,v.guest,v.account])]));
+ exportButton("⬇ 일별 신규 방문 CSV",()=>downloadCsv("formwheel-daily-"+today+".csv",[["날짜 (KST)","신규 UID","게스트","로그인 회원","미확인"],...[...dayGroups].sort((a,b)=>a[0].localeCompare(b[0])).map(([d,v])=>[d,v.newCount,v.guest,v.account,v.unknown])]));
  root.appendChild(exportBar);
  const daily=document.createElement("details");daily.id="fw-daily-trend";daily.open=visitorView.dailyOpen;daily.style.cssText="margin:12px 0;padding:10px;border:1px solid #e7eaf1;border-radius:10px";
  const dailyHead=document.createElement("summary");dailyHead.textContent="📅 날짜별 신규 방문 추이 ("+dayGroups.size+"일)";dailyHead.style.cursor="pointer";dailyHead.addEventListener("click",event=>{event.preventDefault();visitorView.dailyOpen=!daily.open;daily.open=visitorView.dailyOpen});daily.appendChild(dailyHead);
  const dailyList=document.createElement("div");dailyList.style.cssText="max-height:210px;overflow:auto;font-size:12px;margin-top:8px";
- [...dayGroups].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([d,v])=>{const p=document.createElement("p");p.textContent=d+" · 신규 "+v.newCount+"명 (게스트 "+v.guest+" / 로그인·기타 "+v.account+")";dailyList.appendChild(p)});daily.appendChild(dailyList);root.appendChild(daily);
+ [...dayGroups].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([d,v])=>{const p=document.createElement("p");p.textContent=d+" · 신규 "+v.newCount+"명 (게스트 "+v.guest+" / 로그인 "+v.account+" / 미확인 "+v.unknown+")";dailyList.appendChild(p)});daily.appendChild(dailyList);root.appendChild(daily);
  const pageCount=Math.max(1,Math.ceil(filtered.length/VISITOR_PAGE_SIZE));visitorView.page=Math.min(visitorView.page,pageCount-1);
- const summary=document.createElement("p");summary.style.cssText="font-size:11px;color:#687388";summary.textContent="조건에 맞는 방문자 "+filtered.length+"명 · "+(visitorView.page+1)+"/"+pageCount+" 페이지";root.appendChild(summary);
+ const summary=document.createElement("p");summary.style.cssText="font-size:11px;color:#687388";summary.setAttribute("role","status");summary.textContent="조건에 맞는 방문자 "+filtered.length+"명 · "+(visitorView.page+1)+"/"+pageCount+" 페이지";root.appendChild(summary);
+ if(!filtered.length){const empty=document.createElement("p");empty.textContent="조건에 맞는 방문 기록이 없습니다.";root.appendChild(empty);}
  for(const [index,x] of filtered.slice(visitorView.page*VISITOR_PAGE_SIZE,(visitorView.page+1)*VISITOR_PAGE_SIZE).entries()){
   const item=document.createElement("details");item.style.cssText="padding:9px 0;border-top:1px solid #e7eaf1;font-size:12px";
-  const head=document.createElement("summary");head.style.cssText="cursor:pointer;line-height:1.7";head.textContent=(visitorView.page*VISITOR_PAGE_SIZE+index+1)+". "+(x.v.accountType==="guest"?"게스트":"로그인/기타")+(x.uid===auth.currentUser?.uid?" (내 계정)":"")+" · "+displayWhen(x.first)+" · "+formatDuration(x.ms);item.appendChild(head);
+  const head=document.createElement("summary");head.style.cssText="cursor:pointer;line-height:1.7";head.textContent=(visitorView.page*VISITOR_PAGE_SIZE+index+1)+". "+(visitorKindLabel(x.v))+(x.uid===auth.currentUser?.uid?" (내 계정)":"")+" · "+displayWhen(x.first)+" · "+formatDuration(x.ms);item.appendChild(head);
   const detail=document.createElement("div");detail.style.cssText="padding:7px 10px;line-height:1.8;color:#526079;overflow-wrap:anywhere";
   const projectList=Object.entries(x.projects).filter(([,ms])=>safeNumber(ms)>0).sort((a,b)=>safeNumber(b[1])-safeNumber(a[1])).map(([name,ms])=>name+" "+formatDuration(safeNumber(ms))).join(" / ");
   detail.textContent="마지막 방문: "+displayWhen(x.last)+" · 세션 추정 "+x.visits+"회 · 재방문 "+(x.visits-1)+"회 · 누적 접속 "+formatDuration(x.ms)+" · 프로젝트: "+(projectList||"기록 없음")+" · 식별자(일부): "+x.uid.slice(0,8)+"…";item.appendChild(detail);root.appendChild(item);
