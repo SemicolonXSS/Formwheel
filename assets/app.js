@@ -54,7 +54,7 @@ const projects = [
   {"name":"PLAY PASSPORT","keywords":"플레이 패스포트 여권 도장 활동 플레이패스포트 수집","icon":"🛂","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"플레이 기록과 탐험의 흔적을 모으는 패스포트.","url":"https://semicolonxss.github.io/Formwheel/passport.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"명예의 전당","keywords":"명예의전당 기록 업적 랭킹 순위","icon":"🏆","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"Formwheel의 기록과 영예를 살펴보는 명예의 전당.","url":"https://semicolonxss.github.io/Formwheel/hall-of-fame.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"AFTERBEAT","keywords":"Afterbeat 애프터비트 에프터비트 리듬게임 음악 건반 탭 홀드 플릭 rhythm 박자 타이밍","icon":"🎵","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"4레인에서 탭·홀드·플릭으로 연주하는 리듬게임. 오리지널 12곡과 EASY부터 IMPOSSIBLE까지 6단계 난이도를 즐겨보세요.","url":"https://semicolonxss.github.io/Formwheel/afterbeat.html","addedAt":"2026-11-20T00:00:00Z","recent":true},
-  {name:"Workshop",keywords:"작품 만들기 창작 워크숍 공유 제작 메이커 workshop 워크샵",icon:"🎨",className:"orange",category:"create",mode:"solo",connection:"online",difficulty:"쉬움",description:"Formwheel Workshop에서 나만의 작품을 만들어 보세요.",url:"https://semicolonxss.github.io/Formwheel/workshop/",addedAt:"2026-11-19T00:00:00Z",recent:true},
+  {name:"Workshop",keywords:"작품 만들기 창작 워크숍 공유 제작 메이커 Maker Studio 메이커 스튜디오 workshop 워크샵",icon:"🎨",className:"orange",category:"create",mode:"solo",connection:"online",difficulty:"쉬움",description:"Formwheel Workshop에서 나만의 작품을 만들어 보세요.",url:"https://semicolonxss.github.io/Formwheel/workshop/",addedAt:"2026-11-19T00:00:00Z",recent:true},
   {"name":"Typing Lab","keywords":"타자연습 한글 영어 타수 정확도 타이핑 연습 typing speed CPM keyboard 키보드","icon":"⌨️","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"한국어·영어 타자연습과 URL·Python·HTML·Java 코드 반복 입력! 직접 쓴 문장, 타수·정확도·최고 기록도 지원.","url":"https://semicolonxss.github.io/Formwheel/typing.html","addedAt":"2026-11-18T00:00:00Z","recent":true},
   {"name":"CITY TYCOON","keywords":"Formwheel tycoon city 도시 타이쿤 경영 건설 자동수익 업그레이드 오프라인 시티타이쿤 도시경영","icon":"🏙️","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"쉬움","description":"노점에서 시작해 카페·공장·스카이 타워까지 키우는 도시 경영 게임! 자동 수익·광고·오프라인 수익·자동 저장 지원.","url":"https://semicolonxss.github.io/Formwheel/tycoon/","addedAt":"2026-11-17T03:51:00Z","recent":true},
   {"name":"RULETORY","keywords":"Formwheel Ruletory 룰토리 공장 자동화 규칙 변경 컨베이어 물류 저장고 샌드박스 생산","icon":"🏭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"규칙을 바꾸며 공장을 건설하고 컨베이어로 물품을 저장고까지 운반하는 자동화 샌드박스.","url":"https://semicolonxss.github.io/Formwheel_Ruletory/","addedAt":"2026-11-17T00:00:00Z","recent":true},
@@ -292,7 +292,7 @@ const projects = [
   },
 
   {
-    name:"AQS",keywords:"업적 퀘스트 비밀 achievement quest Spotlight 스포트라이트 추천 PROJECT RUSH 프로젝트러시 프로젝트 러시 탐험 미션",
+    name:"AQS",keywords:"업적 퀘스트 비밀 achievement quest Quest 퀘스트 일일 탐험 미션 Spotlight 스포트라이트 추천 PROJECT RUSH 프로젝트러시 프로젝트 러시 탐험 미션",
     icon:"🏆",
     className:"purple",
     category:"tool",
@@ -625,7 +625,10 @@ const projects = [
     url:"https://semicolonxss.github.io/Formwheel_Risk/",
     addedAt:"2026-09-10T04:38:03Z",
     recent:false
-  }
+  },
+
+  // Restored standalone public pages; no new ranked/DAILY PICK or Awards eligibility.
+  {"name":"CHAOS HOLD'EM","keywords":"Holdem 홀덤 카드 족보 연습 텍사스 홀덤","icon":"🃏","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"봇과 카드 족보를 연습하는 무료 카드 시뮬레이션. 실제 돈이나 구매 기능 없이 연습용 포인트만 사용합니다.","url":"https://semicolonxss.github.io/Formwheel/holdem.html","addedAt":"2026-12-27T03:42:37Z","recent":true,"rankExcluded":true},
 
 ];
 
@@ -962,7 +965,7 @@ function formRankBuildView(at=Date.now()){
   const fresh=formRankSnapshot&&at-formRankSnapshot.updatedAt<=3600000&&formRankSnapshot.league?.day===day;
   const league=fresh?formRankSnapshot.league:null;
   const previous=[2,3,4].includes(league?.model)&&league.previous?.model===league.model&&league.previous.day===day-1?league.previous:null;
-  const makeRows=(time,pickSet,signals,history=false,model=4)=>projects.filter(project=>!project.mergedInto&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
+  const makeRows=(time,pickSet,signals,history=false,model=4)=>projects.filter(project=>!project.mergedInto&&!project.rankExcluded&&(!history||!Number.isFinite(Date.parse(project.addedAt))||Date.parse(project.addedAt)<=time)).map(project=>({
     project,...formRankEvaluate(project,time,pickSet,signals,model)
   }));
   const assignRanks=rows=>new Map(formRankAssignRanks(rows).map(row=>[row.project.url,row]));
@@ -1724,7 +1727,7 @@ function dailyPick(projects,warnings,day,book=formRankSnapshot?.picks,signals=fo
  const seen=new Set(),eligible=[],last=pickLastDays(book);
  for(const p of projects){
   const id=formRankKey(p);
-  if(!id||seen.has(id)||p.mergedInto||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
+  if(!id||seen.has(id)||p.mergedInto||p.rankExcluded||Object.hasOwn(warnings,p.name)||p.name==="Rapid 2.0"||p.underConstruction||p.maintenance)continue;
   if(!["game","create","tool"].includes(p.category))continue;
   seen.add(id);
   const count=Number.isSafeInteger(book?.counts?.[id])?Math.max(0,book.counts[id]):0;

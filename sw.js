@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v13-offline-20261227";
+const CACHE = "formwheel-hub-v14-catalog-20261227";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",

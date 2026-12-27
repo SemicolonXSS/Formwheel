@@ -76,6 +76,21 @@ for (const [index, project] of projects.entries()) {
   if (file) assert(fs.existsSync(file), prefix + 'local project file missing: ' + path.relative(root, file));
 }
 
+// This live standalone page was previously missing despite being in the sitemap.
+const restored = ['holdem.html'];
+const fallbackCatalog = fs.readFileSync(path.join(root, 'catalogue.html'), 'utf8');
+for (const route of restored) {
+  const href = 'https://semicolonxss.github.io/Formwheel/' + route;
+  const project = projects.find(p => p.url === href);
+  assert(project && !project.mergedInto, 'Standalone public project missing from Hub: ' + route);
+  assert(project.rankExcluded === true, 'Unverified rank integration: ' + route);
+  assert(fallbackCatalog.includes('href="' + href + '"'), 'Fallback catalog missing: ' + route);
+}
+// The owner confirmed Duck is retired; a surviving historical page is not an active project.
+assert(!projects.some(p => /\/duck\.html$/i.test(p.url)), 'Retired Duck must not reappear in the Hub');
+assert(!fallbackCatalog.includes('href="https://semicolonxss.github.io/Formwheel/duck.html"'), 'Retired Duck must not reappear in the fallback catalog');
+assert(!projects.some(p => /\/quest\.html$/i.test(p.url) && !p.mergedInto), 'Quest is integrated into AQS');
+assert(!projects.some(p => /\/(?:maker\/|world\.html)$/i.test(p.url) && !p.mergedInto), 'Do not duplicate existing Workshop or FORM WORLD discovery');
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 assert(sitemapUrls.length > 0, 'Empty sitemap');

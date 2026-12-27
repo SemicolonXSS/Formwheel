@@ -436,6 +436,11 @@
       "name": "Risk",
       "category": "game",
       "url": "https://semicolonxss.github.io/Formwheel_Risk/"
+    },
+    {
+      "name": "CHAOS HOLD'EM",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/holdem.html"
     }
   ]
 }

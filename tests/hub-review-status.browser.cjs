@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
   const read=()=>page.locator('#cards>.card:visible').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,notice:c.querySelector('[role=note]')?.textContent||''})));
   let rows=await read();
-  assert.equal(rows.length,71);
+  assert.equal(rows.length,72);
   const red=['Risk','GCrown','Time','Chat','Dice Duel','Fate','Quiz','Spy','Wheel Battle','Vault','Piano'];
   const teal=['PVP','Scribble','Music'];
   for(const name of red)assert.ok(rows.find(a=>a.name===name)?.notice.includes('수정 필요'),name);
@@ -28,8 +28,29 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   if(!await filter.isVisible())await page.locator('#fw-filter-toggle').click();
   await filter.selectOption('red');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),red.sort());
   await filter.selectOption('test');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),teal.sort());
-  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,57);
-  await filter.selectOption('all');assert.equal((await read()).length,71);
+  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,58);
+  await filter.selectOption('all');assert.equal((await read()).length,72);
+  const restored=[["Holdem","CHAOS HOLD'EM","holdem.html","game"]];
+  const search=page.locator('#search');
+  for(const [query,name,route,category] of restored){
+   await page.locator('#fw-horizon-nav [data-horizon-view="'+category+'"]').click();
+   const card=page.locator('#cards>.card').filter({has:page.getByRole('heading',{name,exact:true})});
+   await card.waitFor({state:'visible'});
+   await search.fill(query);
+   await card.waitFor({state:'visible'});
+   assert.equal(await card.locator('a.fw-card-keywords').getAttribute('href'),'https://semicolonxss.github.io/Formwheel/'+route);
+   await search.fill('');
+  }
+  // Quick launcher must discover the restored game by its plain-text spelling.
+  await page.locator('#fw-command-open').click();
+  await page.locator('.fw-command-search').fill('Holdem');
+  assert.equal(await page.locator('.fw-command-result').filter({hasText:"CHAOS HOLD'EM"}).count(),1);
+  await page.locator('.fw-command-search').fill('FORM WORLD');
+  assert.equal(await page.locator('.fw-command-result').filter({hasText:'FORM WORLD'}).count(),1);
+  await page.locator('.fw-command-search').fill('Maker Studio');
+  assert.equal(await page.locator('.fw-command-result').filter({hasText:'Maker Studio'}).count(),1);
+  await page.keyboard.press('Escape');
+  console.log('PASS restored catalog search, categories, links, quick launcher',width);
   console.log('PASS status badges and filters',width);assert.deepEqual(errors,[]);await context.close();
  }
  }finally{await browser.close();}

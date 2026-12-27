@@ -66,7 +66,7 @@ const ctx=vm.createContext({URL,Date,escapeHTML:s=>String(s)});
 vm.runInContext(catalog+"\n"+warning+"\n"+maturity+"\n"+ranking+"\n"+daily,ctx);
 const evalIn=s=>vm.runInContext(s,ctx);
 ctx.now=now;
-assert.equal(evalIn("formRankBuildView(now).size"),evalIn("projects.filter(p=>!p.mergedInto).length"));
+assert.equal(evalIn("formRankBuildView(now).size"),evalIn("projects.filter(p=>!p.mergedInto&&!p.rankExcluded).length"));
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{}).score"),100);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Map([['https://semicolonxss.github.io/Formwheel/escape.html',{today:3}]]),{escape:{updatedAt:now-1000,points:{growth:4,live:12}}}).score"),123);
 assert.equal(evalIn("formRankEvaluate({url:'https://semicolonxss.github.io/Formwheel/escape.html'},now,new Set(),{escape:{updatedAt:now-61*86400000}}).score"),94);
@@ -79,6 +79,10 @@ assert.ok(evalIn("formRankCard(projects[0]).includes('aria-haspopup=\"dialog\"')
 assert.ok(evalIn("!formRankCard(projects[0]).includes('<summary')"));
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{}).score"),100);
 assert.equal(evalIn("formRankEvaluate({name:'TWO',url:'https://semicolonxss.github.io/Formwheel/two.html'},now,new Set(),{two:{points:{weekUsers:18,returning:18,live:18,weekly:8,sessions:3,growth:-2}}}).score"),163);
+// Newly discoverable standalone pages must not change existing ranked cards or daily picks.
+assert.equal(evalIn("projects.filter(p=>p.rankExcluded&&!p.mergedInto).length"),1);
+assert.ok(evalIn("projects.filter(p=>p.rankExcluded).every(p=>!formRankBuildView(now).has(p.url)&&!formRankKey(p))"));
+assert.ok(evalIn("dailyPick(projects,constructionWarnings,kstDay(now)).every(p=>!p.rankExcluded)"));
 // Button was retired from the Hub; historical visit data may still exist.
 assert.ok(evalIn("!projects.some(p=>p.name==='Button'||formRankKey(p)==='button')"),"Retired Button must not appear in the active catalog");
 assert.equal(evalIn("Object.hasOwn(constructionWarnings,'Button')"),false,"Retired Button must not carry an active review notice");
@@ -183,7 +187,7 @@ console.log("FormRank tie criteria, competition ranks, Rank Lab and prior-day re
 assert.equal(evalIn("delete dayTwo.previous;formRankSnapshot.picks=dayTwo;[...formRankBuildView(nextAt).values()].every(r=>r.rankDelta===null)"),true);
 // Exercise the Hub's actual sort statement with a reversed input and compare rank tiers.
 const hubSort=hub.match(/if \(sortElement.value === "formrank"\) \{\s*list\.sort\(.*?\);\s*\}/s)[0];
-assert.equal(evalIn("formRankView=formRankBuildView(nextAt);var sortElement={value:'formrank'},list=projects.filter(p=>!p.mergedInto).reverse();"+hubSort+";list.every((p,i)=>i===0||formRankView.get(list[i-1].url).displayOrder<formRankView.get(p.url).displayOrder)"),true);
+assert.equal(evalIn("formRankView=formRankBuildView(nextAt);var sortElement={value:'formrank'},list=projects.filter(p=>!p.mergedInto).reverse();"+hubSort+";list.filter(p=>!p.rankExcluded).every((p,i,ranked)=>i===0||formRankView.get(ranked[i-1].url).displayOrder<formRankView.get(p.url).displayOrder)&&list.slice(-1).every(p=>p.rankExcluded)"),true);
 
 // Swapping display keys moves only the fully tied projects, without changing rank numbers.
 assert.equal(evalIn("formRankDisplayKeys.set('A',0.1);formRankDisplayKeys.set('A2',0.9);JSON.stringify(formRankAssignRanks(fixture).slice(1,3).map(r=>[r.project.name,r.rank]))"),JSON.stringify([["A",2],["A2",2]]));

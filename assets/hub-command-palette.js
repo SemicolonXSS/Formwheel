@@ -63,6 +63,8 @@
       {name:'프로젝트 전체 보기',detail:'허브 프로젝트 목록으로 이동',action:focusCatalog},
       {name:'프로젝트 검색',detail:'기존 검색창에서 필터 검색',action:focusCatalog},
       {name:'설정',detail:'Formwheel 허브 설정 열기',action:()=>{const button=document.getElementById('fw-settings-button');if(button?.getAttribute('aria-expanded')!=='true')button?.click();}},
+      {name:'FORM WORLD',detail:'분기형 탐험·미션 지도',keywords:'폼월드 월드 모험 탐험',url:'./world.html'},
+      {name:'Maker Studio',detail:'Workshop 게임 제작 도구',keywords:'메이커 스튜디오 게임 만들기',url:'./maker/'},
       {name:'명예의 전당',detail:'업적과 기록',url:'./hall-of-fame.html'},
       {name:'GLITCH DETECTOR',detail:'FW12 오류 진단 및 해결 가이드',url:'./glitch-detector.html'},
       {name:'더보기',detail:'Formwheel 서비스 메뉴',url:'./more.html'}
