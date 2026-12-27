@@ -1,6 +1,6 @@
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords} from "../shared/parking-core.mjs?v=20261223-traits";
-import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261223-traits";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates} from "../shared/parking-core.mjs?v=20261227-timing";
+import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261227-timing";
 import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
 import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord,targetLocked,shiftGateHint} from "../shared/parking-shift.mjs?v=20261227-wide-suv";
 let shift=null,shiftNote="";
@@ -17,6 +17,7 @@ const replay=playback.panel($("result").parentElement,{
   const rect=(r,fill,stroke)=>{c.save();c.translate(r.x,r.y);c.rotate(r.a);c.fillStyle=fill;c.strokeStyle=stroke;c.lineWidth=2;c.fillRect(-r.length/2,-r.width/2,r.length,r.width);c.strokeRect(-r.length/2,-r.width/2,r.length,r.width);c.restore()};
   rect(meta.stage.target,"#2d5e55","#58f2c5");
   meta.stage.obstacles.forEach(o=>rect(o,"#81949b","#bac9ca"));
+  movingWallStates(meta.stage,car.elapsed).forEach(o=>rect(o,o.status==="open"?"#357e65":"#b26940","#ffdf9e"));
   c.strokeStyle="#58f2c5";c.lineWidth=3;c.beginPath();frames.forEach(({state:p},i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();
   rect(car,car.hits?"#ff997b":meta.color,"#fff");
  },
@@ -155,7 +156,7 @@ function startDemo(){
  demo={state:initialState(stage),gear:1,status:"AI가 정답을 탐색 중…",inputs:null,done:false};
  setDemoControls(true);
  try{
-  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261223-traits",{type:"module"});
+  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261227-timing",{type:"module"});
   demoWorker=worker;
   const fail=message=>{if(demoWorker!==worker)return;stopDemo();demoNotice=message};
   worker.onmessage=({data})=>{
@@ -197,6 +198,11 @@ function updateHud(){
  else if(performance.now()<collisionUntil)setStatus("충돌! 같은 코스에서 즉시 다시 시작합니다.");
  else if(state.specialAt!=null&&state.elapsed-state.specialAt<1.1)setStatus(vehicle.trait==="wall-bounce"?"고카트 · 벽 반사!": "트랙터 · 벽 충돌 방어 사용");
  else if(demoNotice)setStatus(demoNotice);
+ else if(stage.timing&&!parked(state,stage,state.speed)){
+  const walls=movingWallStates(stage,state.elapsed),states={closed:"닫힘",opening:"열리는 중",open:"열림",closing:"닫히는 중"};
+  const ahead=walls.filter(w=>state.y+vehicle.length/2>=w.y-9);
+  setStatus(ahead.length?"타이밍 · "+ahead.map(w=>"문 "+w.label+" "+states[w.status]+" "+Math.ceil(w.remaining)+"초").join(" / ")+" · 안전한 순간에 통과":"문 통과 완료 · 주차칸에 정차");
+ }
  else if(parked(state,stage,state.speed))setStatus("좋아요! 정차 상태를 잠깐 유지하세요.");
  else setStatus((vehicle.traitLabel?vehicle.name+" · "+vehicle.traitLabel+(vehicle.trait==="wall-shield"?(state.wallShieldUsed?" (사용 완료)":" (1회 남음)"):"")+" · ":"")+stage.name+" · 민트색 구역에 화살표 방향으로 정차");
 }
@@ -377,6 +383,19 @@ function draw(stateToDraw=state){
  shape(stage.target,state.hold>0?"#357e65":"#2d5e55","#58f2c5");
  ctx.save();ctx.translate(stage.target.x,stage.target.y);ctx.rotate(stage.target.a);ctx.strokeStyle="#6affd6";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(5,-9);ctx.moveTo(14,0);ctx.lineTo(5,9);ctx.stroke();ctx.restore();
  stage.obstacles.forEach((o,i)=>{if(!stage.maze&&i<2)drawCar(o,i===0?"#8d9da8":"#d4b296");else shape(o,"#697c7e","#b8c5c0")});
+ if(stage.timing){
+  movingWallStates(stage,state.elapsed).forEach((w,i)=>{
+   const gate=stage.movingWalls[i].closed,isOpen=w.status==="open",moving=w.status==="opening"||w.status==="closing";
+   ctx.save();ctx.setLineDash([8,6]);ctx.lineWidth=3;ctx.strokeStyle=isOpen?"#72f3bd":"#ffbd79";
+   ctx.strokeRect(gate.x-gate.length/2,gate.y-gate.width/2-3,gate.length,gate.width+6);ctx.restore();
+   shape(w,isOpen?"#357e65":moving?"#c58b36":"#9d513c",isOpen?"#9dffd6":"#ffe0a3");
+   ctx.save();ctx.translate(w.x,w.y);ctx.strokeStyle="#ffdd9d";ctx.lineWidth=3;
+   for(let x=-w.length/2+7;x<w.length/2-4;x+=17){ctx.beginPath();ctx.moveTo(x-4,w.width/2-2);ctx.lineTo(x+4,-w.width/2+2);ctx.stroke()}
+   ctx.restore();
+   ctx.save();ctx.font="bold 16px system-ui";ctx.textAlign="center";ctx.fillStyle=isOpen?"#b1ffdc":"#ffe7b7";
+   ctx.fillText("문 "+w.label+" · "+(isOpen?"열림":w.status==="closed"?"닫힘":w.status==="opening"?"열리는 중":"닫히는 중")+" "+Math.ceil(w.remaining)+"초",gate.x,gate.y-17);ctx.restore();
+  });
+ }
  drawCar(state,vehicle.color,true);
  if(state.contact){ctx.strokeStyle="#ffaf76";ctx.lineWidth=3;const c=corners(state);ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}
  ctx.fillStyle="#d6ece6";ctx.font="bold 17px system-ui";ctx.fillText(stage.name+"  /  "+vehicle.name,22,34);
@@ -499,7 +518,10 @@ $("mode").onchange=()=>reset(true);$("stage").onchange=()=>reset(true);$("vehicl
 $("next").onclick=advance;
 // Optional deep link for a specific SHIFT stage; existing default stays unchanged.
 const initialQuery=new URLSearchParams(location.search);
-if(initialQuery.get("mode")==="shift"){
+if(initialQuery.get("mode")==="stage"){
+ const selected=Number(initialQuery.get("stage"));
+ if(Number.isInteger(selected)&&selected>=1&&selected<=STAGES.length)$("stage").value=String(selected-1);
+}else if(initialQuery.get("mode")==="shift"){
  $("mode").value="shift";
  const selected=Number(initialQuery.get("stage"));
  if(Number.isInteger(selected)&&selected>=1&&selected<=SHIFT_STAGES.length)$("shiftStage").value=String(selected-1);

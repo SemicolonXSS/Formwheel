@@ -1,6 +1,6 @@
 // Arcade game only: search stopped keyboard-input sequences, then replay the
 // original 120 Hz physics to reject every candidate with a collision.
-import {WIDTH,HEIGHT,initialState,step,parked} from "./parking-core.mjs?v=20261223-traits";
+import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates} from "./parking-core.mjs?v=20261227-timing";
 export const TICK=1/120, SETTLE=60;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const SUV_EXAMPLE=[[1,0,100,34],[1,-1,68,24],[1,0,140,42],[1,0,140,42],[1,1,24,9],[-1,-1,140,31],[-1,0,100,31],[-1,1,40,14],[1,-1,24,9],[1,-1,40,14],[-1,1,40,14],[1,-1,40,14],[-1,1,40,14],[-1,1,24,9],[1,-1,40,14]];
@@ -57,7 +57,55 @@ class Heap{
  push(x){const a=this.a;let i=a.length;a.push(x);while(i){const j=(i-1)>>1;if(a[j].f<=x.f)break;a[i]=a[j];i=j}a[i]=x}
  pop(){const a=this.a,r=a[0],x=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let j=i*2+1;if(j+1<a.length&&a[j+1].f<a[j].f)j++;if(a[j].f>=x.f)break;a[i]=a[j];i=j}a[i]=x}return r}
 }
+// Timing stages have a deterministic straight safe lane through their
+// staggered openings. Generate real gas/brake/wait controls against the same
+// clock used by the moving walls; verify the entire path before displaying it.
+function solveTiming(stage,vehicle){
+ let state=initialState(stage),path=[],visited=0;
+ const driveControl=(from,control)=>{
+  let x=from;const [gear,steer,gasTicks,brakeTicks]=control;
+  for(let i=0;i<SETTLE;i++)x=step(x,stage,vehicle,{gear,steer},TICK);
+  for(let i=0;i<gasTicks;i++)x=step(x,stage,vehicle,{gear,steer,gas:true},TICK);
+  for(let i=0;i<brakeTicks;i++)x=step(x,stage,vehicle,{gear,steer,brake:vehicle.trait!=="brake-lock"},TICK);
+  return x;
+ };
+ const moveTo=y=>{
+  const decel=vehicle.trait==="brake-lock"?145:310,distance=state.y-y;
+  const measure=n=>{
+   let speed=0,d=0,b=0;
+   for(let f=0;f<n;f++){speed=Math.min(vehicle.max,speed+105*TICK);d+=speed*TICK}
+   while(speed>.01){speed=Math.max(0,speed-decel*TICK);d+=speed*TICK;b++}
+   return {d,b};
+  };
+  let lo=0,hi=1200;
+  while(measure(hi).d<distance)hi*=2;
+  while(lo+1<hi){const mid=(lo+hi)>>1;if(measure(mid).d<distance)lo=mid;else hi=mid}
+  const n=Math.abs(measure(hi).d-distance)<Math.abs(measure(lo).d-distance)?hi:lo;
+  const control=[1,0,n,measure(n).b];
+  state=driveControl(state,control);path.push(control);visited++;
+  return !state.hits&&!state.bounces&&!state.wallShieldUsed;
+ };
+ const walls=stage.movingWalls;
+ // Approach the first shutter while staying entirely outside its footprint.
+ if(!moveTo(walls[0].closed.y+vehicle.length/2+walls[0].closed.width/2+12))return {path:null,visited};
+ for(let i=0;i<walls.length;i++){
+  const w=walls[i],next=walls[i+1];
+  let wait=null;
+  const maxWait=Math.ceil((w.closedFor+2*w.moveFor+w.openFor+1)/TICK);
+  for(let frames=0;frames<=maxWait;frames++){
+   if(frames>0&&frames<SETTLE)continue;
+   const phase=movingWallStates(stage,state.elapsed+(frames+SETTLE)*TICK)[i];
+   if(phase.status==="open"&&phase.remaining>=Math.min(w.openFor-.05,3.85)){wait=frames;break}
+  }
+  if(wait===null)return {path:null,visited};
+  if(wait>=SETTLE){const control=[1,0,0,wait-SETTLE];state=driveControl(state,control);path.push(control);visited++;if(state.hits)return {path:null,visited}}
+  const y=next?(w.closed.y+next.closed.y)/2:stage.target.y;
+  if(!moveTo(y))return {path:null,visited};
+ }
+ return {path:verifyPath(stage,vehicle,path)?path:null,visited};
+}
 export function solveParking(stage,vehicle,{maxNodes=24000,maxMs=12000,onProgress=()=>{}}={}){
+ if(stage.timing)return solveTiming(stage,vehicle);
  const example=stage.index===6&&EXTREME_EXAMPLES.get(vehicle.name);
  if(example&&verifyPath(stage,vehicle,example))return {path:example,visited:0};
  const t=stage.target,coll=collisionTest(stage,vehicle);

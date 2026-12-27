@@ -53,7 +53,9 @@ const EXTRA_STAGES=[
 export const LEGACY_STAGE_COUNT=7;
 const MAZE_NAMES=["미로 1 · S자 갈림길","미로 2 · 역방향 S자","미로 3 · 교차 통로","미로 4 · 지하 갈림길","미로 5 · U자 막다른 길","미로 6 · 후진 미로"];
 export const MAZE_START=LEGACY_STAGE_COUNT+EXTRA_STAGES.length;
-export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES];
+export const TIMING_START=MAZE_START+MAZE_NAMES.length;
+const TIMING_NAMES=["타이밍 1 · 이동 셔터","타이밍 2 · 더블 셔터","타이밍 3 · 엇갈린 게이트"];
+export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES,...TIMING_NAMES];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const rect=(x,y,length,width,a=0)=>({x,y,length,width,a});
@@ -166,8 +168,44 @@ export function chooseParkingRound({mode,index,vehicleChoice,day,previous,newRou
  }
  return {mode,index,vehicleIndex,vehicleChoice,seed,runKey};
 }
+// Periodic moving walls use the same deterministic 120 Hz simulation clock
+// as the car. Gate rectangles genuinely move and are collision obstacles.
+function timingStage(index,vehicle,seed){
+ const difficulty=index-TIMING_START;
+ const specs=[
+  [[400,300,158,1,2.3,1,5,0]],
+  [[400,350,166,1,2.4,.85,4.8,0],[400,200,166,-1,2.6,.85,4.8,3.1]],
+  [[350,350,200,-1,2.1,.9,4.5,1.9],[450,200,200,1,2.4,.9,4.5,4.8]]
+ ][difficulty];
+ const obstacles=[],movingWalls=[];
+ specs.forEach(([x,y,gap,direction,closedFor,moveFor,openFor,phase],i)=>{
+  const left=x-gap/2,right=x+gap/2;
+  obstacles.push(rect((8+left)/2,y,left-8,18,0),rect((right+WIDTH-8)/2,y,WIDTH-8-right,18,0));
+  movingWalls.push({label:String(i+1),closed:rect(x,y,gap,18,0),travel:direction*(gap+12),closedFor,moveFor,openFor,phase});
+ });
+ return {index,name:STAGES[index],seed,maze:true,timing:true,obstacles,movingWalls,
+  start:rect(400,480,vehicle.length,vehicle.width,-Math.PI/2),
+  target:rect(400,80,vehicle.length+32,vehicle.width+24,-Math.PI/2),
+  parTime:[27,42,48][difficulty]};
+}
+export function movingWallStates(stage,elapsed=0){
+ return (stage.movingWalls||[]).map(w=>{
+  const period=w.closedFor+2*w.moveFor+w.openFor;
+  const t=((Math.max(0,Number(elapsed)||0)+w.phase)%period+period)%period;
+  let progress=0,status="closed",remaining=w.closedFor-t;
+  if(t>=w.closedFor&&t<w.closedFor+w.moveFor){
+   progress=(t-w.closedFor)/w.moveFor;status="opening";remaining=w.closedFor+w.moveFor-t;
+  }else if(t>=w.closedFor+w.moveFor&&t<w.closedFor+w.moveFor+w.openFor){
+   progress=1;status="open";remaining=w.closedFor+w.moveFor+w.openFor-t;
+  }else if(t>=w.closedFor+w.moveFor+w.openFor){
+   progress=(period-t)/w.moveFor;status="closing";remaining=period-t;
+  }
+  return {...w.closed,x:w.closed.x+w.travel*progress,label:w.label,status,remaining,progress};
+ });
+}
 export function makeStage(index,vehicle,seed=0){
  index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
+ if(index>=TIMING_START)return timingStage(index,vehicle,seed);
  if(index>=MAZE_START)return mazeStage(index,vehicle,seed);
  const {length:L,width:W}=vehicle,random=seedRandom(seed),r=seed?Math.round((random()-.5)*56):0;
  if(index>=LEGACY_STAGE_COUNT){
@@ -236,19 +274,23 @@ export function step(state,stage,vehicle,input,dt){
  const accel=brake?310:gas?105:145;
  s.speed+=clamp(desired-s.speed,-accel*dt,accel*dt);
  if(Math.abs(s.speed)<.01)s.speed=0;
- if(gas||Math.abs(s.speed)>0)s.started=true;
+ if(stage.timing||gas||Math.abs(s.speed)>0)s.started=true;
  if(s.started)s.elapsed+=dt;
  const da=s.speed/vehicle.base*Math.tan(s.steer)*dt,mid=s.a+da/2;
  const next={...s,x:s.x+Math.cos(mid)*s.speed*dt,y:s.y+Math.sin(mid)*s.speed*dt,a:angleDiff(s.a+da,0)};
- if(blocked(next,stage)){
+ const moving=stage.timing?movingWallStates(stage,s.elapsed):[];
+ const collisionStage=moving.length?{...stage,obstacles:[...stage.obstacles,...moving]}:stage;
+ if(blocked(next,collisionStage)){
+  const movingHit=moving.some(o=>overlaps(next,o));
   const carHit=!stage.maze&&stage.obstacles.slice(0,2).some(o=>overlaps(next,o));
-  const normal=!carHit?wallNormal(next,stage):null;
+  // Mobile barriers are real timing hazards, even for bouncing/shield vehicles.
+  const normal=!carHit&&!movingHit?wallNormal(next,collisionStage):null;
   if(normal!==null&&vehicle.trait==="wall-bounce"){
    // Reflect the heading, not the collision footprint. If the angle would
    // overlap a wall at the previous safe position, turn around instead.
    const reflected=angleDiff(2*normal+Math.PI-next.a,0);
    const pose={...s,a:reflected};
-   s.a=blocked(pose,stage)?angleDiff(s.a+Math.PI,0):reflected;
+   s.a=blocked(pose,collisionStage)?angleDiff(s.a+Math.PI,0):reflected;
    s.speed*=.65;s.steer=0;s.contact=false;s.bounces=(s.bounces||0)+1;s.specialAt=s.elapsed;
   }else if(normal!==null&&vehicle.trait==="wall-shield"&&!s.wallShieldUsed){
    s.speed=0;s.wallShieldUsed=true;s.wallShieldLatch=dir;s.contact=false;s.specialAt=s.elapsed;

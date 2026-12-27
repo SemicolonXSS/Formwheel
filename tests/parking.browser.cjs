@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['parking.html','assets/parking.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs']);
+const files=new Set(['parking.html','assets/parking.mjs','assets/parking-solver-worker.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
  if(file==='shared/form-rank-tracker.mjs'||file==='shared/form-world.js'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const {VEHICLES,STAGES}=await import('../shared/parking-core.mjs');
+ const {VEHICLES,STAGES,TIMING_START}=await import('../shared/parking-core.mjs');
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:["--no-sandbox"]}:{})});
  try{
   const url='http://127.0.0.1:'+server.address().port+'/Formwheel/parking.html';
@@ -36,7 +36,7 @@ const server=http.createServer((req,res)=>{
     assert.ok(menu.content<=menu.viewport+1,'menu overflow at '+width+': '+JSON.stringify(menu));
     assert.deepEqual(menu.overflow,[],'menu controls overflow at '+width);
    }
-   await page.locator('#stage').selectOption(String(STAGES.length-1));
+   await page.locator('#stage').selectOption(String(TIMING_START-1));
    assert.match(await page.locator('#stageTitle').textContent(),/후진 미로/);
    await page.locator('#vehicle').selectOption(String(VEHICLES.length-1));
    if(mobile){
@@ -102,6 +102,18 @@ const server=http.createServer((req,res)=>{
    if(mobile)await page.locator('#mobileOpen').tap();
    assert.match(await page.locator('#status').textContent(),/픽시로 A 스위치 밟기 · 자전거로 B 스위치 밟기/);
    assert.match(await page.locator('#stageTitle').textContent(),/33\/33/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+   await page.goto(url+'?mode=stage&stage=37');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('이동 셔터'));
+   assert.ok(await page.locator('#aiDemo').isVisible());
+   assert.equal(await page.locator('#shiftSwitch').isVisible(),false);
+   assert.match(await page.locator('#status').textContent(),/문 1 (닫힘|열리는 중|열림)/);
+   await page.waitForFunction(()=>document.getElementById('status').textContent.includes('문 1 열림'),{},{timeout:9000});
+   if(width===1280){
+    await page.locator('#aiDemo').click();
+    await page.waitForFunction(()=>document.getElementById('status').textContent.includes('AI 성공'),{},{timeout:20000});
+    assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
+    await page.locator('#aiDemo').click();
+   }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
    assert.deepEqual(errors,[]);
    console.log('PASS Parking real Chromium: '+width+'px, '+STAGES.length+' stages, '+VEHICLES.length+' vehicles, controls, damaged record warning');

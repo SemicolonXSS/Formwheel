@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WIDTH,HEIGHT,VEHICLES,STAGES,MAZE_START,makeStage,initialState,step,blocked,parked,seedRandom} from '../shared/parking-core.mjs';
+import {WIDTH,HEIGHT,VEHICLES,STAGES,MAZE_START,TIMING_START,makeStage,initialState,step,blocked,parked,seedRandom} from '../shared/parking-core.mjs';
 
 const DT=1/120;
 const paths=[
@@ -45,8 +45,8 @@ function drive(stage,v,seed){
  assert.ok(s.clear,`not parked: ${s.x},${s.y},${s.a}`);
 }
 test('maze stages preserve existing stage IDs and have a drivable non-straight route for every vehicle and mirror variant',()=>{
- assert.equal(MAZE_START,30);assert.equal(STAGES.length,36);
- for(let i=MAZE_START;i<STAGES.length;i++)for(const v of VEHICLES)for(const seed of [0,1,2,12345,987654321,20261222]){
+ assert.equal(MAZE_START,30);assert.equal(TIMING_START,36);assert.equal(STAGES.length,39);
+ for(let i=MAZE_START;i<TIMING_START;i++)for(const v of VEHICLES)for(const seed of [0,1,2,12345,987654321,20261222]){
   const s=makeStage(i,v,seed);
   try{
    assert.deepEqual(s,makeStage(i,v,seed));
