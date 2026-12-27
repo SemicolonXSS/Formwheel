@@ -59,7 +59,9 @@ const TIMING_NAMES=["타이밍 1 · 이동 셔터","타이밍 2 · 더블 셔터
  "타이밍 4 · 2초 동시 개방","타이밍 5 · S자 셔터 미로","타이밍 6 · 역방향 S자 연쇄문",
  "타이밍 7 · 교차 통로 트윈락","타이밍 8 · 역교차 셔터","타이밍 9 · U자 5연속 셔터",
  "타이밍 10 · 후진 연쇄 셔터","타이밍 11 · 트윈락 미로","타이밍 12 · FINAL 스네이크 4코너"];
-export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES,...TIMING_NAMES];
+export const TRAFFIC_START=HARD_TIMING_START+TIMING_NAMES.length-3;
+const TRAFFIC_NAMES=["교통 1 · 양보 교차로","교통 2 · 2초 맞물림","교통 3 · 엇갈린 차선","교통 4 · FINAL 교통 러시"];
+export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES,...TIMING_NAMES,...TRAFFIC_NAMES];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const rect=(x,y,length,width,a=0)=>({x,y,length,width,a});
@@ -256,8 +258,52 @@ function hardTimingStage(index,vehicle,seed){
   target:pose(...last,heading(prev,last),vehicle.length+32,vehicle.width+24),
   parTime:[20,60,70,80,90,100,125,145,150][n]};
 }
+// NPC cars travel continuously through the roadway; respawn only fully off-map.
+function trafficStage(index,vehicle,seed){
+ const n=index-TRAFFIC_START;
+ const specs=[
+  [[355,1,2.5]],
+  [[355,1,2.5],[325,-1,6.5]],
+  [[365,1,2.5],[335,-1,6.5],[195,1,9]],
+  [[365,1,2.5],[335,-1,6.5],[195,1,5],[165,-1,9]]
+ ][n];
+ const obstacles=[];
+ // Waiting islands narrow the approach without obstructing the NPC roadway.
+ for(const y of [452,n<2?145:276,83]){
+  obstacles.push(rect(170,y,300,22),rect(630,y,300,22));
+ }
+ const movingWalls=specs.map(([y,direction,centerTime],i)=>({
+  label:String(i+1),traffic:true,direction,centerTime,period:12,speed:105,
+  closed:rect(400,y,70,28,direction===1?0:Math.PI),travel:610,axis:"x"
+ }));
+ return {index,name:STAGES[index],seed,maze:true,timing:true,hardTiming:true,traffic:true,
+  obstacles,movingWalls,route:[[400,480],[400,80]],splitLong:n>=2,
+  start:rect(400,480,vehicle.length,vehicle.width,-Math.PI/2),
+  target:rect(400,80,vehicle.length+32,vehicle.width+24,-Math.PI/2),parTime:[24,32,50,65][n]};
+}
+export function trafficCrossingState(stage,elapsed=0,y=stage.start.y){
+ const all=stage.movingWalls||[],nearest=all.reduce((best,w)=>Math.abs(w.closed.y-y)<Math.abs(best.closed.y-y)?w:best,all[0]);
+ if(!nearest)return {danger:false,remaining:0};
+ const lanes=all.filter(w=>Math.abs(w.closed.y-nearest.closed.y)<=40);
+ const t=Math.max(0,Number(elapsed)||0),period=nearest.period;
+ const phase=(time,w)=>((time-w.centerTime+period/2)%period+period)%period-period/2;
+ const occupied=time=>lanes.some(w=>Math.abs(phase(time,w))<105/w.speed);
+ const danger=occupied(t),events=[];
+ for(const w of lanes){
+  for(const boundary of [w.centerTime-105/w.speed,w.centerTime+105/w.speed]){
+   let dt=((boundary-t)%period+period)%period;if(dt<1e-7)dt=period;
+   events.push(dt);
+  }
+ }
+ const remaining=events.sort((a,b)=>a-b).find(dt=>occupied(t+dt+1e-6)!==danger)??period;
+ return {danger,remaining,nearY:nearest.closed.y};
+}
 export function movingWallStates(stage,elapsed=0){
  return (stage.movingWalls||[]).map(w=>{
+  if(w.traffic){
+   const phase=((Math.max(0,Number(elapsed)||0)-w.centerTime+w.period/2)%w.period+w.period)%w.period-w.period/2;
+   return {...w.closed,x:400+w.direction*w.speed*phase,traffic:true,label:w.label,status:"traffic",remaining:0};
+  }
   const period=w.closedFor+2*w.moveFor+w.openFor;
   const t=((Math.max(0,Number(elapsed)||0)+w.phase)%period+period)%period;
   let progress=0,status="closed",remaining=w.closedFor-t;
@@ -273,6 +319,7 @@ export function movingWallStates(stage,elapsed=0){
 }
 export function makeStage(index,vehicle,seed=0){
  index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
+ if(index>=TRAFFIC_START)return trafficStage(index,vehicle,seed);
  if(index>=HARD_TIMING_START)return hardTimingStage(index,vehicle,seed);
  if(index>=TIMING_START)return timingStage(index,vehicle,seed);
  if(index>=MAZE_START)return mazeStage(index,vehicle,seed);

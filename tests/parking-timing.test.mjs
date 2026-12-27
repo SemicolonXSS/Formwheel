@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VEHICLES,STAGES,TIMING_START,HARD_TIMING_START,makeStage,initialState,step,movingWallStates,blocked,rect} from '../shared/parking-core.mjs';
+import {VEHICLES,STAGES,TIMING_START,HARD_TIMING_START,TRAFFIC_START,trafficCrossingState,makeStage,initialState,step,movingWallStates,blocked,rect} from '../shared/parking-core.mjs';
 import {solveParking,verifyPath} from '../shared/parking-solver.mjs';
 const dt=1/120;
 test('timing stages append without changing legacy course IDs and genuinely move on the physics clock',()=>{
- assert.equal(TIMING_START,36);assert.equal(STAGES.length,48);
+ assert.equal(TIMING_START,36);assert.equal(STAGES.length,52);
  const v=VEHICLES[2],st=makeStage(TIMING_START,v);
  let s=initialState(st);
  const start=movingWallStates(st,0)[0];
@@ -51,8 +51,8 @@ test('paired shutters have exactly two seconds of full simultaneous opening each
  }
 });
 test('nine harder timing stages require real gated crossings, every vehicle can clear without contact',()=>{
- assert.equal(HARD_TIMING_START,39);assert.equal(STAGES.length,48);
- for(let index=HARD_TIMING_START;index<STAGES.length;index++){
+ assert.equal(HARD_TIMING_START,39);assert.equal(STAGES.length,52);
+ for(let index=HARD_TIMING_START;index<TRAFFIC_START;index++){
   let waiters=0;
   for(const v of VEHICLES){
    const stage=makeStage(index,v),sol=solveParking(stage,v);
@@ -62,5 +62,33 @@ test('nine harder timing stages require real gated crossings, every vehicle can 
   }
   assert.ok(waiters>=15,'most vehicles must time a deliberate wait');
   if(index>HARD_TIMING_START)assert.ok(makeStage(index,VEHICLES[0]).movingWalls.length>=4);
+ }
+});
+
+test('traffic NPCs move in opposing lanes with a two-second shared crossing gap',()=>{
+ const v=VEHICLES[0],stage=makeStage(TRAFFIC_START+1,v);
+ assert.equal(TRAFFIC_START,48);assert.equal(stage.traffic,true);assert.equal(stage.movingWalls.length,2);
+ const a=movingWallStates(stage,2.5),b=movingWallStates(stage,3);
+ assert.equal(a[0].x,400);assert.ok(b[0].x>a[0].x);assert.ok(b[1].x<a[1].x);
+ assert.equal(trafficCrossingState(stage,3.5,355).danger,false);
+ assert.ok(Math.abs(trafficCrossingState(stage,3.5,355).remaining-2)<1e-7);
+ assert.equal(trafficCrossingState(stage,5.6,355).danger,true);
+ // Waiting directly in a traffic lane is not protected by vehicle traits.
+ for(const vehicle of VEHICLES){
+  const st=makeStage(TRAFFIC_START,vehicle);
+  const s={...initialState(st),x:400,y:355,elapsed:2.49,started:true};
+  const hit=step(s,st,vehicle,{gas:false},dt);
+  assert.equal(hit.hits,1);assert.equal(hit.bounces,0);assert.equal(hit.wallShieldUsed,false);
+ }
+});
+test('all four traffic stages have collision-free control solutions for all twenty vehicles',()=>{
+ for(let i=TRAFFIC_START;i<STAGES.length;i++){
+  let waiting=0;
+  for(const vehicle of VEHICLES){
+   const st=makeStage(i,vehicle),sol=solveParking(st,vehicle);
+   assert.ok(sol.path,st.name+' '+vehicle.name);assert.ok(verifyPath(st,vehicle,sol.path)?.clear);
+   if(sol.path.some(p=>p[2]===0&&p[3]>0))waiting++;
+  }
+  assert.ok(waiting>0,'at least some vehicles must wait for traffic');
  }
 });

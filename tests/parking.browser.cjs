@@ -129,7 +129,11 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
    }
    await page.goto(url+'?mode=stage&stage=48');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('FINAL 스네이크 4코너'));
-   assert.match(await page.locator('#stageSub').textContent(),/48 \/ 48/);
+   assert.match(await page.locator('#stageSub').textContent(),/48 \/ 52/);
+   await page.goto(url+'?mode=stage&stage=50');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('2초 맞물림'));
+   assert.match(await page.locator('#status').textContent(),/TRAFFIC FLOW.*(양보|통과)/);
+   await page.goto(url+'?mode=stage&stage=52');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('FINAL 교통 러시'));
+   assert.match(await page.locator('#stageSub').textContent(),/52 \/ 52/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
    assert.deepEqual(errors,[]);
    console.log('PASS Parking real Chromium: '+width+'px, '+STAGES.length+' stages, '+VEHICLES.length+' vehicles, controls, damaged record warning');
