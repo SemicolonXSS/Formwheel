@@ -45,6 +45,7 @@ jobs:
         run: |
           node scripts/project-stay.test.mjs
           node scripts/form-rank.test.mjs
+          node --test tests/rank-market.test.mjs
       - name: Validate database rules JSON syntax
         run: node -e "const fs=require('node:fs'),config=JSON.parse(fs.readFileSync('firebase.json','utf8')); JSON.parse(fs.readFileSync(config.database.rules,'utf8')); console.log('PASS configured rules JSON parse')"
       - name: Localization and account theme regression tests
@@ -93,6 +94,8 @@ jobs:
         run: node tests/code-wave4.browser.cjs
       - name: Exercise FormRank popup, touch and card navigation
         run: node scripts/form-rank-popup.browser.cjs
+      - name: Exercise PREDICT on actual Hub with isolated public aggregates
+        run: node tests/rank-market.browser.cjs
       - name: Exercise Hub quick-launch modal with premium themes and mobile viewports
         run: node tests/hub-command-palette.browser.cjs
       - name: Exercise stable delayed Hub stats, themes and Rapid navigation

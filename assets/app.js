@@ -995,6 +995,31 @@ function formRankBuildView(at=Date.now()){
   }
   return current;
 }
+// Market quotes are the exact Hub score/rank formula evaluated at the
+// trusted public snapshot timestamp. Never turn fallback 100 into a quote.
+function formRankMarketSnapshot(at=Date.now()){
+  const snapshot=formRankSnapshot,league=snapshot?.league,day=kstDay(at);
+  const quoteAt=league?.snapshotAt;
+  if(snapshot?.schema!==2||!Number.isSafeInteger(snapshot.updatedAt)||snapshot.updatedAt>at+60000||at-snapshot.updatedAt>3600000||
+     !Number.isSafeInteger(quoteAt)||quoteAt>at+60000||at-quoteAt>3600000||kstDay(quoteAt)!==day||league.day!==day||
+     ![2,3,4].includes(league.model)||snapshot.picks?.day!==day)return null;
+  const view=[...formRankBuildView(quoteAt).values()];
+  const rows=view.filter(r=>formRankKey(r.project)&&r.serverKnown).map(r=>({
+    id:formRankKey(r.project),name:r.project.name,icon:r.project.icon,score:r.score,rank:r.rank,tied:r.tied,
+    delta:r.delta,rankDelta:r.rankDelta,serverKnown:r.serverKnown,activityKnown:r.activityKnown,
+    parts:r.parts.map(p=>({label:p.label,points:p.points}))
+  }));
+  const old=league.previous;
+  const prior=old?.day===day-1&&old.model===league.model&&Number.isSafeInteger(old.snapshotAt)&&
+    kstDay(old.snapshotAt)===day-1&&snapshot.picks?.previous?.day===day-1?{
+      day:old.day,at:old.snapshotAt,model:old.model,
+      rows:rows.filter(r=>old.projects?.[r.id]&&Number.isFinite(r.delta)).map(r=>({
+        id:r.id,serverKnown:true,score:Math.round((r.score-r.delta)*100)/100,
+        rank:Number.isSafeInteger(r.rankDelta)?r.rank+r.rankDelta:null
+      }))
+    }:null;
+  return {day,at:quoteAt,model:league.model,rows,prior};
+}
 function formRankScore(project){return formRankView.get(project.url)?.score??100}
 function formRankCard(project){
   const row=formRankView.get(project.url);if(!row)return "";
@@ -1862,3 +1887,21 @@ window.FormwheelOpenRankLab=function(root){
  const update=el("button","현재 집계 다시 읽기");update.type="button";update.onclick=refresh;
  const bar=el("div");bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0";bar.append(reset,update);root.append(title,note,stamp,form,bar,results);refresh();
 };
+
+// Load the market only on demand; no second data source, requests or visitor writes.
+(()=>{
+ const link=document.getElementById("fw-rank-market-link");if(!link)return;
+ let opening=false;
+ async function open(){
+  if(opening||document.getElementById("fw-rank-market"))return;
+  opening=true;
+  try{
+   const {openRankMarket}=await import("./rank-market-page.mjs?v=1");
+   openRankMarket({source:formRankMarketSnapshot,refresh:loadFormRank,trigger:link});
+  }catch{
+   link.textContent="📈 PREDICT · 다시 시도";
+  }finally{opening=false}
+ }
+ link.addEventListener("click",e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();void open()});
+ if(typeof location!=="undefined"&&new URL(location.href).searchParams.get("rankMarket")==="1")void open();
+})();
