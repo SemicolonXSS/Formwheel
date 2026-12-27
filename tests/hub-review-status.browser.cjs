@@ -19,8 +19,8 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   const read=()=>page.locator('#cards>.card:visible').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,notice:c.querySelector('[role=note]')?.textContent||''})));
   let rows=await read();
   assert.equal(rows.length,73);
-  const red=['Risk','GCrown','Chat','Fate','Spy','Vault'];
-  const teal=['PVP','Scribble','Music','Time','Dice Duel','Quiz','Wheel Battle','Piano'];
+  const red=['Chat','Fate','Spy'];
+  const teal=['PVP','Scribble','Music','Time','Dice Duel','Quiz','Wheel Battle','Piano','Risk','GCrown','Vault'];
   for(const name of red)assert.ok(rows.find(a=>a.name===name)?.notice.includes('수정 필요'),name);
   for(const name of teal)assert.ok(rows.find(a=>a.name===name)?.notice.includes('실전 테스트'),name);
   assert.equal(rows.find(a=>a.name==='Marble').notice,'');assert.equal(rows.filter(a=>a.notice).length,red.length+teal.length);
