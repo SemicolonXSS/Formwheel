@@ -1,5 +1,7 @@
 import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights,settleLifecycle} from "../shared/rank-market-core.mjs?v=7";
 
+import {practiceStorage,exportPractice,validatePracticeRecord} from "../shared/predict-practice-sync.mjs?v=1";
+
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(className)node.className=className;return node;};
 const button=(label,action,cls)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",action);return b;};
 const visitLink=row=>{
@@ -84,14 +86,19 @@ const css=`
 @media(max-width:680px){#fw-rank-market{width:100%;min-height:100dvh}.rm-body{grid-template-columns:1fr!important}#fw-rank-market .rm-main{padding:10px;gap:10px}#fw-rank-market .rm-head{padding:14px}#fw-rank-market .rm-panel{padding:10px}#fw-rank-market .rm-list{max-height:220px}#fw-rank-market .rm-metric{padding:8px}#fw-rank-market .rm-feature-list{display:grid;grid-template-columns:none;grid-auto-columns:minmax(190px,78%);grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}#fw-rank-market .rm-feature-card{scroll-snap-align:start}}
 `;
 
-export function mountRankMarket({source,catalog=[],refresh,root}){
+export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClient=async callbacks=>(await import("./predict-practice-client.mjs?v=1")).createPracticeClient(callbacks)}){
  if(document.getElementById("fw-rank-market"))return;
  const dialog=el("div");dialog.id="fw-rank-market";dialog.setAttribute("aria-labelledby","fw-rank-market-title");
  const style=el("style",css),head=el("div",null,"rm-head"),heading=el("div"),title=el("h1","PREDICT");
  title.id="fw-rank-market-title";
  heading.append(el("span","📈 FORM RANK · CHIP MARKET","rm-eyebrow"),title,el("p","실제 FormRank 순위로 가상 칩을 투자하고 수익률을 확인하세요."));
  const close=el("a","⌂ 허브","rm-close");const home=new URL("./",location.href);for(const key of ["utm_source","fwTheme"]){const value=new URL(location.href).searchParams.get(key);if(value!==null)home.searchParams.set(key,value);}close.href=home.href;close.setAttribute("aria-label","Formwheel 허브 돌아가기");head.append(heading,close);
- const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 1~3위 특별 수익률이 우선 적용됩니다. 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 브라우저 모의 투자입니다.","rm-notice");
+ const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 1~3위 특별 수익률이 우선 적용됩니다. 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 모의 투자입니다. 계정 연결 시 기기 간 연습 기록이 동기화되며 공식 시즌과 별도입니다.","rm-notice");
+ const accountPanel=el("section",null,"rm-panel"),accountStatus=el("p","계정 상태 확인 중…","rm-caption");
+ accountStatus.setAttribute("role","status");
+ const accountConnect=button("Google 로그인 / 계정 연결",()=>void connectPractice(true)),accountImport=button("이 계정에 기기 기록 연결",()=>void linkPractice()),accountRetry=button("계정 다시 확인",()=>void connectPractice(false,true));
+ accountImport.hidden=accountRetry.hidden=true;
+ accountPanel.append(el("h3","🔐 개인 PREDICT 계정"),accountStatus,el("p","칩·보유 프로젝트·거래·대출·일일 보너스를 같은 Google 계정에서 이어서 플레이하세요. 공개 공식 순위 기록에는 연습 잔액을 합산하지 않습니다.","rm-caption"),accountConnect,accountImport,accountRetry);
  const metrics=el("div",null,"rm-metrics"),points=el("strong"),total=el("strong"),realized=el("strong"),debtValue=el("strong"),netValue=el("strong");
  for(const [label,value] of [["사용 가능 칩",points],["총 평가 칩",total],["실현 손익",realized],["남은 빚",debtValue],["순자산",netValue]]){const tile=el("div",null,"rm-metric");tile.append(el("small",label),value);metrics.append(tile);}
  const featured=el("div",null,"rm-featured"),trending=el("div",null,"rm-feature-list"),discovery=el("div",null,"rm-feature-list");
@@ -132,31 +139,91 @@ export function mountRankMarket({source,catalog=[],refresh,root}){
  const holdings=el("div",null,"rm-history"),history=el("div",null,"rm-history"),legacy=el("details",null,"rm-parts"),oldHistory=el("div",null,"rm-history");
  legacy.append(el("summary","기존 예측 기록 (이전 버전)"),oldHistory);
  personal.append(el("h3","투자 / 매도"),picked,inputWrap,actions,el("p","예: 10위에서 100칩 투자 → 8위 110칩 · 12위 90칩. 원하는 때 최신 공식 순위로 매도하여 확정합니다.","rm-caption"),message,loanPanel,el("h3","보유 프로젝트"),holdings,el("h3","거래 기록"),history,legacy);
- body.append(board,personal);main.append(featured,notice,topBonus,metrics,info,body);dialog.append(style,head,main);root.append(dialog);
+ body.append(board,personal);main.append(accountPanel,featured,notice,topBonus,metrics,info,body);dialog.append(style,head,main);root.append(dialog);
  let saved=[],positions=[],loan=emptyLoan(),visits=null,persistence=true,storageBroken=false,market=null,selected=null;
+ let storage=localStorage,accountUid=null,accountRecord=null,accountMode="guest",accountBusy=false,accountClient=null,accountConnecting=false,accountGeneration=0;
+ const accountLocked=()=>accountBusy||accountMode==="loading"||accountMode==="error";
+ function markAccount(){
+  accountConnect.hidden=!!accountUid;accountConnect.disabled=accountConnecting;
+  accountImport.hidden=accountMode!=="unlinked";accountImport.disabled=accountBusy;
+  accountRetry.hidden=accountMode!=="error";accountRetry.disabled=accountBusy||accountConnecting;
+  accountStatus.textContent=accountMode==="ready"?(accountBusy?"계정에 저장 중…":"계정 연동 완료 · 모든 기기에서 같은 연습 기록") :accountMode==="loading"?"계정 기록 확인 중…":accountMode==="unlinked"?"로그인 완료 · 연결 버튼으로 이 기기의 연습 기록을 처음 한 번만 가져올 수 있어요.":accountMode==="error"?"계정 기록을 확인하지 못했어요. 저장 확인 전 거래를 잠갔습니다.":"기기 연습 모드 · 로그인하여 계정에 연결할 수 있어요.";
+ }
+ function useStorage(next){
+  storage=next;persistence=true;storageBroken=false;saved=[];visits=null;positions=[];loan=emptyLoan();mergeStorage();
+ }
+ function identity(uid){
+  accountGeneration++;accountBusy=false;accountUid=uid;accountRecord=null;
+  accountMode=uid?"loading":"guest";useStorage(localStorage);markAccount();draw();
+ }
+ function receiveRecord(uid,next){
+  if(uid!==accountUid)return;
+  try{next=validatePracticeRecord(next);if(accountRecord&&(!next||next.rev<accountRecord.rev))return;
+   accountRecord=next;
+   if(accountBusy)return;
+   if(next){accountMode="ready";useStorage(practiceStorage(next.payload));markAccount();draw();if(accountClient)void update(true);}
+   else{accountMode="unlinked";useStorage(localStorage);markAccount();draw()}
+  }catch{accountMode="error";markAccount();draw()}
+ }
+ async function connectPractice(signIn=false,retry=false){
+  if(accountConnecting)return;accountConnecting=true;markAccount();
+  try{
+   if(retry){accountClient?.disconnect?.();accountClient=null;identity(accountUid);}
+   if(!accountClient)accountClient=await makePracticeClient({onIdentity:identity,onRecord:receiveRecord,onError:(uid)=>{if(uid===accountUid&&uid){accountGeneration++;accountMode="error";accountBusy=false;markAccount();draw()}}});
+   if(signIn&&!accountUid)await accountClient.signIn();
+   if(accountMode==="ready")void update(true);
+  }catch{if(accountUid)accountMode="error";else accountStatus.textContent="Google 로그인 연결을 확인하지 못했습니다."}
+  finally{accountConnecting=false;markAccount();draw()}
+ }
+ async function linkPractice(){
+  if(accountMode!=="unlinked"||!accountUid||accountBusy)return;
+  const uid=accountUid,gen=accountGeneration;
+  if(!confirm("이 기기의 개인 연습 기록을 이 Google 계정에 처음 연결할까요? 기존 기기 기록은 그대로 보존되며 공식 리더보드에는 반영되지 않습니다."))return;
+  accountBusy=true;markAccount();draw();
+  try{const payload=exportPractice(localStorage),record=await accountClient.save(uid,0,payload);
+   if(gen===accountGeneration){accountBusy=false;receiveRecord(uid,record);}
+  }catch(e){if(gen===accountGeneration){accountBusy=false;if(accountRecord)receiveRecord(uid,accountRecord);else{accountMode="error";markAccount();draw();}message.textContent=e.message||"연결 실패"}}
+ }
+
  const chips=n=>n==null?"—":number(n/100)+" 칩",change=n=>n==null?"—":signed(n/100)+" 칩";
  const earned=()=>summary(saved,visits).points;
  const stats=()=>portfolioSummary(positions,earned(),market,Date.now(),loan);
- try{saved=readForecasts(localStorage);visits=readVisits(localStorage);positions=readPortfolio(localStorage);loan=readLoan(localStorage);portfolioSummary(positions,earned(),null,Date.now(),loan)}catch{
+ try{saved=readForecasts(storage);visits=readVisits(storage);positions=readPortfolio(storage);loan=readLoan(storage);portfolioSummary(positions,earned(),null,Date.now(),loan)}catch{
   persistence=false;storageBroken=true;saved=[];visits=null;positions=[];loan=emptyLoan();
  }
  function commit(next){
-  if(persistence){try{writePortfolio(localStorage,next)}catch{persistence=false;storageBroken=true;}}
+  if(persistence){try{writePortfolio(storage,next)}catch{persistence=false;storageBroken=true;}}
   positions=next;
  }
  function mergeStorage(){
   if(!persistence)return;
-  try{const a=readForecasts(localStorage),b=readVisits(localStorage),p=readPortfolio(localStorage),l=readLoan(localStorage);portfolioSummary(p,summary(a,b).points,null,Date.now(),l);saved=a;visits=b;positions=p;loan=l}catch{persistence=false;storageBroken=true;}
+  try{const a=readForecasts(storage),b=readVisits(storage),p=readPortfolio(storage),l=readLoan(storage);portfolioSummary(p,summary(a,b).points,null,Date.now(),l);saved=a;visits=b;positions=p;loan=l}catch{persistence=false;storageBroken=true;}
  }
  function syncLoan(){
   const next=accrueLoan(loan);
   if(next===loan)return;
-  if(persistence){try{writeLoan(localStorage,next)}catch{persistence=false;storageBroken=true;}}
+  if(persistence){try{writeLoan(storage,next)}catch{persistence=false;storageBroken=true;}}
   loan=next;
  }
  async function locked(apply){
+  if(accountLocked())return;
+  if(accountMode==="ready"){
+   if(!accountRecord||!accountUid)return;
+   const base=accountRecord,uid=accountUid,gen=accountGeneration;
+   accountBusy=true;markAccount();
+   try{
+    useStorage(practiceStorage(base.payload));apply();const payload=storage.serialize(),tradeResult=message.textContent,loanResult=loanMessage.textContent;
+    if(payload!==base.payload){
+     message.textContent="계정에 저장 중…";loanMessage.textContent="계정에 저장 중…";
+     const next=await accountClient.save(uid,base.rev,payload);
+     if(gen===accountGeneration){if(!accountRecord||next.rev>=accountRecord.rev)accountRecord=next;message.textContent=tradeResult;loanMessage.textContent=loanResult;}
+    }
+   }catch(e){if(gen===accountGeneration){message.textContent=e.message||"계정 저장 실패 · 확인 후 다시 시도하세요.";loanMessage.textContent=message.textContent;}}
+   finally{if(gen===accountGeneration){accountBusy=false;if(accountRecord)useStorage(practiceStorage(accountRecord.payload));markAccount();draw();}}
+   return;
+  }
   if(navigator.locks?.request){
-   try{await navigator.locks.request(STORAGE_KEY,apply)}
+   try{await navigator.locks.request(STORAGE_KEY,()=>{if(!accountLocked()&&accountMode!=="ready")apply()})}
    catch{message.textContent="다른 탭에서 기록 저장 중이에요. 다시 시도해 주세요."}
   }else apply();
  }
@@ -181,10 +248,10 @@ export function mountRankMarket({source,catalog=[],refresh,root}){
  function drawLoan(){
   const s=stats(),terms=loanStatus(loan);let amount=null;try{amount=chipCents(loanAmount.value)}catch{}
   loanAmount.max=String((s.debt?Math.min(s.cash,s.debt):MAX_LOAN)/100);
-  loanAmount.disabled=!persistence;loanMax.disabled=!persistence;
-  borrow.disabled=!persistence||terms.blocked||s.debt>0||amount===null||amount>MAX_LOAN;
-  repay.disabled=!persistence||s.debt===0||amount===null||amount>s.debt||amount>s.cash;
-  repayAll.disabled=!persistence||s.debt===0||s.cash<s.debt;
+  loanAmount.disabled=!persistence||accountLocked();loanMax.disabled=loanAmount.disabled;
+  borrow.disabled=accountLocked()||!persistence||terms.blocked||s.debt>0||amount===null||amount>MAX_LOAN;
+  repay.disabled=accountLocked()||!persistence||s.debt===0||amount===null||amount>s.debt||amount>s.cash;
+  repayAll.disabled=accountLocked()||!persistence||s.debt===0||s.cash<s.debt;
   loanPreview.textContent=!persistence?"기기 저장 불가: 빚의 안전한 보존을 위해 대출·상환을 사용할 수 없어요.":s.debt?"갚아야 할 칩 "+chips(s.debt)+" · 상환 가능 "+chips(Math.min(s.cash,s.debt))+(terms.legacy?" · 기존 대출: 기한·추가 이자 없음":" · 누적 이자 "+chips(terms.interest)+" · 상환 기한 "+time(terms.dueAt)+" KST"+(terms.overdue?" · 기한 경과 / 보너스 감소":" · "+Math.max(0,Math.ceil((terms.dueAt-Date.now())/86400000))+"일 남음")):amount!==null&&amount<=MAX_LOAN?"받는 칩 "+chips(amount)+" · 즉시 상환 "+chips(amount+loanFee(amount))+" · 7일 후 최대 "+chips(amount+loanFee(amount)+loanInterest(amount,LOAN_TERM_DAYS)):"0.01~100칩을 입력하세요.";
   bonusStatus.textContent="일일 보너스 +"+terms.dailyBonus+"칩 · 누적 연체 "+terms.penalties+"회"+(terms.blocked?" · 신규 투자·대출 제한: "+time(terms.blockedUntil)+" KST까지":"");
  }
@@ -197,7 +264,7 @@ export function mountRankMarket({source,catalog=[],refresh,root}){
     const now=Date.now(),s=portfolioSummary(positions,earned(),market,now,loan),value=kind==="all"?String(s.debt/100):loanAmount.value;
     const next=kind==="borrow"?borrowChips(loan,value,now):repayChips(loan,value,s.cash,now);
     portfolioSummary(positions,earned(),market,Date.now(),next);
-    writeLoan(localStorage,next);loan=next;
+    writeLoan(storage,next);loan=next;
     loanMessage.textContent=kind==="borrow"?"대출 완료! 갚을 칩 "+chips(stats().debt):"상환 완료! 남은 빚 "+chips(stats().debt);
    }catch(e){loanMessage.textContent=e.message}
    draw();
@@ -254,9 +321,9 @@ export function mountRankMarket({source,catalog=[],refresh,root}){
  function drawSelected(){
   picked.replaceChildren();
   const row=(market?.rows||catalog).find(r=>r.id===selected),position=positions.find(p=>p.id===selected&&p.status==="open"),quote=position&&investmentQuote(position,market);
-  buy.disabled=!row?.serverKnown||!!position||stats().cash<=0||loanStatus(loan).blocked;amount.disabled=buy.disabled;max.disabled=buy.disabled;
+  buy.disabled=accountLocked()||!row?.serverKnown||!!position||stats().cash<=0||loanStatus(loan).blocked;amount.disabled=buy.disabled;max.disabled=buy.disabled;
   amount.max=String(stats().cash/100);
-  sell.disabled=!position||!quote;sell.textContent=quote?.refund?"원금 반환":"매도";
+  sell.disabled=accountLocked()||!position||!quote;sell.textContent=quote?.refund?"원금 반환":"매도";
   if(!row){picked.append(el("p","왼쪽 또는 위 마켓에서 프로젝트를 선택하세요."));return}
   picked.append(el("h3",row.name));if(row.description)picked.append(el("p",row.description,"rm-full-description"));const projectLink=visitLink(row);if(projectLink)picked.append(projectLink);
   if(!row.serverKnown){picked.append(el("p","다음 공식 FormRank 집계 후 투자할 수 있어요. 임의 점수는 사용하지 않습니다.","rm-muted"));return}
@@ -274,7 +341,7 @@ export function mountRankMarket({source,catalog=[],refresh,root}){
  function draw(){
   const s=stats();points.textContent=chips(s.cash);total.textContent=chips(s.total);realized.textContent=change(s.realized);realized.className=direction(s.realized);debtValue.textContent=chips(s.debt);netValue.textContent=chips(s.net);netValue.className=s.net<0?"down":"";drawLoan();
   info.textContent=(market?"공식 집계 · "+time(market.at)+" KST · "+market.rows.length+"개 프로젝트 · 거래 가능 "+market.rows.filter(r=>r.serverKnown).length+"개":"공식 집계 대기 · 최신 공개 자료가 없어 매수·매도할 수 없어요.")+
-   (s.missing?" · "+s.missing+"개 보유 평가 대기":"")+(storageBroken?" · 기기 저장 불가: 이번 화면에만 기록":" · 이 브라우저에만 저장");
+   (s.missing?" · "+s.missing+"개 보유 평가 대기":"")+(storageBroken?" · 기기 저장 불가: 이번 화면에만 기록":accountMode==="ready"?" · Google 계정 저장":" · 이 브라우저에만 저장");
   const available=market?.rows||catalog;if(!available.some(r=>r.id===selected))selected=available.find(r=>r.serverKnown)?.id??available[0]?.id??null;
   drawFeatured();drawBoard();drawSelected();holdings.replaceChildren();history.replaceChildren();oldHistory.replaceChildren();
   const active=positions.filter(p=>p.status==="open");
@@ -283,7 +350,7 @@ export function mountRankMarket({source,catalog=[],refresh,root}){
    const q=investmentQuote(p,market),record=el("div",null,"rm-record"),row=el("div",null,"rm-row");
    record.append(el("strong",p.name),el("span","매수 "+p.entryRank+"위 · 원금 "+chips(p.stake)));
    const current=el("p",q?(q.refund?"산정 변경 · 원금 반환":chips(q.value)+" · "+signed(q.percent)+"% · "+change(q.profit)):"현재 평가 대기",q?direction(q.profit):"rm-muted");
-   const btn=button(q?.refund?"원금 반환":"매도",()=>void trade("sell",p.id));btn.disabled=!q;row.append(current,btn);record.append(row);holdings.append(record);
+   const btn=button(q?.refund?"원금 반환":"매도",()=>void trade("sell",p.id));btn.disabled=accountLocked()||!q;row.append(current,btn);record.append(row);holdings.append(record);
   }
   const closed=positions.filter(p=>p.status!=="open").sort((a,b)=>b.soldAt-a.soldAt);
   if(!closed.length)history.append(el("p","아직 확정된 거래가 없어요.","rm-muted"));
@@ -301,17 +368,19 @@ export function mountRankMarket({source,catalog=[],refresh,root}){
   await locked(()=>{
    market=source();mergeStorage();syncLoan();
    const migrated=settleLifecycle(positions,market);if(migrated!==positions){commit(migrated);message.textContent="공식 섭종·합병에 따른 보유 기록을 정리했어요.";}
-   if(enter){const now=Date.now(),credited=visitCredit(visits,now,loanStatus(loan,now).dailyBonus);if(credited!==visits){visits=credited;if(persistence){try{writeVisits(localStorage,visits)}catch{persistence=false;storageBroken=true}}}}
+   if(enter){const now=Date.now(),credited=visitCredit(visits,now,loanStatus(loan,now).dailyBonus);if(credited!==visits){visits=credited;if(persistence){try{writeVisits(storage,visits)}catch{persistence=false;storageBroken=true}}}}
    const settled=settleForecasts(saved,market);
-   if(settled!==saved){saved=settled;if(persistence){try{writeForecasts(localStorage,saved)}catch{persistence=false;storageBroken=true}}}
+   if(settled!==saved){saved=settled;if(persistence){try{writeForecasts(storage,saved)}catch{persistence=false;storageBroken=true}}}
    draw();
   });
  }
  search.addEventListener("input",drawBoard);sort.addEventListener("change",drawBoard);
- const onStorage=e=>{if([STORAGE_KEY,VISIT_KEY,PORTFOLIO_KEY,LOAN_KEY,null].includes(e.key))void update()};
+ const onStorage=e=>{if(accountMode!=="ready"&&[STORAGE_KEY,VISIT_KEY,PORTFOLIO_KEY,LOAN_KEY,null].includes(e.key))void update()};
  window.addEventListener("storage",onStorage);
  const onPublished=()=>void update();window.addEventListener("fw-picks-loaded",onPublished);
  setInterval(()=>void update(),60000);
  window.addEventListener("pageshow",()=>void update());
- void update(true);
+ void update(true);void connectPractice();
+ window.addEventListener("pagehide",()=>{accountClient?.disconnect?.();accountClient=null;});
+ window.addEventListener("pageshow",e=>{if(e.persisted){identity(accountUid);void connectPractice()}});
 }

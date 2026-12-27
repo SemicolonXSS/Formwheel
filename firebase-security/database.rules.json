@@ -56,6 +56,27 @@
       }
     },
     "formwheelV2": {
+      "predictPracticeV1": {
+        ".read": false,
+        ".write": false,
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('formwheelV2/bans').child(auth.uid).exists()",
+          ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('formwheelV2/bans').child(auth.uid).exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['rev','payload','updatedAt']) && newData.child('rev').val() === (data.exists() ? data.child('rev').val() + 1 : 1)",
+          "rev": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000000 && newData.val() % 1 === 0"
+          },
+          "payload": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 600000"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
       "predictRankedV1": {
         ".read": false,
         ".write": false,

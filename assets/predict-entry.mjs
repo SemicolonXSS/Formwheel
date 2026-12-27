@@ -1,5 +1,5 @@
 import {readPublishedMarket,currentPublishedMarket} from "../shared/rank-market-core.mjs?v=7";
-import {mountRankMarket} from "./rank-market-page.mjs?v=9";
+import {mountRankMarket} from "./rank-market-page.mjs?v=10";
 const root=document.getElementById("predict-root"),catalog=[];
 let published=null,inflight=null;
 function source(){return currentPublishedMarket(published);}
