@@ -1,0 +1,64 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),base='https://semicolonxss.github.io/Formwheel/',mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
+const now=Date.UTC(2026,11,27,10),day=Math.floor((now+9*3600000)/86400000),alias='P-ABCDEF123456';
+const fixture={schema:2,updatedAt:now,projects:{},league:{model:4,day,snapshotAt:now,projects:{grid:{},escape:{}}},picks:{day},market:{at:now,day,model:4,rows:[{id:'grid',name:'Grid',icon:'🧩',description:'Grid challenge',url:base+'grid.html',score:30,rank:10,serverKnown:true,activityKnown:true,parts:[]},{id:'escape',name:'Escape',icon:'🏁',description:'Escape challenge',url:base+'escape.html',score:45,rank:1,serverKnown:true,activityKnown:true,parts:[]}]}};
+const adapter=`export async function createRankedClient({onIdentity,onAccount,onError}){
+ let a=null;onIdentity(false);
+ window.__rankedIntents=[];
+ window.__officialAck=(kind)=>{const old=a?.ledger;let ledger=old;
+ if(kind==='join')ledger={alias:'${alias}',active:true,cash:10000,claimDay:${day},positions:[]};
+ if(kind==='buy')ledger={...old,cash:old.cash-a.request.stake,positions:[{id:a.request.projectId,name:'Grid',stake:a.request.stake}]};
+ if(kind==='sell')ledger={...old,cash:11000,positions:[]};
+ if(kind==='leave')ledger={...old,active:false};
+ a={seq:a.request.seq,ledger,receipt:{seq:a.request.seq,code:({join:'joined',buy:'bought',sell:'sold',leave:'left'})[kind],processedAt:Date.now()}};onAccount(a)};
+ return {async signIn(){onIdentity(true);onAccount(a)},async submit(kind,projectId,stake){const request={seq:(a?.seq||0)+1,kind,projectId,stake};window.__rankedIntents.push(request);a={...a,request};onAccount(a)},disconnect(){}}
+}`;
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:['--no-sandbox']}:{})});
+ try{
+  for(const width of [320,390,1280]){
+   const context=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
+   await context.addInitScript(t=>{const Native=Date;class FixedDate extends Native{constructor(...a){super(...(a.length?a:[t]))}static now(){return t}}window.Date=FixedDate;localStorage.setItem('fw:predict:portfolio:v2','[]')},now);
+   let online=true,board={schema:1,season:'2026-27-v1',updatedAt:now,quoteAt:now,status:'ready',activeCount:1,rankedCount:1,excludedCount:0,rows:[{alias:'P-000000000001',netCents:23000,rank:1}]};
+   let writes=0;
+   await context.route('**/*',route=>{
+    const req=route.request(),url=new URL(req.url());
+    if(req.method()!=='GET'){writes++;return route.abort()}
+    if(url.pathname.endsWith('/publicVisitorCounts/formRank.json'))return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(fixture)});
+    if(url.pathname.endsWith('/predictRankedV1/publicLeaderboard.json'))return route.fulfill({status:online?200:401,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(online?board:{error:'permission denied'})});
+    if(!url.href.startsWith(base))return route.abort();
+    const rel=decodeURIComponent(url.pathname.slice('/Formwheel/'.length))||'predict.html',file=path.resolve(root,rel);
+    if(rel==='assets/predict-ranked-client.mjs')return route.fulfill({status:200,contentType:'text/javascript',body:adapter});
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+    return route.fulfill({status:200,contentType:mime[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
+   });
+   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+   await page.goto(base+'predict.html?utm_source=chatgpt',{waitUntil:'domcontentloaded'});
+   const ranked=page.locator('#predict-leaderboard');await ranked.getByText('P-000000000001').waitFor();
+   // See real server rows, then opt in. Login alone does not register.
+   await ranked.getByRole('button',{name:'Google 계정 연결'}).click();
+   await ranked.getByRole('button',{name:'공식 시즌 참가'}).waitFor();
+   assert.equal(await page.evaluate(()=>window.__rankedIntents.length),0);
+   await ranked.getByRole('button',{name:'공식 시즌 참가'}).click();assert.equal(await ranked.getByRole('button',{name:'공식 시즌 참가'}).isDisabled(),true);
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/—/);
+   await page.evaluate(()=>window.__officialAck('join'));assert.match(await ranked.locator('.pl-confirmed').innerText(),/100 칩/);
+   await ranked.getByRole('combobox',{name:'공식 시즌 프로젝트'}).selectOption('grid');
+   await ranked.getByRole('spinbutton',{name:'공식 매수 칩'}).fill('50');
+   await ranked.getByRole('button',{name:'공식 매수',exact:true}).click();assert.equal(await ranked.getByRole('button',{name:'공식 매수',exact:true}).isDisabled(),true);
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/100 칩/); // no optimistic balance
+   await page.evaluate(()=>window.__officialAck('buy'));assert.match(await ranked.locator('.pl-confirmed').innerText(),/50 칩/);
+   await ranked.getByRole('button',{name:'공식 매도',exact:true}).click();
+   await page.evaluate(()=>window.__officialAck('sell'));assert.match(await ranked.locator('.pl-confirmed').innerText(),/110 칩/);
+   board={...board,activeCount:2,rankedCount:2,rows:[...board.rows,{alias,netCents:11000,rank:2}]};
+   await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();await ranked.locator('.pl-me').waitFor();assert.match(await ranked.locator('.pl-me').innerText(),/2위/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('fw:predict:portfolio:v2')),'[]');
+   assert.deepEqual(await page.evaluate(()=>window.__rankedIntents.map(x=>Object.keys(x).sort())),Array.from({length:3},()=>['kind','projectId','seq','stake']));
+   await ranked.getByRole('button',{name:'리더보드 참가 종료'}).click();await page.evaluate(()=>window.__officialAck('leave'));await ranked.getByRole('button',{name:'공식 시즌 참가'}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   online=false;await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();await ranked.getByText(/마지막 성공 데이터/).waitFor();assert.equal(await ranked.getByRole('button',{name:'공식 시즌 참가'}).isDisabled(),true);
+   assert.equal(writes,0);assert.deepEqual(errors,[]);
+   await context.close();console.log('PASS '+width+'px: opt-in, pending/ack, verified balance, rank, opt-out and blocked server; practice untouched');
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -56,6 +56,42 @@
       }
     },
     "formwheelV2": {
+      "predictRankedV1": {
+        ".read": false,
+        ".write": false,
+        "accounts": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous'",
+            ".write": false,
+            "request": {
+              ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && !data.exists() && newData.exists() && (newData.child('kind').val() === 'leave' || !root.child('formwheelV2/bans').child(auth.uid).exists())",
+              ".validate": "newData.hasChildren(['seq','kind','projectId','stake','createdAt']) && ((newData.child('kind').val() === 'buy' && newData.child('projectId').val().matches(/^[a-z0-9-]{1,80}$/) && newData.child('stake').val() > 0) || (newData.child('kind').val() === 'sell' && newData.child('projectId').val().matches(/^[a-z0-9-]{1,80}$/) && newData.child('stake').val() === 0) || ((newData.child('kind').val() === 'join' || newData.child('kind').val() === 'claim' || newData.child('kind').val() === 'leave') && newData.child('projectId').val() === '' && newData.child('stake').val() === 0))",
+              "seq": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100000000 && newData.val() === (data.parent().parent().child('seq').exists() ? data.parent().parent().child('seq').val() + 1 : 1)"
+              },
+              "kind": {
+                ".validate": "newData.isString() && newData.val().matches(/^(join|claim|buy|sell|leave)$/)"
+              },
+              "projectId": {
+                ".validate": "newData.isString() && newData.val().length <= 80"
+              },
+              "stake": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000 && newData.val() % 1 === 0"
+              },
+              "createdAt": {
+                ".validate": "newData.isNumber() && newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "publicLeaderboard": {
+          ".read": true,
+          ".write": false
+        }
+      },
       "formRankActivity": {
         ".read": false,
         ".write": false,

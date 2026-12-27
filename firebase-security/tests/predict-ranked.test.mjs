@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import {before,after,test} from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
+import {get,ref,set,update,serverTimestamp,runTransaction} from 'firebase/database';
+import {processAccount,buildLeaderboard,RANKED_PATH} from '../../shared/predict-ranked-core.mjs';
+import {dayKey} from '../../shared/rank-market-core.mjs';
+let env;
+const member={email_verified:true,firebase:{sign_in_provider:'google'}},alias='P-ABCDEF123456';
+const dbFor=(uid,claims=member)=>env.authenticatedContext(uid,claims).database();
+const path=(uid,suffix='')=>RANKED_PATH+'/accounts/'+uid+(suffix?'/'+suffix:'');
+const request=(seq,kind,projectId='',stake=0)=>({seq,kind,projectId,stake,createdAt:serverTimestamp()});
+before(async()=>{
+ const [host,port]=(process.env.FIREBASE_DATABASE_EMULATOR_HOST||'127.0.0.1:9000').split(':');
+ const rules=await readFile(process.env.FW_FULL_RULES_PATH||new URL('../database.rules.json',import.meta.url),'utf8');
+ env=await initializeTestEnvironment({projectId:process.env.GCLOUD_PROJECT||'demo-formwheel',database:{host,port:Number(port),rules}});
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),RANKED_PATH),null));
+});
+after(()=>env?.cleanup());
+test('public reads only sanitized ranking, never account enumeration or other private balances',async()=>{
+ const user=dbFor('member-a'),other=dbFor('member-b'),guest=env.unauthenticatedContext().database(),anon=dbFor('anonymous',{email_verified:false,firebase:{sign_in_provider:'anonymous'}});
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),RANKED_PATH+'/publicLeaderboard'),{schema:1,season:'2026-27-v1',rows:[{alias,netCents:10000,rank:1}]}));
+ await assertSucceeds(get(ref(guest,RANKED_PATH+'/publicLeaderboard')));
+ await assertSucceeds(get(ref(user,path('member-a'))));
+ for(const d of [other,guest,anon])await assertFails(get(ref(d,path('member-a'))));
+ for(const d of [user,other,guest])await assertFails(get(ref(d,RANKED_PATH+'/accounts')));
+ await assertFails(set(ref(user,RANKED_PATH+'/publicLeaderboard/rows/0/netCents'),999999));
+});
+test('only own verified member may create immutable, exact, timestamped request at correct sequence',async()=>{
+ const user=dbFor('member-a'),other=dbFor('member-b'),anon=dbFor('anonymous',{firebase:{sign_in_provider:'anonymous'}}),unverified=dbFor('unverified',{email_verified:false,firebase:{sign_in_provider:'google'}}),guest=env.unauthenticatedContext().database();
+ const a=ref(user,path('member-a','request'));
+ await assertFails(set(ref(guest,path('member-a','request')),request(1,'join')));
+ await assertFails(set(ref(other,path('member-a','request')),request(1,'join')));
+ await assertFails(set(ref(anon,path('anonymous','request')),request(1,'join')));
+ await assertFails(set(ref(unverified,path('unverified','request')),request(1,'join')));
+ await assertFails(set(a,request(2,'join')));
+ await assertFails(set(a,{...request(1,'join'),cash:12345678}));
+ await assertFails(set(a,{...request(1,'join'),createdAt:1}));
+ await assertFails(set(a,request(1,'buy','grid',.1)));
+ await assertFails(set(a,request(1,'buy','grid',-1)));
+ await assertFails(set(a,request(1,'buy','x/y',1)));
+ await assertFails(set(a,request(1,'join','',10000)));
+ await assertSucceeds(set(a,request(1,'join')));
+ await assertFails(set(a,request(1,'buy','grid',100)));
+ await assertFails(set(a,null));
+ await assertFails(update(ref(user,path('member-a')),{seq:2,'request/seq':2}));
+ await assertFails(set(ref(user,path('member-a','ledger')),{cash:99999999}));
+ await assertFails(set(ref(user,path('member-a','receipt')),{seq:1,status:'accepted'}));
+});
+test('trusted transaction processes exactly once; next validated sequence trades using server quotes; no local totals',async()=>{
+ const user=dbFor('member-a');
+ const run=async quote=>{let committed;await env.withSecurityRulesDisabled(async c=>{
+  const now=Date.now()+100,account=ref(c.database(),path('member-a'));await get(account);const r=await runTransaction(account,raw=>raw===null?null:processAccount(raw,{market:quote?{at:now,day:dayKey(now),model:4,rows:[{id:'grid',name:'Grid',rank:quote,serverKnown:true}]}:null,now,alias}),{applyLocally:false});committed=r.committed;
+ });return committed};
+ assert.equal(await run(null),true);assert.equal(await run(null),false);
+ let stored=(await assertSucceeds(get(ref(user,path('member-a'))))).val();assert.equal(stored.ledger.cash,10000);assert.equal(stored.seq,1);assert.equal(stored.request,undefined);
+ await assertFails(set(ref(user,path('member-a','request')),request(1,'buy','grid',10000)));
+ await assertSucceeds(set(ref(user,path('member-a','request')),request(2,'buy','grid',10000)));
+ assert.equal(await run(10),true);assert.equal(await run(10),false);
+ stored=(await get(ref(user,path('member-a')))).val();assert.equal(stored.ledger.cash,0);assert.equal(stored.ledger.positions[0].entryRank,10);
+ await assertSucceeds(set(ref(user,path('member-a','request')),request(3,'sell','grid',0)));
+ assert.equal(await run(8),true);
+ stored=(await get(ref(user,path('member-a')))).val();assert.equal(stored.ledger.cash,11000);
+ const now=Date.now(),board=buildLeaderboard({'member-a':stored},{at:now,day:dayKey(now),model:4,rows:[{id:'grid',name:'Grid',rank:8,serverKnown:true}]},now);
+ assert.ok(!JSON.stringify(board).includes('member-a'));
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),RANKED_PATH+'/publicLeaderboard'),board));
+ const pub=(await get(ref(env.unauthenticatedContext().database(),RANKED_PATH+'/publicLeaderboard'))).val();assert.equal(pub.rows[0].netCents,11000);
+ await assertSucceeds(set(ref(user,path('member-a','request')),request(4,'leave')));
+ assert.equal(await run(null),true);
+ stored=(await get(ref(user,path('member-a')))).val();assert.equal(stored.ledger.active,false);
+ assert.equal(buildLeaderboard({'member-a':stored},null,Date.now()).activeCount,0);
+});
+test('banned member cannot join/trade, but can request public opt-out',async()=>{
+ const user=dbFor('banned');
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'formwheelV2/bans/banned'),true));
+ await assertFails(set(ref(user,path('banned','request')),request(1,'join')));
+ await assertSucceeds(set(ref(user,path('banned','request')),request(1,'leave')));
+});

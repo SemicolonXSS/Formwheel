@@ -23,5 +23,6 @@ async function refresh(){
  return inflight;
 }
 root.replaceChildren();mountRankMarket({source,catalog,refresh,root});
+void import("./predict-leaderboard.mjs?v=1").then(({mountPredictLeaderboard})=>mountPredictLeaderboard({root:root.querySelector(".rm-main"),market:source})).catch(()=>{});
 const auto=()=>{if(!document.hidden)void refresh().catch(()=>{});};
 auto();setInterval(auto,300000);document.addEventListener("visibilitychange",auto);

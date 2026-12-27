@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {dayKey} from '../shared/rank-market-core.mjs';
+import {SEASON,processAccount,valuation,buildLeaderboard,validRequest,TRADE_LIMIT} from '../shared/predict-ranked-core.mjs';
+const now=Date.UTC(2026,11,27,10),alias='P-ABCDEF123456',other='P-000000000001';
+const market=(at=now,rank=10,model=4,lifecycle)=>({at,day:dayKey(at),model,rows:[{id:'grid',name:'Grid',rank,serverKnown:true},{id:'escape',name:'Escape',rank:1,serverKnown:true}],lifecycle});
+const req=(seq,kind,projectId='',stake=0,createdAt=now)=>({seq,kind,projectId,stake,createdAt});
+const apply=(account,request,quote=market(),time=now,id=alias)=>processAccount({...account,request},{market:quote,now:time,alias:id});
+const join=(id=alias)=>apply({},req(1,'join'),null,now,id);
+test('official join only initializes once; leave/rejoin retains wallet and alias; local imports not accepted',()=>{
+ let a=join();assert.equal(a.ledger.cash,10000);assert.equal(a.ledger.alias,alias);assert.equal(a.ledger.season,SEASON);
+ a=apply(a,req(2,'leave'));assert.equal(a.ledger.active,false);
+ assert.equal(buildLeaderboard({uid:a},market(),now).rows.length,0);
+ a=apply(a,req(3,'join'));assert.equal(a.ledger.cash,10000);assert.equal(a.ledger.alias,alias);
+ const forged=apply({}, {...req(1,'join'),cash:99999999});assert.equal(forged.receipt.status,'rejected');assert.equal(forged.ledger,undefined);
+});
+test('KST daily bonus is server-timestamped, once per day, no backfill or duplicate sequence',()=>{
+ let a=join(),next=now+3*86400000;
+ a=apply(a,req(2,'claim','','',now));assert.equal(a.receipt.status,'rejected');
+ a=apply(a,req(3,'claim','',0,next),null,next);assert.equal(a.ledger.cash,11000);
+ const retry=processAccount(a,{market:null,now:next,alias});assert.equal(retry,undefined);
+ a=apply(a,req(4,'claim','',0,next),null,next);assert.equal(a.ledger.cash,11000);assert.equal(a.receipt.code,'already-claimed');
+ a=apply(a,req(4,'claim','',0,next),null,next);assert.equal(a.ledger.cash,11000);assert.equal(a.receipt.status,'rejected');
+});
+test('actual trusted ranks determine official returns and no client prices/balance can enter',()=>{
+ let a=join();a=apply(a,req(2,'buy','grid',10000));assert.equal(a.ledger.cash,0);assert.equal(a.ledger.positions[0].entryRank,10);
+ assert.equal(valuation(a.ledger,market(now,8),now),11000);
+ a=apply(a,req(3,'buy','escape',1));assert.equal(a.receipt.code,'insufficient-balance');
+ a=apply(a,req(4,'sell','grid',0),market(now,8));assert.equal(a.ledger.cash,11000);assert.equal(a.ledger.positions.length,0);
+ const bad=apply(a,{...req(5,'buy','grid',100),rank:100});assert.equal(bad.receipt.status,'rejected');assert.equal(bad.ledger.cash,11000);
+});
+test('top 3 bonus needs verified 24 hours; rank losses can never exceed stake',()=>{
+ let a=join();a=apply(a,req(2,'buy','escape',10000));assert.equal(valuation(a.ledger,market(now),now),10000);
+ const later=now+86400000;assert.equal(valuation(a.ledger,market(later),later),11500);
+ let b=join();b=apply(b,req(2,'buy','grid',10000));assert.equal(valuation(b.ledger,market(now,100),now),0);
+});
+test('explicit shutdown refunds 95%; a missing quote is not a fabricated ranking',()=>{
+ let a=join();a=apply(a,req(2,'buy','grid',10000));
+ const q=market();q.rows=q.rows.filter(r=>r.id!=='grid');assert.equal(valuation(a.ledger,q,now),null);
+ assert.equal(processAccount(a,{market:q,now,alias}),undefined);
+ q.lifecycle={grid:{kind:'retired'}};
+ a=processAccount(a,{market:q,now,alias});assert.equal(a.ledger.cash,9500);assert.equal(a.ledger.positions.length,0);
+ assert.equal(processAccount(a,{market:q,now,alias}),undefined);
+});
+test('merge moves original stake, combining verified destination value without duplicate principal',()=>{
+ let a=join();a=apply(a,req(2,'buy','grid',4000));a=apply(a,req(3,'buy','escape',4000));
+ const q=market();q.rows=q.rows.filter(r=>r.id!=='grid');q.lifecycle={grid:{kind:'merged',targetId:'escape'}};
+ a=processAccount(a,{market:q,now,alias});assert.equal(a.ledger.cash,2000);assert.equal(a.ledger.positions.length,1);assert.equal(a.ledger.positions[0].stake,8000);
+ assert.equal(valuation(a.ledger,q,now),10000);
+});
+test('stale market blocks trades; command TTL, one daily limit and expired/future requests are safe',()=>{
+ let a=join();a=apply(a,req(2,'buy','grid',1),null);assert.equal(a.receipt.code,'market-unavailable');
+ for(let n=0;n<TRADE_LIMIT;n++){a=apply(a,req(3+n,n%2?'sell':'buy','grid',n%2?0:1000));assert.equal(a.receipt.status,'accepted')}
+ a=apply(a,req(3+TRADE_LIMIT,'buy','grid',1000));assert.equal(a.receipt.code,'daily-trade-limit');
+ assert.equal(validRequest(req(1,'claim','',0,now-2*86400000),1,now),false);
+ assert.equal(processAccount({...a,request:req(4+TRADE_LIMIT,'claim','',0,now+1)},{market:null,now,alias}),undefined);
+});
+test('public board ties by net chips, no private uid or positions and no stale quote ranking',()=>{
+ const a=join(alias),b=join(other),c=apply(join('P-FAFFFAFFFAFF'),req(2,'leave'));
+ const result=buildLeaderboard({'PRIVATE-UID-1':a,'PRIVATE-UID-2':b,'PRIVATE-UID-3':c},market(),now);
+ assert.equal(result.activeCount,2);assert.equal(result.rankedCount,2);assert.deepEqual(result.rows.map(r=>r.rank),[1,1]);
+ assert.ok(!JSON.stringify(result).includes('PRIVATE-UID'));assert.ok(!JSON.stringify(result).includes('positions'));assert.deepEqual(Object.keys(result.rows[0]).sort(),['alias','netCents','rank']);
+ const stale=buildLeaderboard({uid:a},null,now);assert.equal(stale.status,'quote-unavailable');assert.equal(stale.rows.length,0);
+});
+test('queued trade is rejected if account banned before processing; public list excludes banned, opt-out still works',()=>{
+ let a=join(),b=join(other);
+ const result=processAccount({...a,request:req(2,'buy','grid',1000)},{market:market(),now,alias,banned:true});
+ assert.equal(result.receipt.code,'banned');assert.equal(result.ledger.cash,10000);
+ const board=buildLeaderboard({a:result,b},market(),now,new Set(['a']));assert.deepEqual(board.rows.map(r=>r.alias),[other]);
+ const left=processAccount({...result,request:req(3,'leave')},{market:null,now,alias,banned:true});assert.equal(left.ledger.active,false);
+});
