@@ -562,7 +562,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 <strong style="font-size:14px">A21 · ADVENTURE 2 10000</strong>
 <p style="margin:3px 0;font-size:12px" id="fw-a21-status">T21 달성! · 누적 방문자 확인 중…</p><progress id="fw-a21-progress" max="10000" aria-label="A21 누적 방문자 목표" style="width:100%;accent-color:#ffad55"></progress>
 <p style="margin:3px 0;font-size:12px" id="fw-a21-next">다음 체크포인트 확인 중…</p><p id="fw-a21-earned" style="font-size:12px" aria-live="polite">달성 기록 확인 중…</p><details style="margin:12px 0"><summary style="cursor:pointer;min-height:44px;padding:10px">A21 체크포인트 확인</summary><ol id="fw-a21-milestones" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;padding:0;margin:4px"></ol><p style="font-size:12px">공개 누적 방문자 기준 · 별도의 보상이나 자동 방문은 발생하지 않습니다.</p></details><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px"><a href="./rewind.html" style="color:white;padding:10px">FORM REWIND PLUS 보기</a><button type="button" id="fw-a21-share" style="min-height:44px;padding:8px 14px;border-radius:10px;background:white;color:#34204c;border:0">친구에게 소개 링크 공유</button></div><p id="fw-a21-share-status" role="status" style="font-size:12px"></p></section><div id="fw-project-rush-entry" style="max-width:940px;margin:6px auto;padding:8px 12px;border:1px solid #8d78df;border-radius:18px;background:linear-gradient(110deg,#27204e,#334c7d);color:#fff;text-align:center"><strong style="font-size:14px">🎉 TRIP 2 1000 달성! · PROJECT RUSH: MEGA CHAOS</strong><p style="margin:3px 0;color:#e4dfff">15개 탐험 미션 · 비밀 퀴즈 · 무료 자유 참여</p><a href="./project-rush.html" style="display:inline-block;background:#efeaff;color:#32265c;padding:5px 9px;border-radius:12px;font-weight:800;text-decoration:none">🎯 이벤트 시작하기</a></div><section id="fw-rewind-banner" hidden style="display:none;max-width:940px;margin:8px auto;padding:14px 18px;border:1px solid #75d8b8;border-radius:16px;background:linear-gradient(115deg,#102822,#245b49);color:#fff!important;text-align:center"><strong style="font-size:19px;color:#fff!important">FORM REWIND</strong><p role="timer" aria-live="off" style="margin:4px 0 10px;font-variant-numeric:tabular-nums;color:#fff!important">공개 일정 확인 중…</p><a href="./rewind.html" style="display:inline-block;border-radius:10px;padding:8px 14px;background:#102822!important;border:1px solid #a7f8d8;color:#fff!important;font-weight:800;text-decoration:none">연말 결산 보기 ›</a></section><div id="fw-horizon-home-banners" style="display:flex;gap:6px;flex-wrap:wrap;max-width:940px;margin:6px auto"><a href="./winter.html" style="flex:1;min-width:130px;padding:8px 12px;border-radius:10px;background:#245c72;color:white;text-decoration:none;font-size:13px;font-weight:700">🎄 WINTER FESTIVAL ›</a><a href="#horizon-events" style="flex:0 1 auto;padding:8px 12px;border-radius:10px;border:1px solid currentColor;text-decoration:none;font-size:13px;font-weight:700">전체 이벤트 →</a></div></section>
-<details id="fw-notice-response" data-enabled="true" class="fw-hub-fold" style="width:100%;box-sizing:border-box;margin:8px 0"><summary>📢 공지 · 댓글 및 답변</summary><div class="fw-hub-fold-body" data-content>열면 공지와 댓글을 불러옵니다. 로그인 후 참여할 수 있습니다.</div></details>
+<details id="fw-notice-response" data-enabled="true" class="fw-hub-fold" style="width:100%;box-sizing:border-box;margin:8px 0"><summary>📢 지난 공지</summary><div class="fw-hub-fold-body" data-content>지난 공지를 확인하려면 열어 주세요.</div></details>
 <section id="fw-horizon-library" aria-labelledby="fw-horizon-title">
 <h2 id="fw-horizon-title">내 보관함</h2><div class="fw-horizon-actions"><button type="button" data-horizon="recent">최근 플레이</button><button type="button" data-horizon="favorites">즐겨찾기</button></div>
 <section id="fw-hub-next" aria-label="HUB NEXT 개인화" style="max-width:900px;margin:6px auto;padding:8px 11px;border:1px solid #deddf0;border-radius:12px;background:#fff;color:#23243b;font-size:12px">
@@ -763,6 +763,13 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 #fw-notice-response .fw-nr-official{border-inline-start:4px solid #008875}
 #fw-notice-response .fw-nr-comment p,#fw-notice-response h3{white-space:pre-wrap;overflow-wrap:anywhere}
 #fw-notice-response .fw-nr-actions{display:flex;flex-wrap:wrap;gap:4px}
+#fw-notice-response .fw-nr-list{display:grid;gap:10px;min-width:0}
+#fw-notice-response .fw-nr-notice{border:1px solid currentColor;border-radius:12px;padding:12px;min-width:0}
+#fw-notice-response .fw-nr-notice h3{margin:0 0 6px;font-size:1rem}
+#fw-notice-response .fw-nr-detail{margin-top:8px;min-width:0}
+#fw-notice-response .fw-nr-notice time{font-size:.8rem;opacity:.85}
+#fw-notice-response .fw-nr-notice button{margin:2px}
+#fw-notice-response .fw-nr-notice [aria-expanded=true]{font-weight:700}
 #fw-notice-response form{margin-top:10px}
 </style>
 <details name="fw-hub-extra" class="fw-hub-fold"><summary>📢 참여 및 이벤트</summary><div class="fw-hub-fold-body"><nav id="fw-hub-shortcuts" aria-label="빠른 참여 및 이벤트">
@@ -947,8 +954,8 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
 <script type="module" src="./assets/badge-notifications.js?v=20261108-settings3"></script>
 <script type="module" src="./assets/live-presence.js?v=20261227-registered-email"></script>
 <script id="fw-public-count-fallback">(()=>{const targets=[["total","fw-total-visitor-count"],["live","fw-live-count"]];const hasCount=el=>/\d[\d,]*명/.test(el.textContent);async function fallback(key,id){const el=document.getElementById(id);if(!el||hasCount(el))return;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);try{const response=await fetch("https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/"+key+".json",{credentials:"omit",cache:"no-store",signal:controller.signal});if(!response.ok)throw Error("public count unavailable");const value=await response.json(),count=value?.count??value;if(!Number.isSafeInteger(count)||count<0)throw Error("invalid count");if(!hasCount(el))el.textContent=(key==="live"?"마지막 공개 집계 ":"")+count.toLocaleString("ko-KR")+"명";}catch{if(!hasCount(el))el.textContent="조회 불가";}finally{clearTimeout(timer);}}setTimeout(()=>targets.forEach(([key,id])=>void fallback(key,id)),8000);})();</script>
-<script type="module" src="./assets/live-broadcast.js?v=20261226-comments"></script>
-<script type="module" src="./assets/notice-response.mjs?v=20261226-comments"></script>
+<script type="module" src="./assets/live-broadcast.js?v=20261227-inline-notice"></script>
+<script type="module" src="./assets/notice-response.mjs?v=20261227-inline-notice"></script>
 <script type="module" src="./assets/operator-good-morning.js?v=20261104-admin1"></script>
 
 <script>

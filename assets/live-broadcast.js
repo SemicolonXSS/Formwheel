@@ -21,7 +21,15 @@ function start(app){
   const box=el("aside");box.id="fw-broadcast-toast";box.setAttribute("role","status");
   box.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10030;width:min(480px,92vw);box-sizing:border-box;background:#292153;color:white;padding:14px;border-radius:14px;box-shadow:0 6px 24px #0004;overflow-wrap:anywhere";
   const close=el("button","닫기");close.type="button";close.style.cssText="float:right";close.onclick=clear;
-  box.append(close,el("strong",({notice:"📢 공지",urgent:"⚠ 긴급 공지",event:"🎉 이벤트"})[m.type]),el("p",m.message));for(const node of box.children)node.style.setProperty("color","#fff","important");close.style.setProperty("background-color","#403369","important");document.body.append(box);
+  box.append(close,el("strong",({notice:"📢 공지",urgent:"⚠ 긴급 공지",event:"🎉 이벤트"})[m.type]),el("p",m.message));for(const node of box.children)node.style.setProperty("color","#fff","important");close.style.setProperty("background-color","#403369","important");
+// These controls belong to the actual broadcast, not a detached notice selector.
+// Open its stable-ID thread; the existing authenticated archive remains authoritative.
+const actions=el("div");actions.className="fw-broadcast-actions";actions.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px";
+for(const [mode,label] of [["reaction","👍 반응"],["comment","💬 댓글"]]){
+ const b=el("button",label);b.type="button";b.style.cssText="min-height:44px;border:1px solid #b9a9f4;border-radius:9px;padding:8px 12px;color:#fff!important;background:#403369!important;cursor:pointer";
+ b.onclick=()=>{const request={id:m.id,mode};window.FormwheelNoticeRequest=request;window.dispatchEvent(new CustomEvent("fw-notice-open",{detail:request}));clear();};actions.append(b);
+}
+box.append(actions);document.body.append(box);
   timer=setTimeout(clear,Math.max(0,m.createdAt+m.duration-now));
  }
  onValue(ref(db,".info/serverTimeOffset"),s=>{offset=Number(s.val())||0;ready=true;render()});
@@ -47,7 +55,7 @@ function start(app){
    const send=el("button","방송 보내기"),cancel=el("button","방송 취소"),status=el("p");send.type=cancel.type="button";status.setAttribute("role","status");
    async function action(fn){send.disabled=cancel.disabled=true;try{status.textContent=(await fn())||"완료"}catch(e){status.textContent="실패: "+(e.code||"오류")}finally{send.disabled=cancel.disabled=false}}
    send.onclick=()=>{const message=input.value.trim();const destination=target.value;const publishComments=comments.checked&&["*","/Formwheel"].includes(destination);if(!message||!confirm(target.selectedOptions[0].textContent+"에 방송할까요?"))return;action(async()=>{const key=push(ref(db,base+"/history")).key;const record={message,type:type.value,duration:Number(duration.value),createdAt:serverTimestamp(),...(destination==="*"?{}:{target:destination})};await update(ref(db,base),{current:{...record,id:key,active:true},["history/"+key]:record});input.value="";
-    if(publishComments){try{const saved=(await get(ref(db,base+"/history/"+key))).val();await set(ref(db,"formwheelV2/noticeResponseV1/notices/"+key),{message:saved.message,type:saved.type,createdAt:saved.createdAt,open:true});return "방송 및 댓글 공지 공개 완료";}catch(e){return "방송 완료 · 댓글 공지 공개 실패. 공지 댓글 메뉴에서 기존 방송을 다시 공개할 수 있습니다.";}}})};
+    if(publishComments){try{const saved=(await get(ref(db,base+"/history/"+key))).val();await set(ref(db,"formwheelV2/noticeResponseV1/notices/"+key),{message:saved.message,type:saved.type,createdAt:saved.createdAt,open:true});return "방송 및 댓글 공지 공개 완료";}catch(e){return "방송 완료 · 댓글 공지 공개 실패. 지난 공지에서 기존 방송을 다시 공개할 수 있습니다.";}}})};
    cancel.onclick=()=>action(()=>remove(ref(db,base+"/current")));
    const summary=el("summary","📢 LIVE BROADCAST · 전체 공지 보내기");summary.style.cssText="cursor:pointer;font-weight:700";for(const node of [panel,summary,status])node.style.setProperty("color","#fff","important");for(const node of [input,target,type,duration,send,cancel]){node.style.setProperty("color","#fff","important");node.style.setProperty("background-color","#403369","important");}panel.append(summary,target,input,type,duration,commentsLabel,send,cancel,status);const header=document.querySelector("body > header");if(header)header.after(panel);else document.body.prepend(panel);
   }catch(e){console.debug("Broadcast admin unavailable",e.code)}

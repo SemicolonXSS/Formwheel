@@ -45,7 +45,7 @@ jobs:
         run: |
           node scripts/project-stay.test.mjs
           node scripts/form-rank.test.mjs
-          node --test tests/rank-market.test.mjs
+          node --test tests/rank-market.test.mjs tests/notice-response.test.mjs
       - name: Validate database rules JSON syntax
         run: node -e "const fs=require('node:fs'),config=JSON.parse(fs.readFileSync('firebase.json','utf8')); JSON.parse(fs.readFileSync(config.database.rules,'utf8')); console.log('PASS configured rules JSON parse')"
       - name: Localization and account theme regression tests
@@ -92,6 +92,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Exercise CODE multi-tab storage and keyboard focus (isolated)
         run: node tests/code-wave4.browser.cjs
+      - name: Exercise inline live notice and per-notice controls across viewports
+        run: node tests/notice-response.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports
         run: node tests/genesis-card.browser.cjs
       - name: Exercise FormRank popup, touch and card navigation
