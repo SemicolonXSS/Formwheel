@@ -81,6 +81,21 @@ const server=http.createServer((req,res)=>{
    assert.equal(loss.proceeds,Math.round(5000*Math.max(0,100+(loss.entryRank-loss.exitRank)*5)/100));
    assert.ok(loss.proceeds<5000);
 
+   const loanInput=dialog.getByRole('spinbutton',{name:'대출 또는 상환할 칩'});
+   await loanInput.fill('100');
+   await dialog.getByRole('button',{name:'대출 받기'}).click();
+   await dialog.getByText('대출 완료!',{exact:false}).waitFor();
+   assert.match(await dialog.locator('.rm-metrics').innerText(),/105 칩/);
+   assert.equal(await dialog.getByRole('button',{name:'대출 받기'}).isDisabled(),true);
+   await page.reload();await dialog.getByRole('button',{name:/FORM PARKING/}).first().waitFor();
+   assert.match(await dialog.locator('.rm-metrics').innerText(),/105 칩/);
+   await dialog.getByRole('spinbutton',{name:'대출 또는 상환할 칩'}).fill('25');
+   await dialog.getByRole('button',{name:'상환하기'}).click();
+   await dialog.getByText('상환 완료!',{exact:false}).waitFor();
+   assert.match(await dialog.locator('.rm-metrics').innerText(),/80 칩/);
+   await dialog.getByRole('button',{name:'전액 상환'}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fw:predict:loan:v1')).repaid===10500);
+   assert.match(await dialog.locator('.rm-metrics').innerText(),/95 칩/);
    await dialog.getByRole('button',{name:'순위 예측 닫기'}).click();
    await dialog.waitFor({state:'detached'});
    await page.locator('#fw-rank-market-link').click();

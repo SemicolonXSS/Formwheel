@@ -133,10 +133,10 @@ export function readPortfolio(storage){
  return p;
 }
 export function writePortfolio(storage,positions){storage.setItem(PORTFOLIO_KEY,JSON.stringify(positions))}
-export function portfolioBalance(positions,earnedPoints){
+export function portfolioBalance(positions,earnedPoints,loan=emptyLoan()){
  const base=Math.round(earnedPoints*100);
  if(!Number.isSafeInteger(base)||base<0)throw Error("잔액 오류");
- const balance=positions.reduce((n,p)=>n-p.stake+(p.status==="open"?0:p.proceeds),base);
+ const balance=positions.reduce((n,p)=>n-p.stake+(p.status==="open"?0:p.proceeds),base+loan.borrowed-loan.repaid);
  if(!Number.isSafeInteger(balance)||balance<0)throw Error("저장된 칩 잔액 오류");
  return balance;
 }
@@ -146,13 +146,13 @@ export function investmentQuote(position,market,now=Date.now()){
  const row=market.rows.find(r=>r.id===position.id&&r.serverKnown&&validRank(r.rank));
  return row?{...rankReturn(position.stake,position.entryRank,row.rank),rank:row.rank,refund:false}:null;
 }
-export function buyPosition(positions,market,id,amount,earnedPoints,now=Date.now()){
+export function buyPosition(positions,market,id,amount,earnedPoints,now=Date.now(),loan=emptyLoan()){
  if(!fresh(market,now))throw Error("최신 공식 집계를 기다려 주세요.");
  if(positions.length>=10000)throw Error("이 브라우저의 투자 기록 한도에 도달했어요.");
  if(positions.some(p=>p.status==="open"&&p.id===id))throw Error("이 프로젝트는 이미 보유 중이에요. 매도한 후 다시 투자할 수 있어요.");
  if(positions.filter(p=>p.status==="open").length>=MAX_POSITIONS)throw Error("보유 한도에 도달했어요.");
  const stake=chipCents(amount);
- if(stake>portfolioBalance(positions,earnedPoints))throw Error("보유 칩이 부족해요.");
+ if(stake>portfolioBalance(positions,earnedPoints,loan))throw Error("보유 칩이 부족해요.");
  const row=market.rows.find(r=>r.id===id&&r.serverKnown&&validRank(r.rank));
  if(!row)throw Error("현재 순위를 확인할 수 없어요.");
  const item={id:row.id,name:row.name,entryRank:row.rank,stake,model:market.model,quoteAt:market.at,boughtAt:now,status:"open"};
@@ -168,10 +168,42 @@ export function sellPosition(positions,market,id,now=Date.now()){
  if(!validPosition(sold))throw Error("매도 정보를 확인할 수 없어요.");
  return positions.map((x,j)=>j===i?sold:x);
 }
-export function portfolioSummary(positions,earnedPoints,market,now=Date.now()){
- const cash=portfolioBalance(positions,earnedPoints),open=positions.filter(p=>p.status==="open");
+export function portfolioSummary(positions,earnedPoints,market,now=Date.now(),loan=emptyLoan()){
+ const cash=portfolioBalance(positions,earnedPoints,loan),open=positions.filter(p=>p.status==="open");
  let value=0,missing=0,principal=0;
  for(const p of open){principal+=p.stake;const q=investmentQuote(p,market,now);if(q)value+=q.value;else missing++}
  const realized=positions.filter(p=>p.status!=="open").reduce((n,p)=>n+p.proceeds-p.stake,0);
- return {cash,open:open.length,principal,value:missing?null:value,total:missing?null:cash+value,missing,realized};
+ const debt=loanDebt(loan);
+ return {cash,open:open.length,principal,value:missing?null:value,total:missing?null:cash+value,net:missing?null:cash+value-debt,debt,missing,realized};
+}
+
+// PREDICT fictional-chip credit: no real currency, no compounding, no deadlines.
+// One outstanding loan, up to 100 chips principal; one fixed 5% charge.
+// Store cumulative amounts separately so each loan or trade is a single write.
+export const LOAN_KEY="fw:predict:loan:v1", MAX_LOAN=10000, LOAN_FEE_PERCENT=5;
+export const emptyLoan=()=>({borrowed:0,fees:0,repaid:0});
+const validLoan=l=>l&&[l.borrowed,l.fees,l.repaid].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e12)&&
+ l.fees<=l.borrowed&&l.repaid<=l.borrowed+l.fees&&l.borrowed+l.fees-l.repaid<=MAX_LOAN+Math.ceil(MAX_LOAN*LOAN_FEE_PERCENT/100);
+export function loanDebt(loan){
+ if(!validLoan(loan))throw Error("대출 기록이 잘못되었어요.");
+ return loan.borrowed+loan.fees-loan.repaid;
+}
+export function loanFee(principal){return Math.ceil(principal*LOAN_FEE_PERCENT/100);}
+export function readLoan(storage){
+ const raw=storage.getItem(LOAN_KEY);if(raw===null)return emptyLoan();
+ const loan=JSON.parse(raw);loanDebt(loan);return loan;
+}
+export function writeLoan(storage,loan){loanDebt(loan);storage.setItem(LOAN_KEY,JSON.stringify(loan));}
+export function borrowChips(loan,amount){
+ if(loanDebt(loan)>0)throw Error("기존 빚을 모두 갚은 뒤 다시 대출할 수 있어요.");
+ const principal=chipCents(amount);
+ if(principal>MAX_LOAN)throw Error("최대 100칩까지 대출할 수 있어요.");
+ const next={...loan,borrowed:loan.borrowed+principal,fees:loan.fees+loanFee(principal)};
+ loanDebt(next);return next;
+}
+export function repayChips(loan,amount,cash){
+ const debt=loanDebt(loan),payment=chipCents(amount);
+ if(payment>debt)throw Error("남은 빚보다 많이 갚을 수 없어요.");
+ if(!Number.isSafeInteger(cash)||payment>cash)throw Error("사용 가능 칩이 부족해요.");
+ const next={...loan,repaid:loan.repaid+payment};loanDebt(next);return next;
 }

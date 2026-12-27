@@ -121,3 +121,37 @@ test("investments persist, retain previous predictions and daily visit credits w
  writePortfolio(storage,[{...sold[0],proceeds:999999}]);assert.throws(()=>readPortfolio(storage));
  writePortfolio(storage,[p[0],p[0]]);assert.throws(()=>readPortfolio(storage));
 });
+
+import {emptyLoan,borrowChips,repayChips,loanDebt,readLoan,writeLoan,LOAN_KEY} from "../shared/rank-market-core.mjs";
+test("loan increases cash and debt, not net worth; fixed fee and one outstanding loan",()=>{
+ const l=borrowChips(emptyLoan(),"100");
+ assert.equal(loanDebt(l),10500);
+ assert.deepEqual([portfolioSummary([],100,null,now,l).cash,portfolioSummary([],100,null,now,l).net],[20000,9500]);
+ assert.throws(()=>borrowChips(l,"1"),/기존 빚/);
+ assert.throws(()=>borrowChips(emptyLoan(),"100.01"),/최대/);
+ assert.throws(()=>borrowChips(emptyLoan(),"-1"));
+ assert.equal(loanDebt(borrowChips(emptyLoan(),"0.01")),2);
+});
+test("borrowed chips can be invested, lost, partially repaid, and fully repaid from future visit credits",()=>{
+ const l=borrowChips(emptyLoan(),"100");
+ const p=buyPosition([],portfolioFixture(10),rows[0].id,"200",100,now,l);
+ assert.equal(portfolioBalance(p,100,l),0);
+ const sold=sellPosition(p,portfolioFixture(12,now+1),rows[0].id,now+1);
+ assert.equal(portfolioBalance(sold,100,l),18000);
+ const partial=repayChips(l,"50",18000);
+ assert.equal(loanDebt(partial),5500);assert.equal(portfolioBalance(sold,100,partial),13000);
+ assert.throws(()=>repayChips(partial,"55.01",13000),/남은 빚/);
+ assert.throws(()=>repayChips(partial,"55",0),/부족/);
+ const paid=repayChips(partial,"55",13000);
+ assert.equal(loanDebt(paid),0);assert.equal(portfolioBalance(sold,100,paid),7500);
+ assert.equal(loanDebt(borrowChips(paid,"10")),1050);
+ const zero=sellPosition(p,portfolioFixture(40,now+2),rows[0].id,now+2);
+ assert.equal(portfolioSummary(zero,100,null,now,l).net,-10500);
+ assert.equal(portfolioBalance(zero,110,l),1000);
+});
+test("loan persistence survives refresh and rejects invalid debt fields",()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ assert.deepEqual(readLoan(storage),emptyLoan());const l=borrowChips(emptyLoan(),"50");
+ writeLoan(storage,l);assert.deepEqual(readLoan(storage),l);assert.equal(loanDebt(readLoan(storage)),5250);
+ map.set(LOAN_KEY,JSON.stringify({...l,repaid:99999}));assert.throws(()=>readLoan(storage));
+});

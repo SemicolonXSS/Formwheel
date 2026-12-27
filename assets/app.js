@@ -1896,7 +1896,7 @@ window.FormwheelOpenRankLab=function(root){
   if(opening||document.getElementById("fw-rank-market"))return;
   opening=true;
   try{
-   const {openRankMarket}=await import("./rank-market-page.mjs?v=2");
+   const {openRankMarket}=await import("./rank-market-page.mjs?v=3");
    openRankMarket({source:formRankMarketSnapshot,refresh:loadFormRank,trigger:link});
   }catch{
    link.textContent="📈 PREDICT · 다시 시도";
