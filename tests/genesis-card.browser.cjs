@@ -33,7 +33,10 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
    await card.waitFor({state:'visible'});
    assert.equal(await card.count(),1);
    await card.locator('a[data-fw-project]').click();
-   await page.waitForURL(base+'genesis.html');
+   await page.waitForURL(url=>url.origin===origin&&url.pathname==="/Formwheel/genesis.html");
+   // Hub navigation appends the selected project ID; assert it is accurate when present.
+   const sourceProject=new URL(page.url()).searchParams.get("fwProject");
+   assert.equal(sourceProject,"FORM GENESIS");
    assert.equal(await page.locator('input[name=target]:checked').inputValue(),'10');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await page.locator('input[value="20"]').check();

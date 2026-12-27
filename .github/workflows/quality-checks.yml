@@ -104,6 +104,11 @@ jobs:
         run: node tests/rank-market.browser.cjs
       - name: Exercise Hub quick-launch modal with premium themes and mobile viewports
         run: node tests/hub-command-palette.browser.cjs
+      - name: Exercise Hub random game modal, review badges and all FWES cards
+        run: |
+          node tests/hub-random-modal.browser.cjs
+          node tests/hub-review-status.browser.cjs
+          node tests/hub-fwes-audit.browser.cjs
       - name: Exercise stable delayed Hub stats, themes and Rapid navigation
         run: node tests/hub-performance.browser.cjs
       - name: Exercise administrator visitor record filters and public privacy boundary
