@@ -2035,7 +2035,13 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
 })();
 
 
-(()=>{const section=document.getElementById("fw-first-trials");if(!section)return;const key="fw-hub-first-trials-open-v1";try{if(localStorage.getItem(key)==="false")section.open=false}catch{}section.addEventListener("toggle",()=>{try{localStorage.setItem(key,String(section.open))}catch{}});})();
+(()=>{const section=document.getElementById("fw-first-trials");if(!section)return;const key="fw-hub-first-trials-open-v1",summary=section.querySelector("summary");
+ const persist=()=>{try{localStorage.setItem(key,String(section.open))}catch{}};
+ try{if(localStorage.getItem(key)==="false")section.open=false}catch{}
+ // Native toggle is asynchronous; persist synchronously before a quick reload or navigation.
+ summary?.addEventListener("click",event=>{if(event.defaultPrevented)return;event.preventDefault();section.open=!section.open;persist()});
+ section.addEventListener("toggle",persist);
+})();
 
 // FORM RANK LAB #092 — pure read-only comparison of the same published score parts.
 function formRankLabGroup(label){
