@@ -5,7 +5,7 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const button=(text,fn,cls)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b};
 let project=blank(),raw=null,storageAvailable=true,conflict=false,corrupt=false,stack='start',target={stack:'start',index:0},moving=null,dragging=null,activeBlock=null,history=[],category='움직임',focusedField=null,accountTicket=0,accountLabel='로그인 확인을 누르거나 계정 블록을 실행하세요.';
 const message=text=>{$('save-state').textContent=text};
-try{raw=localStorage.getItem(KEY);if(raw!==null){try{project=validateProject(JSON.parse(raw));message('저장된 프로젝트를 복원했어요.')}catch{corrupt=true;message('기존 저장 파일을 읽을 수 없어요. 원본은 보존합니다. 새 프로젝트를 내려받거나 복구하세요.')}}else{project=example('hello');message('블록을 추가하거나 예제를 실행해 보세요.')}}catch{storageAvailable=false;project=example('hello');message('브라우저 저장소가 차단되어 있어요. 내보내기로 프로젝트를 보관하세요.')}
+try{raw=localStorage.getItem(KEY);if(raw!==null){try{project=validateProject(JSON.parse(raw));message('저장된 프로젝트를 복원했어요.')}catch{corrupt=true;message('기존 저장 파일을 읽을 수 없어요. 원본은 보존합니다. 새 프로젝트를 내려받거나 복구하세요.')}}else{project=blank();message('자유 코딩 · 빈 프로젝트에서 블록을 추가하거나 예제를 선택하세요.')}}catch{storageAvailable=false;project=blank();message('브라우저 저장소가 차단되어 있어요. 내보내기로 프로젝트를 보관하세요.')}
 function persist(){
  if(corrupt){message('손상된 기존 저장본을 보호하고 있어요. 내보내기로 현재 프로젝트를 보관하세요.');return false;}
  try{const live=localStorage.getItem(KEY);if(live!==raw){conflict=true;message('다른 탭에서 저장한 내용이 있어 자동 덮어쓰지 않았어요. 현재 프로젝트를 내보낸 뒤 새로고침하세요.');return false;}
