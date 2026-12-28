@@ -1,0 +1,26 @@
+name: Rapid queue isolated production QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [rapid-server/live-qa-trigger.txt]
+permissions:
+  contents: read
+concurrency:
+  group: formwheel-visitor-counter
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts firebase-admin@13
+      - run: node --test rapid-server/*.test.mjs
+      - name: Run isolated production QA and clean fixtures
+        run: node rapid-server/live-qa.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

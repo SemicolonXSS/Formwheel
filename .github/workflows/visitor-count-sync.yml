@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
     paths:
+      - scripts/sync-rapid-queue.mjs
+      - rapid-server/queue.mjs
+      - rapid-server/wallet.mjs
+      - rapid-server/catalog.json
       - scripts/sync-predict-ranked.mjs
       - scripts/predict-ranked-worker.mjs
       - shared/predict-ranked-core.mjs
@@ -83,6 +87,15 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/sync-predict-ranked.mjs
 
+      - name: Process Rapid account trade queue
+        id: rapid_queue
+        continue-on-error: true
+        timeout-minutes: 2
+        if: ${{ success() }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/sync-rapid-queue.mjs
+
       # Visitors still sync on a ranking test failure, but do not publish unverified ranks.
       - name: Report FormRank validation failure
         if: ${{ !cancelled() && steps.validate_form_rank.outcome == 'failure' }}
@@ -98,12 +111,14 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           REPOSITORY: ${{ github.repository }}
           PREDICT_STATUS: ${{ steps.predict_ranked.outcome }}
+          RAPID_STATUS: ${{ steps.rapid_queue.outcome }}
         run: |
           {
             echo "## Formwheel visitor sync"
             echo "- Result: ${JOB_STATUS}"
             echo "- Trigger: ${RUN_EVENT}"
             echo "- PREDICT ranked sync: ${PREDICT_STATUS:-skipped}"
+            echo "- Rapid trade queue: ${RAPID_STATUS:-skipped}"
             echo "- Run: https://github.com/${REPOSITORY}/actions/runs/${RUN_ID}"
             echo "- Finished (UTC): $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
           } >> "${GITHUB_STEP_SUMMARY}"

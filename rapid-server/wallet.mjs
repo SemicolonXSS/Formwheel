@@ -47,7 +47,7 @@ export function operation(body, {allowVerifiedCredit = false} = {}) {
   throw new WalletError('지원하지 않는 거래입니다.');
 }
 
-export function apply(current, op, now) {
+export function apply(current, op, now, {refundRequestedAt=now} = {}) {
   if (!Number.isSafeInteger(now)) throw new WalletError('서버 시각 오류');
   view(current);
   const wallet = current ?? {balance:'0'};
@@ -78,7 +78,7 @@ export function apply(current, op, now) {
   } else if (op.action === 'refund') {
     const record = Object.hasOwn(purchases,op.value) ? purchases[op.value] : null;
     if (!record || record.refundedAt || !Number.isSafeInteger(record.purchasedAt) ||
-        now < record.purchasedAt || now - record.purchasedAt > 86400000) {
+        !Number.isSafeInteger(refundRequestedAt) || refundRequestedAt > now || refundRequestedAt < record.purchasedAt || refundRequestedAt - record.purchasedAt > 86400000) {
       throw new WalletError('구매 후 24시간 안에 한 번만 전액 환불할 수 있어요.');
     }
     balance += units(record.price);
