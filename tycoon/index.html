@@ -80,6 +80,22 @@ body:not([data-fw-global-theme]) .city-controls button[aria-pressed=true]{backgr
 body:not([data-fw-global-theme]) .fill{background:linear-gradient(90deg,#79b8e6,#a7de9b)}
 body:not([data-fw-global-theme]) button:focus-visible{outline-color:#a2d9ff}
 </style>
+<style id="fw-quality-layout-20261229">
+header{padding-block:17px}header h1{margin-top:10px;font-weight:900}
+.city-section-kicker{display:block;font-size:10px;font-weight:800;letter-spacing:.15em;margin:0 0 5px;color:#a6d6ff}
+.stats{grid-template-columns:1.25fr repeat(4,minmax(0,1fr));gap:9px}
+.stat{padding:14px;min-width:0;font-size:12px;letter-spacing:.02em}.stat b{font-size:clamp(18px,2.5vw,28px);line-height:1.15}
+.layout{grid-template-columns:minmax(0,1fr) minmax(265px,310px);gap:16px;align-items:start}
+.layout>section,.side{min-width:0}.city-map-title h2{font-size:clamp(19px,3vw,25px);margin:0}.city-map-title{margin-bottom:8px}
+.city-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.city-controls button{min-width:0;font-size:12px;padding:7px 4px;line-height:1.25}
+#selectionInfo{padding:10px 12px;min-height:0;border:1px solid #658da8;border-radius:10px;background:#1d3445}
+.city-map{padding:8px;gap:5px;border:2px solid #658da8;margin-bottom:0;box-shadow:inset 0 3px 15px #1226368a}
+.city-lot{min-height:clamp(74px,8vw,100px)}.city-lot.built{box-shadow:inset 0 0 0 1px #9cd5ff38}
+#businesses{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#businesses .business{border-radius:12px}#businesses .business h3{font-size:16px}
+.side>.panel{border-radius:14px}.side>.panel h2{font-size:18px;margin-bottom:10px}.side>.panel .action{min-height:42px}
+@media(max-width:780px){.layout{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat:first-child{grid-column:span 2}.city-lot{min-height:64px}}
+@media(max-width:450px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:first-child{grid-column:1/-1}.city-controls{grid-template-columns:repeat(2,minmax(0,1fr))}#businesses{grid-template-columns:minmax(0,1fr)}.city-lot{min-height:55px}.city-map{padding:5px;gap:3px}#selectionInfo{padding:8px}}
+</style>
 </head><body>
 <header><div class="top"><a href="../">← Formwheel Hub</a><span class="sub">CITY TYCOON · v2.0</span></div>
 <h1>🏙️ CITY TYCOON</h1><div class="sub">작은 노점에서 시작해서 나만의 도시 경제를 키워 봐!</div></header>
@@ -87,9 +103,9 @@ body:not([data-fw-global-theme]) button:focus-visible{outline-color:#a2d9ff}
 <div class="stat">💰 현금<b id="cash"></b></div><div class="stat">📈 초당 순이익<b id="income"></b></div>
 <div class="stat">⭐ 명성<b id="rep"></b></div><div class="stat">🏢 총 사업장<b id="count"></b></div>
 <div class="stat">🗓️ 도시 운영일<b id="day"></b></div></section>
-<div class="layout"><section><div class="panel" style="margin-bottom:18px"><div class="city-map-title"><h2>🌆 나의 도시</h2><span class="small" id="cityStatus">도시 불러오는 중…</span></div><p class="small">건물을 선택한 뒤 빈 칸을 눌러 설치하세요. 건물 배치와 인접 업종에 따라 수익이 달라집니다.</p><div class="city-controls"><button type="button" id="buildMode" aria-pressed="true">🏗️ 건설</button><button type="button" id="moveMode" aria-pressed="false">↔️ 이동</button><button type="button" id="inspectMode" aria-pressed="false">🔎 정보 / 업그레이드</button><button type="button" id="expand">🌳 땅 확장</button></div><div id="selectionInfo" class="small" aria-live="polite"></div><div class="city-map" id="cityMap" aria-label="도시 건물 배치도"><div class="city-lot">🌱 도시 준비 중…</div></div></div><div class="panel"><h2>🏗️ 사업장</h2><p class="small">사업장을 선택하고 도시의 빈 칸을 눌러 설치하세요. 같은 건물도 여러 개 건설할 수 있어요.</p><div id="businesses" class="grid"></div></div></section>
-<aside class="side">
-<div class="panel"><h2>🎯 운영</h2><button id="promo" class="action">📣 광고 캠페인</button><p class="small">명성을 올리고 60초 동안 전체 수익을 1.5배로 만들어요.</p><button id="grant" class="action">🏛️ 도시 지원금 신청</button><p class="small">수익이 막혔을 때만 받을 수 있는 1회 복구 지원</p><button id="save" class="action">💾 지금 저장</button><button id="reset" class="action">🗑️ 새 도시로 다시 시작</button></div>
+<div class="layout"><section><div class="panel" style="margin-bottom:18px"><div class="city-map-title"><div><span class="city-section-kicker">01 / CITY PLANNING</span><h2>🌆 나의 도시</h2></div><span class="small" id="cityStatus">도시 불러오는 중…</span></div><p class="small">건물을 선택한 뒤 빈 칸을 눌러 설치하세요. 건물 배치와 인접 업종에 따라 수익이 달라집니다.</p><div class="city-controls"><button type="button" id="buildMode" aria-pressed="true">🏗️ 건설</button><button type="button" id="moveMode" aria-pressed="false">↔️ 이동</button><button type="button" id="inspectMode" aria-pressed="false">🔎 정보 / 업그레이드</button><button type="button" id="expand">🌳 땅 확장</button></div><div id="selectionInfo" class="small" aria-live="polite"></div><div class="city-map" id="cityMap" aria-label="도시 건물 배치도"><div class="city-lot">🌱 도시 준비 중…</div></div></div><div class="panel"><span class="city-section-kicker">02 / BUSINESS CATALOG</span><h2>🏗️ 사업장</h2><p class="small">사업장을 선택하고 도시의 빈 칸을 눌러 설치하세요. 같은 건물도 여러 개 건설할 수 있어요.</p><div id="businesses" class="grid"></div></div></section>
+<aside class="side" aria-label="도시 운영 패널">
+<div class="panel"><span class="city-section-kicker">03 / OPERATIONS</span><h2>🎯 운영</h2><button id="promo" class="action">📣 광고 캠페인</button><p class="small">명성을 올리고 60초 동안 전체 수익을 1.5배로 만들어요.</p><button id="grant" class="action">🏛️ 도시 지원금 신청</button><p class="small">수익이 막혔을 때만 받을 수 있는 1회 복구 지원</p><button id="save" class="action">💾 지금 저장</button><button id="reset" class="action">🗑️ 새 도시로 다시 시작</button></div>
 <div class="panel"><h2>🏆 목표</h2><div id="cityGrowth" class="small"></div><hr><div id="missions" class="small"></div></div>
 <div class="panel"><h2>📰 도시 소식</h2><div id="log" aria-live="polite"></div></div>
 <div class="panel"><h2>ℹ️ 게임 규칙</h2><p class="small">가상 화폐만 사용합니다. 입지 보너스: 중심 상권은 카페·편의점·영화관, 물가 지역은 카페·영화관, 녹지 지역은 노점·카페가 유리합니다. 가까운 같은 업종은 경쟁으로 수익이 줄고, 다른 업종은 시너지가 발생해요. 이동은 무료입니다. 건물은 개별 업그레이드할 수 있어요. 자동 저장 및 최대 2시간 오프라인 수익 지원.</p></div>

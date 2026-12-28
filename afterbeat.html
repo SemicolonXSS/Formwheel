@@ -91,17 +91,39 @@ body:not([data-fw-global-theme]) input[type=range]{accent-color:#ff78c6}
 body:not([data-fw-global-theme]) :is(button,select,input,a):focus-visible{outline-color:#ffbd82}
 @media(max-width:640px){body:not([data-fw-global-theme]) header{box-shadow:inset 0 2px #ff61b5}}
 </style>
+<style id="fw-quality-layout-20261229">
+main{max-width:1190px;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:14px}
+header{min-width:0}.beat-select-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.beat-config-kicker,.beat-console-heading{font-size:11px;letter-spacing:.12em;color:#ffc0e1;font-weight:850}
+.beat-config-kicker{border-top:1px solid #98628d;padding-top:11px;margin-top:13px}
+.beat-offset{border:1px solid #665475;border-radius:10px;padding:9px;margin:9px 0}
+.beat-offset span{display:flex;align-items:center;gap:7px}.beat-offset input{flex:1;min-width:0}
+.beat-offset output{white-space:nowrap;font-variant-numeric:tabular-nums}
+header .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.beat-console{min-width:0;padding:12px;border-radius:17px;border:1px solid #665475;background:#151c34aa}
+.beat-console-heading{display:flex;justify-content:space-between;gap:5px;margin-bottom:8px}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:center;padding:6px}
+#stats span{padding:8px 3px;text-align:center;border-radius:8px;background:#222942;font-weight:700;min-width:0;font-variant-numeric:tabular-nums;white-space:normal}
+#stats span strong{display:block;font-size:18px}
+.stage{border-radius:12px}#record{padding:7px 10px;margin:6px 0;background:#151c34;border-radius:9px;font-size:12px}
+#status{margin:6px 0 0;font-size:13px}
+@media(max-width:640px){main{padding:9px;gap:8px}.beat-select-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px}.beat-select-grid label{font-size:12px}.beat-select-grid select{padding:8px;min-width:0}header .controls{grid-template-columns:repeat(2,minmax(0,1fr))}.beat-console{padding:7px}.beat-console-heading{font-size:9px;margin-bottom:4px}#stats span{padding:5px 2px}.beat-console #stats span strong{font-size:15px}.beat-config-kicker{margin-top:7px;padding-top:7px}body.playing .beat-config-kicker,body.playing .beat-console-heading{display:none}}
+
+.beat-guide{font-size:12px;margin:5px 0 9px;color:#d7d0e5}.beat-guide summary{cursor:pointer;font-weight:700}.beat-guide p{margin:6px 0}.beat-config-kicker{padding-top:7px;margin-top:9px}.beat-console-heading{margin-bottom:5px}header .controls button{padding:8px 5px}
+@media(max-width:640px){header .controls{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}header .controls button{font-size:12px;padding:7px 2px}.beat-offset{padding:5px;margin:4px 0}.beat-offset span input{height:20px}.beat-select-grid label{margin:3px 0}.beat-config-kicker{padding-top:5px;margin-top:5px}body.playing .beat-guide{display:none}}
+</style>
 </head><body><main>
 <header>
 <a class="hub-link" href="./index.html" aria-label="Formwheel 메인 허브로 돌아가기">← Formwheel 허브</a>
 <h1>AFTERBEAT</h1>
-<p>탭 · 홀드 · 플릭 · 곡선 슬라이드<br><small>PC: D F J K · 플릭은 Shift와 함께<br>슬라이드: 경로에 맞춰 키 전환 또는 손가락 이동<br>트릴: 두 레인을 번갈아 빠르게 탭</small></p>
-<label>곡<select id="track"></select></label>
+<details class="beat-guide"><summary>탭 · 홀드 · 플릭 · 슬라이드 / 조작 방법</summary><p><small>PC: D F J K · 플릭은 Shift와 함께<br>슬라이드: 경로에 맞춰 키 전환 또는 손가락 이동<br>트릴: 두 레인을 번갈아 빠르게 탭</small></p></details>
+<div class="beat-config-kicker">01 / TRACK &amp; DIFFICULTY</div><div class="beat-select-grid"><label>곡<select id="track"></select></label>
 <label>난이도<select id="level"><option>EASY</option><option>NORMAL</option><option>HARD</option><option>EXPERT</option><option selected>OVERDRIVE</option><option>IMPOSSIBLE · LV38</option></select></label>
-<label>판정 보정 (늦게 누르면 +) <span><input id="offset" type="range" min="-150" max="150" value="0" step="5"> <output id="offsetValue" for="offset" style="display:inline;margin:0">0 ms</output></span></label>
+</div><label class="beat-offset">판정 보정 (늦게 누르면 +) <span><input id="offset" type="range" min="-150" max="150" value="0" step="5"> <output id="offsetValue" for="offset" style="display:inline;margin:0">0 ms</output></span></label>
 <div class="controls"><button id="start">시작</button><button id="tutorial">튜토리얼</button><button id="stop" disabled>중단</button><button id="retry" disabled>다시 하기</button></div>
 </header>
-<section>
+<section class="beat-console" aria-label="리듬 게임 플레이">
+<div class="beat-console-heading"><span>02 / LIVE PERFORMANCE</span><span>4 LANES</span></div>
 <div id="stats"><span>라이프 <strong id="life">150</strong></span><span id="score">0점</span><span id="combo">0 콤보</span><span id="progress">0:00</span></div>
 <div class="stage"><canvas id="field" aria-label="4레인 리듬게임 플레이 영역"></canvas><div id="lesson" role="status" hidden></div></div>
 <p id="record" aria-live="polite"></p><output id="status" aria-live="polite">곡을 선택하고 시작하세요.</output>
