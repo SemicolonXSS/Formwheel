@@ -1342,6 +1342,78 @@ hubDurationLabel.title="첫 체험 예상 시간이며 실제 플레이 시간�
 difficultyFilter.closest("label").after(hubDurationLabel);
 // END HUB DISCOVERY 1A
 
+// BEGIN HUB DISCOVERY 1B
+function hubEditDistance(a,b){
+ if(a.length>32||b.length>32)return 99;
+ const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+ for(let i=0;i<=a.length;i++)d[i][0]=i;
+ for(let j=0;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+  d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(a[i-1]!==b[j-1]));
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+ }
+ return d[a.length][b.length];
+}
+function hubSuggestionScore(project,tokens){
+ const name=hubNormalize(project.name),haystack=hubSearchText(project);
+ const words=hubTokens([name,project.keywords||""].join(" "));
+ let score=0;
+ for(const token of tokens){
+  if(name.includes(token))score+=8;
+  else if(haystack.includes(token))score+=3;
+  else if(token.length>=3&&words.some(w=>w.length>=3&&hubEditDistance(w,token)===1))score+=2;
+ }
+ return score;
+}
+function hubSuggestProjects(catalog,tokens,view,limit=3){
+ const eligible=catalog.filter(p=>!p.mergedInto&&!p.retired&&(!["game","create","tool"].includes(view)||p.category===view));
+ const matched=eligible.map(p=>({p,score:hubSuggestionScore(p,tokens)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name,"ko"));
+ if(matched.length)return {kind:"similar",projects:matched.slice(0,limit).map(x=>x.p)};
+ const defaults=["FORM PARKING","Grid","Reflex","CODE","Paint","Tool","Calendar","Note"];
+ const fallback=eligible.filter(p=>defaults.includes(p.name)).sort((a,b)=>defaults.indexOf(a.name)-defaults.indexOf(b.name));
+ return {kind:"other",projects:[...fallback,...eligible.filter(p=>!fallback.includes(p))].slice(0,limit)};
+}
+function renderEmptySuggestions(tokens,empty){
+ const host=document.getElementById("fw-empty-suggestions");if(!host)return;
+ host.replaceChildren();host.hidden=!empty;if(!empty)return;
+ const {kind,projects:matches}=hubSuggestProjects(projects,tokens,document.body.dataset.horizonView);
+ if(!matches.length){host.hidden=true;return;}
+ const title=document.createElement("p");title.textContent=kind==="similar"?"비슷한 프로젝트 · 현재 필터 밖에서도 확인":"다른 프로젝트도 둘러보세요";
+ const list=document.createElement("div");list.className="fw-discovery-links";
+ for(const project of matches){
+  const link=document.createElement("a");link.href=project.url;link.dataset.fwProject=project.name;link.textContent=(project.icon||"✦")+" "+project.name;link.title=project.description||project.name;list.append(link);
+ }
+ host.append(title,list);
+}
+const hubTrialNames=["Reflex","Random Lab","Clicker"];
+const hubFeaturedNames=["FORM PARKING","Grid","Clicker","Sudoku"];
+function hubRediscoveryHash(value,day){
+ let hash=2166136261;for(const c of value+"@"+day){hash=Math.imul(hash^c.charCodeAt(0),16777619)}return (hash>>>0);
+}
+function hubRediscoveryProjects(catalog,day,excluded,exposure,previous=[],limit=3){
+ const at=day*86400000-9*3600000;
+ const candidates=catalog.filter(p=>{
+  const created=Date.parse(p.addedAt);
+  return !p.mergedInto&&!p.retired&&!p.maintenance&&!p.underConstruction&&!Object.hasOwn(constructionWarnings,p.name)&&!excluded.includes(p.name)&&Number.isFinite(created)&&at-created>=30*86400000&&["game","create","tool"].includes(p.category);
+ }).sort((a,b)=>Number(previous.includes(a.name))-Number(previous.includes(b.name))||Math.min(100,exposure(a.name)||0)-Math.min(100,exposure(b.name)||0)||hubRediscoveryHash(a.name,day)-hubRediscoveryHash(b.name,day)||a.name.localeCompare(b.name,"ko"));
+ const balanced=["game","create","tool"].map(category=>candidates.find(p=>p.category===category)).filter(Boolean);
+ return [...balanced,...candidates.filter(p=>!balanced.includes(p))].slice(0,limit);
+}
+const rediscoverKey="fw-hub-rediscovery-v1";
+function renderRediscovery(picks,day){
+ const host=document.getElementById("fw-rediscover"),list=document.getElementById("fw-rediscover-list");if(!host||!list)return;
+ const excluded=[...hubTrialNames,...hubFeaturedNames,...picks.map(p=>p.name)];
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(rediscoverKey)||"null")}catch{}
+ const valid=hubRediscoveryProjects(projects,day,excluded,discoveryCount,[],projects.length);
+ const byName=new Map(valid.map(p=>[p.name,p]));
+ const savedNames=Array.isArray(saved?.names)&&saved.names.every(n=>typeof n==="string")?saved.names:[];
+ let chosen=saved?.day===day&&savedNames.length===3&&new Set(savedNames).size===3&&savedNames.every(n=>byName.has(n))?savedNames.map(n=>byName.get(n)):hubRediscoveryProjects(projects,day,excluded,discoveryCount,saved?.day===day-1?savedNames:[]);
+ try{localStorage.setItem(rediscoverKey,JSON.stringify({day,names:chosen.map(p=>p.name)}))}catch{}
+ list.replaceChildren();host.hidden=!chosen.length;
+ for(const p of chosen){const a=document.createElement("a");a.href=p.url;a.dataset.fwProject=p.name;a.textContent=(p.icon||"✦")+" "+p.name;a.title=p.description||p.name;list.append(a);}
+}
+// END HUB DISCOVERY 1B
+
 function generatedThumbnail(project){
   const colors = {
     AQS:["#241b58","#8065f6"], Spotlight:["#3d237b","#e49b39"],
@@ -1551,6 +1623,7 @@ function render(){
     "show",
     list.length === 0
   );
+  renderEmptySuggestions(searchTokens,list.length===0);
 
 
   /* HTML */
@@ -1948,6 +2021,7 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
   const serverBook=formRankSnapshot?.picks;
   const published=serverBook?.day===day&&Array.isArray(serverBook.ids)&&picks.map(formRankKey).join(",")===serverBook.ids.join(",");
   const key=day+":"+picks.map(formRankKey).join(",")+":"+published;
+  renderRediscovery(picks,day);
   if(key!==last){
    last=key;list.replaceChildren();
    for(const p of picks){const a=document.createElement("a"),icon=document.createElement("span"),name=document.createElement("strong");a.href=p.url;a.title=p.description||p.name;icon.textContent=p.icon||"✦";icon.setAttribute("aria-hidden","true");const slot=picks.indexOf(p);name.textContent=(slot+1)+"픽 · "+p.name+" (+"+pickWeights[slot]+(published?")":" 예정)");icon.className="fw-daily-icon";const body=document.createElement("span"),desc=document.createElement("span");body.className="fw-daily-copy";desc.className="fw-daily-description";desc.textContent=p.description||"";body.append(name,desc);a.append(icon,body);list.append(a);}
@@ -1960,6 +2034,8 @@ function kstDay(ms){return Math.floor((ms+9*3600000)/86400000);}
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});window.addEventListener("pageshow",refresh);refresh();
 })();
 
+
+(()=>{const section=document.getElementById("fw-first-trials");if(!section)return;const key="fw-hub-first-trials-open-v1";try{if(localStorage.getItem(key)==="false")section.open=false}catch{}section.addEventListener("toggle",()=>{try{localStorage.setItem(key,String(section.open))}catch{}});})();
 
 // FORM RANK LAB #092 — pure read-only comparison of the same published score parts.
 function formRankLabGroup(label){
