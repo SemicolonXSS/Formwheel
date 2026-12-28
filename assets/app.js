@@ -35,7 +35,7 @@ IMPORTANT:
 const projects = [
   {"name":"PREDICT","keywords":"predict 프레딕트 예측 FormRank 폼랭크 가상 칩 모의 투자 순위 시뮬레이션","icon":"📈","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"보통","description":"실제 FormRank 순위 변동을 가상 칩으로 예측하는 모의 투자 게임. 계정 연동·공식 리더보드 지원, 실제 돈과 무관합니다.","url":"https://semicolonxss.github.io/Formwheel/predict.html","addedAt":"2026-12-28","recent":true,"pickExcluded":true},
   {"name":"FORM GENESIS","keywords":"genesis 제네시스 연계 도전 Optical Chaos Polyrhythm 광학 리듬","icon":"🔗","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"Optical Chaos → Polyrhythm. 도움 없이 빠르게 풀면 다음 게임에서 목숨을 최대 2개 더 얻습니다.","url":"https://semicolonxss.github.io/Formwheel/genesis.html","addedAt":"2026-12-27","recent":true,"pickExcluded":true},
-  {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"경차부터 픽시까지, 전면·후면·평행 주차와 미로 코스에 도전해 보세요.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
+  {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"20종 차량으로 전면·후면·평행·사선 주차, 미로·타이밍·교통 장애물과 PARKING SHIFT 퍼즐에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
   {"name":"FORM NEXUS","keywords":"nexus 통합 에너지 코어 합성 퀘스트 개인 세계 FormRank","icon":"✦","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"실제 게임·학습 기록으로 8종 에너지와 개인 세계를 성장시키고 코어를 합성하세요. 공개 참여 순위는 서버 연동 베타.","url":"https://semicolonxss.github.io/Formwheel/nexus.html","addedAt":"2026-12-19T10:15:00Z","recent":true},
   {"name":"FORMWHEEL CTF","keywords":"ctf capture the flag 보안 교육 암호 비트 논리 기록 분석 디지털 안전 EDU Code 퍼즐","icon":"🔐","className":"green","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"가상 서비스 7종에서 각 3개 독립 미션에 도전하고 FLAG와 CTF 포인트를 획득하세요. 총 21개 미션.","url":"https://semicolonxss.github.io/Formwheel/CTF.html","addedAt":"2026-12-19T06:00:00Z","recent":true},
   {"name":"억까 맞추기.io","keywords":"억까 맞추기 퀴즈 반전 상식 함정 넌센스 eokgga quiz","icon":"🤯","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"여러 그럴듯한 답 중 출제자가 고른 가장 황당한 답을 맞히는 140문제 고난도 주관식 퀴즈.","url":"https://semicolonxss.github.io/Formwheel/eokgga.html","addedAt":"2026-12-18T04:00:00Z","recent":true},
@@ -56,7 +56,7 @@ const projects = [
   {"name":"PLAY PASSPORT","keywords":"플레이 패스포트 여권 도장 활동 플레이패스포트 수집","icon":"🛂","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"플레이 기록과 탐험의 흔적을 모으는 패스포트.","url":"https://semicolonxss.github.io/Formwheel/passport.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"명예의 전당","keywords":"명예의전당 기록 업적 랭킹 순위","icon":"🏆","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"Formwheel의 기록과 영예를 살펴보는 명예의 전당.","url":"https://semicolonxss.github.io/Formwheel/hall-of-fame.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"AFTERBEAT","keywords":"Afterbeat 애프터비트 에프터비트 리듬게임 음악 건반 탭 홀드 플릭 rhythm 박자 타이밍","icon":"🎵","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"4레인에서 탭·홀드·플릭으로 연주하는 리듬게임. 오리지널 12곡과 EASY부터 IMPOSSIBLE까지 6단계 난이도를 즐겨보세요.","url":"https://semicolonxss.github.io/Formwheel/afterbeat.html","addedAt":"2026-11-20T00:00:00Z","recent":true},
-  {name:"Workshop",keywords:"작품 만들기 창작 워크숍 공유 제작 메이커 Maker Studio 메이커 스튜디오 workshop 워크샵",icon:"🎨",className:"orange",category:"create",mode:"solo",connection:"online",difficulty:"쉬움",description:"Formwheel Workshop에서 나만의 작품을 만들어 보세요.",url:"https://semicolonxss.github.io/Formwheel/workshop/",addedAt:"2026-11-19T00:00:00Z",recent:true},
+  {name:"Workshop",keywords:"작품 만들기 창작 워크숍 공유 제작 메이커 Maker Studio 메이커 스튜디오 workshop 워크샵",icon:"🎨",className:"orange",category:"create",mode:"solo",connection:"online",difficulty:"쉬움",description:"미로·음악·퀴즈 등 브라우저에서 나만의 작품을 만들고 Workshop의 창작 도구를 탐색하세요.",url:"https://semicolonxss.github.io/Formwheel/workshop/",addedAt:"2026-11-19T00:00:00Z",recent:true},
   {"name":"Typing Lab","keywords":"타자연습 한글 영어 타수 정확도 타이핑 연습 typing speed CPM keyboard 키보드","icon":"⌨️","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"한국어·영어 타자연습과 URL·Python·HTML·Java 코드 반복 입력! 직접 쓴 문장, 타수·정확도·최고 기록도 지원.","url":"https://semicolonxss.github.io/Formwheel/typing.html","addedAt":"2026-11-18T00:00:00Z","recent":true},
   {"name":"CITY TYCOON","keywords":"Formwheel tycoon city 도시 타이쿤 경영 건설 자동수익 업그레이드 오프라인 시티타이쿤 도시경영","icon":"🏙️","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"쉬움","description":"노점에서 시작해 카페·공장·스카이 타워까지 키우는 도시 경영 게임! 자동 수익·광고·오프라인 수익·자동 저장 지원.","url":"https://semicolonxss.github.io/Formwheel/tycoon/","addedAt":"2026-11-17T03:51:00Z","recent":true},
   {"name":"RULETORY","keywords":"Formwheel Ruletory 룰토리 공장 자동화 규칙 변경 컨베이어 물류 저장고 샌드박스 생산","icon":"🏭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"규칙을 바꾸며 공장을 건설하고 컨베이어로 물품을 저장고까지 운반하는 자동화 샌드박스.","url":"https://semicolonxss.github.io/Formwheel_Ruletory/","addedAt":"2026-11-17T00:00:00Z","recent":true},
@@ -65,15 +65,15 @@ const projects = [
   {"name":"PIXEL WAR","keywords":"픽셀 전쟁 r/place 그림 협동 멀티 실시간 픽셀워 픽셀아트","icon":"🎨","className":"purple","category":"game","mode":"multi","connection":"online","difficulty":"쉬움","description":"30초마다 픽셀 한 칸! 모두가 함께 그리는 확장형 실시간 캔버스.","url":"https://semicolonxss.github.io/Formwheel/pixel-war.html","addedAt":"2026-11-15T00:00:00Z","recent":true},
   {"name":"Atom","mergedInto":"EDU","keywords":"원소 주기율표 원자번호 주기 자연원소 인공원소 발견자 원소비교 혼합물 화합물 합금 화학 atom periodic table 아톰 과학","icon":"⚛️","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"118개 원소 주기율표·비교·5문제 학습·오답 복습·발견 도감·전자껍질 모형과 EDU 과학 연계.","url":"https://semicolonxss.github.io/Formwheel/atom.html","addedAt":"2026-11-14T00:00:00Z","recent":true},
 
-  {"name":"Optical Chaos","keywords":"광학 빛 거울 반사 굴절 프리즘 레이저 퍼즐 optical chaos 옵티컬카오스 광학퍼즐","icon":"🌈","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"최신 버전 V4 Nightmare에서 광학 퍼즐에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html","addedAt":"2026-11-09T00:00:00Z","recent":true},
+  {"name":"Optical Chaos","keywords":"광학 빛 거울 반사 굴절 프리즘 레이저 퍼즐 optical chaos 옵티컬카오스 광학퍼즐","icon":"🌈","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"Optical Chaos Chapter 4부터 거울과 광학 장치를 사용해 빛의 경로를 만드는 퍼즐에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html","addedAt":"2026-11-09T00:00:00Z","recent":true},
   {"name":"ALARM","mergedInto":"Tool","keywords":"알람 시계 시간 알람시계 알림 alarm","icon":"⏰","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"알람 시계 시간 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/alarm.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
   {"name":"Random Lab","keywords":"랜덤 무작위 실험 랜덤랩 확률 random","icon":"🎲","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"DAILY EXPERIMENTS: 날짜별 시드로 8종 규칙 미니게임과 5문제 믹스에 도전.","url":"https://semicolonxss.github.io/Formwheel/random-lab.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
-  {"name":"CODE","keywords":"코드 프로그래밍 코딩 개발 FW 언어 coding","icon":"💻","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"보통","description":"코드 프로그래밍 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/code.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
-  {"name":"DAILY CHALLENGE","keywords":"일일 도전 데일리챌린지 매일 미션","icon":"📅","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"일일 도전 · Formwheel","url":"https://semicolonxss.github.io/Formwheel/daily-challenge.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
+  {"name":"CODE","keywords":"코드 프로그래밍 코딩 개발 FW 언어 coding","icon":"💻","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"보통","description":"자유 코딩·기초 문제·블록 코딩으로 HTML, JavaScript, Python, C·C++·Java 등을 작성하고 실행 결과를 확인하세요. C·C++·Java 실행은 서버 상태에 따라 달라집니다.","url":"https://semicolonxss.github.io/Formwheel/code.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
+  {"name":"DAILY CHALLENGE","keywords":"일일 도전 데일리챌린지 매일 미션","icon":"📅","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"Random Lab의 한국 시간 기준 오늘의 추천 게임과 탐험 미션을 확인하세요. 자동 완료·보상 지급은 아직 연결되지 않았어요.","url":"https://semicolonxss.github.io/Formwheel/daily-challenge.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
   {"name":"Formwheel SNS","keywords":"SNS 소셜 글쓰기 게시글 피드 좋아요 커뮤니티 소셜네트워크 게시판","icon":"💬","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"글을 쓰고 검색하고 좋아요를 누르는 로컬 SNS 미리보기. 게시글은 이 브라우저에만 저장돼요.","url":"https://semicolonxss.github.io/Formwheel/sns.html","addedAt":"2026-11-11T00:00:00Z","recent":true},
   {"name":"BETA LAB","keywords":"베타 실험실 기능 테스트 개발 실험 beta lab 베타랩","icon":"🧪","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"보통","description":"Formwheel의 실험 기능을 선택적으로 시험하는 BETA LAB.","url":"https://semicolonxss.github.io/Formwheel/beta-lab.html","addedAt":"2026-11-10T00:00:00Z","recent":true},
   {"name":"Rapid 2.0","keywords":"래피드 경제 재화 계획 목표 상점 rapid","icon":"🪙","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"보통","description":"Rapid 2.0 경제 목표와 진행 계획을 확인하는 도구.","url":"https://semicolonxss.github.io/Formwheel/rapid-2.html","addedAt":"2026-11-08T00:00:00Z","recent":true},
-  {"name":"Game Festival","keywords":"페스티벌 게임 이벤트 축제 festival 게임페스티벌","icon":"🎮","className":"purple","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"Formwheel 게임 페스티벌과 이벤트 페이지.","url":"https://semicolonxss.github.io/Formwheel/festival.html","addedAt":"2026-11-08T00:00:00Z","recent":true},
+  {"name":"Game Festival","keywords":"페스티벌 게임 이벤트 축제 festival 게임페스티벌","icon":"🎮","className":"purple","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"Party의 GAME FESTIVAL에서 모임 이벤트와 대회 진행 기능을 확인하세요.","url":"https://semicolonxss.github.io/Formwheel/festival.html","addedAt":"2026-11-08T00:00:00Z","recent":true},
   {"name":"Party","keywords":"파티 친구 모임 함께 플레이 party","icon":"👥","className":"purple","category":"tool","mode":"multi","connection":"online","difficulty":"쉬움","description":"온라인 파티 및 FORM ARENA 로컬 대회: 준비·종목 투표·팀전·라운드 결과.","url":"https://semicolonxss.github.io/Formwheel/party.html","addedAt":"2026-11-08T00:00:00Z","recent":true},
   {name:"Sudoku",keywords:"스도쿠 숫자 퍼즐 두뇌 논리 sudoku 논리퍼즐",icon:"🧩",className:"purple",category:"game",mode:"solo",connection:"offline",difficulty:"보통",description:"9×9 숫자 퍼즐에 도전! 난이도를 고르고 메모·힌트·타이머를 활용해 풀어보세요. 진행 상황은 자동 저장됩니다.",url:"https://semicolonxss.github.io/Formwheel/sudoku.html",addedAt:"2026-11-04T03:50:00Z",recent:true},
   {name:"Calendar",keywords:"캘린더 달력 일정 관리 공유 코드 이벤트 스케줄 일정표",icon:"📅",className:"orange",category:"tool",mode:"solo",connection:"offline",difficulty:"쉬움",description:"일정을 기록하고 코드로 공유하는 나만의 캘린더. Formwheel 이벤트도 함께 확인!",url:"https://semicolonxss.github.io/Formwheel/calendar.html",addedAt:"2026-10-31T00:00:00Z",recent:true},
@@ -1301,6 +1301,47 @@ const connectionLabel = {
    RENDER
 ====================================================== */
 
+// BEGIN HUB DISCOVERY 1A — local catalogue hints, no telemetry or rank changes.
+const hubDurationGroups = {
+  quick: ["Clicker","Reflex","Random Lab","DAILY CHALLENGE","PIXEL WAR","억까 맞추기.io","PREDICT"],
+  short: ["FORM PARKING","Grid","Optical Chaos","DUAL ORBIT","Polyrhythm","Pulse","AFTERBEAT","Glitch","Sports","Maze","Time","Dice Duel","Piano","Cook","Marble","Bomb","Wheel Battle","Fate","GCrown","Territory","Balance","Vault"],
+  long: ["FORM GENESIS","FORM NEXUS","Escape","CITY TYCOON","RULETORY","Sudoku","Board","SYNC","Scribble","Mix","PVP","Spy","Risk","CHAOS HOLD'EM","Story","Music"],
+};
+const hubDurationLabels = {quick:"약 1분 체험",short:"약 5분 체험",long:"10분+ 여유롭게",free:"자유 이용",unknown:"시간 미분류"};
+// Confirmed by play controls/markup in the named project's current source. Unlisted is
+// explicitly unknown rather than assuming touchscreen or keyboard support.
+const hubControlHints = {
+  "FORM PARKING":["키보드","터치"],
+  "Grid":["키보드","터치","마우스"],
+  "Reflex":["터치","마우스"],
+  "Clicker":["터치","마우스"],
+  "Random Lab":["터치","마우스"],
+  "DAILY CHALLENGE":["터치","마우스"],
+  "AFTERBEAT":["키보드","터치"],
+  "Polyrhythm":["키보드","터치","마우스"],
+  "Sudoku":["키보드","터치","마우스"],
+  "Paint":["터치","마우스"],
+  "Typing Lab":["키보드"],
+  "CODE":["키보드","마우스"],
+};
+function hubDuration(project){
+ if(project.category!=="game")return "free";
+ return Object.keys(hubDurationGroups).find(key=>hubDurationGroups[key].includes(project.name))||"unknown";
+}
+function hubNormalize(value){return String(value??"").normalize("NFKC").toLocaleLowerCase("ko-KR").trim()}
+function hubTokens(query){return [...new Set(hubNormalize(query).split(/\s+/).filter(Boolean))].slice(0,20)}
+function hubSearchText(project){return hubNormalize([project.name,project.description,project.keywords,categoryLabel[project.category],modeLabel[project.mode],connectionLabel[project.connection],project.difficulty,...(hubControlHints[project.name]||[])].filter(Boolean).join(" "))}
+function hubSearchMatches(project,tokens){const haystack=hubSearchText(project);return tokens.every(token=>haystack.includes(token))}
+const durationFilter=document.createElement("select");
+durationFilter.id="durationFilter";durationFilter.setAttribute("aria-label","첫 체험 예상 시간");
+for(const [key,label] of Object.entries({all:"전체 예상 시간",...hubDurationLabels})){
+ const option=document.createElement("option");option.value=key;option.textContent=label;durationFilter.append(option);
+}
+const hubDurationLabel=document.createElement("label");hubDurationLabel.append("시간(추정) ",durationFilter);
+hubDurationLabel.title="첫 체험 예상 시간이며 실제 플레이 시간이나 클리어 보장은 아닙니다.";
+difficultyFilter.closest("label").after(hubDurationLabel);
+// END HUB DISCOVERY 1A
+
 function generatedThumbnail(project){
   const colors = {
     AQS:["#241b58","#8065f6"], Spotlight:["#3d237b","#e49b39"],
@@ -1345,7 +1386,7 @@ const hubViewStorageKey = "formwheel-hub-view-v2";
 function saveHubView(){
   try { localStorage.setItem(hubViewStorageKey, JSON.stringify({
     category: currentFilter, search: searchElement.value, mode: modeFilter.value,
-    connection: connectionFilter.value, difficulty: difficultyFilter.value, firebase: firebaseFilter.value,
+    connection: connectionFilter.value, difficulty: difficultyFilter.value, duration: durationFilter.value, firebase: firebaseFilter.value,
     sort: sortElement.value, ascending: sortAscending
   })); } catch (_) {}
 }
@@ -1353,7 +1394,7 @@ function restoreHubView(){
   try {
     const state = JSON.parse(localStorage.getItem(hubViewStorageKey) || "null");
     if (!state || typeof state !== "object" || Array.isArray(state)) return;
-    for (const [el, value] of [[modeFilter,state.mode],[connectionFilter,state.connection],[difficultyFilter,state.difficulty],[firebaseFilter,state.firebase],[sortElement,state.sort]]) {
+    for (const [el, value] of [[modeFilter,state.mode],[connectionFilter,state.connection],[difficultyFilter,state.difficulty],[durationFilter,state.duration],[firebaseFilter,state.firebase],[sortElement,state.sort]]) {
       if (typeof value === "string" && [...el.options].some(option => option.value === value)) el.value = value;
     }
     if (typeof state.search === "string") searchElement.value = state.search.slice(0,200);
@@ -1382,7 +1423,7 @@ function render(){
     }
   }
   saveHubView();
-  const appliedCount = [modeFilter, connectionFilter, difficultyFilter, firebaseFilter]
+  const appliedCount = [modeFilter, connectionFilter, difficultyFilter, durationFilter, firebaseFilter]
     .filter(select => select.value !== "all").length;
   const filterCount = document.getElementById("fw-filter-count");
   if (filterCount) filterCount.textContent = appliedCount ? appliedCount + "개 적용" : "";
@@ -1402,26 +1443,8 @@ function render(){
       .toLowerCase();
 
 
-  if(keyword){
-
-    list =
-      list.filter(project => {
-
-        const text =
-          (
-            project.name +
-            " " +
-            project.description +
-            " " + (project.keywords || "") +
-            " " +
-            categoryLabel[project.category] + " " + modeLabel[project.mode] + " " + connectionLabel[project.connection] + " " + project.difficulty
-          ).toLowerCase();
-
-        return text.includes(keyword);
-
-      });
-
-  }
+  const searchTokens=hubTokens(keyword);
+  if(searchTokens.length)list=list.filter(project=>hubSearchMatches(project,searchTokens));
 
 
   /* FILTER */
@@ -1451,6 +1474,7 @@ function render(){
     (modeFilter.value === "all" || project.mode === modeFilter.value || (project.mode === "both" && modeFilter.value !== "both")) &&
     (connectionFilter.value === "all" || project.connection === connectionFilter.value) &&
     (difficultyFilter.value === "all" || project.difficulty === difficultyFilter.value) &&
+    (durationFilter.value === "all" || hubDuration(project) === durationFilter.value) &&
     matchesReview(project.name,firebaseFilter.value)
   );
 
@@ -1619,6 +1643,8 @@ function render(){
               ${difficultyStars}
               ${project.difficulty}
             </span>
+            <span class="tag" title="첫 체험 예상 시간 · 실제 측정 아님">⏱ ${hubDurationLabels[hubDuration(project)]}</span>
+            <span class="tag" title="확인된 조작 장치">⌨ ${hubControlHints[project.name]?.join(" · ")||"조작 미확인"}</span>
 
           </div>
 
@@ -1745,12 +1771,12 @@ sortElement.addEventListener(
    START
 ====================================================== */
 
-[modeFilter, connectionFilter, difficultyFilter, firebaseFilter].forEach(select => select.addEventListener("change", render));
+[modeFilter, connectionFilter, difficultyFilter, durationFilter, firebaseFilter].forEach(select => select.addEventListener("change", render));
 filterButtons.forEach(button => button.setAttribute("aria-pressed", String(button.classList.contains("active"))));
 resetFilters.addEventListener("click", () => {
   searchElement.value = "";
   currentFilter = "all";
-  [modeFilter, connectionFilter, difficultyFilter, firebaseFilter].forEach(select => select.value = "all");
+  [modeFilter, connectionFilter, difficultyFilter, durationFilter, firebaseFilter].forEach(select => select.value = "all");
   sortElement.value = "formrank";
   sortAscending = false;
   updateSortDirectionButton();
