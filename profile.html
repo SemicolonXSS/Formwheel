@@ -23,6 +23,21 @@ body{background:radial-gradient(ellipse at top right,#f2e1bc,transparent 58%),#f
 input,select,button{color:#294263;background:#fffaf0;border:1px solid #bbaa89;padding:10px;border-radius:10px}
 .back{color:#2b446b}
 
+&lt;/style&gt;&lt;style id=&quot;fw-approved-palette-20261229&quot;&gt;
+body{background:radial-gradient(ellipse at top right,#f2e9c9,transparent 58%),#fff6e5;color:#25354c}
+.hero{background:linear-gradient(145deg,#2c4365,#172e4a);color:#fff5dc;border-color:#738b86;box-shadow:0 8px 24px #24375130}
+.hero p{color:#e2ebdf}
+.progress{background:#4c647a}.progress span{background:linear-gradient(90deg,#70ad77,#b9dea3)}
+.count{color:#bfe9be}
+.game{background:#fffdf6;border-color:#d4c8ad}
+.game.visited{background:#e7f1df;border-color:#688760}
+.game a{background:#2a456b;color:#fff8e7}
+.game.visited a{background:#346443;color:#f3fff0}
+.visited .status{color:#255d36}
+input,select,button{color:#294263;background:#fffcf2;border-color:#b9b29c}
+#next{background:#e0ecd8;color:#265134;border-color:#799b73}
+:root{--polish-focus:#3f7448}
+@media(max-width:480px){main&gt;div:first-of-type&gt;label{display:grid;min-width:0;max-width:100%;gap:4px;flex:1 1 140px}main&gt;div:first-of-type&gt;label:is(:first-child,:nth-child(2)) :is(select,input){width:100%;min-width:0}}
 &lt;/style&gt;&lt;/head&gt;
 &lt;body&gt;&lt;main&gt;&lt;section class=&quot;hero&quot;&gt;&lt;h1&gt;🛂 PLAY PASSPORT&lt;/h1&gt;&lt;p&gt;새로운 Formwheel 게임을 탐험하고 여권에 방문 도장을 모아 보세요!&lt;/p&gt;&lt;div class=&quot;count&quot; id=&quot;count&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;div class=&quot;progress&quot; role=&quot;progressbar&quot; aria-label=&quot;방문 진행률&quot; aria-valuemin=&quot;0&quot; aria-valuemax=&quot;100&quot; aria-valuenow=&quot;0&quot; id=&quot;progress&quot;&gt;&lt;span id=&quot;bar&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;/section&gt;&lt;div style=&quot;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px&quot;&gt;&lt;label&gt;도장 필터 &lt;select id=&quot;filter&quot;&gt;&lt;option value=&quot;all&quot;&gt;전체&lt;/option&gt;&lt;option value=&quot;new&quot;&gt;미방문&lt;/option&gt;&lt;option value=&quot;visited&quot;&gt;방문 완료&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;label&gt;검색 &lt;input id=&quot;search&quot; type=&quot;search&quot; placeholder=&quot;게임 이름&quot;&gt;&lt;/label&gt;&lt;button id=&quot;next&quot; type=&quot;button&quot;&gt;다음 미방문 게임&lt;/button&gt;&lt;button id=&quot;backup&quot; type=&quot;button&quot;&gt;JSON 백업&lt;/button&gt;&lt;button id=&quot;restore&quot; type=&quot;button&quot;&gt;백업 가져오기&lt;/button&gt;&lt;input id=&quot;file&quot; type=&quot;file&quot; accept=&quot;.json,application/json&quot; hidden&gt;&lt;button id=&quot;export&quot; type=&quot;button&quot;&gt;도장 기록 TXT 저장&lt;/button&gt;&lt;/div&gt;&lt;p id=&quot;storageStatus&quot; role=&quot;status&quot;&gt;&lt;/p&gt;&lt;div class=&quot;grid&quot; id=&quot;games&quot;&gt;&lt;/div&gt;&lt;p class=&quot;note&quot;&gt;도장은 게임 실행 버튼을 누르면 이 브라우저에 저장됩니다. 실제 플레이 완료 인증이나 계정 간 동기화는 지원하지 않습니다. 브라우저 데이터를 삭제하면 도장도 사라질 수 있습니다.&lt;/p&gt;&lt;button id=&quot;reset&quot; type=&quot;button&quot;&gt;이 기기의 방문 도장 초기화&lt;/button&gt;&lt;/main&gt;
 &lt;script&gt;
