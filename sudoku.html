@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f5f3ff">
+<meta name="theme-color" content="#faf7ef">
 
 <link rel="icon" type="image/svg+xml" href="./assets/formwheel-favicon.svg">
 <style>
@@ -30,7 +30,33 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Sudoku | 스도쿠 퍼즐 · Formwheel","description":"브라우저에서 숫자 퍼즐 스도쿠를 풀어 보세요.","url":"https://semicolonxss.github.io/Formwheel/sudoku.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"},"inLanguage":"ko-KR"}</script>
 <style>
 .sudoku-modes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sudoku-modes a{padding:9px 14px;border:1px solid #d5cdee;border-radius:10px;background:#fff;font-weight:700}.sudoku-modes a[aria-current=page]{background:#6b4dcc;color:white}.twin-main{max-width:1080px}.twin-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.twin-panel h3{text-align:center;margin:4px}.twin-panel .board{margin:6px auto}.twin-panel .cell{font-size:clamp(15px,2.6vw,27px)}.twin-panel .cell.twin-shared{background:#d3f9ef;color:#174f48}.twin-panel .cell.twin-shared.fixed{background:#a8e1d3}.twin-panel .cell.twin-shared.selected{background:#7dd9c5;box-shadow:inset 0 0 0 3px #21665d}.twin-panel .cell.conflict{background:#ffe0e8;color:#a11e3d}.twin-panel .cell:focus-visible{z-index:1;outline-offset:-3px}.twin-tabs{display:none}.twin-status{min-height:42px}@media(max-width:760px){.twin-boards{display:block}.twin-panel:not(.twin-visible){display:none}.twin-tabs{display:flex;gap:8px}.twin-tabs button{flex:1}.twin-panel .board{max-width:540px}.twin-panel .cell{font-size:clamp(15px,4.7vw,28px)}}
-</style></head>
+</style><style id="fw-legacy-design-20261228">
+body:not([data-fw-global-theme]){min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#eaf1fa,transparent 450px),#faf7ef;color:#203854}
+body:not([data-fw-global-theme]) main>a{display:inline-block;padding:8px 12px;border-radius:10px;border:1px solid #cad5e2;background:#fffdfa;color:#24446c;font-weight:700}
+body:not([data-fw-global-theme]) h1{letter-spacing:-.035em;color:#1d3b60;font-size:clamp(27px,6vw,36px)}
+body:not([data-fw-global-theme]) .hint,body:not([data-fw-global-theme]) footer{color:#4f6076}
+body:not([data-fw-global-theme]) .badge{background:#e3ebf5;color:#24446c;border:1px solid #c6d3e4}
+body:not([data-fw-global-theme]) :is(.sudoku-modes a,select,.actions button,.nums button,.bar button,.twin-tabs button){border-color:#c4d1e2;background:#fffdfa;color:#233e60}
+body:not([data-fw-global-theme]) :is(button.primary,button.active,.sudoku-modes a[aria-current=page]){background:#24446c;border-color:#24446c;color:white}
+body:not([data-fw-global-theme]) #classic-mode .board{background:#fffefb;border-color:#283e58;box-shadow:0 12px 28px #1b304a1c}
+body:not([data-fw-global-theme]) #classic-mode .cell{background:#fffdf9;color:#294567;border-color:#c2cbd7}
+body:not([data-fw-global-theme]) #classic-mode .cell.boxright{border-right-color:#526780}
+body:not([data-fw-global-theme]) #classic-mode .cell.boxbottom{border-bottom-color:#526780}
+body:not([data-fw-global-theme]) #classic-mode .cell.fixed{background:#e9e5da;color:#1e344e}
+body:not([data-fw-global-theme]) #classic-mode .cell.peer{background:#eef4fa}
+body:not([data-fw-global-theme]) #classic-mode .cell.same{background:#d8e6f5}
+body:not([data-fw-global-theme]) #classic-mode .cell.selected{background:#bfd6ec;box-shadow:inset 0 0 0 2px #24446c}
+body:not([data-fw-global-theme]) #classic-mode .cell.conflict{background:#ffe0e8;color:#a51c42}
+body:not([data-fw-global-theme]) #classic-mode .cell.wrong{color:#a51c42}
+body:not([data-fw-global-theme]) #classic-mode .cell .notes{color:#536886}
+body:not([data-fw-global-theme]) :is(.status,.sudoku-modes a){color:#24446c}
+body:not([data-fw-global-theme]) .sudoku-modes a[aria-current=page]{color:white}
+body:not([data-fw-global-theme]) :is(button,select,a):focus-visible{outline:3px solid #2462a0;outline-offset:2px}
+body:not([data-fw-global-theme]) .cell:focus-visible{outline-offset:-3px;z-index:2}
+.sudoku-modes a{min-height:44px;display:inline-flex;align-items:center}.actions button,.bar button,select{min-height:44px}
+@media(max-width:420px){.sudoku-modes a{flex:1 1 auto;font-size:12px;padding-inline:8px}.bar{gap:5px}.bar label{min-width:0}.bar select{max-width:100%}.nums button{min-height:42px}}
+</style>
+</head>
 <body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a><main id="fw-main-content" tabindex="-1">
 <a href="./">← Formwheel Hub</a><h1>🧩 Sudoku</h1><p class="hint">각 가로줄·세로줄·3×3 칸에 1~9를 한 번씩 채워 보세요.</p>
 <nav class="sudoku-modes" aria-label="게임 모드"><a id="classic-link" href="?">일반 스도쿠</a><a id="twin-link" href="?mode=twin">TWIN GRID · 두 판 연결</a></nav>

@@ -79,3 +79,22 @@ button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px soli
 .online-notice{font-size:12px;line-height:1.5;color:#647089;margin:6px 0 0}
 .tabs button:disabled{opacity:.5;cursor:not-allowed}.tabs button[aria-pressed="true"]:disabled{opacity:1}
 @media(max-width:550px){.online-controls{gap:7px}.online-controls button{flex:1 1 auto}.online-controls input{flex:1;min-width:105px}.online-controls label{width:100%}.online-heading h2{font-size:16px}}
+
+/* Warm tabletop redesign; keep all board-specific stones, target, legal and turn cues. */
+body:not([data-fw-global-theme]){min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#f1dfbd,transparent 500px),#fff5e2;color:#503923}
+body:not([data-fw-global-theme]) .top{background:linear-gradient(135deg,#67482d,#8b5d35);color:#fffaf2;border-bottom:1px solid #b98f5b}
+body:not([data-fw-global-theme]) .intro h1{color:#67482d;letter-spacing:-.045em}
+body:not([data-fw-global-theme]) :is(.note,.bottom-note,.planned p,.help p,#rule-note,.tip){color:#6f5946}
+body:not([data-fw-global-theme]) :is(.play-area,.rules-area details,.help,.online-panel,.planned-grid details){background:#fffdf7;border-color:#dec8a5;box-shadow:0 7px 22px #6b4d2715}
+body:not([data-fw-global-theme]) .tabs{padding:8px;border:1px solid #dec8a5;background:#fff9ef;border-radius:16px}
+body:not([data-fw-global-theme]) .tabs button{background:#fffdf7;border-color:#d9c29b;color:#68472d;min-height:44px}
+body:not([data-fw-global-theme]) .tabs button[aria-pressed=true]{background:#754a2b;border-color:#754a2b;color:white}
+body:not([data-fw-global-theme]) :is(.play-top p,#online-status,.score,.online-heading p,.online-notice){color:#67482d}
+body:not([data-fw-global-theme]) :is(.score span,.controls button,.controls select,.online-controls input,.online-controls button){background:#f5ebd8;border-color:#d9c29b;color:#573a23}
+body:not([data-fw-global-theme]) .online-controls .primary{background:#754a2b;border-color:#754a2b;color:white}
+body:not([data-fw-global-theme]) .online-label{background:#f4e8d3;border-color:#d8c29e;color:#68472d}
+body:not([data-fw-global-theme]) #board{box-shadow:0 12px 24px #6b4c2738}
+body:not([data-fw-global-theme]) :is(button,summary,select,input,a):focus-visible{outline:3px solid #a56025;outline-offset:2px}
+body:not([data-fw-global-theme]) #board button:focus-visible{outline:3px solid #145e8f;outline-offset:-3px;z-index:2}
+.controls button,.controls select,.online-controls button,.online-controls input{min-height:44px}
+@media(max-width:500px){.tabs{padding:6px}.tabs button{flex-basis:90px;font-size:13px;padding-inline:4px}.controls button{min-width:0}.online-heading{flex-wrap:wrap}}
