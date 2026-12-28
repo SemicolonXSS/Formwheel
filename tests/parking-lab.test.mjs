@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {VEHICLES,STAGES,MECHANISM_START,makeStage,movingWallStates,initialState,step,rect,blocked,overlaps} from "../shared/parking-core.mjs";
 import {solveParking,verifyPath,demoInputs} from "../shared/parking-solver.mjs";
 import {SHIFT_STAGES,createShift,currentCar,activeStage,tickShift,switchShift,parkedCount,lockedAccessWays} from "../shared/parking-shift.mjs";
-import {defaultParkingMap,buildParkingMap,exportParkingMap,importParkingMap,sanitizeParkingMap} from "../shared/parking-editor-core.mjs";
+import {defaultParkingMap,buildParkingMap,exportParkingMap,importParkingMap,sanitizeParkingMap,encodeParkingMap,decodeParkingMap,parkingMapLink,parseParkingMapLink,MAP_LINK_LIMIT} from "../shared/parking-editor-core.mjs";
 test("append-only stage numbering; rotating wall genuinely swings around a fixed hinge",()=>{
  assert.equal(MECHANISM_START,52);assert.equal(STAGES[47],"타이밍 12 · FINAL 스네이크 4코너");assert.equal(STAGES[51],"교통 4 · FINAL 교통 러시");
  const st=makeStage(52,VEHICLES[0]),a=movingWallStates(st,0)[0],b=movingWallStates(st,4)[0],hinge=st.movingWalls[0].pivot;
@@ -56,4 +56,21 @@ test("custom map import rejects unsupported fields, oversized input, invalid veh
   assert.throws(()=>sanitizeParkingMap(bad));
  }
  assert.throws(()=>importParkingMap("x".repeat(24001)));assert.throws(()=>importParkingMap("alert(1)"));assert.throws(()=>buildParkingMap({...map,start:[270,280,0]}));
+});
+
+test("portable Parking shared link preserves Unicode, fractional positions and full wall limit",()=>{
+ const raw={...defaultParkingMap(),name:"친구의 미로 🚗",walls:Array.from({length:48},(_,i)=>[100+i*.1,200,10,10,0])};
+ const map=sanitizeParkingMap(raw),link=parkingMapLink(map);assert.ok(link.length<=MAP_LINK_LIMIT);
+ assert.deepEqual(parseParkingMapLink(link),map);
+ assert.deepEqual(decodeParkingMap(encodeParkingMap(map)),map);
+ assert.equal(buildParkingMap(parseParkingMapLink(link)).stage.index,-2);
+ const sample=defaultParkingMap(),{stage,vehicle}=buildParkingMap(parseParkingMapLink(parkingMapLink(sample)));
+ assert.ok(verifyPath(stage,vehicle,solveParking(stage,vehicle).path)?.clear);
+});
+test("shared maps reject hostile URLs, malformed codes, injection and invalid geometry",()=>{
+ const raw=defaultParkingMap(),link=parkingMapLink(raw),token=encodeParkingMap(raw);
+ for(const s of ["javascript:alert(1)","https://attacker.invalid/Formwheel/parking-editor.html#map="+token,link.replace("#map=","?x=1#map="),link+"!",link+"A",link+"#x","https://semicolonxss.github.io/Formwheel/parking-editor.html#map=v1."+"a".repeat(2050)])assert.throws(()=>parseParkingMapLink(s));
+ assert.throws(()=>encodeParkingMap({...raw,start:[270,280,0]}));
+ assert.throws(()=>encodeParkingMap({...raw,score:1000}));
+ const test=decodeParkingMap(encodeParkingMap({...raw,name:"<img src=x onerror=alert(1)>"}));assert.equal(test.name,"<img src=x onerror=alert(1)>");
 });

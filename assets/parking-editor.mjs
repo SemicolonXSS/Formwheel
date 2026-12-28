@@ -1,12 +1,12 @@
 import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score} from "../shared/parking-core.mjs?v=20261228-parking-lab";
 import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261228-parking-lab";
-import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,MAX_WALLS} from "../shared/parking-editor-core.mjs?v=20261228-parking-lab";
+import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,MAX_WALLS,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261228-community";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
 const status=text=>{$("status").textContent=text};
 const safeError=error=>error instanceof Error?error.message:"지도 작업을 완료하지 못했어요.";
 function cancelValidation(){generation++;if(worker)worker.terminate();worker=null;clearTimeout(timeout);$("validate").disabled=mode!=="edit"}
-function sync(){ $("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"/"+MAX_WALLS+" · 초록색 목표에 정차";draw()}
+function sync(){ $("shareUrl").value="";$("shareStatus").textContent="";$("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"/"+MAX_WALLS+" · 초록색 목표에 정차";draw()}
 function commit(next){next=sanitizeParkingMap(next);undo.push(map);if(undo.length>40)undo.shift();map=next;cancelValidation();verified=null;status("지도 변경됨 · AI 클리어 검증을 다시 실행하세요.");sync()}
 function replace(next){try{commit(next)}catch(e){status(safeError(e))}}
 function shape(r,fill,stroke){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.fillRect(-r.length/2,-r.width/2,r.length,r.width);ctx.strokeRect(-r.length/2,-r.width/2,r.length,r.width);ctx.restore()}
@@ -53,7 +53,7 @@ function validation(){
 $("validate").onclick=validation;
 function setMode(next){
  mode=next;input.clear();gear=1;last=acc=0;
- $("editorControls").hidden=$("transfer").hidden=next!=="edit";
+ $("editorControls").hidden=$("transfer").hidden=$("community").hidden=next!=="edit";
  $("validate").disabled=next!=="edit";$("demo").hidden=$("play").hidden=next!=="edit";
  $("edit").hidden=$("retry").hidden=next==="edit";$("playControls").hidden=next!=="play";
  $("gear").textContent="전진 D";$("playStats").textContent="";sync();
@@ -102,4 +102,23 @@ $("mapFile").onchange=async()=>{
  catch(e){status(safeError(e))}finally{$("mapFile").value=""}
 };
 $("download").onclick=()=>{try{const blob=new Blob([exportParkingMap(map)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="form-parking-map.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status("지도 파일 다운로드 요청 완료.")}catch(e){status(safeError(e))}};
-sync();requestAnimationFrame(frame);
+$("shareMap").onclick=async()=>{
+ try{const url=parkingMapLink(map);$("shareUrl").value=url;$("shareUrl").select();
+  try{await navigator.clipboard.writeText(url);$("shareStatus").textContent="공유 링크를 복사했어요!"}catch{$("shareStatus").textContent="링크가 준비됐어요. 위 주소를 복사해서 친구에게 보내세요."}
+ }catch(e){$("shareStatus").textContent=safeError(e)}
+};
+$("publishMap").onclick=e=>{
+ e.preventDefault();
+ try{if(!verified)throw Error("공개 갤러리 제출 전 AI 클리어 검증을 통과해 주세요.");const token=encodeParkingMap(map);const url=new URL("./workshop/gallery.html",location.href);url.searchParams.set("category","Parking");url.hash="parking="+token;location.assign(url.href)}
+ catch(err){$("shareStatus").textContent=safeError(err)}
+};
+$("openMap").onclick=()=>{
+ try{commit(parseParkingMapLink($("openMapUrl").value.trim()));start("play")}
+ catch(e){$("shareStatus").textContent=safeError(e)}
+};
+sync();
+if(location.hash.startsWith("#map=")){
+ try{map=decodeParkingMap(location.hash.slice(5));sync();start("play")}
+ catch(e){status("공유 맵을 열 수 없어요. "+safeError(e))}
+}
+requestAnimationFrame(frame);

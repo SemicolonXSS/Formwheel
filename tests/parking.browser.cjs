@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['parking.html','assets/parking.mjs','assets/parking-solver-worker.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs','parking-editor.html','assets/parking-editor.mjs','shared/parking-editor-core.mjs','assets/stage-challenge.mjs','shared/form-genesis.js','assets/form-result-card.mjs']);
+const files=new Set(['parking.html','assets/parking.mjs','assets/parking-solver-worker.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs','parking-editor.html','assets/parking-editor.mjs','shared/parking-editor-core.mjs','assets/stage-challenge.mjs','shared/form-genesis.js','assets/form-result-card.mjs','workshop/gallery.html','workshop/gallery.js']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
  if(file==='shared/form-rank-tracker.mjs'||file==='shared/form-world.js'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
@@ -158,6 +158,47 @@ const server=http.createServer((req,res)=>{
    await page.locator('#json').fill(exported);await page.locator('#import').click();
    assert.match(await page.locator('#status').textContent(),/가져오기 완료/);
    assert.ok(await page.locator('#demo').isDisabled());
+   await page.locator('#name').fill('친구의 테스트 맵');await page.locator('#name').press('Tab');
+   await page.locator('#shareMap').click();
+   const share=await page.locator('#shareUrl').inputValue();assert.match(share,/^https:\/\/semicolonxss\.github\.io\/Formwheel\/parking-editor\.html#map=v1\./);
+   const sharedHash=new URL(share).hash;
+   const editorUrl=new URL('./parking-editor.html',url).href;
+   await page.goto(editorUrl+sharedHash);
+   await page.locator('#playControls').waitFor({state:'visible'});
+   assert.match(await page.locator('#status').textContent(),/직접 주행/);
+   assert.equal(await page.locator('#name').inputValue(),'친구의 테스트 맵');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+   await page.locator('#edit').click();
+   await page.locator('#validate').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('실제 주행 검증 통과'),{},{timeout:20000});
+   await page.locator('#demo').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('주차 성공'),{},{timeout:20000});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
+   await page.locator('#edit').click();
+   // Existing Workshop review workflow: intercept Firebase modules, never write live data.
+   const mapWork={title:'친구의 테스트 맵',description:'커스텀 맵',author:'테스트',type:'Parking',url:share,approved:true,createdAt:1};
+   const fixtures={approved:mapWork,invalid:{...mapWork,title:'invalid',url:'https://example.invalid/map'},other:{...mapWork,title:'다른 종류',type:'Maze',url:'https://example.invalid/maze'},unapproved:{...mapWork,title:'미승인',approved:false}};
+   await context.route('https://www.gstatic.com/firebasejs/10.12.5/firebase-*.js',route=>{
+    let source;const target=new URL(route.request().url()).pathname;
+    if(target.endsWith('firebase-app.js'))source='export const initializeApp=()=>({}),getApps=()=>[];';
+    else if(target.endsWith('firebase-auth.js'))source='const auth={currentUser:{uid:"test-user"}};export const getAuth=()=>auth,onAuthStateChanged=(a,cb)=>cb(auth.currentUser),GoogleAuthProvider=class{},signInWithPopup=async()=>{},signInWithRedirect=async()=>{},signOut=async()=>{};';
+    else source='export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+"/mock-id",set=async(p,data)=>{window.__mockSubmission={p,data}},query=(...a)=>a,orderByChild=x=>x,limitToLast=x=>x,get=async()=>({val:()=>('+JSON.stringify(fixtures)+')});';
+    return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:source});
+   });
+   await page.locator('#publishMap').click();
+   await page.locator('#submission input[name=title]').waitFor();
+   assert.equal(await page.locator('#submission input[name=title]').inputValue(),'친구의 테스트 맵');
+   assert.equal(await page.locator('#category').inputValue(),'Parking');
+   await page.locator('#works .work').waitFor();
+   assert.equal(await page.locator('#works .work').count(),1);
+   assert.equal(await page.locator('#works .work a').getAttribute('href'),share);
+   await page.locator('#submission input[name=author]').fill('테스트');
+   await page.locator('#send').click();await page.getByText('검토 요청 완료!',{exact:false}).waitFor();
+   assert.equal(await page.evaluate(()=>window.__mockSubmission.p),'workshopGallery/submissions/test-user/mock-id');
+   assert.equal(await page.evaluate(()=>window.__mockSubmission.data.url),share);
+   assert.equal(await page.evaluate(()=>window.__mockSubmission.data.type),'Parking');
+   await page.goto(editorUrl+'#map=v1.invalid');
+   await page.getByText('공유 맵을 열 수 없어요.',{exact:false}).waitFor();
+   assert.equal(await page.locator('#playControls').isVisible(),false);
    assert.deepEqual(errors,[]);
    console.log('PASS Parking real Chromium: '+width+'px, '+STAGES.length+' stages, '+VEHICLES.length+' vehicles, controls, damaged record warning');
    await context.close();

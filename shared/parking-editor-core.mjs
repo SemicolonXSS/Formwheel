@@ -41,3 +41,40 @@ export function buildParkingMap(raw){
 }
 export function exportParkingMap(raw){return JSON.stringify(sanitizeParkingMap(raw),null,2)}
 export const defaultParkingMap=()=>({version:EDITOR_VERSION,name:"나만의 주차 미로",vehicle:0,start:[400,470,-90],target:[400,100,-90],walls:[[270,280,30,330,0],[530,280,30,330,0],[200,400,110,20,0],[660,160,150,20,0]]});
+
+/* Compact fragment-only map links. Decode bounded, canonical map data.
+   Imported links use identical geometry validation to JSON, never code. */
+const SHARE_BASE="https://semicolonxss.github.io/Formwheel/parking-editor.html";
+export const MAP_LINK_LIMIT=2048;
+function base64url(bytes){
+ let s="";for(const b of bytes)s+=String.fromCharCode(b);
+ return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+export function encodeParkingMap(raw){
+ const {map}=buildParkingMap(raw),name=new TextEncoder().encode(map.name);
+ if(name.length>256)throw Error("지도 이름이 너무 길어요.");
+ const numbers=[...map.start,...map.target,...map.walls.flat()];
+ const bytes=new Uint8Array(4+name.length+4*numbers.length),view=new DataView(bytes.buffer);
+ view.setUint16(0,name.length);bytes[2]=map.vehicle;bytes[3]=map.walls.length;bytes.set(name,4);
+ numbers.forEach((n,i)=>view.setInt32(4+name.length+4*i,Math.round(n*100)));
+ return "v1."+base64url(bytes);
+}
+export function decodeParkingMap(token){
+ if(typeof token!=="string"||token.length>MAP_LINK_LIMIT||!/^v1\.[A-Za-z0-9_-]+$/.test(token))throw Error("올바른 Parking 공유 코드가 아니에요.");
+ let bytes;try{bytes=Uint8Array.from(atob(token.slice(3).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}catch{throw Error("공유 코드가 손상됐어요.")}
+ if(bytes.length<28)throw Error("공유 코드가 손상됐어요.");
+ const view=new DataView(bytes.buffer),nameLength=view.getUint16(0),vehicle=bytes[2],wallCount=bytes[3];
+ if(nameLength<1||nameLength>256||wallCount>MAX_WALLS||bytes.length!==4+nameLength+4*(6+5*wallCount))throw Error("공유 코드 크기가 올바르지 않아요.");
+ let name;try{name=new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(4,4+nameLength))}catch{throw Error("지도 이름이 손상됐어요.")}
+ const numbers=Array.from({length:6+5*wallCount},(_,i)=>view.getInt32(4+nameLength+4*i)/100);
+ const map=buildParkingMap({version:EDITOR_VERSION,name,vehicle,start:numbers.slice(0,3),target:numbers.slice(3,6),walls:Array.from({length:wallCount},(_,i)=>numbers.slice(6+5*i,11+5*i))}).map;
+ if(encodeParkingMap(map)!==token)throw Error("공유 코드 형식이 올바르지 않아요.");
+ return map;
+}
+export function parkingMapLink(raw){const url=SHARE_BASE+"#map="+encodeParkingMap(raw);if(url.length>MAP_LINK_LIMIT)throw Error("공유 링크가 너무 길어요.");return url}
+export function parseParkingMapLink(value){
+ if(typeof value!=="string"||value.length>MAP_LINK_LIMIT)throw Error("공유 링크 길이가 올바르지 않아요.");
+ const url=new URL(value);
+ if(url.origin!=="https://semicolonxss.github.io"||url.pathname!=="/Formwheel/parking-editor.html"||url.username||url.password||url.search||!url.hash.startsWith("#map="))throw Error("Formwheel Parking 공유 링크만 사용할 수 있어요.");
+ return decodeParkingMap(url.hash.slice(5));
+}
