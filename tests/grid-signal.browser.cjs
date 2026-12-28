@@ -6,6 +6,8 @@ const solutions=JSON.parse(fs.readFileSync(path.join(__dirname,'grid-solutions.j
 const action={U:'up',D:'down',L:'left',R:'right',W:'wait',P:'potion'};
 const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'p'};
 (async()=>{
+ const {BOSSES,buildCustom,solveStage,demoDraft,BOSS_KEY,exportDraft}=await import('../assets/grid-lab.mjs');
+ const customRoute=solveStage(buildCustom(demoDraft())).actions,bossRoute=solveStage(BOSSES[0].stage).actions;
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:['--no-sandbox']}:{})});
  try{
   for(const width of [320,390,1280]){
@@ -91,10 +93,42 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'p'};
    assert.equal(await page.locator('#stage-select').inputValue(),'2');
    for(const c of solutions[2])await play(c);
    assert.match(await page.locator('#result-title').textContent(),/STAGE CLEAR/);
+   // The custom map editor and boss mode use isolated saves and the actual game engine.
+   const campaignBefore=await page.evaluate(()=>({runs:localStorage.getItem('fw-grid-signal-run-v2'),selected:localStorage.getItem('fw-grid-selected-stage-v1'),legacy:localStorage.getItem('fw-grid-expedition-v1')}));
+   await page.locator('#mode-editor').click();await page.locator('#grid-lab').waitFor();
+   assert.equal(await page.locator('#grid-lab #lab-board button').count(),81);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await page.locator('#lab-demo').click();
+   await page.locator('#lab-palette [data-palette="#"]').click();
+   await page.locator('#lab-board button').nth(11).click();
+   assert.equal(await page.locator('#lab-board button').nth(11).getAttribute('data-symbol'),'#');
+   await page.locator('#lab-export').click();assert.match(await page.locator('#lab-json').inputValue(),/"schema": 1/);
+   const edited=await page.locator('#lab-json').inputValue();
+   await page.locator('#lab-json').fill('{"schema":99}');await page.locator('#lab-import').click();assert.match(await page.locator('#lab-status').textContent(),/지원하지/);
+   assert.equal(await page.locator('#lab-board button').nth(11).getAttribute('data-symbol'),'#');
+   await page.locator('#lab-json').fill(edited);await page.locator('#lab-import').click();assert.match(await page.locator('#lab-status').textContent(),/가져오기 완료/);
+   await page.locator('#lab-demo').click();await page.locator('#lab-validate').click();
+   await page.waitForFunction(()=>document.querySelector('#lab-status').textContent.includes('클리어 검증 완료'),{},{timeout:26000});
+   await page.locator('#lab-play').click();assert.match(await page.locator('#chapter').textContent(),/GRID LAB/);
+   const playAction=async name=>{if(width<500)await page.locator('[data-action='+name+']').tap();else{await page.locator('#fw-main-content').focus();await page.keyboard.press({up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',wait:'q',potion:'p'}[name]);}};
+   for(const a of customRoute)await playAction(a);
+   assert.match(await page.locator('#result-title').textContent(),/LAB CLEAR/);
+   assert.equal(await page.locator('#next-stage').isHidden(),true);
+   assert.deepEqual(await page.evaluate(()=>({runs:localStorage.getItem('fw-grid-signal-run-v2'),selected:localStorage.getItem('fw-grid-selected-stage-v1'),legacy:localStorage.getItem('fw-grid-expedition-v1')})),campaignBefore);
+   await page.locator('#back-editor').click();assert.equal(await page.locator('#grid-lab').isVisible(),true);
+   await page.locator('#mode-boss').click();assert.match(await page.locator('#chapter').textContent(),/BOSS CHALLENGE/);
+   assert.equal(await page.locator('#stage-select option').count(),3);assert.ok(await page.locator('.tile.boss').count());
+   for(const a of bossRoute)await playAction(a);
+   assert.match(await page.locator('#result-title').textContent(),/BOSS CLEAR/);
+   assert.ok(await page.evaluate(key=>JSON.parse(localStorage.getItem(key))['0'],BOSS_KEY));
+   await page.locator('#next-stage').click();assert.match(await page.locator('#stage').textContent(),/CHARGER/);
+   await page.locator('#mode-campaign').click();assert.equal(await page.locator('#stage-select').inputValue(),'2');
+   assert.deepEqual(await page.evaluate(()=>({runs:localStorage.getItem('fw-grid-signal-run-v2'),selected:localStorage.getItem('fw-grid-selected-stage-v1'),legacy:localStorage.getItem('fw-grid-expedition-v1')})),campaignBefore);
+   await page.reload({waitUntil:'domcontentloaded'});await page.locator('.tile.player').waitFor();assert.equal(await page.locator('#stage-select').inputValue(),'2');
    if(process.env.GRID_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.GRID_SCREENSHOT_DIR,'grid-'+width+'.png'),fullPage:true});
    assert.deepEqual(errors,[]);
    await context.close();
-   console.log('PASS '+width+'px: failure, reset, real controls, full clear, record, legacy unlock and reload');
+   console.log('PASS '+width+'px: failure, reset, real controls, full clear, record, legacy unlock and reload, custom proof and boss isolation');
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -96,16 +96,30 @@ export function nextAction(stage,state,action){
  const beam=Math.max(0,...stage.lasers.filter(l=>laserActive(l,result.turn)&&l.cells.includes(destination)).map(l=>l.damage??2));
  if(beam){result.hp-=beam;result.events.push('레이저 피격: 에너지 -'+beam+'.')}
  const blocked=new Set(stage.gates.filter((_,i)=>!(result.gates&bit(i))));
- // Every monster uses shortest legal path. A successful hit pushes it back to spawn.
+ // Existing sentinels retain their exact shortest-path chase. Bosses choose deterministic
+ // patrol, charge or alternating guard modes; every substep checks walls, gates and collisions.
  for(let k=0;k<stage.foes.length;k++){
- const foe=stage.foes[k],old=result.foes[k];
- if(old===destination){result.hp-=foe.damage;result.events.push('센티널 충돌: 에너지 -'+foe.damage+'.');result.foes[k]=foe.spawn;continue}
+ const foe=stage.foes[k],old=result.foes[k],label=foe.pattern?'보스':'센티널';
+ const hit=()=>{result.hp-=foe.damage;result.events.push(label+' 공격: 에너지 -'+foe.damage+'.');result.foes[k]=foe.spawn;};
+ if(old===destination){result.hp-=foe.damage;result.events.push(label+' 충돌: 에너지 -'+foe.damage+'.');result.foes[k]=foe.spawn;continue}
  if(!monsterMoves(foe,result.turn))continue;
- const d=distances(stage.map,stage.w,stage.h,destination,blocked);
- if(d[old]<1||d[old]>foe.range)continue;
- const candidate=neighbors(old,stage.w,stage.h).find(i=>stage.map[i]!=='#'&&!blocked.has(i)&&d[i]===d[old]-1&&!result.foes.some((p,j)=>j!==k&&p===i));
- if(candidate===destination){result.hp-=foe.damage;result.events.push('센티널 공격: 에너지 -'+foe.damage+'.');result.foes[k]=foe.spawn}
- else if(candidate!==undefined){result.foes[k]=candidate}
+ const occupied=i=>result.foes.some((p,j)=>j!==k&&p===i);
+ const legal=(i,from)=>neighbors(from,stage.w,stage.h).includes(i)&&stage.map[i]!=='#'&&!blocked.has(i)&&!occupied(i);
+ if(foe.pattern==='patrol'){
+  const idx=foe.route.indexOf(old),candidate=foe.route[(idx+1)%foe.route.length];
+  if(legal(candidate,old)){if(candidate===destination)hit();else result.foes[k]=candidate}
+  continue;
+ }
+ const retreat=foe.pattern==='warden'&&Math.floor((result.turn+foe.offset)/foe.cadence)%2===1;
+ const target=retreat?foe.spawn:destination,steps=foe.pattern==='charger'&&!retreat?2:1;
+ for(let step=0;step<steps;step++){
+  const from=result.foes[k],d=distances(stage.map,stage.w,stage.h,target,blocked);
+  if(d[from]<1||(!retreat&&d[from]>foe.range))break;
+  const candidate=neighbors(from,stage.w,stage.h).find(i=>legal(i,from)&&d[i]===d[from]-1);
+  if(candidate===destination){hit();break}
+  if(candidate===undefined)break;
+  result.foes[k]=candidate;
+ }
  }
  result.hp=Math.max(0,result.hp);
  if(!result.hp){result.outcome='failed';result.events.push('에너지 소진 · 다시 도전하세요.')}

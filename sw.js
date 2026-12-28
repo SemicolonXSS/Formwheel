@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v27-20261228-parking-lab";
+const CACHE = "formwheel-hub-v27-20261228-grid-lab";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -28,8 +28,10 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/code-blocks-core.mjs?v=4",
   "/Formwheel/assets/code-blocks-world.mjs?v=4",
   "/Formwheel/assets/code-blocks-account.mjs?v=3",
-  "/Formwheel/assets/grid-signal-ui.mjs?v=20261228-stage-ramp",
-  "/Formwheel/assets/grid-expedition.mjs?v=20261228-stage-ramp",
+  "/Formwheel/assets/grid-signal-ui.mjs?v=20261228-grid-lab",
+  "/Formwheel/assets/grid-expedition.mjs?v=20261228-grid-lab",
+  "/Formwheel/assets/grid-lab.mjs?v=20261228-grid-lab",
+  "/Formwheel/assets/grid-lab-worker.mjs?v=20261228-grid-lab",
   "/Formwheel/assets/spectrum-split.mjs?v=20261227",
   "/Formwheel/shared/spectrum-split.mjs",
   "/Formwheel/shared/form-signal.js?v=091",

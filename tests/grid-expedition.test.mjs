@@ -97,3 +97,43 @@ test('legacy records preserved; campaign scores unlock and persist separately; f
  assert.equal(data.get(LEGACY_KEY),'{"0":12,"1":20}');assert.equal(JSON.parse(data.get(SAVE_KEY))['2'].hp,3);
  assert.deepEqual(readProgress(storage),p);
 });
+
+
+// Studio schema, deterministic proof and boss regression.
+import {BOSSES,BOSS_KEY,DRAFT_KEY,blankDraft,demoDraft,buildCustom,exportDraft,importDraft,readDraft,saveDraft,readBossRuns,recordBoss,solveStage,bossNext} from '../assets/grid-lab.mjs';
+test('custom editor JSON roundtrip and structural rejection are bounded and inert',()=>{
+ const d=demoDraft();assert.deepEqual(importDraft(exportDraft(d)),d);
+ const malicious=JSON.stringify({...d,extra:'<script>alert(1)</script>',__proto__:null});assert.deepEqual(importDraft(malicious),d);assert.throws(()=>importDraft('x'.repeat(8193)),/8KB/);
+ assert.throws(()=>importDraft('{"schema":2}'),/지원하지/);assert.throws(()=>importDraft(JSON.stringify({...d,turnLimit:999})),/범위/);
+ assert.throws(()=>buildCustom({...d,rows:d.rows.map((r,i)=>i===1?r.replace('S','.'):r)}),/시작/);
+ assert.throws(()=>buildCustom({...d,rows:d.rows.map((r,i)=>i===0?'#.#######':r)}),/외곽/);
+ assert.throws(()=>buildCustom({...d,rows:d.rows.map((r,i)=>i===7?r.replace('G','.'):r)}),/게이트/);
+ assert.throws(()=>blankDraft(14));
+});
+test('studio validates actual action route including consumable and boss, does not invent a win',()=>{
+ const stage=buildCustom(demoDraft()),result=solveStage(stage);
+ assert.equal(result.status,'solved');let s=startGame(stage);for(const a of result.actions)s=nextAction(stage,s,a);
+ assert.equal(s.outcome,'clear');assert.equal(s.turn,result.turns);assert.equal(s.hp,result.hp);assert.ok(s.gates);assert.ok(result.actions.includes('potion'));
+ assert.equal(solveStage(stage,{limit:1}).status,'limited');
+ const locked=blankDraft(7);locked.rows=['#######','#S#..E#','#######','#.....#','#.....#','#.....#','#######'];assert.equal(solveStage(buildCustom(locked)).status,'impossible');
+});
+for(const [i,b] of BOSSES.entries())test('boss '+(i+1)+' has a proven legal, nontrivial clear route',()=>{
+ const r=solveStage(b.stage);assert.equal(r.status,'solved');assert.ok(r.turns>=14);assert.ok(r.hp>0);
+ let s=startGame(b.stage);for(const a of r.actions)s=nextAction(b.stage,s,a);assert.equal(s.outcome,'clear');assert.equal(s.hp,r.hp);assert.equal(s.gates,(1<<b.stage.gates.length)-1);
+ // All bosses occupy regular legal floor, and patrol loop is itself legal.
+ for(const f of b.stage.foes){assert.equal(b.stage.map[f.spawn],'.');if(f.route)for(let j=0;j<f.route.length;j++){const a=f.route[j],c=f.route[(j+1)%f.route.length];assert.equal(Math.abs(a%b.stage.w-c%b.stage.w)+Math.abs(Math.floor(a/b.stage.w)-Math.floor(c/b.stage.w)),1);assert.equal(b.stage.map[c],'.');}}
+});
+test('patrol, charge and alternating ward patterns differ with identical turn semantics',()=>{
+ const base={...small,keys:[],gates:[],items:[],traps:[],start:16,startHp:5,startPotions:0,exit:18};
+ const f={spawn:6,cadence:1,range:9,offset:0,damage:2};
+ let s=nextAction({...base,foes:[{...f,pattern:'patrol',route:[6,7,12,11]}]},startGame({...base,foes:[f]}),'wait');assert.equal(s.foes[0],7);
+ const charge={...base,foes:[{...f,pattern:'charger'}]};s=nextAction(charge,startGame(charge),'wait');assert.equal(s.hp,3);assert.equal(s.foes[0],6);assert.equal(bossNext(charge.foes[0],1),'추격 최대 2칸');
+ const ward={...base,foes:[{...f,pattern:'warden'}]};s=nextAction(ward,startGame(ward),'wait');assert.equal(s.foes[0],6);assert.equal(bossNext(ward.foes[0],1),'본거지 복귀');s=nextAction(ward,s,'wait');assert.equal(s.foes[0],11);s=nextAction(ward,s,'wait');assert.equal(s.foes[0],6);
+});
+test('studio and boss records never modify campaign save or selected stage',()=>{
+ const data=new Map([[LEGACY_KEY,'{"0":12}'],[SAVE_KEY,'{"0":{"turns":21,"hp":4}}'],[STAGE_KEY,'1']]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const before=[...data.entries()];assert.ok(saveDraft(storage,demoDraft()));assert.deepEqual(readDraft(storage),demoDraft());
+ const boss=readBossRuns(storage);assert.ok(recordBoss(boss,0,{turn:18,hp:3,outcome:'clear'},storage));assert.deepEqual(readBossRuns(storage),boss);assert.ok(data.has(BOSS_KEY));assert.ok(data.has(DRAFT_KEY));
+ for(const [k,v] of before)assert.equal(data.get(k),v);
+ assert.equal(recordBoss(boss,0,{turn:17,hp:0,outcome:'failed'},storage),false);
+});

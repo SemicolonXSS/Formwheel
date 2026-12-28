@@ -1,4 +1,5 @@
-import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage} from './grid-expedition.mjs?v=20261228-stage-ramp';
+import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage} from './grid-expedition.mjs?v=20261228-grid-lab';
+import {BOSSES,SYMBOLS,PALETTE,blankDraft,demoDraft,buildCustom,readDraft,saveDraft,exportDraft,importDraft,bossName,bossNext,readBossRuns,recordBoss} from './grid-lab.mjs?v=20261228-grid-lab';
 const $=id=>document.getElementById(id);
 const sprite={
  player:'<rect x="5" y="6" width="22" height="21" rx="7" fill="#4df2cb"/><circle cx="16" cy="5" r="2.6" fill="#d7fff5"/><path d="M16 7v4" stroke="#dafaf0" stroke-width="2"/><rect x="9" y="12" width="14" height="8" rx="4" fill="#102d3c"/><circle cx="12.5" cy="16" r="1.6" fill="#fff"/><circle cx="19.5" cy="16" r="1.6" fill="#fff"/><path d="M10 26v3m12-3v3" stroke="#56d6c2" stroke-width="3" stroke-linecap="round"/>',
@@ -11,10 +12,50 @@ const sprite={
 };
 const svg=name=>sprite[name]?'<svg viewBox="0 0 32 32" aria-hidden="true">'+sprite[name]+'</svg>':'';
 let storage;try{storage=localStorage}catch{}
-const progress=readProgress(storage);let index=0,stage,state,tiles=[],lastRecord=false;
+const progress=readProgress(storage),bossRuns=readBossRuns(storage);let index=0,stage,state,tiles=[],lastRecord=false,mode='campaign',bossIndex=0,customStage=null;
+let draft=readDraft(storage),paintSymbol='#',validationWorker=null,validationId=0,validationTimer=null;
+function setMode(next){mode=next;$('grid-play').hidden=next==='editor';$('grid-lab').hidden=next!=='editor';for(const n of ['campaign','boss','editor'])$('mode-'+n).setAttribute('aria-pressed',String(n===(next==='custom'?'editor':next)));$('stage-picker').hidden=next==='custom';$('back-editor').hidden=next!=='custom'}
+function startStage(selected,message){stage=selected;state=startGame(stage);lastRecord=false;buildBoard();render();$('status').classList.remove('bad');$('status').textContent=message}
+function chooseBoss(n){if(!Number.isInteger(n)||n<0||n>=BOSSES.length)return;setMode('boss');bossIndex=n;startStage(BOSSES[n].stage,'보스 도전 · '+BOSSES[n].description)}
+function openEditor(){setMode('editor');syncLab();drawLab()}
+function startCustom(){try{customStage=buildCustom(currentDraft());setMode('custom');startStage(customStage,'제작 맵 테스트 · 정식 기록에 반영되지 않습니다.')}catch(e){labMessage(e.message)}}
+function restart(){if(mode==='campaign')chooseStage(index);else if(mode==='boss')chooseBoss(bossIndex);else if(mode==='custom'&&customStage)startStage(customStage,'제작 맵 재시작 · 정식 기록 미반영')}
+function labMessage(message){$('lab-status').textContent=message}
+function invalidate(){validationId++;if(validationWorker)validationWorker.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false;labMessage('맵 수정됨 · 다시 검사해 주세요.')}
+function currentDraft(){return {...draft,turnLimit:Number($('lab-turns').value),startHp:Number($('lab-hp').value),startPotions:Number($('lab-potions').value)}}
+function persistLab(){draft=currentDraft();saveDraft(storage,draft)}
+function syncLab(){$('lab-size').value=String(draft.rows.length);$('lab-turns').value=String(draft.turnLimit);$('lab-hp').value=String(draft.startHp);$('lab-potions').value=String(draft.startPotions)}
+function replaceDraft(next){draft=next;syncLab();drawLab();persistLab();invalidate()}
+function drawLab(){
+ const board=$('lab-board'),n=draft.rows.length;board.style.setProperty('--cols',n);board.replaceChildren(...draft.rows.flatMap((row,y)=>[...row].map((c,x)=>{
+ const b=document.createElement('button');b.type='button';b.dataset.symbol=c;b.textContent=PALETTE[c];b.setAttribute('aria-label',(y+1)+'행 '+(x+1)+'열 '+SYMBOLS[c]);
+ const border=x===0||y===0||x===n-1||y===n-1;b.disabled=border;
+ b.addEventListener('click',()=>{const rows=draft.rows.map(r=>[...r]);if(paintSymbol==='S'||paintSymbol==='E')for(const r of rows)for(let i=0;i<r.length;i++)if(r[i]===paintSymbol)r[i]='.';rows[y][x]=paintSymbol;draft.rows=rows.map(r=>r.join(''));persistLab();invalidate();drawLab();board.children[y*n+x]?.focus({preventScroll:true})});return b
+ })));
+}
+function validateLab(){
+ invalidate();let clean;try{clean=currentDraft();buildCustom(clean);persistLab()}catch(e){labMessage(e.message);return}
+ const id=validationId;$('lab-validate').disabled=true;labMessage('실제 턴 엔진으로 경로 검사 중…');
+ try{validationWorker=new Worker(new URL('./grid-lab-worker.mjs?v=20261228-grid-lab',import.meta.url),{type:'module'});
+  validationWorker.onmessage=({data})=>{if(data.id!==id||id!==validationId)return;const r=data.result;labMessage(data.error|| (r.status==='solved'?'✓ 클리어 검증 완료 · '+r.turns+'턴, 남은 체력 '+r.hp+' · 실제 경로 재실행 확인':r.status==='impossible'?'✕ 클리어 불가능 · '+r.reason:'검증 한도 · '+r.reason));validationWorker?.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false};
+  validationWorker.onerror=()=>{if(id!==validationId)return;labMessage('검증기를 실행하지 못했어요. 테스트 플레이는 가능합니다.');validationWorker?.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false};
+  validationTimer=setTimeout(()=>{if(id!==validationId)return;validationWorker?.terminate();validationWorker=null;labMessage('시간 제한으로 검증을 완료하지 못했어요. 불가능으로 판정하지 않았습니다.');$('lab-validate').disabled=false},20000);
+  validationWorker.postMessage({id,draft:clean});
+ }catch{labMessage('검증기를 실행하지 못했어요. 테스트 플레이는 가능합니다.');$('lab-validate').disabled=false}
+}
+for(const [symbol,label] of Object.entries(SYMBOLS)){const b=document.createElement('button');b.type='button';b.textContent=PALETTE[symbol]+' '+label;b.dataset.palette=symbol;b.setAttribute('aria-pressed',String(symbol===paintSymbol));b.addEventListener('click',()=>{paintSymbol=symbol;document.querySelectorAll('[data-palette]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.palette===symbol)))});$('lab-palette').append(b)}
+$('lab-blank').addEventListener('click',()=>replaceDraft(blankDraft(Number($('lab-size').value))));$('lab-demo').addEventListener('click',()=>replaceDraft(demoDraft()));
+for(const id of ['lab-turns','lab-hp','lab-potions'])$(id).addEventListener('change',()=>{persistLab();invalidate()});
+$('lab-validate').addEventListener('click',validateLab);$('lab-play').addEventListener('click',startCustom);
+$('lab-export').addEventListener('click',()=>{try{$('lab-json').value=exportDraft(currentDraft());labMessage('JSON 생성 완료 · 복사하거나 파일로 저장할 수 있어요.')}catch(e){labMessage(e.message)}});
+$('lab-import').addEventListener('click',()=>{try{replaceDraft(importDraft($('lab-json').value));labMessage('맵 가져오기 완료 · 실제 클리어 검사 전입니다.')}catch(e){labMessage(e.message)}});
+$('lab-download').addEventListener('click',()=>{try{const url=URL.createObjectURL(new Blob([exportDraft(currentDraft())],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='grid-map.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);labMessage('맵 JSON 내보내기 완료.')}catch(e){labMessage(e.message)}});
+$('lab-file').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>8192)throw Error('맵 파일은 8KB 이하여야 합니다.');replaceDraft(importDraft(await f.text()));labMessage('맵 파일 가져오기 완료 · 검사 전.')}catch(err){labMessage(err.message)}finally{e.target.value=''}});
+$('mode-campaign').addEventListener('click',()=>chooseStage(index));$('mode-boss').addEventListener('click',()=>chooseBoss(bossIndex));$('mode-editor').addEventListener('click',openEditor);$('back-editor').addEventListener('click',openEditor);
+
 const names=['SIGNAL · 신호 침투','CROSS FIRE · 교차 사격','CORE LOCK · 코어 봉쇄'];
 const titleText={wall:'벽',floor:'이동 가능',exit:'탈출구',key:'액세스 키',gate:'잠긴 게이트',potion:'회복 포션',trap:'전기 함정'};
-function chooseStage(n){if(!Number.isInteger(n)||n<0||n>unlocked(progress))return;index=n;saveSelectedStage(progress,index,storage);stage=STAGES[index];state=startGame(stage);lastRecord=false;buildBoard();render();$('status').classList.remove('bad');$('status').textContent='미로 진입 · 키 '+stage.keys.length+'개와 게이트 '+stage.gates.length+'개를 확보하세요.'}
+function chooseStage(n){if(!Number.isInteger(n)||n<0||n>unlocked(progress))return;setMode('campaign');index=n;saveSelectedStage(progress,index,storage);const selected=STAGES[index];startStage(selected,'미로 진입 · 키 '+selected.keys.length+'개와 게이트 '+selected.gates.length+'개를 확보하세요.')}
 function buildBoard(){
  const board=$('board');board.style.setProperty('--cols',stage.w);
  tiles=Array.from({length:stage.map.length},(_,i)=>{
@@ -28,10 +69,16 @@ function buildBoard(){
  });board.replaceChildren(...tiles)
 }
 function render(){
- const chapter=Math.floor(index/10),pad=String(index+1).padStart(2,'0');
- $('chapter').textContent='CHAPTER '+String(chapter+1).padStart(2,'0')+' · '+names[chapter].split(' · ')[0]+(index<7?' · 입문':index<20?' · 도전':' · 고난도');
- $('stage').textContent=names[chapter].split(' · ')[1]+' · '+pad+' / '+STAGES.length;
- const select=$('stage-select');if(select.options.length!==unlocked(progress)+1)select.replaceChildren(...Array.from({length:unlocked(progress)+1},(_,i)=>new Option('STAGE '+String(i+1).padStart(2,'0'),String(i))));select.value=String(index);
+ const chapter=Math.floor(index/10),pad=String(index+1).padStart(2,'0'),select=$('stage-select');
+ if(mode==='campaign'){
+  $('chapter').textContent='CHAPTER '+String(chapter+1).padStart(2,'0')+' · '+names[chapter].split(' · ')[0]+(index<7?' · 입문':index<20?' · 도전':' · 고난도');
+  $('stage').textContent=names[chapter].split(' · ')[1]+' · '+pad+' / '+STAGES.length;
+  $('stage-description').textContent='열쇠를 수집하고 모든 게이트를 개방하세요. 센티널이 추적합니다.';
+  if(select.dataset.mode!=='campaign'||select.options.length!==unlocked(progress)+1)select.replaceChildren(...Array.from({length:unlocked(progress)+1},(_,i)=>new Option('STAGE '+String(i+1).padStart(2,'0'),String(i))));select.dataset.mode='campaign';select.value=String(index);
+ }else if(mode==='boss'){
+  const boss=BOSSES[bossIndex];$('chapter').textContent='BOSS CHALLENGE · '+(bossIndex+1)+' / '+BOSSES.length;$('stage').textContent=boss.name;$('stage-description').textContent=boss.description;
+  if(select.dataset.mode!=='boss')select.replaceChildren(...BOSSES.map((b,i)=>new Option('BOSS '+(i+1),String(i))));select.dataset.mode='boss';select.value=String(bossIndex);
+ }else{$('chapter').textContent='GRID LAB · TEST';$('stage').textContent='제작 맵 테스트';$('stage-description').textContent='공식 캠페인 및 보스 기록과 완전히 분리됩니다.'}
  $('hp').textContent=state.hp+' / '+MAX_HP;
  $('energy-bars').replaceChildren(...Array.from({length:MAX_HP},(_,i)=>{const span=document.createElement('span');if(i<state.hp)span.className='full';return span}));
  $('turns').textContent=Math.max(0,stage.turnLimit-state.turn)+' / '+stage.turnLimit;
@@ -39,47 +86,47 @@ function render(){
  const gates=stage.gates.filter((_,i)=>state.gates&(1<<i)).length;
  $('keys').textContent=gates+' / '+stage.gates.length;
  $('gate-info').textContent='보유 키 '+state.keyCount+' · 회수 '+stage.keys.filter((_,i)=>state.keys&(1<<i)).length+' / '+stage.keys.length;
- $('monster-info').textContent='센티널 '+stage.foes.length+'기 · 다음 행동 '+stage.foes.filter(f=>monsterMoves(f,state.turn+1)).length+'기';
+ $('monster-info').textContent=stage.foes.some(f=>f.pattern)?stage.foes.map(f=>bossName(f)+' · 다음 '+bossNext(f,state.turn+1)).join(' / '):'센티널 '+stage.foes.length+'기 · 다음 행동 '+stage.foes.filter(f=>monsterMoves(f,state.turn+1)).length+'기';
  $('potion').textContent='포션 ×'+state.potions+' · P · 최대 +2';
  $('potion').disabled=state.outcome!=='playing'||state.potions===0||state.hp===MAX_HP;
  document.querySelectorAll('.control-grid button').forEach(b=>b.disabled=state.outcome!=='playing');
- $('next-stage').hidden=state.outcome!=='clear'||index===STAGES.length-1;
+ $('next-stage').hidden=state.outcome!=='clear'||mode==='custom'||(mode==='campaign'?index===STAGES.length-1:bossIndex===BOSSES.length-1);
  $('result').hidden=state.outcome==='playing';$('result').classList.toggle('fail',state.outcome==='failed');
  if(state.outcome!=='playing'){
- $('result-title').textContent=state.outcome==='clear'?(index===STAGES.length-1?'CAMPAIGN CLEAR · 모든 구역 탈출!':'STAGE CLEAR · 탈출 성공!'):'SIGNAL LOST · 도전 실패';
+ $('result-title').textContent=state.outcome==='clear'?(mode==='custom'?'LAB CLEAR · 제작 맵 검증 성공!':mode==='boss'?'BOSS CLEAR · 보스 구역 탈출!':index===STAGES.length-1?'CAMPAIGN CLEAR · 모든 구역 탈출!':'STAGE CLEAR · 탈출 성공!'):'SIGNAL LOST · 도전 실패';
  $('result-detail').textContent=state.outcome==='clear'?state.turn+'턴 · 남은 에너지 '+state.hp+(lastRecord?' · 새 기록!':''):(state.hp===0?'에너지가 소진되었습니다.':'제한 턴을 모두 사용했습니다.')+' 재시작으로 다시 도전하세요.';
  }
- const rec=progress.runs[index];
- $('best-steps').textContent=rec?'최고 기록 '+rec.turns+'턴 · 에너지 '+rec.hp:'SIGNAL RUN · 기록 없음';
- const count=Object.keys(progress.runs).length;$('campaign-progress').style.width=count/STAGES.length*100+'%';$('campaign-caption').textContent='새 캠페인 기록 '+count+' / '+STAGES.length;
- $('legacy-record').textContent=progress.legacy[index]?'이전 GRID 기록: '+progress.legacy[index]+'걸음 (보존, 새 캠페인과 별도)':'';
+ const rec=mode==='campaign'?progress.runs[index]:mode==='boss'?bossRuns[bossIndex]:null;
+ $('best-steps').textContent=mode==='custom'?'제작 맵 · 공식 기록 없음':rec?'최고 기록 '+rec.turns+'턴 · 에너지 '+rec.hp:'기록 없음';
+ const count=Object.keys(mode==='boss'?bossRuns:progress.runs).length,total=mode==='boss'?BOSSES.length:STAGES.length;$('campaign-progress').style.width=mode==='custom'?'0%':count/total*100+'%';$('campaign-caption').textContent=mode==='custom'?'테스트 플레이는 기록을 저장하지 않아요.':(mode==='boss'?'보스 챌린지':'새 캠페인 기록')+' '+count+' / '+total;
+ $('legacy-record').textContent=mode==='campaign'&&progress.legacy[index]?'이전 GRID 기록: '+progress.legacy[index]+'걸음 (보존, 새 캠페인과 별도)':'';
  const current=new Set(),warn=new Set(),vertical=new Set(),horizontal=new Set(),beamTrack=new Set();
  for(const l of stage.lasers){for(const i of l.cells){beamTrack.add(i);(l.orientation==='v'?vertical:horizontal).add(i);if(laserActive(l,state.turn))current.add(i);if(laserWarning(l,state.turn))warn.add(i)}}
  const px=state.pos%stage.w,py=Math.floor(state.pos/stage.w);
  for(let i=0;i<tiles.length;i++){
- const b=tiles[i],type=tileAt(stage,state,i),player=i===state.pos,foe=state.foes.includes(i),near=Math.abs(px-i%stage.w)+Math.abs(py-Math.floor(i/stage.w))===1;
- const cls=['tile',type];if(type==='exit'&&gates<stage.gates.length)cls.push('locked');if(near)cls.push('adjacent');if(player)cls.push('player');if(foe)cls.push('foe');if(beamTrack.has(i))cls.push('laser-track');if(current.has(i))cls.push('hazard-active');if(warn.has(i))cls.push('hazard-warning');if(vertical.has(i))cls.push('laser-v');if(vertical.has(i)&&horizontal.has(i))cls.push('hazard-both');
+ const b=tiles[i],type=tileAt(stage,state,i),player=i===state.pos,foeIndex=state.foes.indexOf(i),foe=foeIndex>=0,boss=foe&&stage.foes[foeIndex].pattern,near=Math.abs(px-i%stage.w)+Math.abs(py-Math.floor(i/stage.w))===1;
+ const cls=['tile',type];if(type==='exit'&&gates<stage.gates.length)cls.push('locked');if(near)cls.push('adjacent');if(player)cls.push('player');if(foe)cls.push('foe');if(boss)cls.push('boss');if(beamTrack.has(i))cls.push('laser-track');if(current.has(i))cls.push('hazard-active');if(warn.has(i))cls.push('hazard-warning');if(vertical.has(i))cls.push('laser-v');if(vertical.has(i)&&horizontal.has(i))cls.push('hazard-both');
  b.className=cls.join(' ');const name=player?'player':foe?'foe':type;if(b.dataset.sprite!==name){b.innerHTML=svg(name);b.dataset.sprite=name}
- const info=[(Math.floor(i/stage.w)+1)+'행 '+(i%stage.w+1)+'열',player?'현재 위치':foe?'센티널':titleText[type]];if(beamTrack.has(i)&&!warn.has(i)&&!current.has(i))info.push('레이저 구간 · 대기 중');if(warn.has(i))info.push('다음 턴 레이저 발사');if(current.has(i))info.push('현재 레이저 발사');if(type==='exit'&&gates<stage.gates.length)info.push('게이트 개방 필요');
+ const info=[(Math.floor(i/stage.w)+1)+'행 '+(i%stage.w+1)+'열',player?'현재 위치':foe?bossName(stage.foes[foeIndex]):titleText[type]];if(beamTrack.has(i)&&!warn.has(i)&&!current.has(i))info.push('레이저 구간 · 대기 중');if(warn.has(i))info.push('다음 턴 레이저 발사');if(current.has(i))info.push('현재 레이저 발사');if(type==='exit'&&gates<stage.gates.length)info.push('게이트 개방 필요');
  b.setAttribute('aria-label',info.join(' · '));b.title=info.join(' · ');b.tabIndex=player?0:-1;
  }
 }
 function act(action){
- if(state.outcome!=='playing')return;const prev=state;state=nextAction(stage,state,action);
- if(state.outcome==='clear'&&prev.outcome==='playing')lastRecord=record(progress,index,state,storage);
+ if(mode==='editor'||state.outcome!=='playing')return;const prev=state;state=nextAction(stage,state,action);
+ if(state.outcome==='clear'&&prev.outcome==='playing')lastRecord=mode==='campaign'?record(progress,index,state,storage):mode==='boss'?recordBoss(bossRuns,bossIndex,state,storage):false;
  render();$('status').textContent=state.events.join(' · ')||'이동';$('status').classList.toggle('bad',state.hp<prev.hp||state.outcome==='failed');
  // If keyboard was focused on a tile, keep the roving focus on the player.
  if(document.activeElement?.matches('.tile'))tiles[state.pos]?.focus({preventScroll:true});
 }
-$('stage-select').addEventListener('change',e=>chooseStage(Number(e.target.value)));
-$('reset').addEventListener('click',()=>chooseStage(index));
-$('next-stage').addEventListener('click',()=>{if(state.outcome==='clear'&&index<STAGES.length-1)chooseStage(index+1)});
+$('stage-select').addEventListener('change',e=>mode==='boss'?chooseBoss(Number(e.target.value)):chooseStage(Number(e.target.value)));
+$('reset').addEventListener('click',restart);
+$('next-stage').addEventListener('click',()=>{if(state.outcome==='clear'){if(mode==='campaign'&&index<STAGES.length-1)chooseStage(index+1);else if(mode==='boss'&&bossIndex<BOSSES.length-1)chooseBoss(bossIndex+1)}});
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.action)));
 const keyboard={ArrowUp:'up',w:'up',ArrowLeft:'left',a:'left',ArrowDown:'down',s:'down',ArrowRight:'right',d:'right',q:'wait',p:'potion'};
 document.addEventListener('keydown',e=>{
- if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;
+ if(mode==='editor'||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;
  const key=e.key.length===1?e.key.toLowerCase():e.key;
- if(key==='r'){e.preventDefault();chooseStage(index)}
+ if(key==='r'){e.preventDefault();restart()}
  else if(Object.hasOwn(keyboard,key)){e.preventDefault();act(keyboard[key])}
  else if(e.code==='Space'&&(!e.target.closest('button,a')||e.target.matches('.tile'))){e.preventDefault();act('potion')}
 });
