@@ -5,12 +5,12 @@ const source=read('shared/form-genesis.js');
 function fixture({saved=null,page=false,query='',blocked=false}={}){
  let value=saved&&JSON.stringify(saved),target='10',submit=null;
  const result={hidden:true,textContent:''},status={textContent:''},links=[];
- const form={addEventListener(type,fn){assert.equal(type,'submit');submit=fn;}};
+ const form={addEventListener(type,fn){if(type==='submit')submit=fn;else assert.equal(type,'change');}};
  const main={after(link){links.push(link);},prepend(){throw Error('Legacy hub insertion');}};
  const location={search:query,href:''},window={};
- const document={currentScript:{dataset:page?{genesisPage:'1'}:{hub:'1'}},querySelector:()=>main,getElementById:id=>({'genesis-form':form,'genesis-result':result,'genesis-status':status}[id]),createElement:()=>({style:{}})};
+ const document={currentScript:{dataset:page?{genesisPage:'1'}:{hub:'1'}},querySelector:selector=>selector==='main'?main:null,getElementById:id=>({'genesis-form':form,'genesis-result':result,'genesis-status':status}[id]),createElement:()=>({style:{},dataset:{}})};
  const sessionStorage={getItem:()=>value,setItem(k,v){if(blocked)throw Error('blocked');value=v;}};
- vm.runInNewContext(source,{window,document,location,sessionStorage,URLSearchParams,FormData:class{get(){return target;}}});
+ vm.runInNewContext(source,{window,document,location,sessionStorage,URLSearchParams,FormData:class{get(name){return name==='target'?target:null;}}});
  return {api:window.FormGenesis,location,result,status,links,submit:(v='10')=>{target=v;submit({preventDefault(){}})},state:()=>JSON.parse(value)};
 }
 test('GENESIS is registered once in the authoritative catalogue, not injected into hub',()=>{
