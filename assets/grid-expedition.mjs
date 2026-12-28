@@ -86,7 +86,7 @@ export function nextAction(stage,state,action){
  result.pos=destination;result.turn++;
  if(tile==='key'){result.keys|=bit(stage.keys.indexOf(destination));result.keyCount++;result.events.push('액세스 키 획득!')}
  if(tile==='gate'){result.gates|=bit(stage.gates.indexOf(destination));result.keyCount--;result.events.push('게이트 잠금 해제!')}
- if(tile==='potion'){result.items|=bit(stage.items.indexOf(destination));if(result.hp<MAX_HP){const gained=Math.min(2,MAX_HP-result.hp);result.hp+=gained;result.events.push('회복 포션 획득 · 에너지 +'+gained+' (즉시 회복)!')}else{result.potions++;result.events.push('회복 포션 획득 · 풀피라 포션 보관!')}}
+ if(tile==='potion'){result.items|=bit(stage.items.indexOf(destination));result.potions++;result.events.push('회복 포션 획득 · 포션 +1 (보관)!')}
  if(tile==='trap'){result.traps|=bit(stage.traps.indexOf(destination));result.hp--;result.events.push('전기 함정: 에너지 -1.')}
  const beam=stage.lasers.some(l=>laserActive(l,result.turn)&&l.cells.includes(destination));
  if(beam){result.hp-=2;result.events.push('레이저 피격: 에너지 -2.')}

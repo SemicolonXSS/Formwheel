@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),base='https://semicolonxss.github.io/Formwheel/',mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const solutions=JSON.parse(fs.readFileSync(path.join(__dirname,'grid-solutions.json')));
 const action={U:'up',D:'down',L:'left',R:'right',W:'wait',P:'potion'};
-const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'Space'};
+const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'p'};
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:['--no-sandbox']}:{})});
  try{
@@ -36,7 +36,7 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'Spac
    assert.equal(await page.locator('#result').isHidden(),true);
    // R restarts the current stage after progress.
    if(width===1280){
-    await page.locator('#fw-main-content').focus();await page.keyboard.press('ArrowRight');
+    await page.locator('#fw-main-content').focus();const turnBefore=await page.locator('#turns').textContent();await page.keyboard.press('P');assert.equal(await page.locator('#turns').textContent(),turnBefore);assert.match(await page.locator('#potion').textContent(),/×1/);await page.keyboard.press('ArrowRight');
     assert.notEqual(await page.locator('.tile.player').getAttribute('data-tile'),'10');
     await page.keyboard.press('r');
     assert.equal(await page.locator('.tile.player').getAttribute('data-tile'),'10');
@@ -64,15 +64,19 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'Spac
    await page.reload({waitUntil:'domcontentloaded'});await page.locator('.tile.player').waitFor();
    assert.match(await page.locator('#best-steps').textContent(),/최고 기록/);
    // Reproduce the reported stage 3 pickup: trap reduces HP to 4, the safe
-   // potion tile immediately restores to 5 instead of silently storing it.
+   // potion tile stores the item; P or the touch button heals when chosen.
    await page.locator('#stage-select').selectOption('2');
    const play=async c=>{if(width<500)await page.locator('[data-action='+action[c]+']').tap();else{await page.locator('#fw-main-content').focus();await page.keyboard.press(keys[c]);}};
    for(let i=0;i<5;i++)await play('D');
    assert.equal(await page.locator('#hp').textContent(),'4 / 5');
-   await play('D');assert.equal(await page.locator('#hp').textContent(),'5 / 5');
-   assert.match(await page.locator('#status').textContent(),/즉시 회복/);
+   await play('D');assert.equal(await page.locator('#hp').textContent(),'4 / 5');
+   assert.match(await page.locator('#status').textContent(),/보관/);
+   assert.match(await page.locator('#potion').textContent(),/×2/);
+   for(const c of solutions[2].slice(6,8))await play(c);
+   assert.equal(await page.locator('#hp').textContent(),'2 / 5');
+   await play('P');assert.equal(await page.locator('#hp').textContent(),'4 / 5');
    assert.match(await page.locator('#potion').textContent(),/×1/);
-   for(const c of solutions[2].slice(6))await play(c);
+   for(const c of solutions[2].slice(9))await play(c);
    assert.match(await page.locator('#result-title').textContent(),/STAGE CLEAR/);
    if(process.env.GRID_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.GRID_SCREENSHOT_DIR,'grid-'+width+'.png'),fullPage:true});
    assert.deepEqual(errors,[]);

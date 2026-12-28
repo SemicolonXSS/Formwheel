@@ -44,20 +44,23 @@ test('potions heal only 2 energy and consume a turn; traps consume energy; turn 
  s=nextAction(stage,s,'potion');assert.equal(s.hp,5);assert.equal(s.potions,1);assert.equal(s.turn,3);
  s=nextAction(stage,s,'wait');assert.equal(s.outcome,'failed');
 });
-test('potion pickup immediately heals damaged players, full-health players store it, and cannot double award',()=>{
+test('potion pickup always stocks one without healing, including damaged and full-health players',()=>{
  const initial=startGame(small),hurt={...initial,hp:2};
- const restored=nextAction(small,hurt,'down');
- assert.equal(restored.hp,4);assert.equal(restored.potions,1);assert.equal(restored.turn,1);assert.match(restored.events.join(' '),/즉시 회복/);
- const stored=nextAction(small,initial,'down');
- assert.equal(stored.hp,5);assert.equal(stored.potions,2);assert.match(stored.events.join(' '),/포션 보관/);
- const returned=nextAction(small,nextAction(small,restored,'up'),'down');
- assert.equal(returned.hp,4);assert.equal(returned.potions,1);
- const nearlyFull=nextAction(small,{...initial,hp:4},'down');
- assert.equal(nearlyFull.hp,5);assert.match(nearlyFull.events.join(' '),/에너지 \+1/);
- const manual=nextAction(small,{...initial,hp:4},'potion');
- assert.equal(manual.hp,5);assert.match(manual.events.join(' '),/에너지 \+1/);
+ const stored=nextAction(small,hurt,'down');
+ assert.equal(stored.hp,2);assert.equal(stored.potions,2);assert.equal(stored.turn,1);assert.match(stored.events.join(' '),/포션 \+1.*보관/);
+ const full=nextAction(small,initial,'down');
+ assert.equal(full.hp,5);assert.equal(full.potions,2);
+ const returned=nextAction(small,nextAction(small,stored,'up'),'down');
+ assert.equal(returned.hp,2);assert.equal(returned.potions,2);
+ const manual=nextAction(small,stored,'potion');
+ assert.equal(manual.hp,4);assert.equal(manual.potions,1);assert.equal(manual.turn,2);
+ const capped=nextAction(small,manual,'potion');
+ assert.equal(capped.hp,5);assert.equal(capped.potions,0);assert.match(capped.events.join(' '),/에너지 \+1/);
+ const noNeed=nextAction(small,full,'potion');
+ assert.equal(noNeed.hp,5);assert.equal(noNeed.turn,full.turn);assert.equal(noNeed.potions,2);
+ const empty=nextAction(small,{...stored,potions:0},'potion');assert.equal(empty.turn,stored.turn);assert.equal(empty.hp,2);
  const dangerous={...small,lasers:[{cells:[11],orientation:'h',period:4,offset:2}]};
- const hit=nextAction(dangerous,hurt,'down');assert.equal(hit.hp,2);assert.equal(hit.potions,1);assert.match(hit.events.join(' '),/즉시 회복.*레이저 피격/);
+ const hit=nextAction(dangerous,{...initial,hp:4},'down');assert.equal(hit.hp,2);assert.equal(hit.potions,2);assert.match(hit.events.join(' '),/보관.*레이저 피격/);
 });
 test('legacy records preserved; campaign scores unlock and persist separately; failed attempts never save',()=>{
  const data=new Map([[LEGACY_KEY,'{"0":12,"1":20}']]),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
