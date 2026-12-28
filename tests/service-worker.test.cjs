@@ -104,7 +104,13 @@ test('offline GRID Signal Run includes both UI and the deterministic engine',()=
  const root=path.join(__dirname,'..'),source=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  const context={self:{addEventListener(){}},URL,Promise};vm.createContext(context);vm.runInContext(source,context);
  const assets=vm.runInContext('OFFLINE_ASSETS',context);
- assert.ok(assets.includes('/Formwheel/assets/grid-signal-ui.mjs?v=20261227'));
- assert.match(fs.readFileSync(path.join(root,'assets/grid-signal-ui.mjs'),'utf8'),/from '\.\/grid-expedition\.mjs'/);
- assert.ok(assets.includes('/Formwheel/assets/grid-expedition.mjs'));
+ const html=fs.readFileSync(path.join(root,'grid.html'),'utf8');
+ const ui=html.match(/src="(\.\/assets\/grid-signal-ui\.mjs\?v=[^"]+)"/);
+ assert.ok(ui,'GRID must load a versioned UI module');
+ const uiUrl=new URL(ui[1],'https://semicolonxss.github.io/Formwheel/grid.html');
+ assert.ok(assets.includes(uiUrl.pathname+uiUrl.search));
+ const engine=fs.readFileSync(path.join(root,'assets/grid-signal-ui.mjs'),'utf8').match(/from '(\.\/grid-expedition\.mjs\?v=[^']+)'/);
+ assert.ok(engine,'GRID UI must import its versioned engine');
+ const engineUrl=new URL(engine[1],uiUrl);
+ assert.ok(assets.includes(engineUrl.pathname+engineUrl.search));
 });

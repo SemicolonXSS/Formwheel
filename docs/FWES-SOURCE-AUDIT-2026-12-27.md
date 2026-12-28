@@ -38,3 +38,7 @@ Normalized partial score: round-to-hundredths of (2×hierarchy + 2×status + 3.6
 ## Limits
 
 No production database reads or writes were made for this assessment, no actual multiplayer permission or account/transaction validation, no full project playthrough, no score fairness or security claim, no measured performance/CWV, no real-device or assistive-technology evaluation, and no independent released-quality certification. Retain Firebase status warnings according to their independent validation results.
+
+## 2026-12-28 follow-up: PREDICT
+
+PREDICT joins the active catalog as project 74. Its unchanged source at db7acfe14571befa1fe428ec9f4817bdc64d7147 was reviewed against the same six-indicator rubric: hierarchy 10, status 10, onboarding 10, scope 10, navigation 8, accessibility 8. The navigation landmark and full dynamic-control naming inventory were not credited. **9.43/10 provisional, 14% of the standard only.** The appended evidence record identifies the exact revision and files. No full FWES result or live account verification is implied.

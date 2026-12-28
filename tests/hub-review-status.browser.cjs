@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
   const read=()=>page.locator('#cards>.card:visible').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,notice:c.querySelector('[role=note]')?.textContent||''})));
   let rows=await read();
-  assert.equal(rows.length,73);
+  assert.equal(rows.length,74);
   const red=['Chat','Fate','Spy'];
   const teal=['PVP','Scribble','Music','Time','Dice Duel','Quiz','Wheel Battle','Piano','Risk','GCrown','Vault'];
   for(const name of red)assert.ok(rows.find(a=>a.name===name)?.notice.includes('수정 필요'),name);
@@ -28,9 +28,9 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   if(!await filter.isVisible())await page.locator('#fw-filter-toggle').click();
   await filter.selectOption('red');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),red.sort());
   await filter.selectOption('test');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),teal.sort());
-  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,59);
-  await filter.selectOption('all');assert.equal((await read()).length,73);
-  const restored=[["Holdem","CHAOS HOLD'EM","holdem.html","game"]];
+  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,60);
+  await filter.selectOption('all');assert.equal((await read()).length,74);
+  const restored=[["Holdem","CHAOS HOLD'EM","holdem.html","game"],["predict","PREDICT","predict.html","game"]];
   const search=page.locator('#search');
   for(const [query,name,route,category] of restored){
    await page.locator('#fw-horizon-nav [data-horizon-view="'+category+'"]').click();

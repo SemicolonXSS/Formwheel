@@ -31,6 +31,7 @@ const server=http.createServer((req,res)=>{
    await context.route('**/*',route=>{
     const request=route.request(),target=new URL(request.url());
     if(target.hostname==='127.0.0.1')return route.continue();
+    if(target.origin==='https://semicolonxss.github.io'&&target.pathname==='/Formwheel/predict.html'&&request.isNavigationRequest())return route.fulfill({status:302,headers:{Location:url+'predict.html'+target.search},body:''});
     if(target.origin==='https://semicolonxss.github.io'&&target.pathname==='/Formwheel/parking.html'&&request.isNavigationRequest())return route.fulfill({status:200,contentType:'text/html',body:'<title>Isolated parking visit test</title>'});
     if(request.method()!=='GET')writes++;
     if(target.pathname.endsWith('/publicVisitorCounts/formRank.json')&&request.method()==='GET'){
@@ -103,6 +104,25 @@ const server=http.createServer((req,res)=>{
    assert.equal(closed.proceeds,5750);
    assert.equal(await parkingCard.locator('.rm-owned').count(),0);assert.equal(await parkingCard.getAttribute('data-owned'),null);
    assert.ok(closed.proceeds>5000);
+   // PREDICT itself uses the exact public catalog row, not a synthetic price.
+   const self=registry.find(p=>p.route==='/formwheel/predict.html');assert.ok(self);
+   await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('PREDICT');
+   const selfCard=dialog.locator('.rm-project-row').filter({has:page.getByRole('button',{name:/PREDICT/})});
+   assert.equal(await selfCard.count(),1);
+   await selfCard.getByRole('button').click();
+   const previousCash=await dialog.locator('.rm-metrics').innerText();
+   await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('1');
+   await dialog.getByRole('button',{name:'매수',exact:true}).click();
+   await dialog.getByText('매수 완료!',{exact:false}).waitFor();
+   assert.equal(await selfCard.getAttribute('data-owned'),'true');
+   assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2')).find(p=>p.id===id&&p.status==='open').stake,self.id),100);
+   // Sell through the selected project; the other existing positions remain untouched.
+   await dialog.locator('.rm-actions').getByRole('button',{name:'매도',exact:true}).click();
+   await dialog.getByText('매도 완료!',{exact:false}).waitFor();
+   assert.equal(await selfCard.getAttribute('data-owned'),null);
+   assert.equal(await dialog.locator('.rm-metrics').innerText(),previousCash);
+   await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('');
+
    await dialog.getByRole('searchbox',{name:'프로젝트 검색'}).fill('escape');
    await dialog.locator('.rm-list').getByRole('button',{name:/ESCAPE/i}).first().click();
    await dialog.locator('.rm-actions').getByRole('button',{name:'매도',exact:true}).click();
@@ -130,7 +150,9 @@ const server=http.createServer((req,res)=>{
    assert.match(await dialog.locator('.rm-metrics').innerText(),/100 칩/);
    await dialog.getByRole('link',{name:'Formwheel 허브 돌아가기'}).click();await page.waitForURL(url+'?utm_source=chatgpt');
    await dialog.waitFor({state:'detached'});
-   await page.waitForFunction(()=>document.querySelector('#fw-predict-feature')?.href.includes('utm_source=chatgpt'));await page.locator('#fw-predict-feature').click();await page.waitForURL(url+'predict.html?utm_source=chatgpt');
+   await page.locator('#cards>.card[data-discovery-name="PREDICT"] a.fw-card-keywords').waitFor({state:'visible'});
+   assert.equal(await page.locator('#fw-predict-feature,#fw-rank-market-link').count(),0);
+   await page.locator('#cards>.card[data-discovery-name="PREDICT"] a.fw-card-keywords').click();await page.waitForURL(url+'predict.html?utm_source=chatgpt');
    await dialog.waitFor();await dialog.locator('.rm-list').getByRole('button',{name:/FORM PARKING/}).waitFor();
    await dialog.getByRole('spinbutton',{name:'대출 또는 상환할 칩'}).fill('100');
    await dialog.getByRole('button',{name:'대출 받기'}).click();
@@ -147,7 +169,9 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('fw:predict:loan:v1')).active);
    assert.match(await dialog.locator('.rm-metrics').innerText(),/88 칩/);
    await dialog.getByRole('link',{name:'Formwheel 허브 돌아가기'}).click();await page.waitForURL(url+'?utm_source=chatgpt');
-   await page.waitForFunction(()=>document.querySelector('#fw-predict-feature')?.href.includes('utm_source=chatgpt'));await page.locator('#fw-predict-feature').click();await page.waitForURL(url+'predict.html?utm_source=chatgpt');await dialog.getByText(/일일 보너스 \+9칩/).waitFor();
+   await page.locator('#cards>.card[data-discovery-name="PREDICT"] a.fw-card-keywords').waitFor({state:'visible'});
+   assert.equal(await page.locator('#fw-predict-feature,#fw-rank-market-link').count(),0);
+   await page.locator('#cards>.card[data-discovery-name="PREDICT"] a.fw-card-keywords').click();await page.waitForURL(url+'predict.html?utm_source=chatgpt');await dialog.getByText(/일일 보너스 \+9칩/).waitFor();
    await page.waitForFunction(()=>document.querySelector('#fw-rank-market .rm-metrics')?.innerText.includes('97 칩'));
    assert.match(await dialog.locator('.rm-metrics').innerText(),/97 칩/);
    // Isolated fixture simulates nine prior defaults, then verifies the tenth

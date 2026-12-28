@@ -77,7 +77,7 @@ for (const [index, project] of projects.entries()) {
 }
 
 // This live standalone page was previously missing despite being in the sitemap.
-const restored = ['holdem.html'];
+const restored = ['holdem.html','predict.html'];
 const fallbackCatalog = fs.readFileSync(path.join(root, 'catalogue.html'), 'utf8');
 for (const route of restored) {
   const href = 'https://semicolonxss.github.io/Formwheel/' + route;

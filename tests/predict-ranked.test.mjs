@@ -69,3 +69,17 @@ test('queued trade is rejected if account banned before processing; public list 
  const board=buildLeaderboard({a:result,b},market(),now,new Set(['a']));assert.deepEqual(board.rows.map(r=>r.alias),[other]);
  const left=processAccount({...result,request:req(3,'leave')},{market:null,now,alias,banned:true});assert.equal(left.ledger.active,false);
 });
+
+test('PREDICT can itself be traded using its published canonical catalog rank, never a fabricated row',async()=>{
+ const {rankCatalogEntries,marketQuoteForSnapshot}=await import('../scripts/pick-book.mjs');
+ const registry=rankCatalogEntries(),self=registry.find(row=>row.route==='/formwheel/predict.html');
+ assert.ok(self);assert.equal(registry.filter(row=>row.route===self.route).length,1);
+ const day=dayKey(now),snapshot={schema:2,updatedAt:now,projects:{},league:{model:4,day,snapshotAt:now,projects:Object.fromEntries(registry.map(({id})=>[id,{catalogRegistered:true,bonuses:{}}]))},picks:{day,ids:[],totals:{}}};
+ const quote=marketQuoteForSnapshot(snapshot),row=quote.rows.find(r=>r.id===self.id);
+ assert.equal(row.name,'PREDICT');assert.equal(row.serverKnown,true);
+ let a=join();a=apply(a,req(2,'buy',self.id,1000),quote);assert.equal(a.receipt.code,'bought');
+ assert.equal(a.ledger.positions[0].entryRank,row.rank);
+ a=apply(a,req(3,'sell',self.id,0),quote);assert.equal(a.receipt.code,'sold');assert.equal(a.ledger.cash,10000);
+ const unpublished={...quote,rows:quote.rows.filter(r=>r.id!==self.id)};
+ a=apply(a,req(4,'buy',self.id,1000),unpublished);assert.equal(a.receipt.status,'rejected');
+});

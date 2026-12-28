@@ -15,20 +15,20 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
   const rows=await page.locator('#cards>.card').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
-  assert.equal(rows.length,73);
+  assert.equal(rows.length,74);
   for(const e of evidence){
    const row=rows.find(r=>r.name===e.name);
    assert.ok(row,e.name);
    assert.ok(row.caption.includes((e.scoreHundredths/100).toFixed(2)+'/10'),e.name);
    assert.ok(row.detail.includes('정적 부분평가 14% · 실행 미검증'),e.name);
    assert.equal(Number(row.value),e.scoreHundredths/10);
-   assert.match(row.title,/2026-12-27/);
+   assert.ok(row.title.includes(e.reviewDate||'2026-12-27'));
   }
   assert.equal(rows.filter(r=>r.detail.includes('점수 없음')).length,0);
   assert.ok(rows.find(r=>r.name==='Grid').detail.includes('정적 부분평가 14%'));
   assert.match(rows.find(r=>r.name==='Reflex').title,/2026-12-23/);
   assert.deepEqual(errors,[]);
-  console.log('PASS actual Hub 73/73 provisional scores',width);
+  console.log('PASS actual Hub 74/74 provisional scores',width);
   await context.close();
  }
  }finally{await browser.close();}

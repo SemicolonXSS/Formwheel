@@ -33,6 +33,7 @@ IMPORTANT:
 
 
 const projects = [
+  {"name":"PREDICT","keywords":"predict 프레딕트 예측 FormRank 폼랭크 가상 칩 모의 투자 순위 시뮬레이션","icon":"📈","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"보통","description":"실제 FormRank 순위 변동을 가상 칩으로 예측하는 모의 투자 게임. 계정 연동·공식 리더보드 지원, 실제 돈과 무관합니다.","url":"https://semicolonxss.github.io/Formwheel/predict.html","addedAt":"2026-12-28","recent":true,"pickExcluded":true},
   {"name":"FORM GENESIS","keywords":"genesis 제네시스 연계 도전 Optical Chaos Polyrhythm 광학 리듬","icon":"🔗","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"Optical Chaos → Polyrhythm. 도움 없이 빠르게 풀면 다음 게임에서 목숨을 최대 2개 더 얻습니다.","url":"https://semicolonxss.github.io/Formwheel/genesis.html","addedAt":"2026-12-27","recent":true,"pickExcluded":true},
   {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"경차부터 픽시까지, 전면·후면·평행 주차와 미로 코스에 도전해 보세요.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
   {"name":"FORM NEXUS","keywords":"nexus 통합 에너지 코어 합성 퀘스트 개인 세계 FormRank","icon":"✦","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"실제 게임·학습 기록으로 8종 에너지와 개인 세계를 성장시키고 코어를 합성하세요. 공개 참여 순위는 서버 연동 베타.","url":"https://semicolonxss.github.io/Formwheel/nexus.html","addedAt":"2026-12-19T10:15:00Z","recent":true},
@@ -788,6 +789,7 @@ const projectFwesLegacyReview = Object.freeze({
 // The 14% subset and its evidence are documented in docs/FWES-SOURCE-AUDIT-2026-12-27.md.
 // Retain earlier reviews separately; new entries cannot overwrite a previously reviewed project.
 const projectFwesSourceReview = Object.freeze({
+  "PREDICT": 943,
   "FORM GENESIS": 806,
   "TWO": 834,
   "TIME CAPSULE": 731,
@@ -843,7 +845,7 @@ function projectProgressCard(name){
   if(reviewed != null){
     const percent = reviewed / 10;
     const score = (reviewed / 100).toFixed(2);
-    const reviewDate=Object.hasOwn(projectFwesLegacyReview,name)?"2026-12-23":"2026-12-27";
+    const reviewDate=name==="PREDICT"?"2026-12-28":Object.hasOwn(projectFwesLegacyReview,name)?"2026-12-23":"2026-12-27";
     return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="${reviewDate} FWES v1.0 정적 소스 평가 · 평가 배점 14% · 전체 품질 확정 점수 아님">
       <div class="fw-maturity-caption"><span>FWES 품질 <small>(잠정)</small></span><strong>${score}/10</strong></div>
       <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 잠정 품질" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${score}/10 · 검증 배점 14%"><div class="fw-maturity-fill" style="width:${percent}%"></div></div>
@@ -1987,6 +1989,12 @@ window.FormwheelOpenRankLab=function(root){
  const bar=el("div");bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0";bar.append(reset,update);root.append(title,note,stamp,form,bar,results);refresh();
 };
 
-// PREDICT is an independent document; its native Hub links need no script.
-// Native links retain explicit acquisition/theme parameters without a popup.
-(()=>{if(typeof location==="undefined")return;const params=new URL(location.href).searchParams;for(const id of ["fw-rank-market-link","fw-predict-feature"]){const a=document.getElementById(id);if(!a?.href)continue;const target=new URL(a.href);for(const key of ["utm_source","fwTheme"])if(params.has(key))target.searchParams.set(key,params.get(key));a.href=target.href;}})();
+// PREDICT is a normal catalog card. Preserve explicit acquisition/theme
+// parameters only on navigation so canonical links remain usable and indexed.
+document.addEventListener("click",event=>{
+ const a=event.target.closest?.('a[data-fw-project="PREDICT"]');
+ if(!a)return;
+ const params=new URL(location.href).searchParams,target=new URL(a.href);
+ for(const key of ["utm_source","fwTheme"])if(params.has(key))target.searchParams.set(key,params.get(key));
+ a.href=target.href;
+});
