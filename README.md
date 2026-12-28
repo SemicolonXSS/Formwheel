@@ -293,8 +293,13 @@ PC와 모바일 브라우저를 지원하도록 개발하고 있습니다. 다�
 
 ## 📜 라이선스
 
-현재 FormWheel은 개인 프로젝트로 개발되고 있습니다.
-프로젝트의 코드 및 콘텐츠를 무단으로 복제하거나 재배포하지 말아주세요.
+현재 Formwheel은 개인 프로젝트로 개발되고 있습니다.
+
+- Formwheel 자체 제작 코드·디자인·콘텐츠를 사전 허락 없이 복제하거나 재배포하지 말아 주세요.
+- Formwheel의 이름, 로고 및 디자인을 사용해 공식 서비스인 것처럼 사칭하지 말아 주세요.
+- 공식 프로젝트 링크 공유 및 GitHub 이용약관에 따른 정상적인 열람·포크는 환영합니다. 별도 라이선스가 적용되는 외부 자료는 해당 라이선스를 따릅니다.
+
+**Copyright & usage:** Please do not copy, redistribute, or impersonate Formwheel without permission. Sharing official links is welcome. This notice does not restrict rights granted by GitHub's Terms of Service or applicable third-party licenses.
 
 ---
 
