@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080f1b"><link rel="icon" type="image/svg+xml" href="./assets/formwheel-favicon.svg"><title>BETA LAB | Formwheel Research Facility</title>
+<meta name="theme-color" content="#101919"><link rel="icon" type="image/svg+xml" href="./assets/formwheel-favicon.svg"><title>BETA LAB | Formwheel Research Facility</title>
 <style>
 :root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8f5f7;background:#080f1b;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 82% 4%,#123d4b88,transparent 36%),radial-gradient(ellipse at 5% 45%,#22295755,transparent 40%),#080f1b}
@@ -47,6 +47,30 @@ h1{font-size:clamp(46px,7vw,86px);line-height:.98;letter-spacing:-.06em;margin:1
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/beta-lab.html">
 <meta property="og:title" content="BETA LAB | Formwheel Research Facility">
 <meta property="og:description" content="Formwheel의 실험 기능을 선택적으로 시험하는 BETA LAB.">
+<style id="project-visual-polish">
+
+:where(main,section,article){min-width:0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.25}
+p{line-height:1.65}
+button,select,textarea{max-width:100%;font:inherit}
+button,a.btn,a.play{min-height:44px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--polish-focus);outline-offset:3px}
+:where(.card,.panel,.item,.entry,.game){overflow-wrap:anywhere}
+@media(max-width:480px){header{flex-wrap:wrap;gap:8px}main{padding-inline:12px}.card,.panel{padding:16px}.row>*{min-width:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a{transition:none!important}}
+
+:root{--polish-focus:#f8d782;background:#101919;color:#e3fff5}
+body{background:radial-gradient(ellipse at 85% 2%,#143a33,transparent 55%),#101919}
+.brandmark{background:#173d36;color:#9cf9d7;border-color:#73e9ba;box-shadow:0 0 22px #67fabb25}
+.hero .eyebrow,h1 span{color:#92f5cb}.facility{background:linear-gradient(135deg,#1c4239,#142925);border-color:#70ecbb66}
+.facility .corner{color:#97f4ce}.tag{color:#a9ffdc;background:#234439;border-color:#72d2ac80}
+.control,.item,.safety{background:linear-gradient(145deg,#203a30,#172b28);border-color:#4b7764}
+.item:before{background:linear-gradient(90deg,#7df5ba,#7ff3dc)}.item:hover{border-color:#89f3c9}
+.item input:checked{background:#23815d;border-color:#a5ffcd}.control p,.item p,.safety p{color:#b9dbcb}
+.toplinks{flex-wrap:wrap}.topbar{flex-wrap:wrap;padding-block:12px}
+@media(max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}.toplinks{gap:12px}}
+
+</style>
 </head>
 <body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a><main class="shell" id="fw-main-content" tabindex="-1">
 <header class="topbar"><div class="brand"><span class="brandmark" aria-hidden="true"><img src="./assets/formwheel-favicon.svg" alt="" width="29" height="29"></span><span>FORMWHEEL <span style="color:#8be9e7">/ RESEARCH</span></span></div><nav class="toplinks" aria-label="주 메뉴"><a href="./settings-2.html">← 설정</a><a href="./index.html">허브 ↗</a><a href="https://semicolonxss.github.io/FormLab/" target="_blank" rel="noopener noreferrer">🧪 FormLab 입장 ↗</a></nav></header>

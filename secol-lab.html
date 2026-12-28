@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171d30">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100f20">
 <title>SECOL LAB | Formwheel</title><meta name="description" content="SECOL LAB | Formwheel 페이지를 Formwheel에서 만나보세요."><link rel="icon" href="./assets/formwheel-favicon.svg">
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}
@@ -28,6 +28,32 @@ body.secol-stardust main{filter:drop-shadow(0 0 9px #e5c8ff)}
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/secol-lab.html">
 <meta property="og:title" content="SECOL LAB | Formwheel">
 <meta property="og:description" content="SECOL LAB | Formwheel 페이지를 Formwheel에서 만나보세요.">
+<style id="project-visual-polish">
+
+:where(main,section,article){min-width:0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.25}
+p{line-height:1.65}
+button,select,input,textarea{max-width:100%;font:inherit}
+button,a.btn,a.play{min-height:44px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--polish-focus);outline-offset:3px}
+:where(.card,.panel,.item,.entry,.game){overflow-wrap:anywhere}
+@media(max-width:480px){header{flex-wrap:wrap;gap:8px}main{padding-inline:12px}.grid,.items{grid-template-columns:minmax(0,1fr)}.card,.panel{padding:16px}.row>*{min-width:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a{transition:none!important}}
+
+:root{--polish-focus:#a6deff}
+body:not(.secol-purple){background:radial-gradient(ellipse at 80% 0,#352261,transparent 45%),#100f20}
+main{max-width:880px;padding-top:32px}
+header{padding:14px 0;border-bottom:1px solid #5c527d}
+header strong{letter-spacing:.14em;color:#b9d9ff}
+h1{font-size:clamp(32px,6vw,55px);text-wrap:balance}
+.panel{background:linear-gradient(145deg,#28223f,#191b30);border:1px solid #5b537d;border-radius:21px;padding:clamp(18px,4vw,28px);box-shadow:0 14px 36px #08081970}
+.panel h2{color:#d1e8ff}
+button{background:#b9d8ff;color:#151833;min-height:44px}button:hover{background:#e3f0ff}
+.grid .badge{background:#22273d;border-color:#465b80}.badge.locked{opacity:1;color:#aeb2c5;border-style:dashed}
+#result{background:#121a30;border:1px solid #40567b;color:#d5e8ff;padding:19px;border-radius:15px;min-height:115px}
+#secol-effect-reset{background:#f4e8ff;color:#1a102a}
+
+</style>
 </head><body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a><main id="fw-main-content" tabindex="-1">
 <header><strong>🧪 SECOL LAB</strong><a href="./">← Formwheel</a></header>
 <h1>세콜의 비밀 연구소</h1><p>아무도 모르게 시작된 일곱 가지 실험. 오늘은 어떤 이상한 일이 일어날까?</p>

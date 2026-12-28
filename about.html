@@ -7,7 +7,7 @@
 &lt;html lang=&quot;ko&quot;&gt;
 &lt;head&gt;&lt;base href=&quot;https://semicolonxss.github.io/Formwheel/&quot; target=&quot;_top&quot;&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
-&lt;meta name=&quot;theme-color&quot; content=&quot;#171329&quot;&gt;
+&lt;meta name=&quot;theme-color&quot; content=&quot;#201b19&quot;&gt;
 &lt;title&gt;TIME CAPSULE | Formwheel&lt;/title&gt;
 &lt;link rel=&quot;icon&quot; href=&quot;assets/formwheel-favicon.svg&quot;&gt;
 &lt;style&gt;
@@ -31,7 +31,29 @@ button.danger{background:#512c46;color:#ffd8e6}
 #status{min-height:22px;color:#fbd38d}#cards{margin-top:14px}
 small{color:#c6b9d7} .empty{padding:20px;text-align:center;border:1px dashed #65527d;border-radius:12px}
 &lt;/style&gt;
-&lt;/head&gt;&lt;body&gt;&lt;main&gt;
+&lt;style id=&quot;project-visual-polish&quot;&gt;
+
+:where(main,section,article){min-width:0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.25}
+p{line-height:1.65}
+button,select,input,textarea{max-width:100%;font:inherit}
+button,a.btn,a.play{min-height:44px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--polish-focus);outline-offset:3px}
+:where(.card,.panel,.item,.entry,.game){overflow-wrap:anywhere}
+@media(max-width:480px){header{flex-wrap:wrap;gap:8px}main{padding-inline:12px}.grid,.items{grid-template-columns:minmax(0,1fr)}.card,.panel{padding:16px}.row&gt;*{min-width:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a{transition:none!important}}
+
+:root{--polish-focus:#ffe09b;color-scheme:dark}
+body{background:radial-gradient(ellipse at 90% 0,#5d4426,transparent 55%),#201b19;color:#fff4e2}
+a{color:#ffd590}h1{color:#ffe0a3}
+.panel{background:linear-gradient(145deg,#383023,#2b251f);border-color:#795e37;box-shadow:0 8px 30px #1b110e70;border-radius:20px}
+p,.muted,small{color:#d8c6ab}
+input,textarea{background:#221b18;border-color:#927244;color:#fff6e7}
+button{background:#ffd17e;color:#362413}button.secondary{background:#4b3b27;color:#ffe9c7;border-color:#94733f}
+.card{background:#433521;border-color:#8e6d40}.note{background:#252016}
+.empty{border-color:#9c7847}#status{color:#ffdd95}
+
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;
 &lt;a href=&quot;./&quot;&gt;← Formwheel Hub&lt;/a&gt;
 &lt;h1&gt;⏳ TIME CAPSULE&lt;/h1&gt;
 &lt;p&gt;미래의 나에게 메시지를 남겨 보세요. 캡슐은 선택한 날짜가 될 때까지 열리지 않습니다.&lt;/p&gt;

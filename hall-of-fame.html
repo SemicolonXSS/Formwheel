@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101525">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101726">
 <title>명예의 전당 | Formwheel</title><meta name="description" content="Formwheel 명예의 전당에서 특별한 기록을 확인하세요."><link rel="icon" href="./assets/formwheel-favicon.svg">
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif}body{margin:0;background:radial-gradient(circle at top,#33205d,#101525 60%);color:#f7f4ff}main{max-width:980px;margin:auto;padding:24px 16px 80px}a{color:#cdb6ff}.top{display:flex;justify-content:space-between;align-items:center}.hero{text-align:center;padding:35px 0}h1{font-size:clamp(32px,7vw,60px);margin:8px}p{color:#c7c3d5}.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button,input,select,textarea{font:inherit;border-radius:10px;padding:10px;border:1px solid #75668e;background:#211b35;color:white}button{cursor:pointer;min-height:44px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cdb6ff;outline-offset:2px}button:hover,button[aria-pressed=true]{background:#6341a2}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.entry,.panel{background:#201b35;border:1px solid #56496c;border-radius:18px;padding:18px}.entry h3{margin:8px 0}.muted{color:#c3bdd0;font-size:13px}.pill{display:inline-block;background:#40305e;padding:5px 9px;border-radius:30px;font-size:12px}.panel{margin-top:25px}label{display:grid;gap:6px;margin:10px 0}textarea{min-height:70px}input,select,textarea{box-sizing:border-box;width:100%}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}#message{min-height:1.5em}button.danger{border-color:#bb7180}.note{border-left:3px solid #b79bea;padding-left:12px} [hidden]{display:none!important}
@@ -8,6 +8,34 @@
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/hall-of-fame.html">
 <meta property="og:title" content="명예의 전당 | Formwheel">
 <meta property="og:description" content="Formwheel 명예의 전당에서 특별한 기록을 확인하세요.">
+<style id="project-visual-polish">
+
+:where(main,section,article){min-width:0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.25}
+p{line-height:1.65}
+button,select,input,textarea{max-width:100%;font:inherit}
+button,a.btn,a.play{min-height:44px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--polish-focus);outline-offset:3px}
+:where(.card,.panel,.item,.entry,.game){overflow-wrap:anywhere}
+@media(max-width:480px){header{flex-wrap:wrap;gap:8px}main{padding-inline:12px}.grid,.items{grid-template-columns:minmax(0,1fr)}.card,.panel{padding:16px}.row>*{min-width:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a{transition:none!important}}
+
+:root{--polish-focus:#ffd788}
+body{background:radial-gradient(ellipse at top,#2c304b,transparent 58%),#101726;color:#fff9ed}
+main{max-width:1080px}
+a{color:#f4d38c;text-underline-offset:3px}
+.top{padding:12px 0;border-bottom:1px solid #81704d;gap:10px;flex-wrap:wrap}.top span{color:#f2d598;font-size:12px;letter-spacing:.12em}
+.hero{margin:20px 0;padding:clamp(28px,7vw,60px) 16px;border:1px solid #807252;border-radius:23px;background:radial-gradient(ellipse at top,#76613e55,transparent 68%),linear-gradient(155deg,#222d43,#152035);box-shadow:0 12px 32px #070d19a0}
+.hero h1{color:#ffe6a1}
+.entry,.panel{background:linear-gradient(145deg,#222c41,#1a2336);border-color:#6a6049;border-radius:18px;box-shadow:0 8px 24px #050b154d}
+.entry h3{color:#ffe4a6}.pill{background:#53472d;color:#ffe5ab}
+button,input,select,textarea{background:#151f32;border-color:#7a705f;color:#fff9ef}
+button:hover,button[aria-pressed=true]{background:#f0d28a;color:#1a2130}
+button.danger{border-color:#d6949c}
+.note{border-color:#f3cd83}.muted,p{color:#c7cbd5}
+.row>*{min-width:0}
+
+</style>
 </head><body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a><main id="fw-main-content" tabindex="-1"><div class="top"><a href="./index.html">← Formwheel Hub</a><span>🏛️ LEGENDS NEVER FADE</span></div>
 <section class="hero"><div style="font-size:42px">🏆</div><h1>명예의 전당</h1><p>기록의 주인공, 개척자, 그리고 Formwheel을 빛낸 사람들</p></section>
 <p><a href="./awards.html#archive">🏆 FORM AWARDS 2026 · 올해의 프로젝트 수상 기록</a></p><div class="tabs" id="tabs" aria-label="명예의 전당 분류"></div>

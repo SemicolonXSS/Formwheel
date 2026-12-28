@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14142b">
+<meta name="theme-color" content="#f0f4fb">
 <meta name="description" content="Formwheel SNS — Formwheel Hub에서 만나는 새로운 커뮤니티 실험실.">
 <link rel="icon" type="image/svg+xml" href="./assets/formwheel-favicon.svg">
 <title>Formwheel SNS | Hub</title>
@@ -44,6 +44,36 @@ aside .stat{display:flex;justify-content:space-between;padding:11px 0;border-bot
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/sns.html">
 <meta property="og:title" content="Formwheel SNS | Hub">
 <meta property="og:description" content="Formwheel SNS — Formwheel Hub에서 만나는 새로운 커뮤니티 실험실.">
+<style id="project-visual-polish">
+
+:where(main,section,article){min-width:0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.25}
+p{line-height:1.65}
+button,select,input,textarea{max-width:100%;font:inherit}
+button,a.btn,a.play{min-height:44px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--polish-focus);outline-offset:3px}
+:where(.card,.panel,.item,.entry,.game){overflow-wrap:anywhere}
+@media(max-width:480px){header{flex-wrap:wrap;gap:8px}main{padding-inline:12px}.grid,.items{grid-template-columns:minmax(0,1fr)}.card,.panel{padding:16px}.row>*{min-width:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a{transition:none!important}}
+
+:root{color-scheme:light;--polish-focus:#275bcc;background:#f0f4fb;color:#172d4d}
+body{background:radial-gradient(ellipse at 90% 0,#d7e5ff,transparent 40%),#f0f4fb}
+header{background:#fffffff2;border-color:#c9d7ea;color:#1b3154}
+.logo em{color:#2859c8}.hub{border-color:#bdcdec;background:white}
+.panel,.composer,.post{background:#fff;border:1px solid #d8e2f0;border-radius:18px;box-shadow:0 6px 23px #21385e0b}
+.panel h2{color:#465f82}nav a.active{background:#e5edff;color:#234ba5}
+.welcome{background:linear-gradient(135deg,#163b8e,#2b60d1);border-color:#3c69c4;color:white;min-height:180px;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{color:#e1eaff}.welcome p{color:#e3eafd}
+.note,.muted,.time,.footer{color:#526682}
+textarea,input,select{background:#f7f9fd;color:#1b3154;border-color:#c0cfe2}
+textarea:focus,input:focus{border-color:#275bcc;box-shadow:0 0 0 3px #275bcc25}
+.primary{background:#275bcc;color:#fff}.primary:hover{background:#1944a8}
+.avatar{background:#e6eeff;color:#234ba5}.action{background:#f0f5ff;color:#28529f;border-color:#ccdafa;min-height:36px}
+.action.liked{background:#ffe7ed;color:#972d52;border-color:#f7b6c8}
+.status{background:#e7efff;color:#25478b}.empty{color:#526682;border-color:#a4b8d3}aside .stat{border-color:#d5e0ef}
+@media(max-width:480px){main{display:block}.welcome{min-height:0}.actions{flex-wrap:wrap}.top{flex-wrap:wrap}}
+
+</style>
 </head>
 <body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
 <header><div class="top"><a href="./index.html" class="logo">FORMWHEEL <em>SNS</em></a><a class="hub" href="./index.html">↖ Hub로 돌아가기</a></div></header>
