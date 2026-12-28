@@ -98,3 +98,15 @@ body:not([data-fw-global-theme]) :is(button,summary,select,input,a):focus-visibl
 body:not([data-fw-global-theme]) #board button:focus-visible{outline:3px solid #145e8f;outline-offset:-3px;z-index:2}
 .controls button,.controls select,.online-controls button,.online-controls input{min-height:44px}
 @media(max-width:500px){.tabs{padding:6px}.tabs button{flex-basis:90px;font-size:13px;padding-inline:4px}.controls button{min-width:0}.online-heading{flex-wrap:wrap}}
+
+/* Play-table first; the existing local, bot and online controls all remain in the document. */
+.board-opponent-shortcuts{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
+.board-opponent-shortcuts span{font-size:11px;font-weight:850;letter-spacing:.12em;margin-right:auto}
+.board-opponent-shortcuts a{display:inline-flex;min-height:36px;align-items:center;border:1px solid #d9c29b;border-radius:9px;padding:6px 9px;color:#68472d;background:#fffdf7;text-decoration:none;font-size:12px;font-weight:750}
+.board-opponents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;align-items:start}
+.board-opponents .online-panel{margin:0;min-width:0;padding:13px}.board-opponents .online-heading h2{font-size:16px}
+.workspace .play-top{padding-bottom:7px;border-bottom:1px solid #dec8a5;margin-bottom:8px}
+.workspace .board-wrap{padding:8px;border:1px solid #dec8a5;border-radius:14px;background:#f8eedc}
+.workspace .score{margin:7px 0;padding:7px;border-radius:9px;min-height:32px}
+@media(max-width:830px){.board-opponents{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:500px){.board-opponent-shortcuts{gap:4px}.board-opponent-shortcuts a{font-size:11px;padding:5px 6px}.workspace .board-wrap{padding:3px}.board-opponents .online-panel{padding:10px}}

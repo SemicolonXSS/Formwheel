@@ -66,13 +66,27 @@ body:not([data-fw-global-theme]) #sample{background:#111e34;border-color:#625184
 body:not([data-fw-global-theme]) #sample .current{background:#71e2d0;color:#13342d}
 body:not([data-fw-global-theme]) :is(button,select,textarea,a):focus-visible{outline-color:#bb9ee7}
 </style>
+<style id="fw-quality-layout-20261229">
+main{max-width:1140px}.typing-workspace{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);grid-template-areas:"practice config";gap:12px;align-items:start}
+.typing-console{grid-area:practice}.typing-config{grid-area:config}.typing-workspace>.panel{margin:0;min-width:0;padding:16px}
+.typing-console-title{font-size:20px;margin:0 0 10px;line-height:1.2}.typing-console-title span{display:block;font-size:11px;letter-spacing:.13em;color:#aaf0e5;margin-bottom:5px}
+.typing-config .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.typing-config .control{min-width:0}.typing-config .controls .control:first-child,.typing-config #restart{grid-column:1/-1}
+.typing-config :is(select,textarea){width:100%;min-width:0}
+.typing-console .stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:9px 0}.typing-console .stat{padding:9px 3px;min-width:0}
+.typing-console .stat strong{font-size:clamp(16px,2vw,25px)}.typing-console .stat span{font-size:11px;line-height:1.2}
+.typing-console #sample{min-height:110px;margin-top:8px;padding:15px;border-radius:11px}
+.typing-console textarea#answer{min-height:132px;margin-top:7px}
+.typing-guide{padding:9px;border:1px solid var(--line);border-radius:10px;margin-top:10px}.typing-guide summary{font-weight:700;cursor:pointer}.typing-guide small{display:block;line-height:1.6;padding-top:6px}
+@media(max-width:760px){.typing-workspace{grid-template-columns:minmax(0,1fr);grid-template-areas:"practice" "config";gap:9px}.typing-workspace>.panel{padding:11px}.typing-console-title{font-size:16px}.typing-console .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.typing-console .stat strong{font-size:18px}.typing-console #sample{padding:11px;min-height:90px}.typing-console textarea#answer{min-height:105px}.typing-console .actions{gap:5px}.typing-console .actions button{padding:8px}}
+</style>
 </head>
 <body>
 <main>
 <a href="./">← Formwheel Hub</a>
 <h1>⌨️ Typing Lab</h1>
 <p class="lead">한글·영어 문장, 애국가, 속담, URL과 프로그래밍 코드를 빠르고 정확하게 입력해 보세요. 로그인 없이 연습할 수 있고, 기록은 이 브라우저에만 저장됩니다.</p>
-<section class="panel" aria-label="연습 설정">
+<div class="typing-workspace"><section class="panel typing-config" aria-label="연습 설정"><h2 class="typing-console-title"><span>01 / CONFIGURATION</span> 연습 설정</h2>
 <div class="controls">
 <div class="control"><label for="mode">연습 종류</label><select id="mode"><option value="general">일반 문장</option><option value="url">URL 링크 입력</option><option value="anthem">애국가</option><option value="proverb">속담·긴 글</option><option value="c">C 코드</option><option value="cpp">C++ 코드</option><option value="javascript">JavaScript 코드</option><option value="python">Python 코드</option><option value="html">HTML 코드</option><option value="java">Java 코드</option><option value="custom">직접 입력</option></select></div>
 <div class="control"><label for="lang">언어</label><select id="lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
@@ -83,7 +97,7 @@ body:not([data-fw-global-theme]) :is(button,select,textarea,a):focus-visible{out
 <div id="selectionPanel" class="practice-options"><div class="control"><label for="snippet">반복할 예제 선택</label><select id="snippet"></select></div><label class="repeat-toggle"><input id="repeat" type="checkbox" checked> Enter로 반복 · 일반 문장은 새 문장, 선택한 예제는 같은 내용 (시간 유지)</label></div>
 <div id="customPanel" class="practice-options" hidden><label for="customText">직접 입력할 연습 내용</label><textarea id="customText" rows="4" maxlength="3000" placeholder="원하는 문장, URL 또는 코드를 여기에 입력하세요."></textarea><small>직접 입력한 글은 전송하거나 저장하지 않습니다.</small></div>
 </section>
-<section class="panel" aria-label="타자 연습">
+<section class="panel typing-console" aria-label="타자 연습"><h2 class="typing-console-title"><span>02 / LIVE TYPING</span> 타자 연습</h2>
 <div class="stats">
 <div class="stat"><strong id="speed">0</strong><span>분당 타수 (CPM)</span></div>
 <div class="stat"><strong id="accuracy">100%</strong><span>정확도</span></div>
@@ -98,8 +112,8 @@ body:not([data-fw-global-theme]) :is(button,select,textarea,a):focus-visible{out
 <p id="status" role="status" aria-live="polite">준비 완료! 입력하면 시작합니다.</p>
 <div class="actions"><button id="repeatNext" type="button" hidden>다음 반복</button><button id="next" type="button" class="secondary">다른 예제</button><button id="clearBest" type="button" class="secondary">최고 기록 초기화</button></div>
 <p id="best" aria-live="polite"></p>
-<small>Enter 횟수는 정답을 끝까지 정확하게 입력한 뒤 누른 Enter만 집계합니다. 오타·미완성 입력 및 키 자동 반복은 횟수에 포함하지 않습니다. 분당 타수 = 정확하게 입력한 글자 수 ÷ 경과 시간(분). 정확도는 현재 입력한 글자 중 맞은 글자의 비율입니다(수정한 오타는 집계하지 않음). 한글은 조합이 완료된 글자 기준이며, 시작 후 1초간 타수는 0으로 표시합니다. 반복 연습에서는 완성 후 Enter 또는 다음 반복 버튼으로 입력만 초기화하고 제한 시간은 계속 흐릅니다. 코드 연습에서는 공백·줄바꿈·대소문자도 검사합니다.</small>
-</section>
+<details class="typing-guide"><summary>기록 집계 및 키보드 안내</summary><small>Enter 횟수는 정답을 끝까지 정확하게 입력한 뒤 누른 Enter만 집계합니다. 오타·미완성 입력 및 키 자동 반복은 횟수에 포함하지 않습니다. 분당 타수 = 정확하게 입력한 글자 수 ÷ 경과 시간(분). 정확도는 현재 입력한 글자 중 맞은 글자의 비율입니다(수정한 오타는 집계하지 않음). 한글은 조합이 완료된 글자 기준이며, 시작 후 1초간 타수는 0으로 표시합니다. 반복 연습에서는 완성 후 Enter 또는 다음 반복 버튼으로 입력만 초기화하고 제한 시간은 계속 흐릅니다. 코드 연습에서는 공백·줄바꿈·대소문자도 검사합니다.</small></details>
+</section></div>
 </main>
 <script>
 (function(){
