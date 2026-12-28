@@ -1,3 +1,4 @@
+import {mountRankTimelineAnalysis} from './rank-timeline-analysis-ui.mjs';
 import {kstDate,kstMinute,parseKstMinute,selectTimelineQuote,timelineQuotes} from '../shared/rank-timeline-core.mjs';
 const BASE='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/';
 const ARCHIVE=BASE+'formRankTimelineV1/';
@@ -6,7 +7,9 @@ const dialog=document.getElementById('fw-movers-dialog'),status=document.getElem
 let controller=null;
 function node(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
 const fetchJson=async(url,signal)=>{const r=await fetch(url,{cache:'no-store',credentials:'omit',signal});if(!r.ok)throw Error('unavailable');return r.json()};
+const analysis=mountRankTimelineAnalysis({dialog,body,status,hint,lookup,archive:ARCHIVE,fetchJson});
 function render(quote,requested){
+ analysis.observe(quote);
  body.replaceChildren();
  if(!quote){status.textContent='선택한 날짜와 전날에 해당 시각 이전의 저장 순위가 없어요. 다른 시간을 선택해 주세요.';return;}
  status.textContent='실제 집계: '+stamp(quote.at)+' KST · '+quote.rows.length+'개 프로젝트'+(kstDate(quote.at)!==kstDate(requested)?' · 전날 마지막 실제 기록':requested>quote.at?' · 선택 시각 이전 마지막 기록':'');
@@ -28,6 +31,7 @@ async function load(useLatest=false){
   const query=new URLSearchParams({orderBy:'"$key"',endAt:JSON.stringify(String(at)),limitToLast:'1'});
   const [history,meta]=await Promise.allSettled([fetchJson(ARCHIVE+'days/'+kstDate(at)+'.json?'+query,active.signal),fetchJson(ARCHIVE+'meta.json',active.signal)]);
   if(controller!==active)return;
+  if(meta.status==='fulfilled')analysis.updateMeta(meta.value);
   if(meta.status==='fulfilled'&&Number.isSafeInteger(meta.value?.firstAt))hint.textContent='기록 시작: '+stamp(meta.value.firstAt)+' KST · 약 5분마다 실제 집계 저장 (서버 지연 가능)';
   let quote=history.status==='fulfilled'?selectTimelineQuote(history.value,at):null;
   // In-flight archive delay: also consult already-public actual current/recent/start records,
@@ -55,5 +59,5 @@ async function load(useLatest=false){
  }catch{if(controller===active)status.textContent='순위 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';}
  finally{clearTimeout(timer);if(controller===active)lookup.disabled=latest.disabled=false;}
 }
-lookup.addEventListener('click',()=>load());latest.addEventListener('click',()=>load(true));input.addEventListener('change',()=>load());dialog.addEventListener('close',()=>{controller?.abort();controller=null;lookup.disabled=latest.disabled=false});
-export async function openRankMovers(){input.value=kstMinute(Date.now());await load(true)}
+lookup.addEventListener('click',()=>load());latest.addEventListener('click',()=>load(true));input.addEventListener('change',()=>load());dialog.addEventListener('close',()=>{analysis.close();controller?.abort();controller=null;lookup.disabled=latest.disabled=false});
+export async function openRankMovers(){analysis.reset();input.value=kstMinute(Date.now());await load(true)}

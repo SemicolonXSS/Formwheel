@@ -38,3 +38,47 @@ test('KST midnight: previous-day actual 23:57 snapshot is eligible for 00:01, ne
  assert.equal(actual.at,before);assert.equal(actual.rows[0].rank,2);
  assert.equal(selectTimelineQuote({[before]:a},selected+86400000,true),null);
 });
+
+import {DAY,HOUR,timelineSamplePlan,projectHistory,compareTimelineRows,uniqueSampleQuotes,createArchiveReader} from '../shared/rank-timeline-analysis.mjs';
+test('sampling is bounded to 26 hourly or 32 daily reads and labels the actual start',()=>{
+ const end=Date.UTC(2026,11,30,8,37,22),first=end-3*HOUR-6;
+ for(const days of [1,7,30]){
+  const full=timelineSamplePlan(end,days),partial=timelineSamplePlan(end,days,first);
+  assert.ok(full.cutoffs.length<=(days===1?26:days+2));
+  assert.equal(partial.cutoffs[0],first);assert.equal(partial.cutoffs.at(-1),end);
+  assert.ok(partial.cutoffs.every(at=>at>=first&&at<=end));
+  assert.equal(new Set(partial.cutoffs).size,partial.cutoffs.length);
+ }
+ assert.deepEqual(timelineSamplePlan(end,30,end+1).cutoffs,[]);
+ assert.equal(timelineSamplePlan(end,4),null);
+});
+test('historical comparison preserves IDs, ties, missing records and signed rank/score changes',()=>{
+ const a=readTimelineQuote(quote(t,[['a',2,108,'Alpha'],['b',1,110,'Beta'],['retired',2,108,'Retired']]));
+ const b=readTimelineQuote(quote(t+600000,[['a',1,115,'Alpha renamed'],['b',2,110,'Beta'],['new',2,110,'New']]));
+ const rows=compareTimelineRows(a,b);
+ assert.deepEqual(rows.map(r=>r.id),['a','b','new','retired']);
+ assert.deepEqual(rows.map(r=>r.rankGain),[1,-1,null,null]);
+ assert.deepEqual(rows.map(r=>r.scoreDelta),[7,0,null,null]);
+ assert.equal(rows[0].name,'Alpha renamed');assert.equal(rows[2].before,null);
+ assert.equal(rows[3].after,null);
+ assert.deepEqual(projectHistory([a,b],'new').map(p=>p.row?.rank??null),[null,2]);
+});
+test('sample dedup excludes outside-interval quotes and previous-day lookup is explicit',async()=>{
+ const before=Date.UTC(2026,11,28,14,57),next=before+7*60000,chosen=before+4*60000;
+ const q1=quote(before,[['a',2,108,'Alpha']]),q2=quote(next,[['a',1,110,'Alpha']]);
+ const calls=[];
+ const fetcher=async raw=>{
+  const u=new URL(raw),at=Number(JSON.parse(u.searchParams.get('endAt'))),date=u.pathname.split('/').at(-1).replace('.json','');
+  assert.equal(u.searchParams.get('orderBy'),'"$key"');assert.equal(u.searchParams.get('limitToLast'),'1');calls.push(raw);
+  const q=[q1,q2].filter(q=>q.at<=at&&kstDate(q.at)===date).at(-1);return q?{[q.at]:q}:null;
+ };
+ const reader=createArchiveReader('https://example.invalid/',fetcher);
+ const result=await reader.lookup(chosen,new AbortController().signal);
+ assert.equal(result.at,before);assert.equal(calls.length,2);
+ assert.equal((await reader.lookup(chosen,new AbortController().signal)).at,before);assert.equal(calls.length,2);
+ const plan=timelineSamplePlan(next,1,before);
+ const sample=await reader.sample(plan,new AbortController().signal);
+ assert.equal(sample.failed,0);assert.deepEqual(sample.quotes.map(q=>q.at),[before,next]);
+ assert.deepEqual(uniqueSampleQuotes([readTimelineQuote(q1),readTimelineQuote(q1),readTimelineQuote(q2)],{from:before+1,end:next}).map(q=>q.at),[next]);
+ assert.equal(await reader.lookup(before-DAY,new AbortController().signal,before),null);
+});

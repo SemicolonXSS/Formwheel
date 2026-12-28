@@ -1,5 +1,7 @@
-const CACHE = "formwheel-hub-v27-20261228-hub-experience-reload";
+const CACHE = "formwheel-hub-v27-20261228-rank-charts";
 const APP_SHELL = [
+  "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
+  "/Formwheel/shared/rank-timeline-analysis.mjs",
   "/Formwheel/assets/hub-experience.mjs?v=1",
   "/Formwheel/shared/hub-experience-core.mjs",
   "/Formwheel/",
