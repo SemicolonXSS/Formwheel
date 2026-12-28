@@ -53,11 +53,18 @@ button{background:#ffd17e;color:#362413}button.secondary{background:#4b3b27;colo
 .card{background:#433521;border-color:#8e6d40}.note{background:#252016}
 .empty{border-color:#9c7847}#status{color:#ffdd95}
 
-&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;
+&lt;/style&gt;&lt;style id=&quot;time-capsule-vault-layout&quot;&gt;
+
+main{max-width:100%;padding:10px 12px 48px}main&gt;a{display:inline-flex;align-items:center;min-height:35px;font-size:12px}.capsule-hero{border:1px solid #795e37;border-radius:13px;padding:13px 15px;margin:5px 0 12px;background:linear-gradient(145deg,#383023,#2b251f)}.capsule-kicker{font-size:10px;font-weight:850;letter-spacing:.14em;color:#ffe0a3;display:block;line-height:1.45}.capsule-hero h1{font-size:clamp(26px,4.6vw,40px);margin:5px 0;line-height:1.2}.capsule-hero p{font-size:13px;line-height:1.5;margin:6px 0 0}
+.capsule-workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}.capsule-workspace .panel{min-width:0;margin:0;padding:14px;border-radius:13px}.capsule-workspace h2{font-size:19px;line-height:1.25;margin:5px 0 9px}.capsule-workspace label{font-size:12px;margin:8px 0;gap:4px;min-width:0}.capsule-workspace input,.capsule-workspace textarea{font-size:13px;padding:9px;min-width:0;min-height:44px}.capsule-workspace textarea{min-height:96px}.capsule-create form .actions{margin-top:10px}.capsule-create form button{width:100%;min-height:44px;font-size:14px}.capsule-create .muted{font-size:12px;line-height:1.45;margin:10px 0 0}
+.capsule-vault&gt;.actions{gap:6px}.capsule-vault #count{font-size:14px;font-variant-numeric:tabular-nums}.capsule-vault #export{min-height:44px;font-size:12px;padding:8px 10px}.capsule-vault&gt;.actions&gt;label{min-width:0!important;width:100%;font-size:12px}.capsule-vault input[type=file]{max-width:100%;font-size:12px;overflow:hidden}.capsule-vault #cards{grid-template-columns:1fr;margin-top:6px;gap:8px}.capsule-vault #status{min-height:1.4em;margin:6px 0;font-size:12px}.capsule-vault .card{padding:12px;border-radius:10px}.capsule-vault .card h3{font-size:16px;margin:0 0 6px;line-height:1.4}.capsule-vault .card p{font-size:12px;line-height:1.5;margin:5px 0}.capsule-vault .card button{min-height:44px;font-size:12px;padding:8px 12px}.capsule-vault .empty{font-size:13px;padding:16px;line-height:1.5;margin:0}
+@media(max-width:670px){main{padding:8px}.capsule-hero{padding:11px}.capsule-hero h1{font-size:26px}.capsule-workspace{grid-template-columns:minmax(0,1fr)}.capsule-workspace .panel{padding:11px}.capsule-workspace h2{font-size:18px}.capsule-create .muted{font-size:11px}.capsule-vault #export{width:100%}}
+
+&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;main&gt;
 &lt;a href=&quot;./&quot;&gt;← Formwheel Hub&lt;/a&gt;
-&lt;h1&gt;⏳ TIME CAPSULE&lt;/h1&gt;
-&lt;p&gt;미래의 나에게 메시지를 남겨 보세요. 캡슐은 선택한 날짜가 될 때까지 열리지 않습니다.&lt;/p&gt;
-&lt;section class=&quot;panel&quot;&gt;
+&lt;section class=&quot;capsule-hero&quot;&gt;&lt;span class=&quot;capsule-kicker&quot;&gt;FORMWHEEL · MEMORY VAULT&lt;/span&gt;&lt;h1&gt;⏳ TIME CAPSULE&lt;/h1&gt;&lt;p&gt;미래의 나에게 메시지를 남겨 보세요. 캡슐은 선택한 날짜가 될 때까지 열리지 않습니다.&lt;/p&gt;&lt;/section&gt;&lt;div class=&quot;capsule-workspace&quot;&gt;
+&lt;section class=&quot;panel capsule-create&quot;&gt;&lt;span class=&quot;capsule-kicker&quot;&gt;01 · WRITE &amp; SEAL&lt;/span&gt;
 &lt;h2&gt;새 캡슐 만들기&lt;/h2&gt;
 &lt;form id=&quot;create&quot;&gt;
 &lt;label&gt;캡슐 이름 &lt;input id=&quot;title&quot; required maxlength=&quot;60&quot; placeholder=&quot;30일 뒤의 나에게&quot;&gt;&lt;/label&gt;
@@ -67,12 +74,12 @@ button{background:#ffd17e;color:#362413}button.secondary{background:#4b3b27;colo
 &lt;/form&gt;
 &lt;p class=&quot;muted&quot;&gt;이 버전은 현재 브라우저에만 저장합니다. 다른 기기와 자동 동기화되지 않으며, 브라우저 데이터를 지우면 사라질 수 있어요. 중요한 메시지는 아래 백업 기능을 사용해 주세요.&lt;/p&gt;
 &lt;/section&gt;
-&lt;section class=&quot;panel&quot;&gt;
+&lt;section class=&quot;panel capsule-vault&quot;&gt;&lt;span class=&quot;capsule-kicker&quot;&gt;02 · MY VAULT&lt;/span&gt;
 &lt;div class=&quot;actions&quot; style=&quot;justify-content:space-between;align-items:center&quot;&gt;&lt;h2&gt;내 캡슐 &lt;span id=&quot;count&quot;&gt;&lt;/span&gt;&lt;/h2&gt;&lt;button class=&quot;secondary&quot; id=&quot;export&quot; type=&quot;button&quot;&gt;JSON 백업 다운로드&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;actions&quot;&gt;&lt;label style=&quot;flex:1;min-width:200px&quot;&gt;백업 불러오기 (기존 데이터에 추가)&lt;input id=&quot;import&quot; type=&quot;file&quot; accept=&quot;.json,application/json&quot;&gt;&lt;/label&gt;&lt;/div&gt;
 &lt;p id=&quot;status&quot; role=&quot;status&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
 &lt;div id=&quot;cards&quot; class=&quot;grid&quot;&gt;&lt;/div&gt;
-&lt;/section&gt;
+&lt;/section&gt;&lt;/div&gt;
 &lt;/main&gt;
 &lt;script&gt;
 (() =&gt; {'use strict';
