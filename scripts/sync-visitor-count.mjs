@@ -138,10 +138,11 @@ async function publishUniqueTotal() {
 
 async function publishFormRank(){
  // Load ranking dependencies only here so their failures cannot stop visitor totals.
- const [{updatePicks,rankCatalogEntries,marketQuoteForSnapshot},{aggregateRank,ROUTES},{projectUpdates,externalUpdates,liveBonuses,mergeLeague}]=await Promise.all([
+ const [{updatePicks,rankCatalogEntries,marketQuoteForSnapshot},{aggregateRank,ROUTES},{projectUpdates,externalUpdates,liveBonuses,mergeLeague},{advanceMovementHistory}]=await Promise.all([
   import("./pick-book.mjs"),
   import("../shared/form-rank-core.mjs"),
   import("./form-rank-metadata.mjs"),
+  import("../shared/rank-movers-core.mjs"),
  ]);
  const at=Date.now(),snapshot=await db.ref(root+"/formRankActivity").get();
  const aggregate=aggregateRank(snapshot.val(),at);
@@ -160,6 +161,8 @@ async function publishFormRank(){
   next.picks=updatePicks(current?.picks,at,next.league.projects);
   next.market=marketQuoteForSnapshot(next,current?.market);
   if(!next.market||next.market.rows.length!==catalog.length||next.market.rows.some(row=>!row.serverKnown))throw Error("Invalid market publication");
+  const movementHistory=advanceMovementHistory(current,next.market);
+  if(movementHistory)next.movementHistory=movementHistory;
   return next;
  },undefined,false);
  console.log(JSON.stringify({formRankProjects:Object.keys(aggregate.projects).length,formRankCatalog:catalog.length}));

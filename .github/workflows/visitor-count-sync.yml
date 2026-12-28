@@ -14,6 +14,7 @@ on:
       - shared/predict-ranked-core.mjs
       - scripts/private-visitor-email-index.mjs
       - scripts/sync-visitor-count.mjs
+      - shared/rank-movers-core.mjs
       - scripts/form-rank-metadata.mjs
       - scripts/pick-book.mjs
       - assets/app.js
