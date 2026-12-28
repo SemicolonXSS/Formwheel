@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FORM PARKING | 주차 게임 · Formwheel</title>
-<meta name="description" content="전면, 후면, 평행, 사선 주차 52개 스테이지 (미로 6종·타이밍 12종·교통 4종 포함). 차량 20종, PARKING SHIFT 퍼즐 37종 (일방통행 4종 포함), 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
+<meta name="description" content="전면, 후면, 평행, 사선 주차 55개 스테이지 (미로 6종·타이밍 12종·교통 5종·회전 벽 및 엘리베이터 포함). 차량 20종, PARKING SHIFT 퍼즐 38종 (일방통행 4종·전용 출입증 포함), 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/parking.html">
 <meta name="theme-color" content="#e4f7f1">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#163b34;background:#e8f6f1}main{max-width:960px;margin:auto;padding:14px 16px 24px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:-.04em}h2{font-size:17px;margin:0 0 8px}a{color:#17634e}button,select{font:inherit;color:inherit;background:#fff;border:1px solid #9acbbd;border-radius:10px;min-height:44px;padding:8px 12px}button{cursor:pointer;font-weight:650}button,select,a,canvas{-webkit-tap-highlight-color:transparent}main :focus:not(:focus-visible){outline:none}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #167b62;outline-offset:2px}button[aria-pressed=true],button.active{background:#166c59;color:white;border-color:#166c59}
-.panel{background:#fff;border:1px solid #c7e3da;border-radius:16px;padding:12px;margin-bottom:12px}.settings{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.settings label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;flex:1 1 150px;min-width:0}.settings select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}.settings button{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.metric{background:#e5f6ef;border-radius:9px;padding:7px 9px;font-size:12px;color:#285849}.metric strong{display:block;font-size:18px;color:#133d32;font-variant-numeric:tabular-nums}
+.editor-link{display:inline-flex;justify-content:center;align-items:center;min-height:44px;border:1px solid #9acbbd;border-radius:10px;padding:8px 12px;font-weight:650;text-decoration:none}.panel{background:#fff;border:1px solid #c7e3da;border-radius:16px;padding:12px;margin-bottom:12px}.settings{display:flex;flex-wrap:wrap;align-items:end;gap:8px}.settings label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;flex:1 1 150px;min-width:0}.settings select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}.settings button{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.metric{background:#e5f6ef;border-radius:9px;padding:7px 9px;font-size:12px;color:#285849}.metric strong{display:block;font-size:18px;color:#133d32;font-variant-numeric:tabular-nums}
 .stagebar{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 8px;font-size:14px;font-weight:700}.stagebar #stageSub{font-weight:500;font-size:12px;color:#315f54;text-align:right}
 .canvas-wrap{position:relative;background:#253d3d;border-radius:12px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio:10/7}.notice{font-size:14px;min-height:22px;margin:8px 0 0}.controls{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px}.cluster{display:flex;gap:6px}.cluster:last-child{justify-content:flex-end}.drive{touch-action:none;user-select:none;-webkit-user-select:none;min-width:50px;min-height:54px;padding:6px;flex:1}.drive:disabled{opacity:.48;cursor:not-allowed}.drive.down{background:#15594b;color:white}.gear{display:flex;gap:5px}.gear button{min-width:42px}.helper{font-size:12px;margin:8px 0 0;color:#315f54}.result{margin-top:10px;padding:14px;background:#d8f3e8;border:1px solid #9bd7c4;border-radius:12px}.result strong{font-size:24px;color:#755600}.result button{margin:8px 6px 0 0}.records{display:flex;flex-wrap:wrap;gap:6px}.record{padding:6px 9px;border:1px solid #d2e8e0;border-radius:8px;font-size:12px}.record b{color:#805d04}.record.off{opacity:.55}.hidden,[hidden]{display:none!important}@media(max-width:480px){main{padding:8px}.panel{padding:8px}header{margin-bottom:8px}.controls{gap:4px}.cluster,.gear{gap:3px}.drive{min-width:39px;font-size:13px}.gear button{min-width:32px;padding:5px}.metric{padding:5px}.metric strong{font-size:16px}.settings label{min-width:90px}}@media(orientation:landscape) and (max-height:600px){canvas{max-height:48vh;object-fit:contain}.panel{margin-bottom:6px}}
 
@@ -79,15 +79,16 @@ body[data-parking-mode="shift"] button[aria-label="체크포인트"]{display:non
 </style>
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/parking.html">
 <meta property="og:title" content="FORM PARKING | 주차 게임 · Formwheel">
-<meta property="og:description" content="전면, 후면, 평행, 사선 주차 52개 스테이지 (미로 6종·타이밍 12종·교통 4종 포함). 차량 20종, PARKING SHIFT 퍼즐 37종 (일방통행 4종 포함), 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
+<meta property="og:description" content="전면, 후면, 평행, 사선 주차 55개 스테이지 (미로 6종·타이밍 12종·교통 5종·회전 벽 및 엘리베이터 포함). 차량 20종, PARKING SHIFT 퍼즐 38종 (일방통행 4종·전용 출입증 포함), 일일 챌린지, 무한 랜덤 모드까지 즐기는 무료 2D 주차 게임.">
 </head>
 <body><main>
 <header><div><h1>FORM PARKING</h1><small>정확하게, 천천히, 완벽하게.</small></div><a href="./">← 허브</a></header>
 <section class="panel settings" aria-label="게임 설정">
-<label>모드<select id="mode"><option value="stage">스테이지 (52)</option><option value="random">무한 랜덤</option><option value="daily">일일 챌린지</option><option value="shift">PARKING SHIFT (37)</option></select></label>
+<label>모드<select id="mode"><option value="stage">스테이지 (55)</option><option value="random">무한 랜덤</option><option value="daily">일일 챌린지</option><option value="shift">PARKING SHIFT (38)</option></select></label>
 <label id="stageSetting">스테이지<select id="stage"></select></label>
 <label id="shiftSetting" hidden>스테이지<select id="shiftStage"></select></label><label>차량<select id="vehicle"></select></label>
 <button id="restart">다시 시작</button>
+<a href="./parking-editor.html" id="parkingEditorLink" class="editor-link">🛠 미로 제작기</a>
 <button id="mobileOpen" type="button">게임 화면 열기</button>
 </section>
 <section class="panel" id="gamePanel" aria-label="주차 게임">
@@ -104,4 +105,4 @@ body[data-parking-mode="shift"] button[aria-label="체크포인트"]{display:non
 <div id="result" class="result" hidden><h2 id="resultTitle">주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
 <section class="panel"><h2>내 기록</h2><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="shiftRecord" hidden></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
-</main><script type="module" src="./assets/parking.mjs?v=20261228-traffic-flow"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
+</main><script type="module" src="./assets/parking.mjs?v=20261228-parking-lab"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>

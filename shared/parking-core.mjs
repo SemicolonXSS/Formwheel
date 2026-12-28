@@ -61,7 +61,9 @@ const TIMING_NAMES=["타이밍 1 · 이동 셔터","타이밍 2 · 더블 셔터
  "타이밍 10 · 후진 연쇄 셔터","타이밍 11 · 트윈락 미로","타이밍 12 · FINAL 스네이크 4코너"];
 export const TRAFFIC_START=HARD_TIMING_START+TIMING_NAMES.length-3;
 const TRAFFIC_NAMES=["교통 1 · 양보 교차로","교통 2 · 2초 맞물림","교통 3 · 엇갈린 차선","교통 4 · FINAL 교통 러시"];
-export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES,...TIMING_NAMES,...TRAFFIC_NAMES];
+export const MECHANISM_START=TRAFFIC_START+TRAFFIC_NAMES.length;
+const MECHANISM_NAMES=["회전 벽 · 회전 차단기","엘리베이터 · 층간 운반","교통 5 · 좁은 교차로"];
+export const STAGES=["전면 주차","후면 주차","평행 주차","사선 주차","좁은 골목","지하 주차장","극한 평행 주차",...EXTRA_STAGES.map(row=>row[0]),...MAZE_NAMES,...TIMING_NAMES,...TRAFFIC_NAMES,...MECHANISM_NAMES];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const rect=(x,y,length,width,a=0)=>({x,y,length,width,a});
@@ -260,17 +262,19 @@ function hardTimingStage(index,vehicle,seed){
 }
 // NPC cars travel continuously through the roadway; respawn only fully off-map.
 function trafficStage(index,vehicle,seed){
- const n=index-TRAFFIC_START;
+ const n=index===MECHANISM_START+2?4:index-TRAFFIC_START;
  const specs=[
   [[355,1,2.5]],
   [[355,1,2.5],[325,-1,6.5]],
   [[365,1,2.5],[335,-1,6.5],[195,1,9]],
-  [[365,1,2.5],[335,-1,6.5],[195,1,5],[165,-1,9]]
+  [[365,1,2.5],[335,-1,6.5],[195,1,5],[165,-1,9]],
+  [[365,1,2.75],[335,-1,6.75],[195,1,5.25],[165,-1,9.25]]
  ][n];
  const obstacles=[];
  // Waiting islands narrow the approach without obstructing the NPC roadway.
  for(const y of [452,n<2?145:276,83]){
-  obstacles.push(rect(170,y,300,22),rect(630,y,300,22));
+  const narrow=n===4;
+  obstacles.push(rect(narrow?177:170,y,narrow?336:300,22),rect(narrow?623:630,y,narrow?336:300,22));
  }
  const movingWalls=specs.map(([y,direction,centerTime],i)=>({
   label:String(i+1),traffic:true,direction,centerTime,period:12,speed:105,
@@ -279,7 +283,7 @@ function trafficStage(index,vehicle,seed){
  return {index,name:STAGES[index],seed,maze:true,timing:true,hardTiming:true,traffic:true,
   obstacles,movingWalls,route:[[400,480],[400,80]],splitLong:n>=2,
   start:rect(400,480,vehicle.length,vehicle.width,-Math.PI/2),
-  target:rect(400,80,vehicle.length+32,vehicle.width+24,-Math.PI/2),parTime:[24,32,50,65][n]};
+  target:rect(400,80,vehicle.length+32,vehicle.width+24,-Math.PI/2),parTime:[24,32,50,65,80][n]};
 }
 export function trafficCrossingState(stage,elapsed=0,y=stage.start.y){
  const all=stage.movingWalls||[],nearest=all.reduce((best,w)=>Math.abs(w.closed.y-y)<Math.abs(best.closed.y-y)?w:best,all[0]);
@@ -314,11 +318,33 @@ export function movingWallStates(stage,elapsed=0){
   }else if(t>=w.closedFor+w.moveFor+w.openFor){
    progress=(period-t)/w.moveFor;status="closing";remaining=period-t;
   }
+  if(w.rotating){
+   const a=w.closed.a+w.rotation*progress;
+   return {...w.closed,a,x:w.pivot.x+Math.cos(a)*w.closed.length/2,y:w.pivot.y+Math.sin(a)*w.closed.length/2,rotating:true,label:w.label,status,remaining,progress};
+  }
   return {...w.closed,x:w.closed.x+(w.axis==="y"?0:w.travel*progress),y:w.closed.y+(w.axis==="y"?w.travel*progress:0),label:w.label,group:w.group,paired:w.paired,panel:w.panel,status,remaining,progress};
  });
 }
+// The swing gate rotates around its actual hinge. The lift carries a fully
+// parked vehicle through an otherwise impassable floor partition.
+function mechanismStage(index,vehicle,seed){
+ if(index===MECHANISM_START+2)return trafficStage(index,vehicle,seed);
+ const start=rect(400,480,vehicle.length,vehicle.width,-Math.PI/2);
+ const target=rect(400,80,vehicle.length+32,vehicle.width+24,-Math.PI/2);
+ const base={index,name:STAGES[index],seed,maze:true,timing:true,start,target,parTime:34};
+ if(index===MECHANISM_START){
+  const pivot={x:321,y:280},length=158;
+  return {...base,hardTiming:true,rotating:true,route:[[400,480],[400,80]],splitLong:false,
+   obstacles:[rect(164.5,280,313,18),rect(635.5,280,313,18)],
+   movingWalls:[{label:"1",rotating:true,pivot,rotation:-Math.PI/2,closed:rect(pivot.x+length/2,pivot.y,length,16),axis:"x",travel:length,closedFor:2.5,moveFor:1.2,openFor:6.5,phase:0}]};
+ }
+ const cabin=(y)=>rect(400,y,vehicle.length+36,vehicle.width+32,-Math.PI/2);
+ return {...base,elevator:{source:cabin(390),destination:cabin(170),duration:2.4},
+  movingWalls:[],obstacles:[rect(400,280,784,24)],parTime:36};
+}
 export function makeStage(index,vehicle,seed=0){
  index=clamp(Math.trunc(index)||0,0,STAGES.length-1);
+ if(index>=MECHANISM_START)return mechanismStage(index,vehicle,seed);
  if(index>=TRAFFIC_START)return trafficStage(index,vehicle,seed);
  if(index>=HARD_TIMING_START)return hardTimingStage(index,vehicle,seed);
  if(index>=TIMING_START)return timingStage(index,vehicle,seed);
@@ -380,6 +406,16 @@ export function step(state,stage,vehicle,input,dt){
  if(state.clear)return state;
  dt=clamp(dt,0,1/30);
  const s={...state};
+ // Lift passengers cannot steer, accelerate or trigger a parking clear in transit.
+ if(stage.elevator&&Number.isFinite(state.liftAt)&&!state.liftDone){
+  const lift=stage.elevator,ride=Math.min(lift.duration,state.liftAt+dt);
+  s.liftAt=ride;s.elapsed+=dt;s.started=true;s.speed=0;s.steer=0;s.hold=0;
+  const f=ride/lift.duration;
+  s.x=state.liftX+(lift.destination.x-lift.source.x)*f;
+  s.y=state.liftY+(lift.destination.y-lift.source.y)*f;
+  if(ride>=lift.duration)s.liftDone=true;
+  return s;
+ }
  const steer=clamp(input.steer||0,-1,1)*.67;
  s.steer+=clamp(steer-s.steer,-dt*3,dt*3);
  const brake=vehicle.trait!=="brake-lock"&&!!input.brake;
@@ -418,7 +454,14 @@ export function step(state,stage,vehicle,input,dt){
   s.x=next.x;s.y=next.y;s.a=next.a;
   if(s.contact&&Math.hypot(s.x-s.contactX,s.y-s.contactY)>3)s.contact=false;
  }
- s.hold=parked(s,stage,s.speed)&&!gas?s.hold+dt:0;
+ if(stage.elevator&&!s.liftDone){
+  const board=!gas&&parked(s,{target:stage.elevator.source},s.speed)&&!s.hits;
+  s.liftHold=board?(s.liftHold||0)+dt:0;
+  if(s.liftHold>=.65){
+   s.liftAt=0;s.liftX=s.x;s.liftY=s.y;s.speed=0;s.steer=0;
+  }
+ }
+ s.hold=parked(s,stage,s.speed)&&!gas&&(!stage.elevator||s.liftDone)?s.hold+dt:0;
  if(s.hold>=(vehicle.trait==="quick-park"?.35:.65)){s.clear=true;s.speed=0}
  return s;
 }

@@ -1,0 +1,105 @@
+import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score} from "../shared/parking-core.mjs?v=20261228-parking-lab";
+import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261228-parking-lab";
+import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,MAX_WALLS} from "../shared/parking-editor-core.mjs?v=20261228-parking-lab";
+const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
+let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
+const status=text=>{$("status").textContent=text};
+const safeError=error=>error instanceof Error?error.message:"지도 작업을 완료하지 못했어요.";
+function cancelValidation(){generation++;if(worker)worker.terminate();worker=null;clearTimeout(timeout);$("validate").disabled=mode!=="edit"}
+function sync(){ $("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"/"+MAX_WALLS+" · 초록색 목표에 정차";draw()}
+function commit(next){next=sanitizeParkingMap(next);undo.push(map);if(undo.length>40)undo.shift();map=next;cancelValidation();verified=null;status("지도 변경됨 · AI 클리어 검증을 다시 실행하세요.");sync()}
+function replace(next){try{commit(next)}catch(e){status(safeError(e))}}
+function shape(r,fill,stroke){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.fillRect(-r.length/2,-r.width/2,r.length,r.width);ctx.strokeRect(-r.length/2,-r.width/2,r.length,r.width);ctx.restore()}
+function arrow(r,color){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(5,-7);ctx.moveTo(14,0);ctx.lineTo(5,7);ctx.stroke();ctx.restore()}
+function draw(){
+ ctx.fillStyle="#294441";ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.strokeStyle="#ffffff21";ctx.lineWidth=1;for(let x=20;x<WIDTH;x+=20){ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,HEIGHT-8);ctx.stroke()}for(let y=20;y<HEIGHT;y+=20){ctx.beginPath();ctx.moveTo(8,y);ctx.lineTo(WIDTH-8,y);ctx.stroke()}ctx.strokeStyle="#c8e4db";ctx.lineWidth=2;ctx.strokeRect(8,8,WIDTH-16,HEIGHT-16);
+ const v=VEHICLES[map.vehicle],[x,y,a]=map.start,[tx,ty,ta]=map.target;
+ const goal=rect(tx,ty,v.length+28,v.width+22,ta*Math.PI/180);
+ shape(goal,"#245f51","#62ffd1");arrow(goal,"#9effdf");
+ for(const [wx,wy,l,w,wa] of map.walls)shape(rect(wx,wy,l,w,wa*Math.PI/180),"#748989","#b5d1ca");
+ const car=run?.state||rect(x,y,v.length,v.width,a*Math.PI/180);
+ shape(car,car.hits?"#f07772":v.color,"#fff");arrow(car,"#224a42");ctx.fillStyle="#fff";ctx.font="bold 15px system-ui";ctx.fillText(run?(mode==="demo"?"AI":"직접 주행"):"편집 · "+map.name,20,34);
+}
+function place(x,y){
+ if(mode!=="edit")return;
+ const tool=$("tool").value,a=Number($("angle").value),next=structuredClone(map);
+ if(tool==="start"||tool==="target")next[tool]=[x,y,a];
+ else if(tool==="erase"){const i=next.walls.findLastIndex(([wx,wy,l,w,wa])=>inside({x,y},rect(wx,wy,l,w,wa*Math.PI/180)));if(i<0){status("이 위치에 벽이 없어요.");return}next.walls.splice(i,1)}
+ else next.walls.push([x,y,Number($("length").value),Number($("width").value),a]);
+ replace(next)
+}
+canvas.addEventListener("click",e=>{if(mode!=="edit")return;const r=canvas.getBoundingClientRect();const x=Math.round((e.clientX-r.left)*WIDTH/r.width/10)*10,y=Math.round((e.clientY-r.top)*HEIGHT/r.height/10)*10;$("x").value=x;$("y").value=y;place(x,y)});
+$("place").onclick=()=>place(Number($("x").value),Number($("y").value));
+$("name").onchange=() => {replace({...map,name:$("name").value});sync()};
+$("car").onchange=()=>replace({...map,vehicle:Number($("car").value)});
+$("reset").onclick=()=>replace(defaultParkingMap());$("empty").onclick=()=>replace({...map,walls:[]});$("undo").onclick=()=>{if(!undo.length)return;map=undo.pop();cancelValidation();verified=null;status("되돌림 · AI 검증을 다시 실행하세요.");sync()};
+for(let i=0;i<VEHICLES.length;i++){const opt=document.createElement("option");opt.value=i;opt.textContent=VEHICLES[i].name;$("car").append(opt)}
+function validation(){
+ cancelValidation();verified=null;sync();let result;
+ try{result=buildParkingMap(map)}catch(e){status(safeError(e));return}
+ const token=generation;const {vehicle,stage}=result;
+ $("validate").disabled=true;status("실제 주행 경로를 탐색 중…");
+ try{
+  worker=new Worker("./assets/parking-solver-worker.mjs?v=20261228-parking-lab",{type:"module"});
+  const done=text=>{if(token!==generation)return;cancelValidation();status(text);sync()};
+  worker.onmessage=({data})=>{if(token!==generation)return;if(data.progress){status("실제 물리 경로 탐색 중 · "+data.visited+"개 상태");return}
+   if(data.path&&verifyPath(stage,vehicle,data.path)){verified=data.path;done("✅ 실제 주행 검증 통과! AI 답안을 재생할 수 있어요.")}
+   else done("제한 시간 내 검증된 답을 찾지 못했어요. 불가능 판정은 아닙니다.");};
+  worker.onerror=()=>done("AI 검증 오류 · 직접 플레이는 가능해요.");
+  timeout=setTimeout(()=>done("탐색 시간 제한 · 불가능 판정은 아닙니다."),18000);
+  worker.postMessage({stage,vehicle});
+ }catch{cancelValidation();status("이 브라우저에서는 AI 검증을 실행할 수 없어요.")}
+}
+$("validate").onclick=validation;
+function setMode(next){
+ mode=next;input.clear();gear=1;last=acc=0;
+ $("editorControls").hidden=$("transfer").hidden=next!=="edit";
+ $("validate").disabled=next!=="edit";$("demo").hidden=$("play").hidden=next!=="edit";
+ $("edit").hidden=$("retry").hidden=next==="edit";$("playControls").hidden=next!=="play";
+ $("gear").textContent="전진 D";$("playStats").textContent="";sync();
+}
+function start(next){
+ try{
+  const {stage,vehicle}=buildParkingMap(map);if(next==="demo"&&!verified)return;
+  cancelValidation();run={stage,vehicle,state:initialState(stage),inputs:next==="demo"?demoInputs(verified,vehicle):null};setMode(next);status(next==="demo"?"검증된 답안 · 실제 시뮬레이션 재생":"직접 주행 · 방향키 / D·R · 이 지도에서는 공식 기록을 남기지 않아요.");
+  document.querySelector('[data-input="brake"]').disabled=vehicle.trait==="brake-lock";
+ }catch(e){status(safeError(e))}
+}
+$("play").onclick=()=>start("play");$("demo").onclick=()=>start("demo");$("retry").onclick=()=>start(mode);$("edit").onclick=()=>{run=null;setMode("edit");status(verified?"✅ 실제 주행 검증 통과":"편집 모드 · AI 검증 가능")};
+const keys={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
+function setGear(g){if(run&&run.state.speed*g<0)run.state.speed=0;gear=g;$("gear").textContent=g===1?"전진 D":"후진 R"}
+window.addEventListener("keydown",e=>{if(mode!=="play"||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,select,textarea"))return;
+ if(keys[e.code]){e.preventDefault();input.add(keys[e.code])}else if(e.code==="KeyD")setGear(1);else if(e.code==="KeyR")setGear(-1)});
+window.addEventListener("keyup",e=>{if(keys[e.code])input.delete(keys[e.code])});
+function release(){input.clear();document.querySelectorAll("[data-input]").forEach(b=>delete b.dataset.down);last=acc=0}
+window.addEventListener("blur",release);document.addEventListener("visibilitychange",release);
+for(const b of document.querySelectorAll("[data-input]")){
+ const press=e=>{if(b.disabled||mode!=="play")return;e.preventDefault();input.add(b.dataset.input);b.dataset.down="true";if(e.pointerId!==undefined)b.setPointerCapture?.(e.pointerId)};
+ const up=()=>{input.delete(b.dataset.input);delete b.dataset.down};
+ b.addEventListener("pointerdown",press);for(const type of ["pointerup","pointercancel","lostpointercapture","blur"])b.addEventListener(type,up);
+ b.addEventListener("keydown",e=>{if(e.code==="Enter"||e.code==="Space"){e.stopPropagation();press(e)}});b.addEventListener("keyup",up);
+}
+$("gear").onclick=()=>setGear(-gear);
+function frame(now){
+ const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
+ if(run&&!run.state.clear&&!run.state.hits&&!document.hidden){acc+=dt;while(acc>=1/120){
+  acc-=1/120;let command;
+  if(mode==="demo"){const n=run.inputs.next();if(n.done)break;command=n.value}
+  else command={gear,gas:input.has("gas"),brake:input.has("brake"),steer:Number(input.has("right"))-Number(input.has("left"))};
+  run.state=step(run.state,run.stage,run.vehicle,command,1/120);
+  if(run.state.clear||run.state.hits){release();status(run.state.clear?"✅ 주차 성공 · 공식 기록 미반영":"충돌 · 주행 재시작을 눌러 다시 도전하세요.");break}
+ }
+ const info=score(run.state,run.stage),label=info.time.toFixed(1)+"초 · 속도 "+Math.round(Math.abs(run.state.speed))+" · "+info.hits+"회 충돌";
+ if($("playStats").textContent!==label)$("playStats").textContent=label;draw();
+ }
+ requestAnimationFrame(frame);
+}
+$("export").onclick=()=>{try{$("json").value=exportParkingMap(map);status("지도 JSON 준비 완료.")}catch(e){status(safeError(e))}};
+$("import").onclick=()=>{try{commit(importParkingMap($("json").value));status("지도 가져오기 완료 · 새로 검증해 주세요.")}catch(e){status(safeError(e))}};
+$("mapFile").onchange=async()=>{
+ const file=$("mapFile").files?.[0];if(!file)return;
+ try{if(file.size>72000)throw Error("지도 파일이 너무 커요.");const text=await file.text();commit(importParkingMap(text));$("json").value=text;status("지도 파일 가져오기 완료 · 새로 검증해 주세요.")}
+ catch(e){status(safeError(e))}finally{$("mapFile").value=""}
+};
+$("download").onclick=()=>{try{const blob=new Blob([exportParkingMap(map)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="form-parking-map.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status("지도 파일 다운로드 요청 완료.")}catch(e){status(safeError(e))}};
+sync();requestAnimationFrame(frame);

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['parking.html','assets/parking.mjs','assets/parking-solver-worker.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs']);
+const files=new Set(['parking.html','assets/parking.mjs','assets/parking-solver-worker.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs','parking-editor.html','assets/parking-editor.mjs','shared/parking-editor-core.mjs']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
  if(file==='shared/form-rank-tracker.mjs'||file==='shared/form-world.js'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
@@ -61,17 +61,17 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#gearValue').textContent(),'D');
    if(mobile)await page.locator('#mobileMenu').tap();
    await page.locator('#mode').selectOption('shift');
-   assert.equal(await page.locator('#shiftStage option').count(),37);
+   assert.equal(await page.locator('#shiftStage option').count(),38);
    assert.equal(await page.locator('#stageSetting').isVisible(),false);
    assert.equal(await page.locator('#shiftSetting').isVisible(),true);
    const shiftSettings=await page.evaluate(()=>[...document.querySelectorAll('.settings :is(select,button)')].filter(b=>b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {id:b.id,left:r.left,right:r.right,top:r.top,bottom:r.bottom}}));
    for(const [i,a] of shiftSettings.entries())for(const b of shiftSettings.slice(i+1))assert.ok(a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5,'overlapping SHIFT settings at '+width+': '+a.id+' '+b.id);
    assert.equal(await page.locator('.settings button[aria-label="체크포인트"]').isVisible(),false);
 
-   assert.match(await page.locator('#mode option[value=shift]').textContent(),/37/);
+   assert.match(await page.locator('#mode option[value=shift]').textContent(),/38/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
    await page.locator('#shiftStage').selectOption('29');
-   assert.match(await page.locator('#stageTitle').textContent(),/30\/37/);
+   assert.match(await page.locator('#stageTitle').textContent(),/30\/38/);
    assert.match(await page.locator('#stageSub').textContent(),/0\/5 주차/);
    await page.locator('#shiftStage').selectOption('2');
    if(mobile)await page.locator('#mobileOpen').tap();
@@ -91,7 +91,7 @@ const server=http.createServer((req,res)=>{
    if(mobile)await page.locator('#mobileOpen').tap();
    assert.equal(await page.locator('#shiftSwitch').isVisible(),false);
    assert.equal(await page.locator('#aiDemo').isVisible(),true);
-   await page.goto(url+'?mode=shift&stage=31');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('31/37'));
+   await page.goto(url+'?mode=shift&stage=31');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('31/38'));
    assert.match(await page.locator('#status').textContent(),/픽시로 A 스위치 밟기/);
    const gatePixel=await page.locator('#map').evaluate(canvas=>Array.from(canvas.getContext('2d').getImageData(575,320,1,1).data));
    assert.ok(gatePixel[0]>gatePixel[1],'closed gate drawn in amber/red');
@@ -101,9 +101,9 @@ const server=http.createServer((req,res)=>{
    await page.locator('#shiftStage').selectOption('32');
    if(mobile)await page.locator('#mobileOpen').tap();
    assert.match(await page.locator('#status').textContent(),/픽시로 A 스위치 밟기 · 자전거로 B 스위치 밟기/);
-   assert.match(await page.locator('#stageTitle').textContent(),/33\/37/);
+   assert.match(await page.locator('#stageTitle').textContent(),/33\/38/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-   await page.goto(url+'?mode=shift&stage=34');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('34/37'));
+   await page.goto(url+'?mode=shift&stage=34');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('34/38'));
    assert.match(await page.locator('#status').textContent(),/일방통행 3곳.*화살표 방향만 통과/);
    const arrowGate=await page.locator('#map').evaluate(canvas=>Array.from(canvas.getContext('2d').getImageData(450,220,1,1).data));
    assert.ok(arrowGate[2]>arrowGate[0],'one-way gate is blue');
@@ -129,12 +129,35 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
    }
    await page.goto(url+'?mode=stage&stage=48');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('FINAL 스네이크 4코너'));
-   assert.match(await page.locator('#stageSub').textContent(),/48 \/ 52/);
+   assert.match(await page.locator('#stageSub').textContent(),/48 \/ 55/);
    await page.goto(url+'?mode=stage&stage=50');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('2초 맞물림'));
    assert.match(await page.locator('#status').textContent(),/TRAFFIC FLOW.*(양보|통과)/);
    await page.goto(url+'?mode=stage&stage=52');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('FINAL 교통 러시'));
-   assert.match(await page.locator('#stageSub').textContent(),/52 \/ 52/);
+   assert.match(await page.locator('#stageSub').textContent(),/52 \/ 55/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+   await page.goto(url+'?mode=stage&stage=53');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('회전 벽'));
+   assert.match(await page.locator('#status').textContent(),/문 1|셔터/);
+   await page.goto(url+'?mode=stage&stage=54');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('엘리베이터'));
+   assert.match(await page.locator('#status').textContent(),/엘리베이터 1층/);
+   await page.goto(url+'?mode=stage&stage=55');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('좁은 교차로'));
+   assert.match(await page.locator('#status').textContent(),/TRAFFIC FLOW/);
+   assert.deepEqual(await page.evaluate(()=>{const o=JSON.parse(localStorage.getItem('fw:hub:resume:parking:v1'));return [o.mode,o.stage]}),['stage',55]);
+   await page.goto(url+'?mode=shift&stage=38');await page.waitForFunction(()=>document.getElementById('stageTitle').textContent.includes('전용 출입증'));
+   assert.match(await page.locator('#status').textContent(),/전용 출입증 픽시/);
+   if(mobile)await page.locator('#mobileMenu').tap();
+   await page.locator('#parkingEditorLink').click();
+   await page.waitForFunction(()=>document.getElementById('mapInfo').textContent.includes('벽 4'));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'editor overflow '+width);
+   await page.locator('#export').click();
+   const exported=await page.locator('#json').inputValue();assert.equal(JSON.parse(exported).walls.length,4);
+   await page.locator('#validate').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('실제 주행 검증 통과'),{},{timeout:20000});
+   await page.locator('#demo').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('주차 성공'),{},{timeout:20000});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
+   await page.locator('#edit').click();await page.locator('#json').fill('{"version":1,"evil":true}');await page.locator('#import').click();
+   assert.match(await page.locator('#status').textContent(),/지원하지 않는/);
+   await page.locator('#json').fill(exported);await page.locator('#import').click();
+   assert.match(await page.locator('#status').textContent(),/가져오기 완료/);
+   assert.ok(await page.locator('#demo').isDisabled());
    assert.deepEqual(errors,[]);
    console.log('PASS Parking real Chromium: '+width+'px, '+STAGES.length+' stages, '+VEHICLES.length+' vehicles, controls, damaged record warning');
    await context.close();

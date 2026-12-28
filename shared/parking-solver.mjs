@@ -1,6 +1,6 @@
 // Arcade game only: search stopped keyboard-input sequences, then replay the
 // original 120 Hz physics to reject every candidate with a collision.
-import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates,overlaps} from "./parking-core.mjs?v=20261228-traffic-flow";
+import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates,overlaps} from "./parking-core.mjs?v=20261228-parking-lab";
 export const TICK=1/120, SETTLE=60;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const SUV_EXAMPLE=[[1,0,100,34],[1,-1,68,24],[1,0,140,42],[1,0,140,42],[1,1,24,9],[-1,-1,140,31],[-1,0,100,31],[-1,1,40,14],[1,-1,24,9],[1,-1,40,14],[-1,1,40,14],[1,-1,40,14],[-1,1,40,14],[-1,1,24,9],[1,-1,40,14]];
@@ -138,7 +138,7 @@ function solveHardTiming(stage,vehicle){
   if(length<.1)return true;
   const command=control(length,steer),samples=[];
   // Only near a gate's swept rectangle can a sample collide with that gate.
-  const near=(car,w)=>{const ex=vehicle.length/2+12,along=w.axis==="y"?"y":"x",cross=along==="y"?"x":"y";return Math.abs(car[cross]-w.closed[cross])<ex&&Math.abs(car[along]-w.closed[along])<ex+w.closed.length/2+Math.abs(w.travel)};
+  const near=(car,w)=>{const ex=vehicle.length/2+12;if(w.rotating)return Math.hypot(car.x-w.pivot.x,car.y-w.pivot.y)<w.closed.length+ex;const along=w.axis==="y"?"y":"x",cross=along==="y"?"x":"y";return Math.abs(car[cross]-w.closed[cross])<ex&&Math.abs(car[along]-w.closed[along])<ex+w.closed.length/2+Math.abs(w.travel)};
   const candidate=simulate(state,command,staticStage,(car,t)=>{
    const gates=stage.movingWalls.map((w,i)=>near(car,w)?i:-1).filter(i=>i>=0);
    if(gates.length)samples.push({car,t,gates});
@@ -180,7 +180,20 @@ function solveHardTiming(stage,vehicle){
  }
  return {path:verifyPath(stage,vehicle,path)?path:null,visited};
 }
+function solveElevator(stage,vehicle){
+ const gear=1,decel=vehicle.trait==="brake-lock"?145:310;
+ const move=length=>{
+  const distance=n=>{let v=0,d=0,b=0;for(let i=0;i<n;i++){v=Math.min(vehicle.max,v+105*TICK);d+=v*TICK}while(v>.01){v=Math.max(0,v-decel*TICK);d+=v*TICK;b++}return {d,b}};
+  let lo=0,hi=1200;while(distance(hi).d<length)hi*=2;
+  while(lo+1<hi){const mid=(lo+hi)>>1;if(distance(mid).d<length)lo=mid;else hi=mid}
+  const n=Math.abs(distance(lo).d-length)<Math.abs(distance(hi).d-length)?lo:hi;
+  return [gear,0,n,distance(n).b];
+ };
+ const lift=stage.elevator,path=[move(stage.start.y-lift.source.y),[1,0,0,Math.ceil((lift.duration+1.1)/TICK)],move(lift.destination.y-stage.target.y)];
+ return {path:verifyPath(stage,vehicle,path)?path:null,visited:path.length};
+}
 export function solveParking(stage,vehicle,{maxNodes=24000,maxMs=12000,onProgress=()=>{}}={}){
+ if(stage.elevator)return solveElevator(stage,vehicle);
  if(stage.hardTiming)return solveHardTiming(stage,vehicle);
  if(stage.timing)return solveTiming(stage,vehicle);
  const example=stage.index===6&&EXTREME_EXAMPLES.get(vehicle.name);

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VEHICLES,STAGES,TIMING_START,HARD_TIMING_START,TRAFFIC_START,trafficCrossingState,makeStage,initialState,step,movingWallStates,blocked,rect} from '../shared/parking-core.mjs';
+import {VEHICLES,STAGES,TIMING_START,HARD_TIMING_START,TRAFFIC_START,MECHANISM_START,trafficCrossingState,makeStage,initialState,step,movingWallStates,blocked,rect} from '../shared/parking-core.mjs';
 import {solveParking,verifyPath} from '../shared/parking-solver.mjs';
 const dt=1/120;
 test('timing stages append without changing legacy course IDs and genuinely move on the physics clock',()=>{
- assert.equal(TIMING_START,36);assert.equal(STAGES.length,52);
+ assert.equal(TIMING_START,36);assert.equal(STAGES.length,55);
  const v=VEHICLES[2],st=makeStage(TIMING_START,v);
  let s=initialState(st);
  const start=movingWallStates(st,0)[0];
@@ -51,7 +51,7 @@ test('paired shutters have exactly two seconds of full simultaneous opening each
  }
 });
 test('nine harder timing stages require real gated crossings, every vehicle can clear without contact',()=>{
- assert.equal(HARD_TIMING_START,39);assert.equal(STAGES.length,52);
+ assert.equal(HARD_TIMING_START,39);assert.equal(STAGES.length,55);
  for(let index=HARD_TIMING_START;index<TRAFFIC_START;index++){
   let waiters=0;
   for(const v of VEHICLES){
@@ -81,8 +81,8 @@ test('traffic NPCs move in opposing lanes with a two-second shared crossing gap'
   assert.equal(hit.hits,1);assert.equal(hit.bounces,0);assert.equal(hit.wallShieldUsed,false);
  }
 });
-test('all four traffic stages have collision-free control solutions for all twenty vehicles',()=>{
- for(let i=TRAFFIC_START;i<STAGES.length;i++){
+test('all five traffic stages have collision-free control solutions for all twenty vehicles',()=>{
+ for(const i of [TRAFFIC_START,TRAFFIC_START+1,TRAFFIC_START+2,TRAFFIC_START+3,MECHANISM_START+2]){
   let waiting=0;
   for(const vehicle of VEHICLES){
    const st=makeStage(i,vehicle),sol=solveParking(st,vehicle);

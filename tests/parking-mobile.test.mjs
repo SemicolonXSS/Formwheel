@@ -32,19 +32,19 @@ function setup(mobile){
   getElementById:id=>nodes[id],createElement:element,querySelectorAll:()=>driveButtons});
  const mq=emitter({matches:mobile});
  const window=emitter({matchMedia:()=>mq,scrollTo(){}});
- let worker=null,saved=0,missions=0;
+ let worker=null,saved=0,missions=0,resume=null;
  window.FormWorldMission={record(){missions++}};
  class FakeWorker{
   constructor(){worker=this}
   postMessage({stage,vehicle}){this.result=solveParking(stage,vehicle)}
   terminate(){this.terminated=true}
  }
- const sandbox={...core,...shiftCore,createStore,mountPanel:()=>({open:false}),structuredClone,demoInputs,verifyPath,Worker:FakeWorker,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(){saved++}},
+ const sandbox={...core,...shiftCore,createStore,mountPanel:()=>({open:false}),structuredClone,demoInputs,verifyPath,Worker:FakeWorker,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(key,value){if(key==="fw:hub:resume:parking:v1"){resume=JSON.parse(value);return}saved++}},
   FormPlayback:{recorder:()=>({start(){},add(){},snapshot(){return null}}),panel:()=>({show(){}})},
   performance:{now:()=>1000},requestAnimationFrame(){},URLSearchParams,location:{search:""},console};
  vm.createContext(sandbox);
  vm.runInContext(source+"\nglobalThis.inspect=()=>({gear,activeGas:active('gas'),round,paused:menuPaused(),state:{...state},demo:demo&&{...demo,state:{...demo.state}}});globalThis.runDemoTick=tickDemo;",sandbox);
- return {nodes,body,mq,window,document,driveButtons,inspect:sandbox.inspect,runDemoTick:sandbox.runDemoTick,worker:()=>worker,records:()=>({saved,missions})};
+ return {nodes,body,mq,window,document,driveButtons,inspect:sandbox.inspect,runDemoTick:sandbox.runDemoTick,worker:()=>worker,records:()=>({saved,missions}),resume:()=>resume};
 }
 const pointer=(pointerId=1)=>({button:0,pointerId,preventDefault(){}});
 test("touch layout, single-gear toggle, simultaneous throttle, and collision-safe input release",()=>{
@@ -163,4 +163,13 @@ test("fixie brake stays locked across AI playback, and unlocks for other vehicle
  assert.equal(inspect().demo.state.clear,true);nodes.aiDemo.emit("click");
  assert.equal(nodes.brakeButton.disabled,true);
  nodes.vehicle.value="19";nodes.vehicle.onchange();assert.equal(nodes.brakeButton.disabled,false);
+});
+
+
+test("hub continuation records only selectable stage and SHIFT with 1-based IDs",()=>{
+ const t=setup(false),{nodes}=t;
+ nodes.stage.value="52";nodes.stage.onchange();assert.equal(t.resume().mode,"stage");assert.equal(t.resume().stage,53);
+ nodes.mode.value="shift";nodes.shiftStage.value="37";nodes.mode.onchange();assert.equal(t.resume().mode,"shift");assert.equal(t.resume().stage,38);
+ const previous=t.resume();nodes.mode.value="random";nodes.mode.onchange();assert.deepEqual(t.resume(),previous);
+ nodes.mode.value="daily";nodes.mode.onchange();assert.deepEqual(t.resume(),previous);
 });

@@ -1,5 +1,5 @@
 // Multi-car puzzles use the same arcade physics as the original game.
-import {VEHICLES,rect,initialState,step,parked,overlaps} from "./parking-core.mjs";
+import {VEHICLES,rect,initialState,step,parked,overlaps} from "./parking-core.mjs?v=20261228-parking-lab";
 // V2 replaces the linear convoy layouts with tight turning bays. V1 best
 // times remain intact under their original key and cannot mask V2 records.
 export const LEGACY_SHIFT_RECORD_KEY="fw:parking:shift:v1";
@@ -100,6 +100,23 @@ layouts.push(
   ["x",347,8,451,[[83,164,1],[216,323,1],[385,450,1]]]
  ])
 );
+// Access lanes remain vehicle-specific even after both physical locks open.
+// The colored access barrier spans each lane; the wrong vehicle collides.
+layouts.push({
+ name:"ACCESS KEY · 전용 출입증",
+ cars:[[18,160,450,-Math.PI/2,160,110,-Math.PI/2],[19,640,450,-Math.PI/2,640,110,-Math.PI/2],[2,400,450,-Math.PI/2,400,110,-Math.PI/2]],
+ // Lower courtyard is shared; the driver can choose the wrong lane, so the permit gates matter.
+ walls:[[280,205,18,394,0],[520,205,18,394,0]],
+ locks:[
+  {label:"A",vehicleIndex:18,pad:[160,110,22,32,Math.PI/2],gate:[400,325,222,16,0],targetCar:2},
+  {label:"B",vehicleIndex:19,pad:[640,110,22,32,Math.PI/2],gate:[400,255,222,16,0],targetCar:2}
+ ],
+ accessWays:[
+  {label:"P",vehicleIndex:18,gate:[139.5,280,263,16,0]},
+  {label:"B",vehicleIndex:19,gate:[660.5,280,263,16,0]},
+  {label:"SUV",vehicleIndex:2,gate:[400,205,222,16,0]}
+ ]
+});
 export const SHIFT_STAGES=layouts.map((x,i)=>`${i+1} · ${x.name}`);
 export function createShift(index=0){
  index=Math.max(0,Math.min(layouts.length-1,Math.trunc(index)||0));
@@ -107,6 +124,7 @@ export function createShift(index=0){
  return {index,name:SHIFT_STAGES[index],active:0,elapsed:0,switches:0,clear:false,hit:false,
  walls:layout.walls.map(w=>rect(...w)),
  oneWays:(layout.oneWays||[]).map(g=>({...g,gate:rect(...g.gate)})),
+ accessWays:(layout.accessWays||[]).map(g=>({...g,gate:rect(...g.gate)})),
  locks:(layout.locks||[]).map(l=>({...l,pad:rect(...l.pad),gate:rect(...l.gate),open:false})),
  cars:layout.cars.map(([v,x,y,a,tx,ty,ta=a],carIndex)=>{
   const wide=layout.locks?.some(l=>l.targetCar===carIndex);
@@ -117,17 +135,18 @@ export function createShift(index=0){
 export const currentCar=s=>s.cars[s.active];
 export function activeStage(s){
  const c=currentCar(s);
- return {name:s.name,index:-1,target:c.target,start:c.state,obstacles:[...s.cars.filter((_,i)=>i!==s.active).map(c=>c.state),...s.walls,...closedShiftGates(s)],maze:true};
+ return {name:s.name,index:-1,target:c.target,start:c.state,obstacles:[...s.cars.filter((_,i)=>i!==s.active).map(c=>c.state),...s.walls,...closedShiftGates(s),...lockedAccessWays(s)],maze:true};
 }
+export const lockedAccessWays=s=>(s.accessWays||[]).filter(g=>g.vehicleIndex!==currentCar(s).vehicleIndex).map(g=>g.gate);
 export const closedShiftGates=s=>(s.locks||[]).filter(l=>!l.open).map(l=>l.gate);
 export const targetLocked=(s,i)=>(s.locks||[]).some(l=>!l.open&&l.targetCar===i);
 export function parkedCount(s){return s.cars.filter((c,i)=>!targetLocked(s,i)&&parked(c.state,{target:c.target},c.state.speed)).length}
 export function shiftGateHint(s){
- const locks=s.locks||[];
+ const locks=s.locks||[],access=s.accessWays?.length?" · 전용 출입증 "+VEHICLES[currentCar(s).vehicleIndex].name:"";
  if(!locks.length)return s.oneWays?.length?"일방통행 "+s.oneWays.length+"곳 · 흰색 화살표 방향만 통과 (역방향 충돌)":"";
  const pending=locks.filter(l=>!l.open);
- if(!pending.length)return "문 "+locks.length+"/"+locks.length+" 열림! 모든 차량을 주차하세요.";
- return pending.map(l=>VEHICLES[l.vehicleIndex].name+"로 "+l.label+" 스위치 밟기").join(" · ")+" · 문 "+(locks.length-pending.length)+"/"+locks.length+" 열림";
+ if(!pending.length)return "문 "+locks.length+"/"+locks.length+" 열림! 모든 차량을 주차하세요."+access;
+ return pending.map(l=>VEHICLES[l.vehicleIndex].name+"로 "+l.label+" 스위치 밟기").join(" · ")+" · 문 "+(locks.length-pending.length)+"/"+locks.length+" 열림"+access;
 }
 export function switchShift(s,index){
  if(s.clear||s.hit||!Number.isInteger(index)||index<0||index>=s.cars.length||index===s.active||Math.abs(currentCar(s).state.speed)>.01)return false;

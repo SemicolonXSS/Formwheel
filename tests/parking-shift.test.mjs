@@ -5,8 +5,8 @@ import {blocked,overlaps,VEHICLES,rect} from "../shared/parking-core.mjs";
 import fs from "node:fs";
 const plans=JSON.parse(fs.readFileSync(new URL("./fixtures/parking-shift-v2-plans.json",import.meta.url),"utf8"));
 test("all 30 original SHIFT v2 layouts require joystick or keyboard steering and solve using real physics",()=>{
- assert.equal(SHIFT_STAGES.length,37);
- assert.equal(new Set(SHIFT_STAGES).size,37);
+ assert.equal(SHIFT_STAGES.length,38);
+ assert.equal(new Set(SHIFT_STAGES).size,38);
  assert.deepEqual(SHIFT_STAGES.slice(0,3),["1 · SUV와 픽시","2 · 반대편 코너","3 · 물류센터"]);
  assert.ok(new Set(Array.from({length:30},(_,i)=>createShift(i).cars.length)).size>=4);
  let reverseInsertion=0;
