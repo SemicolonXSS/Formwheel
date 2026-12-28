@@ -56,6 +56,40 @@
       }
     },
     "formwheelV2": {
+      "rapidTradeQueueV1": {
+        ".read": false,
+        ".write": false,
+        ".indexOn": [
+          "status"
+        ],
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous'",
+          ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('formwheelV2/bans').child(auth.uid).exists() && newData.exists() && (!data.exists() || data.child('status').val() === 'done' || data.child('status').val() === 'error') && newData.child('status').val() === 'pending' && newData.child('createdAt').val() === now && !newData.child('message').exists() && !newData.child('completedAt').exists()",
+          ".validate": "newData.hasChildren(['id','action','value','status','createdAt']) && ((newData.child('action').val() === 'exchange' && newData.child('value').val().matches(/^[1-9][0-9]{0,499}$/)) || (newData.child('action').val() === 'buy' && newData.child('value').val().matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/)) || (newData.child('action').val() === 'refund' && newData.child('value').val().matches(/^[A-Za-z0-9][A-Za-z0-9_-]{9,99}$/)))",
+          "id": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9][A-Za-z0-9_-]{9,99}$/)"
+          },
+          "action": {
+            ".validate": "newData.val() === 'exchange' || newData.val() === 'buy' || newData.val() === 'refund'"
+          },
+          "value": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+          },
+          "status": {
+            ".validate": "newData.val() === 'pending'"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "rapidTradeStatusV1": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".write": false
+      },
       "predictPracticeV1": {
         ".read": false,
         ".write": false,
