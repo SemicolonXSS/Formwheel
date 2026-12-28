@@ -97,3 +97,21 @@ test('all added blocks produce visible learning JS; data definitions reject malf
  for(const type of Object.keys(BLOCKS)){const p=blank();p.start=[b(type)];const js=javaScriptView(p);assert.ok(js.split('\n').some(line=>line.startsWith('  ')&&line.trim()!==''),type);}
  const p=blank();p.lists=[{name:'bad',items:Array(501).fill('x')}];assert.throws(()=>validateProject(p));p.lists=[];p.variables=[{name:' bad ',initial:'0'}];assert.throws(()=>validateProject(p));
 });
+
+import {blocksFromJavaScript} from '../assets/code-blocks-js.mjs';
+test('supported JavaScript generated view can round-trip examples without executing source',()=>{
+ for(const name of ['hello','move','count','shopping','keyboard','ask','account','reflex']){
+  const a=example(name), b=blocksFromJavaScript(javaScriptView(a));
+  assert.equal(javaScriptView(b),javaScriptView(a),name);
+ }
+});
+test('editable JavaScript subset actually runs as blocks and shows typed live data',async()=>{
+ const p=blocksFromJavaScript('let score=0; const fruit=["apple","pear"]; score += 2; fruit.push(score); if (score >= 2) { console.log(score); }');
+ const log=[],runtime=createRuntime({onLog:v=>log.push(v)});
+ await runtime.start(p);assert.deepEqual(log,['2']);assert.equal(runtime.state().variables.score,2);assert.deepEqual(runtime.state().lists.fruit,['apple','pear',2]);
+ const exported=javaScriptView(p),again=blocksFromJavaScript(exported);assert.equal(javaScriptView(again),exported);
+});
+test('unsupported code, duplicate declarations, numeric string loss and malicious JS are rejected atomically',()=>{
+ for(const src of ['fetch("https://example.invalid");','let x=0; x=window.location;','let x=1; let x=2;','let x="2";','let x=0; console.log("2");','console.log("a"); eval("x");','let x=0; if(x==0){ console.log("yes");','function arbitrary(){}','let x=0; x=Number(1)*Number(2); window.alert("x");'])
+  assert.throws(()=>blocksFromJavaScript(src),/줄:|유효하지|입력값/);
+});

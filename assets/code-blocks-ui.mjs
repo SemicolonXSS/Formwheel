@@ -1,3 +1,4 @@
+import {blocksFromJavaScript} from './code-blocks-js.mjs?v=1';
 import {BLOCKS,LIMITS,KEYS,references,editData,updateKey,blank,newBlock,validateProject,findBlock,targetList,insertBlock,deleteBlock,patchBlock,example,createRuntime,javaScriptView} from './code-blocks-core.mjs?v=4';
 import {readCurrentAccount,onAccountIdentityChange} from './code-blocks-account.mjs?v=3';
 import {worldFrom,validateWorld,unpack,pack,sprite,worldExample,createWorldRuntime} from './code-blocks-world.mjs?v=4';
@@ -91,15 +92,51 @@ function renderWorld(){if(!world&&!singleRuntime.state().active){$('stage').quer
 function runtimeUpdate(s){const sprite=$('sprite'),st=s.stage||{};sprite.hidden=st.visible===false;sprite.style.left=(50+((st.x??0)/400)*100)+'%';sprite.style.top=(50+((st.y??0)/300)*100)+'%';sprite.style.transform='translate(-50%,-50%) rotate('+(st.angle??0)+'deg) scale('+((st.size??100)/100)+')';sprite.style.background=st.color||'#16a085';
  const bubble=$('speech');bubble.hidden=!(st.visible!==false&&st.speech);bubble.textContent=st.speech||'';bubble.style.left=Math.max(18,Math.min(82,50+((st.x??0)/400)*100))+'%';bubble.style.top=Math.max(28,50+((st.y??0)/300)*100-10)+'%';
  $('position').textContent='X '+Math.round(st.x??0)+' · Y '+Math.round(st.y??0);$('stop').disabled=!s.active;$('run').disabled=s.active;
- const rows=Object.entries(s.variables||{}).map(([k,v])=>{const row=el('div');row.append(el('dt','',k),el('dd','',typeof v==='number'?String(Math.round(v*1000)/1000):String(v)));return row});
- if(!rows.length){const row=el('div');row.append(el('dt','','아직 없음'),el('dd','','블록 실행 후 표시'));rows.push(row)}$('variables').replaceChildren(...rows);
- const lists=$('runtime-lists');const cards=Object.entries(s.lists||{}).map(([k,items])=>{const card=el('details','list-monitor');card.open=true;const sum=el('summary','',k+' · '+items.length+'개');const ol=el('ol');for(const value of items)ol.append(el('li','',String(value)));card.append(sum,ol);return card;});lists.replaceChildren(...(cards.length?cards:[el('p','hint','리스트 항목이 여기에 표시됩니다.')]));
+ monitor({active:s.active,scene:null,objects:[{name:'내 오브젝트',...s}]});
  }
+// Display exact runtime values, typed list entries and per-object changes; no writes to runtime data.
+let monitorState=null,monitorScope='',monitorPrevious=new Map(),monitorChanged=new Set(),monitorIndex=0;
+const describe=v=>typeof v==='string'?(v===''?'(빈 문자열)':v):String(v);
+const typeLabel=v=>typeof v==='number'?'숫자':typeof v==='boolean'?'참/거짓':'문자열';
+const sameVal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function monitor(s){
+ const scope=s.scene===null?'single':'scene:'+s.scene;
+ if(scope!==monitorScope){monitorScope=scope;monitorIndex=0;monitorPrevious.clear();monitorChanged.clear();}
+ if(s.active&&!monitorState?.active){monitorPrevious.clear();monitorChanged.clear();}
+ let next=new Map(),changed=new Set();
+ for(const [i,o] of s.objects.entries()){
+  for(const [k,v] of Object.entries(o.variables||{})){const key=i+':v:'+k;next.set(key,v);if(!monitorPrevious.has(key)||!sameVal(v,monitorPrevious.get(key)))changed.add(key);}
+  for(const [k,v] of Object.entries(o.lists||{})){const key=i+':l:'+k;next.set(key,[...v]);if(!monitorPrevious.has(key)||!sameVal(v,monitorPrevious.get(key)))changed.add(key);}
+ }
+ if(changed.size)monitorChanged=changed;
+ for(const key of monitorChanged)if(!next.has(key))monitorChanged.delete(key);
+ monitorPrevious=next;monitorState=s;renderMonitor();
+}
+function renderMonitor(){
+ if(!monitorState)return;
+ const {objects,scene,active}=monitorState,chooser=$('inspect-object'),label=$('inspect-object-label');
+ if(monitorIndex>=objects.length)monitorIndex=0;
+ label.hidden=scene===null||objects.length<2;
+ const names=objects.map((o,i)=>i+':'+o.name).join('|');if(chooser.dataset.names!==names){chooser.dataset.names=names;chooser.replaceChildren(...objects.map((o,i)=>{const opt=el('option','',o.name||'오브젝트 '+(i+1));opt.value=String(i);return opt}));}
+ chooser.value=String(monitorIndex);const o=objects[monitorIndex]||{};
+ $('inspect-context').textContent=(active?'실행 중':'실행 결과')+(scene===null?'':' · 장면 '+(scene+1)+' · '+(o.name||'오브젝트'));
+ const filter=$('inspect-search').value.trim().toLocaleLowerCase('ko'),onlyChanged=$('inspect-changed').checked;
+ const matches=(kind,k)=>k.toLocaleLowerCase('ko').includes(filter)&&(!onlyChanged||monitorChanged.has(monitorIndex+':'+kind+':'+k));
+ const mark=(node,kind,k)=>{const changed=monitorChanged.has(monitorIndex+':'+kind+':'+k);node.classList.toggle('inspect-new',changed);};
+ const rows=Object.entries(o.variables||{}).filter(([k])=>matches('v',k)).map(([k,v])=>{const row=el('div'),val=el('dd','',describe(v));val.title=typeLabel(v);const name=el('dt','',k);name.append(el('small','inspect-type',' · '+typeLabel(v)));row.append(name,val);mark(row,'v',k);return row});
+ if(!rows.length){const row=el('div');row.append(el('dt','','아직 없음'),el('dd','',filter||onlyChanged?'조건에 맞는 변수 없음':'블록 실행 후 표시'));rows.push(row)}
+ $('variables').replaceChildren(...rows);
+ const root=$('runtime-lists'),folded=new Set([...root.querySelectorAll('details:not([open])')].filter(x=>x.dataset.scope===monitorScope+':'+monitorIndex).map(x=>x.dataset.name));
+ const cards=Object.entries(o.lists||{}).filter(([k])=>matches('l',k)).map(([k,items])=>{const card=el('details','list-monitor');card.dataset.name=k;card.dataset.scope=monitorScope+':'+monitorIndex;card.open=!folded.has(k);const sum=el('summary','',k+' · '+items.length+'개');const ol=el('ol');for(const value of items){const li=el('li','',describe(value));li.title=typeLabel(value);ol.append(li);}card.append(sum,ol);mark(card,'l',k);return card;});
+ root.replaceChildren(...(cards.length?cards:[el('p','hint',filter||onlyChanged?'조건에 맞는 리스트 없음':'리스트 항목이 여기에 표시됩니다.')]));
+}
+$('inspect-object').addEventListener('change',()=>{monitorIndex=Number($('inspect-object').value)||0;renderMonitor();});
+$('inspect-search').addEventListener('input',renderMonitor);$('inspect-changed').addEventListener('change',renderMonitor);
 let pendingAnswer=false;
 function requestInput(question,signal){return new Promise((resolve,reject)=>{if(pendingAnswer||signal.aborted){reject(Error('동시에 여러 질문을 할 수 없어요.'));return;}pendingAnswer=true;const form=$('answer-form'),input=$('answer');$('question').textContent=question;input.value='';form.hidden=false;form.scrollIntoView({block:'nearest'});input.focus();const cleanup=()=>{pendingAnswer=false;form.hidden=true;form.removeEventListener('submit',submit);signal.removeEventListener('abort',abort)};const submit=e=>{e.preventDefault();const value=input.value;cleanup();resolve(value)};const abort=()=>{cleanup();reject(Error('STOP'))};form.addEventListener('submit',submit);signal.addEventListener('abort',abort,{once:true});});}
 const runtimeOptions={onUpdate:runtimeUpdate,onClear:()=>$('output').replaceChildren(),requestInput,readAccount:readCurrentAccount,onLog:value=>{const log=$('output');log.append(el('li','',value));while(log.children.length>200)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;},onStatus:(status,id)=>{activeBlock=id;$('runtime-state').textContent=status;for(const c of $('workspace').querySelectorAll('[data-block-id]'))c.classList.toggle('running',c.dataset.blockId===id)}};
 const singleRuntime=createRuntime(runtimeOptions);
-const worldRuntime=createWorldRuntime({...runtimeOptions,onUpdate:s=>{const root=$('stage');root.querySelectorAll('.world-sprite,.world-speech').forEach(n=>n.remove());$('sprite').hidden=true;$('speech').hidden=true;for(const [i,o] of s.objects.entries()){const st=o.stage;if(!st||!st.visible)continue;const btn=button('➤',()=>worldRuntime.click(i),'sprite world-sprite');btn.setAttribute('aria-label',o.name);btn.title=o.name;btn.style.left=(50+st.x/4)+'%';btn.style.top=(50+st.y/3)+'%';btn.style.background=st.color;btn.style.transform='translate(-50%,-50%) rotate('+st.angle+'deg) scale('+st.size/100+')';root.append(btn);if(st.speech){const bubble=el('div','speech world-speech',o.name+': '+st.speech);bubble.style.left=Math.max(18,Math.min(82,50+st.x/4))+'%';bubble.style.top=Math.max(28,40+st.y/3)+'%';root.append(bubble);}}$('position').textContent='실행 장면 '+(s.scene+1);$('stop').disabled=!s.active;$('run').disabled=s.active;const selected=s.objects[spriteIndex]||s.objects[0];$('variables').replaceChildren(...Object.entries(selected?.variables||{}).map(([k,v])=>{const row=el('div');row.append(el('dt','',k),el('dd','',String(v)));return row}));$('runtime-lists').replaceChildren(...Object.entries(selected?.lists||{}).map(([k,v])=>el('p','hint',k+': '+v.join(', '))));}});
+const worldRuntime=createWorldRuntime({...runtimeOptions,onUpdate:s=>{const root=$('stage');root.querySelectorAll('.world-sprite,.world-speech').forEach(n=>n.remove());$('sprite').hidden=true;$('speech').hidden=true;for(const [i,o] of s.objects.entries()){const st=o.stage;if(!st||!st.visible)continue;const btn=button('➤',()=>worldRuntime.click(i),'sprite world-sprite');btn.setAttribute('aria-label',o.name);btn.title=o.name;btn.style.left=(50+st.x/4)+'%';btn.style.top=(50+st.y/3)+'%';btn.style.background=st.color;btn.style.transform='translate(-50%,-50%) rotate('+st.angle+'deg) scale('+st.size/100+')';root.append(btn);if(st.speech){const bubble=el('div','speech world-speech',o.name+': '+st.speech);bubble.style.left=Math.max(18,Math.min(82,50+st.x/4))+'%';bubble.style.top=Math.max(28,40+st.y/3)+'%';root.append(bubble);}}$('position').textContent='실행 장면 '+(s.scene+1);$('stop').disabled=!s.active;$('run').disabled=s.active;monitor(s);}});
 const runtime={state:()=>world?worldRuntime.state():singleRuntime.state(),stop:m=>world?worldRuntime.stop(m):singleRuntime.stop(m),start:async p=>{if(world)return worldRuntime.start(world,sceneIndex);$('stage').querySelectorAll('.world-sprite,.world-speech').forEach(n=>n.remove());return singleRuntime.start(p);},click:()=>singleRuntime.click(),keyPress:k=>world?worldRuntime.keyPress(k):singleRuntime.keyPress(k),clearAccountData:()=>{singleRuntime.clearAccountData();worldRuntime.clearAccountData();}};
 onAccountIdentityChange(()=>{accountTicket++;accountLabel='계정이 변경되었어요. 다시 확인하세요.';runtime.clearAccountData();if(category==='계정')renderData();});
 for(const key of KEYS){const option=el('option','',key==='Space'?'스페이스':key.startsWith('Arrow')?({'ArrowUp':'↑','ArrowDown':'↓','ArrowLeft':'←','ArrowRight':'→'})[key]:key);option.value=key;$('event-key').append(option);}
@@ -116,5 +153,11 @@ $('load-example').addEventListener('click',()=>{const key=$('examples').value;if
 $('download').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(packed(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download='formwheel-project.fwblocks';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);message('프로젝트 파일을 내려받았어요.')});
 $('import').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',async()=>{const field=$('import-file'),file=field.files?.[0];try{if(!file)return;if(file.size>1500000)throw Error('프로젝트 파일이 너무 커요.');const imported=JSON.parse(await file.text());unpack(imported);loadProject(imported);}catch(e){message('불러오기 실패: '+e.message)}finally{field.value=''}});
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(javaScriptView(project));message('JavaScript 학습용 코드를 복사했어요.')}catch{const range=document.createRange();range.selectNodeContents($('generated'));getSelection().removeAllRanges();getSelection().addRange(range);message('코드를 선택했어요. 복사 단축키를 눌러 주세요.')}});
+$('edit-js').addEventListener('click',()=>{const source=$('js-source');source.value=javaScriptView(project);source.focus();$('js-import-state').textContent='현재 오브젝트의 코드를 복사했습니다. 수정 후 변환하세요. 일부 블록은 역변환을 지원하지 않습니다.';});
+$('js-to-blocks').addEventListener('click',()=>{try{const next=blocksFromJavaScript($('js-source').value);if(!confirm(world?'현재 오브젝트의 블록만 교체할까요? 실행 취소할 수 있어요.':'현재 블록을 교체할까요? 실행 취소할 수 있어요.'))return;
+ if(!world&&(next.signal||[...next.start,...next.click,...next.key].some(function hasWorld(b){return ['sendSignal','switchScene'].includes(b.type)||(BLOCKS[b.type].branches||[]).some(k=>b[k].some(hasWorld));}))){stopEditing();remember();const w=worldFrom(next);restore(pack(next,w));persist();render();}
+ else{commit(next);}
+ $('js-import-state').textContent='✓ JavaScript를 블록으로 변환했습니다. 저장 상태를 위에서 확인하세요.';
+ }catch(error){$('js-import-state').textContent='변환하지 않았어요 · '+error.message;}});
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue!==raw){conflict=true;message('다른 탭에서 저장한 내용이 있어요. 현재 작업을 보호하기 위해 자동 덮어쓰지 않습니다.')}});
 renderPalette();target={stack,index:(project[stack]||[]).length};render();

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>블록코딩 | Formwheel CODE</title><meta name="description" content="코드 대신 블록을 조립해 반복, 조건, 변수, 무대 오브젝트와 반응속도 게임을 만들어 보세요. 무료 Formwheel CODE 블록코딩 모드.">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/code-blocks.html"><link rel="icon" href="./assets/formwheel-favicon.svg">
-<link rel="stylesheet" href="./assets/code-blocks.css?v=4">
+<link rel="stylesheet" href="./assets/code-blocks.css?v=5">
 </head><body>
 <a class="skip" href="#main">본문으로 바로가기</a>
 <header class="top"><div class="brand"><a href="./code.html" class="back" aria-label="CODE 돌아가기">←</a><div><h1>CODE <span>BLOCK STUDIO 3.0</span></h1><p>분류별 블록 · 변수 · 리스트 · 나만의 프로그램</p></div></div><nav aria-label="코딩 모드"><a href="./code.html">텍스트 코딩</a><a href="./code-blocks.html" aria-current="page">블록 코딩</a><a href="./">허브</a></nav></header>
@@ -26,14 +26,16 @@
 <section id="stage-panel" class="panel preview-panel" aria-labelledby="preview-title"><div class="panel-heading"><div><span class="eyebrow">03 · STAGE</span><h2 id="preview-title">무대</h2></div><span class="pill" id="runtime-state" role="status">실행 대기</span></div>
 <div id="stage" class="stage" aria-label="실행 무대"><div class="stage-grid"></div><button type="button" id="sprite" class="sprite" aria-label="무대 오브젝트"><span aria-hidden="true">➤</span></button><div id="speech" class="speech" hidden></div><span class="axis">X / Y</span></div>
 <div class="preview-tools"><button type="button" id="show-stage" class="secondary">작업 공간 보기</button><span id="position">X 0 · Y 0</span></div>
-<form id="answer-form" class="answer-form" hidden><label for="answer" id="question">입력</label><div><input id="answer" maxlength="240" autocomplete="off"><button type="submit" class="primary">확인</button></div></form><h3>변수</h3><dl id="variables" class="variables"><div><dt>아직 없음</dt><dd>블록 실행 후 표시</dd></div></dl>
+<form id="answer-form" class="answer-form" hidden><label for="answer" id="question">입력</label><div><input id="answer" maxlength="240" autocomplete="off"><button type="submit" class="primary">확인</button></div></form><h3>🔎 실시간 데이터 검사기</h3><div class="inspect-controls"><label id="inspect-object-label" hidden>실행 오브젝트 <select id="inspect-object"></select></label><label>이름 검색 <input id="inspect-search" type="search" maxlength="40" placeholder="변수 또는 리스트"></label><label class="inspect-check"><input type="checkbox" id="inspect-changed"> 바뀐 값만 보기</label><span id="inspect-context" class="hint">실행하면 현재 값이 표시됩니다.</span></div><h3>변수</h3><dl id="variables" class="variables"><div><dt>아직 없음</dt><dd>블록 실행 후 표시</dd></div></dl>
 <h3>리스트</h3><div id="runtime-lists" class="runtime-lists"><p class="hint">리스트 항목이 여기에 표시됩니다.</p></div><div class="panel-heading compact"><h3>실행 결과</h3><button type="button" id="clear-log">지우기</button></div><ol id="output" class="console" aria-live="polite" aria-label="실행 결과"></ol>
 </section>
 </div>
-<details class="panel code-panel"><summary>💻 JavaScript로 표현하기</summary><p>블록을 텍스트 코드로 읽는 학습용 표현이에요. stage, wait, randomInt 같은 보조 기능이 필요한 예시이며 무대에서 직접 실행되는 방식과는 별개예요.</p><button type="button" id="copy-code">코드 복사</button><pre id="generated" tabindex="0"></pre></details>
+<details class="panel code-panel"><summary>💻 JavaScript로 표현하기</summary><p>블록을 텍스트 코드로 읽는 학습용 표현이에요. stage, wait, randomInt 같은 보조 기능이 필요한 예시이며 무대에서 직접 실행되는 방식과는 별개예요.</p><button type="button" id="copy-code">코드 복사</button><button type="button" id="edit-js">현재 블록 → 편집용 코드</button><pre id="generated" tabindex="0"></pre><div class="js-import"><h3>JavaScript → 블록</h3><p>지원하는 문법: 초기 let 변수·const 리스트(숫자/문자열), vars/lists의 생성 코드, 대입·산술·비교, console.log/clear, stage 이동과 말하기, 리스트 push/splice/reverse, for 반복(i), if/else 및 일부 생성된 블록용 함수. 일반 JavaScript 전체를 해석하거나 실행하지 않아요. 지원하지 않는 문법은 적용하지 않고 오류가 난 줄을 알려줘요. 배열은 블록 방식으로 1번째부터 세며 보조 함수는 Formwheel 실행 의미를 사용해요.</p><label for="js-source">편집할 JavaScript</label><textarea id="js-source" spellcheck="false" autocapitalize="off" rows="13" maxlength="250000" placeholder='let score = 0;
+score += 1;
+console.log(score);'></textarea><button type="button" id="js-to-blocks" class="primary">검사 후 블록으로 변환</button><p id="js-import-state" class="hint" role="status"></p></div></details>
 <p class="footer">프로젝트는 이 브라우저에 자동 저장됩니다. 파일로 내보내 다른 기기에서 불러올 수 있어요. 실행 한도: 블록 250개, 중첩 8단계, 변수·리스트 각각 64개, 한 번에 최대 3분.</p>
 </main>
 <noscript>블록코딩 모드는 JavaScript가 필요합니다.</noscript>
-<script type="module" src="./assets/code-blocks-ui.mjs?v=5"></script>
+<script type="module" src="./assets/code-blocks-ui.mjs?v=6"></script>
 <script type="module" src="./shared/form-rank-tracker.mjs"></script>
 </body></html>

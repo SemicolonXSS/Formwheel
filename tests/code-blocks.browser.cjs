@@ -73,6 +73,24 @@ const server=http.createServer((req,res)=>{try{const pathname=new URL(req.url,'h
   await page.locator('#examples').selectOption('ask');await page.locator('#load-example').click();await page.locator('#run').click();await page.locator('#answer').waitFor();await page.locator('#answer').fill('민트');await page.locator('#answer-form button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료');assert.deepEqual(await page.locator('#output li').allTextContents(),['민트']);
   await page.locator('#examples').selectOption('keyboard');await page.locator('#load-example').click();await page.locator('[data-stack=key]').click();assert.equal(await page.locator('#event-key').inputValue(),'Space');await page.locator('#run').click();await page.locator('#stage').click({position:{x:25,y:25}});await page.keyboard.press('Space');await page.waitForFunction(()=>document.querySelector('#position').textContent.includes('X 20'));await page.locator('#stop').click();
   assert.deepEqual(errors,[]);console.log('PASS '+width+'px: categories, variables/lists create/rename/reference/monitor, reload, interactive input and keyboard events');
+  // Reverse conversion uses the existing block engine, and unsupported JS is rejected atomically.
+  await page.locator('.code-panel summary').click();
+  await page.locator('#js-source').fill('let score=0; const fruit=["apple","pear"]; score += 2; fruit.push(score); console.log(score);');
+  await page.locator('#js-to-blocks').click();assert.match(await page.locator('#js-import-state').innerText(),/변환했습니다/);
+  await page.locator('[data-stack=start]').click();assert.equal(await page.locator('[data-block-type=change]').count(),1);
+  await page.locator('#run').click();await page.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료');
+  assert.deepEqual(await page.locator('#output li').allTextContents(),['2']);
+  assert.deepEqual(await page.locator('#runtime-lists li').allTextContents(),['apple','pear','2']);
+  assert.equal(await page.locator('#variables dd').getAttribute('title'),'숫자');
+  await page.locator('#inspect-search').fill('fruit');assert.match(await page.locator('#variables').innerText(),/조건에 맞는 변수 없음/);assert.equal(await page.locator('#runtime-lists li').count(),3);
+  await page.locator('#inspect-search').fill('score');assert.equal(await page.locator('#variables dd').innerText(),'2');assert.equal(await page.locator('#runtime-lists li').count(),0);
+  await page.locator('#inspect-search').fill('');
+  let persisted=await page.evaluate(()=>localStorage.getItem('fw-code-blocks-v1'));
+  await page.locator('#js-source').fill('fetch("https://example.invalid");');await page.locator('#js-to-blocks').click();assert.match(await page.locator('#js-import-state').innerText(),/변환하지 않았어요/);assert.equal(await page.evaluate(()=>localStorage.getItem('fw-code-blocks-v1')),persisted);
+  await page.locator('#edit-js').click();assert.match(await page.locator('#js-source').inputValue(),/const initialVars/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  console.log('PASS '+width+'px: JavaScript reverse conversion, invalid source rejection, typed searchable live data');
+  await page.locator('.code-panel summary').click();
   // Storage conflict: a second tab writes a newer project; original must not overwrite.
   const page2=await context.newPage();page2.on('dialog',d=>d.accept());await page2.goto(base+'code-blocks.html?utm_source=chatgpt');await page2.locator('#new').click();await page2.locator('#categories [data-category=전체]').click();await page2.locator('#palette button[data-type=print]').click();
   const newer=await page2.evaluate(()=>localStorage.getItem('fw-code-blocks-v1'));await page.locator('#categories [data-category=전체]').click();await page.locator('#palette button[data-type=print]').click();assert.equal(await page2.evaluate(()=>localStorage.getItem('fw-code-blocks-v1')),newer);assert.match(await page.locator('#save-state').innerText(),/다른 탭/);
