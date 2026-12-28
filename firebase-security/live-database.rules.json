@@ -273,7 +273,7 @@
           ".read": "auth != null && auth.uid === $uid",
           "$project": {
             "$day": {
-              ".write": "auth != null && auth.uid === $uid && $project.matches(/^(parking|ctf|eokgga|escape|prompt|two|dual-orbit|loop|polyrhythm|pulse|fork-lab|impact-map|project-rush|unite|secol-lab|afterbeat|workshop|typing|tycoon|ruletory|grid|pixel-war|atom|optical-chaos-v4|alarm|random-lab|code|daily-challenge|beta-lab|festival|party|sudoku|calendar|edu|sports|board|sync|scribble|whiteboard|paint|animation|mix|glitch|maze|wheel|quiz|decode|edit|tool|vote|check|ai|wiki|aqs|spotlight|story|pvp|territory|cook|button|battle|bomb|reflex|spy|clicker|marble|gcrown|time|music|piano|balance|vault)$/) && $day.matches(/^[0-9]{5}$/) && newData.exists() && ((!data.exists() && newData.child('count').val() === 1 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === false) || (data.exists() && newData.child('count').val() === data.child('count').val()+1 && newData.child('lastAt').val() >= data.child('lastAt').val()+1800000 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === data.child('engaged').val()) || (data.exists() && newData.child('count').val() === data.child('count').val() && newData.child('lastAt').val() === data.child('lastAt').val() && data.child('engaged').val() === false && newData.child('engaged').val() === true && now >= data.child('lastAt').val()+60000))",
+              ".write": "auth != null && auth.uid === $uid && $project.matches(/^(parking|ctf|eokgga|escape|prompt|two|dual-orbit|loop|polyrhythm|pulse|fork-lab|impact-map|project-rush|unite|secol-lab|afterbeat|workshop|typing|tycoon|ruletory|grid|pixel-war|atom|optical-chaos-v4|alarm|random-lab|code|daily-challenge|beta-lab|festival|party|sudoku|calendar|edu|sports|board|sync|scribble|whiteboard|paint|animation|mix|glitch|maze|wheel|quiz|decode|edit|tool|vote|check|ai|wiki|aqs|spotlight|story|pvp|territory|cook|button|battle|bomb|reflex|spy|clicker|marble|gcrown|time|music|piano|balance|vault|auto-formwheel-predict-html-nlqyok|auto-formwheel-genesis-html-wcrab1|auto-formwheel-nexus-html-mfqo5q|auto-formwheel-time-capsule-html-8q7p3u|auto-formwheel-passport-html-ng0uu9|auto-formwheel-hall-of-fame-html-k4ehag|auto-formwheel-sns-html-18b2qk9|auto-formwheel-rapid-2-html-17le0n8|auto-formwheel-form-12g7tn2|auto-formwheel-note-1aac3k4|auto-formwheel-chat-m2f6ry|auto-formwheel-wheelb-1tjqbz3|auto-formwheel-diceduel-1wrkxoh|auto-formwheel-fate-8w30a6|auto-formwheel-risk-z1178r)$/) && $day.matches(/^[0-9]{5}$/) && newData.exists() && ((!data.exists() && newData.child('count').val() === 1 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === false) || (data.exists() && newData.child('count').val() === data.child('count').val()+1 && newData.child('lastAt').val() >= data.child('lastAt').val()+1800000 && newData.child('lastAt').val() >= now-60000 && newData.child('lastAt').val() <= now+60000 && newData.child('engaged').val() === data.child('engaged').val()) || (data.exists() && newData.child('count').val() === data.child('count').val() && newData.child('lastAt').val() === data.child('lastAt').val() && data.child('engaged').val() === false && newData.child('engaged').val() === true && now >= data.child('lastAt').val()+60000))",
               ".validate": "newData.hasChildren(['count','lastAt','engaged'])",
               "count": {
                 ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 48 && newData.val() % 1 === 0"
@@ -5049,6 +5049,83 @@
               ".validate": false
             }
           }
+        }
+      }
+    },
+    "syncRoomsV2": {
+      ".read": false,
+      ".write": false,
+      "$code": {
+        ".write": "auth != null && ((!data.exists() && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.child('public/hostUid').val() === auth.uid && newData.child('public/players/'+auth.uid).exists() && newData.child('public/state/phase').val() === 'lobby' && newData.child('public/state/round').val() === 0 && !newData.child('answers').exists() && !newData.child('submitted').exists()) || (data.exists() && !newData.exists() && data.child('public/hostUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['public'])",
+        "public": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren(['hostUid','seed','createdAt','players','state'])",
+          "hostUid": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "seed": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 28 && newData.val() % 1 === 0"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "players": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('syncRoomsV2/'+$code).child('public').child('state').child('phase').val() === 'lobby' && ($uid !== root.child('syncRoomsV2/'+$code).child('public').child('hostUid').val() || newData.exists())",
+              ".validate": "auth.uid === $uid && newData.hasChildren(['name','joinedAt'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+              },
+              "joinedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "state": {
+            ".write": "auth != null && auth.uid === root.child('syncRoomsV2/'+$code).child('public').child('hostUid').val() && newData.exists() && ((data.child('phase').val() === 'lobby' && newData.child('phase').val() === 'answer' && newData.child('round').val() === 1 && newData.child('updatedAt').val() === now) || (data.child('phase').val() === 'answer' && newData.child('phase').val() === 'reveal' && newData.child('round').val() === data.child('round').val() && now >= data.child('updatedAt').val() + 40000 && newData.child('updatedAt').val() === now) || (data.child('phase').val() === 'reveal' && data.child('round').val() < 6 && newData.child('phase').val() === 'answer' && newData.child('round').val() === data.child('round').val()+1 && newData.child('updatedAt').val() === now) || (data.child('phase').val() === 'reveal' && data.child('round').val() === 6 && newData.child('phase').val() === 'end' && newData.child('round').val() === 6 && newData.child('updatedAt').val() === now))",
+            ".validate": "newData.hasChildren(['phase','round','updatedAt']) && (newData.child('phase').val() === 'lobby' || newData.child('phase').val() === 'answer' || newData.child('phase').val() === 'reveal' || newData.child('phase').val() === 'end')",
+            "phase": {
+              ".validate": "newData.isString()"
+            },
+            "round": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6 && newData.val() % 1 === 0"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "answers": {
+          "$round": {
+            ".read": "auth != null && root.child('syncRoomsV2/'+$code).child('public').child('players/'+auth.uid).exists() && ((($round === '1' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() > 1) || ($round === '2' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() > 2) || ($round === '3' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() > 3) || ($round === '4' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() > 4) || ($round === '5' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() > 5) || ($round === '6' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() > 6)) || ((($round === '1' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 1) || ($round === '2' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 2) || ($round === '3' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 3) || ($round === '4' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 4) || ($round === '5' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 5) || ($round === '6' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 6)) && (root.child('syncRoomsV2/'+$code).child('public').child('state').child('phase').val() === 'reveal' || root.child('syncRoomsV2/'+$code).child('public').child('state').child('phase').val() === 'end')))",
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid && root.child('syncRoomsV2/'+$code).child('public').child('players/'+auth.uid).exists()",
+              ".write": "auth != null && auth.uid === $uid && root.child('syncRoomsV2/'+$code).child('public').child('players/'+auth.uid).exists() && root.child('syncRoomsV2/'+$code).child('public').child('state').child('phase').val() === 'answer' && (($round === '1' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 1) || ($round === '2' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 2) || ($round === '3' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 3) || ($round === '4' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 4) || ($round === '5' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 5) || ($round === '6' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 6)) && !data.exists() && newData.exists()",
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && newData.val() % 1 === 0 && newData.parent().parent().parent().child('submitted/'+$round+'/'+$uid).val() === true"
+            }
+          }
+        },
+        "submitted": {
+          ".read": "auth != null && root.child('syncRoomsV2/'+$code).child('public').child('players/'+auth.uid).exists()",
+          "$round": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('syncRoomsV2/'+$code).child('public').child('players/'+auth.uid).exists() && root.child('syncRoomsV2/'+$code).child('public').child('state').child('phase').val() === 'answer' && (($round === '1' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 1) || ($round === '2' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 2) || ($round === '3' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 3) || ($round === '4' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 4) || ($round === '5' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 5) || ($round === '6' && root.child('syncRoomsV2/'+$code).child('public').child('state').child('round').val() === 6)) && !data.exists() && newData.exists()",
+              ".validate": "newData.val() === true && newData.parent().parent().parent().child('answers/'+$round+'/'+$uid).isNumber()"
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

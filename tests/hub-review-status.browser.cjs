@@ -20,8 +20,8 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   let rows=await read();
   assert.equal(rows.length,74);
   const red=[];
-  const teal=['PVP','Scribble','Music'];
-  const verified=['Time','Dice Duel','Quiz','Wheel Battle','Piano','Risk','GCrown','Vault','Chat','Fate','Spy'];
+  const teal=[];
+  const verified=['Time','Dice Duel','Quiz','Wheel Battle','Piano','Risk','GCrown','Vault','Chat','Fate','Spy','PVP','Scribble','Music'];
   for(const name of verified)assert.equal(rows.find(a=>a.name===name)?.notice,'',name+' should have no maintenance badge');
   for(const name of red)assert.ok(rows.find(a=>a.name===name)?.notice.includes('수정 필요'),name);
   for(const name of teal)assert.ok(rows.find(a=>a.name===name)?.notice.includes('실전 테스트'),name);
@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   if(!await filter.isVisible())await page.locator('#fw-filter-toggle').click();
   await filter.selectOption('red');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),red.sort());
   await filter.selectOption('test');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),teal.sort());
-  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,71);
+  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,74);
   await filter.selectOption('all');assert.equal((await read()).length,74);
   const restored=[["Holdem","CHAOS HOLD'EM","holdem.html","game"],["predict","PREDICT","predict.html","game"]];
   const search=page.locator('#search');

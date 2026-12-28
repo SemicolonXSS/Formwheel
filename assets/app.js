@@ -952,8 +952,7 @@ const reviewStages={
 };
 function reviewStage(name){
   if(!Object.hasOwn(constructionWarnings,name))return "clear";
-  if(["PVP","Scribble","Music"].includes(name))return "test";
-  // 2026-12-28: twelve repaired room protocols passed production checks.
+  // 2026-12-28: remaining Firebase test notices cleared after production smoke tests.
   // Spy is a trusted-host friendly game; Chat public moderation and competitive rankings are not restored.
   return "yellow";
 }
@@ -1249,9 +1248,6 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 }
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
-  "Scribble": "라운드 확장 후 문장·그림 릴레이 실전 테스트",
-  "PVP": "온라인 모션·이펙트 및 전리품 실전 테스트",
-  "Music": "곡 저장·순위표 에뮬레이터 통과 · 운영 등록 실전 검증 대기",
 };
 
 const modeFilter = document.getElementById("modeFilter");

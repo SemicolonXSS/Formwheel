@@ -89,9 +89,9 @@ assert.equal(evalIn("Object.hasOwn(constructionWarnings,'Button')"),false,"Retir
 assert.ok(evalIn("!Array.from(formRankBuildView(now).keys()).some(url=>/\\/button(?:\\.html|\\/|$)/i.test(url))"),"Retired Button must not appear in the ranking");
 for(const [name,stage,points] of [["TWO","clear",0],
  ["Pulse","clear",0],
- ["PVP","test",-2],
- ["Scribble","test",-2],
- ["Music","test",-2],
+ ["PVP","clear",0],
+ ["Scribble","clear",0],
+ ["Music","clear",0],
  ["Check","clear",0],
  ["Whiteboard","clear",0],
  ["Paint","clear",0],
