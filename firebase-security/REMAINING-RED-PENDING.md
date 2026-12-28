@@ -1,9 +1,9 @@
 # Remaining red projects: production Rules candidate (2026-12-28)
 
-Status: **tested candidate, not published to production**. No existing data or live Rules were changed.
+Status: **approved and published** on 2026-12-28 at 14:38 KST. Reloaded Console Rules exactly match the verified full candidate SHA-256. Existing rules and user data were preserved. The only operational Rules changes are the three additive roots below.
 
 The additive fragment `remaining-red-v2.rules-fragment.json` contains only these three new roots:
-- `privateChatV2`: 128-bit capability invitation, authenticated UID membership, immutable author-validated messages and author deletion. Public chat, moderation, membership revocation and reliable server-side rate limits are not restored. The V2 page is staged separately; the legacy Chat index is unchanged.
+- `privateChatV2`: 128-bit capability invitation, authenticated UID membership, immutable author-validated messages and author deletion. Public chat, moderation, membership revocation and reliable server-side rate limits are not restored. The V2 page is the default entry after verified live private-room tests; legacy public UI is preserved at legacy.html with a separate warning.
 - `fateRoomsV2`: six-seat casual UID rooms, immutable round choices and scores derived locally; no global rankings or statistical writes. Public determinism is not trusted competitive randomness.
 - `battleClassicV2`: authenticated Classic Battle slots (1v1 and up to 4v4), immutable answers, derived scores and server-time phase/answer-window rules. Shared question answers are visible to participants; casual play only, no verified ranking.
 
@@ -18,4 +18,7 @@ Actual isolated Firebase RTDB REST emulator against the exact three-root integra
 - Classic Battle `48b5cd93060bfe9a0af17f9172595794d44e822f`.
 - Spy offline-only improvement `5b57d443495787001731117bf5413e40a12c86d0`; online warning stays.
 
-Actual two-device production gameplay and production permission checks are not yet verified. The red warning remains until operational authorization, deployment and practical verification.
+Live Rules exact copy: `live-database.rules.json` (this record is distinct from the earlier pending SYNC/PREDICT candidate). Production smoke-test outcomes are recorded separately after cleanup. Actual physical two-device gameplay is not fully verified; limitations remain visible.
+
+## Production verification (14:43 KST)
+Private Chat 13/13, Fate six rounds 32/32, Classic Battle 18/18 after calibrating server timestamp offset and REST transport latency. Initial Chat conditional create was refused because pre-members cannot read the meta; the actual nonconditional create-only write passed. Initial Battle countdown timing was refused; server-time calibrated retry passed. Four unique test-only rooms removed, six temporary anonymous identities deleted. No actual user records altered. Chat default private entry commit 3b30f980f26716dd8e518f6f56a3db17f7a3bfd3. Public Chat and trusted competitive ranking remain unavailable; Spy online remains red.

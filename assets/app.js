@@ -257,7 +257,7 @@ const projects = [
     mode:"multi",
     connection:"online",
     difficulty:"보통",
-    description:"친구들과 실시간으로 메시지를 주고받으며 현재 불러온 메시지를 기기에서 검색할 수 있습니다.",
+    description:"초대 코드를 공유해 친구들과 비공개 실시간 채팅. 기존 공개 채팅·관리자 기능은 점검 중입니다.",
     url:"https://semicolonxss.github.io/Formwheel_Chat/",
     addedAt:"2026-09-28T01:14:36Z",
     recent:false
@@ -533,7 +533,7 @@ const projects = [
     mode:"multi",
     connection:"online",
     difficulty:"보통",
-    description:"최대 6명이 매 라운드 운명을 선택하고, 이전 행동에 따라 룰렛이 바뀌는 대전 게임.",
+    description:"최대 6명이 운명을 선택하는 친선 룰렛 대전. 오프라인 연습도 가능하며 공식 순위는 갱신하지 않습니다.",
     url:"https://semicolonxss.github.io/Formwheel_Fate/",
     addedAt:"2026-09-17T00:37:08Z",
     recent:false
@@ -953,9 +953,9 @@ const reviewStages={
 function reviewStage(name){
   if(!Object.hasOwn(constructionWarnings,name))return "clear";
   if(["PVP","Scribble","Music"].includes(name))return "test";
-  // 2026-12-28: eight repaired online room protocols passed production REST smoke tests.
-  // Keep unresolved legacy permissions visibly flagged; Classic Battle remains separate.
-  if(["Battle","Chat","Fate","Spy"].includes(name))return "red";
+  // 2026-12-28: eleven repaired online room protocols passed production REST smoke tests.
+  // Spy online remains blocked; Chat public moderation and Fate/Battle competitive rankings are not restored.
+  if(["Spy"].includes(name))return "red";
   return "yellow";
 }
 function matchesReview(name,filter){
@@ -1250,9 +1250,6 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 }
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
-  "Battle": "Firebase 온라인 방 만들기·참가 및 퀴즈 목록 접근 차단",
-  "Chat": "Firebase 채팅방·사용자 목록·실시간 메시지 접근 차단",
-  "Fate": "Firebase 온라인 대전 및 전체 선택 통계 접근 차단",
   "Spy": "Firebase 온라인 방 만들기·참가 권한 차단",
   "Scribble": "라운드 확장 후 문장·그림 릴레이 실전 테스트",
   "PVP": "온라인 모션·이펙트 및 전리품 실전 테스트",
