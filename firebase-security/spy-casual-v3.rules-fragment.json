@@ -1,0 +1,56 @@
+{
+  "spyCasualV3": {
+    "$code": {
+      ".read": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && data.child('owner').val() === auth.uid",
+      ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[A-Z0-9]{6}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 14460000) || (data.child('owner').val() === auth.uid && (!newData.exists() || (newData.child('owner').val() === data.child('owner').val() && newData.child('expiresAt').val() === data.child('expiresAt').val()))))",
+      ".validate": "newData.hasChildren(['owner','expiresAt','state','views']) && newData.child('state/hostId').val() === newData.child('owner').val() && newData.child('state/players').child(newData.child('owner').val()).exists()",
+      "views": {
+        "$uid": {
+          ".read": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && auth.uid === $uid"
+        }
+      },
+      "acks": {
+        "$uid": {
+          ".read": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && auth.uid === $uid"
+        }
+      },
+      "inbox": {
+        "$uid": {
+          ".read": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && auth.uid === $uid",
+          ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && auth.uid === $uid && $code.matches(/^[A-Z0-9]{6}$/) && !data.exists() && newData.exists() && data.parent().parent().child('expiresAt').val() > now && (data.parent().parent().child('state/players').child($uid).exists() || (data.parent().parent().child('state/phase').val() === 'lobby' && newData.child('action').val() === 'join'))",
+          ".validate": "newData.hasChildren(['id','action','round']) && newData.child('id').isString() && newData.child('id').val().matches(/^[a-f0-9-]{36}$/) && newData.child('round').isNumber() && newData.child('round').val() >= 0 && newData.child('action').isString() && newData.child('action').val().matches(/^(join|start|question|answer|voting|vote|guess|forfeit|leave)$/)",
+          "id": {
+            ".validate": "newData.isString() && newData.val().length === 36"
+          },
+          "action": {
+            ".validate": "newData.isString() && newData.val().length <= 10"
+          },
+          "round": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "nickname": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "target": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "answer": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "guess": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "questionId": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

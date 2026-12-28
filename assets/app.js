@@ -458,7 +458,7 @@ const projects = [
     mode:"multi",
     connection:"online",
     difficulty:"보통",
-    description:"플레이어 중 스파이를 찾아내는 추리형 파티 게임.",
+    description:"친구와 온라인으로 단어를 추리하고 스파이를 찾는 친선 파티 게임.",
     url:"https://semicolonxss.github.io/Formwheel_Spy/",
     addedAt:"2026-09-10T11:18:07Z",
     recent:false
@@ -953,9 +953,8 @@ const reviewStages={
 function reviewStage(name){
   if(!Object.hasOwn(constructionWarnings,name))return "clear";
   if(["PVP","Scribble","Music"].includes(name))return "test";
-  // 2026-12-28: eleven repaired online room protocols passed production REST smoke tests.
-  // Spy online remains blocked; Chat public moderation and Fate/Battle competitive rankings are not restored.
-  if(["Spy"].includes(name))return "red";
+  // 2026-12-28: twelve repaired room protocols passed production checks.
+  // Spy is a trusted-host friendly game; Chat public moderation and competitive rankings are not restored.
   return "yellow";
 }
 function matchesReview(name,filter){
@@ -1250,7 +1249,6 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 }
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
-  "Spy": "Firebase 온라인 방 만들기·참가 권한 차단",
   "Scribble": "라운드 확장 후 문장·그림 릴레이 실전 테스트",
   "PVP": "온라인 모션·이펙트 및 전리품 실전 테스트",
   "Music": "곡 저장·순위표 에뮬레이터 통과 · 운영 등록 실전 검증 대기",

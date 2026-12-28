@@ -6,3 +6,5 @@ These source-controlled changes are **not a claim that production Rules were pub
 - V2 answers are UID-private until a server-validated timed reveal. Old room data is preserved, not retroactively converted. Ranking counts only new actual visits, not guessed historical activity.
 
 2026-12-28 14:38 KST: the separate three-root production publication changed the live baseline. The earlier SYNC/PREDICT proposed rules must be rebased onto the exact new operational rules in `live-database.rules.json` and revalidated before their own approval; do not publish the earlier full candidate.
+
+2026-12-28 15:56 KST: separate authorized Spy root added; the exact operating baseline is now SHA-256 `511c5a86d5849bb3e978fbeaddfc025c5f3ea7dea6da935829d33144d519df3c`. Earlier pending candidates remain unapproved and must preserve the new root.
