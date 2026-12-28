@@ -112,6 +112,7 @@ jobs:
         run: |
           node tests/hub-random-modal.browser.cjs
           node tests/hub-review-status.browser.cjs
+          node tests/root-audit-20261228.browser.cjs
           node tests/hub-fwes-audit.browser.cjs
       - name: Exercise stable delayed Hub stats, themes and Rapid navigation
         run: node tests/hub-performance.browser.cjs

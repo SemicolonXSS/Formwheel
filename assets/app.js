@@ -1834,13 +1834,19 @@ window.addEventListener("formwheel-rank-metrics-updated", refreshFormRank);
   const panel = document.getElementById("fw-filter-panel");
   if (!toggle || !panel) return;
   const mobile = window.matchMedia("(max-width:700px)");
+  const preferenceKey = "formwheel-hub-detail-filter-expanded-v1";
+  let chosen = null;
+  try { const saved=localStorage.getItem(preferenceKey);if(saved==="true"||saved==="false")chosen=saved==="true"; } catch {}
   const sync = () => {
-    panel.hidden = mobile.matches;
+    // Desktop has no expansion control, so always show the panel there.
+    panel.hidden = mobile.matches ? !(chosen ?? false) : false;
     toggle.setAttribute("aria-expanded", String(!panel.hidden));
   };
   toggle.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+    if(!mobile.matches)return;
+    chosen=panel.hidden;
+    try { localStorage.setItem(preferenceKey,String(chosen)); } catch {}
+    sync();
   });
   mobile.addEventListener?.("change", sync);
   sync();

@@ -15,28 +15,35 @@ const key=()=>PREFIX+account;
 const preview=document.getElementById('lab-preview');
 const previewStatus=document.getElementById('preview-status');
 const previewUrl='https://semicolonxss.github.io/FormLab/lab-preview.html';
-let channelId=typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+let channelId;
+try{
+ channelId=typeof globalThis.crypto?.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+}catch{
+ // Optional preview messaging namespace, not an authentication or security token.
+ channelId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+}
 try{
   channelId=sessionStorage.getItem('fw.betaLab.previewChannel')||channelId;
   sessionStorage.setItem('fw.betaLab.previewChannel',channelId);
 }catch{}
-const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fw.betaLab.'+channelId):null;
+let channel=null;
+try{if(typeof BroadcastChannel==='function')channel=new BroadcastChannel('fw.betaLab.'+channelId)}catch{/* preview remains available through hash and iframe */}
 let previewRevision=0,previewTimer;
 const knownIds=new Set(FEATURES.map(([id])=>id));
 let search='',history=[],redo=[];
 function remember(previous){history.push(previous);if(history.length>20)history.shift();redo=[];}
 function clearHistory(){history=[];redo=[];undo=null;}
 const enabledFeatures=()=>ready?Object.entries(read()).filter(([,on])=>on).map(([id])=>id):[];
-const publishSelection=()=>channel?.postMessage({type:'formwheel-beta-preview',enabled:enabledFeatures()});
+const publishSelection=()=>{try{channel?.postMessage({type:'formwheel-beta-preview',enabled:enabledFeatures()})}catch{try{channel?.close()}catch{}channel=null}};
 channel?.addEventListener('message',event=>{
   if(event.data?.type==='formlab-preview-request')publishSelection();
 });
 function updatePreview(){
   const enabled=enabledFeatures();
   const hash='#enabled='+encodeURIComponent(enabled.join(','));
+  publishSelection();
   const link=document.getElementById('lab-preview-link');
   if(link)link.href=previewUrl+hash+(channel?'&channel='+encodeURIComponent(channelId):'');
-  publishSelection();
   if(!preview)return;
   const target=previewUrl+hash;
   if(preview.getAttribute('src')!==target)preview.setAttribute('src',target);
