@@ -1,0 +1,28 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://localhost');if(!u.pathname.startsWith('/Formwheel/'))throw Error();const p=path.resolve(root,decodeURIComponent(u.pathname.slice(11)));if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error();res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.end(fs.readFileSync(p));}catch{res.writeHead(404);res.end()}});
+const mock={
+ 'firebase-app.js':"const apps=[];export const getApps=()=>apps;export function initializeApp(options,name='[DEFAULT]'){const app={options,name};apps.push(app);return app;}",
+ 'firebase-auth.js':"const listeners=new Set();const auth={currentUser:window.__fwAccountUser,authStateReady:async()=>{}};window.__fwSwitch=user=>{auth.currentUser=user;for(const fn of listeners)fn(user)};export const getAuth=()=>auth;export function onAuthStateChanged(a,fn){listeners.add(fn);fn(a.currentUser);return()=>listeners.delete(fn)}",
+ 'firebase-database.js':"export const getDatabase=()=>({});export const ref=(db,path)=>path;export async function get(path){window.__fwReads.push(path);if(path!=='formwheelV2/hubProfiles/owner-test/nickname')throw Error('wrong path');return{val:()=>window.__fwNickname}}"
+};
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/Formwheel/';const browser=await chromium.launch({executablePath:process.env.FORMWHEEL_CHROMIUM||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});try{
+ for(const width of [320,1280])for(const mode of ['guest','member']){
+  const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<700,hasTouch:width<700});
+  await ctx.addInitScript(mode=>{window.__fwAccountUser=mode==='member'?{uid:'owner-test',isAnonymous:false,get email(){throw Error('email must not be read')},get displayName(){throw Error('Google name must not be read')}}:{uid:'guest-test',isAnonymous:true};window.__fwNickname='테스트별';window.__fwReads=[]},mode);
+  await ctx.route('**/*',r=>{const url=r.request().url();if(url.startsWith(base))return r.continue();const key=url.split('/').at(-1);if(url.startsWith('https://www.gstatic.com/firebasejs/10.14.1/')&&mock[key])return r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:mock[key]});return r.abort()});
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+  await p.goto(base+'code-blocks.html?utm_source=chatgpt');await p.locator('#categories [data-category=계정]').click();
+  assert.equal(await p.locator('#palette .palette-block').count(),3);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+  await p.getByRole('button',{name:'내 로그인 확인'}).click();await p.waitForFunction(()=>!document.querySelector('#account-state').textContent.includes('확인 중'));
+  assert.match(await p.locator('#account-state').innerText(),mode==='member'?/로그인됨 · 테스트별/:/게스트/);
+  await p.locator('#examples').selectOption('account');await p.locator('#load-example').click();await p.locator('#run').click();await p.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료');
+  const lines=await p.locator('#output li').allTextContents();assert.deepEqual(lines,mode==='member'?['안녕하세요, 테스트별']:['아직 로그인이 되어 있지 않아요.']);
+  const accesses=await p.evaluate(()=>window.__fwReads);if(mode==='member'){assert.ok(accesses.length>=1);assert.ok(accesses.every(x=>x==='formwheelV2/hubProfiles/owner-test/nickname'));assert.match(await p.locator('#variables').innerText(),/테스트별/);
+   const saved=await p.evaluate(()=>localStorage.getItem('fw-code-blocks-v1'));assert.ok(!saved.includes('테스트별'));await p.evaluate(()=>window.__fwSwitch(null));await p.waitForFunction(()=>document.querySelector('#runtime-state').textContent.includes('계정이 변경'));assert.equal(await p.locator('#output li').count(),0);assert.doesNotMatch(await p.locator('#variables').innerText(),/테스트별/);assert.equal(await p.evaluate(()=>localStorage.getItem('fw-code-blocks-v1')),saved);
+  }else assert.deepEqual(accesses,[]);
+  assert.deepEqual(errors,[]);console.log('PASS '+width+'px '+mode+': account category, actual runtime branch, nickname isolation, privacy checks');await ctx.close();
+ }
+ const ctx=await browser.newContext({viewport:{width:390,height:844}});await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());const p=await ctx.newPage();p.on('dialog',d=>d.accept());await p.goto(base+'code-blocks.html?utm_source=chatgpt');await p.locator('#examples').selectOption('account');await p.locator('#load-example').click();await p.locator('#run').click();await p.waitForFunction(()=>document.querySelector('#runtime-state').textContent.includes('로그인 상태를 확인할 수 없어요.'));assert.equal(await p.locator('#output li').count(),0);await p.locator('#examples').selectOption('hello');await p.locator('#load-example').click();await p.locator('#run').click();await p.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료');assert.equal(await p.locator('#output li').count(),3);await ctx.close();console.log('PASS blocked network: account unavailable reported, ordinary block coding remains usable');
+ }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

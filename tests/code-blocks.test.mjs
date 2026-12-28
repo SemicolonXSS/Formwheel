@@ -5,7 +5,7 @@ import {projectId} from '../shared/form-rank-core.mjs';
 const b=newBlock;
 test('all block types validate and all built-in examples round-trip',()=>{
  for(const name of Object.keys(BLOCKS)){const p=blank();p.start.push(b(name));assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);}
- for(const name of ['hello','move','count','reflex','shopping','keyboard','ask']){const p=example(name);assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);}
+ for(const name of ['hello','move','count','reflex','shopping','keyboard','ask','account']){const p=example(name);assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);}
 });
 test('insert/reorder/nest/cross-stack/delete without mutating project, reject self nesting',()=>{
  const p=blank(),r=b('repeat'),a=b('print',{value:'A'}),c=b('print',{value:'B'});

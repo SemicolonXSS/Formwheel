@@ -1,8 +1,9 @@
-import {BLOCKS,LIMITS,KEYS,references,editData,updateKey,blank,newBlock,validateProject,findBlock,targetList,insertBlock,deleteBlock,patchBlock,example,createRuntime,javaScriptView} from './code-blocks-core.mjs?v=2';
+import {BLOCKS,LIMITS,KEYS,references,editData,updateKey,blank,newBlock,validateProject,findBlock,targetList,insertBlock,deleteBlock,patchBlock,example,createRuntime,javaScriptView} from './code-blocks-core.mjs?v=3';
+import {readCurrentAccount,onAccountIdentityChange} from './code-blocks-account.mjs?v=3';
 const $=id=>document.getElementById(id),KEY='fw-code-blocks-v1';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const button=(text,fn,cls)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b};
-let project=blank(),raw=null,storageAvailable=true,conflict=false,corrupt=false,stack='start',target={stack:'start',index:0},moving=null,dragging=null,activeBlock=null,history=[],category='움직임',focusedField=null;
+let project=blank(),raw=null,storageAvailable=true,conflict=false,corrupt=false,stack='start',target={stack:'start',index:0},moving=null,dragging=null,activeBlock=null,history=[],category='움직임',focusedField=null,accountTicket=0,accountLabel='로그인 확인을 누르거나 계정 블록을 실행하세요.';
 const message=text=>{$('save-state').textContent=text};
 try{raw=localStorage.getItem(KEY);if(raw!==null){try{project=validateProject(JSON.parse(raw));message('저장된 프로젝트를 복원했어요.')}catch{corrupt=true;message('기존 저장 파일을 읽을 수 없어요. 원본은 보존합니다. 새 프로젝트를 내려받거나 복구하세요.')}}else{project=example('hello');message('블록을 추가하거나 예제를 실행해 보세요.')}}catch{storageAvailable=false;project=example('hello');message('브라우저 저장소가 차단되어 있어요. 내보내기로 프로젝트를 보관하세요.')}
 function persist(){
@@ -19,8 +20,8 @@ function add(type,t=getTarget()){try{const spec=BLOCKS[type],fields={};if(spec.f
 function moveTo(id,t){try{const n=insertBlock(project,t,null,id);target={...t};commit(n);}catch(e){message(e.message)}}
 function dropSlot(t){const b=button(t.parent?'여기에 추가 +':'＋ 여기에 추가',()=>selectTarget(t),'drop');const s=getTarget();const same=s.stack===t.stack&&s.parent===t.parent&&s.branch===t.branch&&s.index===t.index;b.classList.toggle('selected',same);b.setAttribute('aria-pressed',String(same));b.dataset.index=String(t.index);b.dataset.parent=t.parent||'';b.dataset.branch=t.branch||'';b.addEventListener('dragover',e=>{if(!dragging||dragging.reference)return;e.preventDefault();e.dataTransfer.dropEffect=dragging.id?'move':'copy';b.classList.add('drag-over')});b.addEventListener('dragleave',()=>b.classList.remove('drag-over'));b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drag-over');const d=dragging;dragging=null;if(!d||d.reference)return;if(d.id)moveTo(d.id,t);else if(BLOCKS[d.type])add(d.type,t)});return b}
 function dragStart(e,d){dragging=d;try{e.dataTransfer.effectAllowed=d.id?'move':'copy';e.dataTransfer.setData('text/plain',d.id||d.type||d.reference?.name||'')}catch{}}
-const categories=['전체','이벤트','움직임','모양','제어','시간','변수','리스트','연산','판단','글자','입력','출력'];
-const catIcons={'전체':'▦','이벤트':'⚑','움직임':'↗','모양':'◉','제어':'↻','시간':'◷','변수':'x','리스트':'☷','연산':'＋','판단':'◇','글자':'Aa','입력':'↳','출력':'▤'};
+const categories=['전체','이벤트','움직임','모양','제어','시간','변수','리스트','연산','판단','글자','입력','출력','계정'];
+const catIcons={'전체':'▦','이벤트':'⚑','움직임':'↗','모양':'◉','제어':'↻','시간':'◷','변수':'x','리스트':'☷','연산':'＋','판단':'◇','글자':'Aa','입력':'↳','출력':'▤','계정':'♙'};
 function setCategory(next){category=next;renderPalette();renderData();}
 function renderPalette(){
  const cats=$('categories');cats.replaceChildren();
@@ -34,7 +35,10 @@ function referenceValue(ref,key){if(ref.kind==='lists'){if(key!=='list')throw Er
 function putReference(ref,field=focusedField){try{if(!field||!findBlock(project,field.id))throw Error('먼저 블록 입력칸을 선택하세요.');const b=findBlock(project,field.id).block;const f=BLOCKS[b.type].fields[field.key];if(!f||f.options)throw Error('값을 입력할 수 있는 칸을 선택하세요.');commit(patchBlock(project,field.id,field.key,referenceValue(ref,field.key)));message('값을 입력칸에 넣었어요.');}catch(e){message(e.message)}}
 function textField(label,value='',multi=false){const wrap=el('label','data-field',label),input=el(multi?'textarea':'input');if(multi){input.rows=3;input.maxLength=120000;}else{input.type='text';input.maxLength=240;}input.value=value;wrap.append(input);return [wrap,input];}
 function renderData(){
- syncDatalists();const root=$('data-editor');root.hidden=!['변수','리스트'].includes(category);root.replaceChildren();if(root.hidden)return;
+ syncDatalists();const root=$('data-editor');root.hidden=!['변수','리스트','계정'].includes(category);root.replaceChildren();if(root.hidden)return;
+ if(category==='계정'){const hd=el('div','data-heading');hd.append(el('strong','','Formwheel ID'),el('span','pill','읽기 전용'));root.append(hd,el('p','hint','현재 로그인한 내 계정만 사용합니다. Google 이름, 이메일, UID, 인증 토큰은 블록에 제공하지 않아요. 닉네임 미설정 시 회원, 비로그인 시 게스트로 표시됩니다.'));
+ const status=el('p','account-status',accountLabel);status.id='account-state';const check=button('내 로그인 확인',async()=>{const ticket=++accountTicket;accountLabel='확인 중…';status.textContent=accountLabel;check.disabled=true;const result=await readCurrentAccount({nickname:true});if(ticket!==accountTicket)return;accountLabel=result.state==='member'?'로그인됨 · '+(result.nicknameState==='unavailable'?'닉네임 확인 불가':result.nickname):result.state==='guest'?'게스트 · 로그인하지 않았어요.':'로그인 상태를 확인할 수 없어요.';const live=$('account-state');if(live)live.textContent=accountLabel;check.disabled=false;},'data-create primary');const links=el('div','account-links');for(const [href,label] of [['./','허브에서 로그인'],['./profile.html','내 닉네임 설정']]){const a=el('a','',label);a.href=href;links.append(a);}root.append(status,check,links);return;}
+
  const kind=category==='변수'?'variables':'lists',isList=kind==='lists',items=project[kind];
  const heading=el('div','data-heading');heading.append(el('strong','',isList?'내 리스트':'내 변수'),el('span','pill',items.length+'/'+LIMITS.data));root.append(heading);
  const [nameLabel,nameInput]=textField('이름');nameInput.maxLength=40;nameInput.placeholder=isList?'예: 장바구니':'예: 점수';nameInput.id='data-name';
@@ -71,7 +75,8 @@ function runtimeUpdate(s){const sprite=$('sprite'),st=s.stage||{};sprite.hidden=
  }
 let pendingAnswer=false;
 function requestInput(question,signal){return new Promise((resolve,reject)=>{if(pendingAnswer||signal.aborted){reject(Error('동시에 여러 질문을 할 수 없어요.'));return;}pendingAnswer=true;const form=$('answer-form'),input=$('answer');$('question').textContent=question;input.value='';form.hidden=false;form.scrollIntoView({block:'nearest'});input.focus();const cleanup=()=>{pendingAnswer=false;form.hidden=true;form.removeEventListener('submit',submit);signal.removeEventListener('abort',abort)};const submit=e=>{e.preventDefault();const value=input.value;cleanup();resolve(value)};const abort=()=>{cleanup();reject(Error('STOP'))};form.addEventListener('submit',submit);signal.addEventListener('abort',abort,{once:true});});}
-const runtime=createRuntime({onUpdate:runtimeUpdate,onClear:()=>$('output').replaceChildren(),requestInput,onLog:value=>{const log=$('output');log.append(el('li','',value));while(log.children.length>200)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;},onStatus:(status,id)=>{activeBlock=id;$('runtime-state').textContent=status;for(const c of $('workspace').querySelectorAll('[data-block-id]'))c.classList.toggle('running',c.dataset.blockId===id)}});
+const runtime=createRuntime({onUpdate:runtimeUpdate,onClear:()=>$('output').replaceChildren(),requestInput,readAccount:readCurrentAccount,onLog:value=>{const log=$('output');log.append(el('li','',value));while(log.children.length>200)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;},onStatus:(status,id)=>{activeBlock=id;$('runtime-state').textContent=status;for(const c of $('workspace').querySelectorAll('[data-block-id]'))c.classList.toggle('running',c.dataset.blockId===id)}});
+onAccountIdentityChange(()=>{accountTicket++;accountLabel='계정이 변경되었어요. 다시 확인하세요.';runtime.clearAccountData();if(category==='계정')renderData();});
 for(const key of KEYS){const option=el('option','',key==='Space'?'스페이스':key.startsWith('Arrow')?({'ArrowUp':'↑','ArrowDown':'↓','ArrowLeft':'←','ArrowRight':'→'})[key]:key);option.value=key;$('event-key').append(option);}
 $('event-key').addEventListener('change',()=>commit(updateKey(project,$('event-key').value)));
 document.addEventListener('keydown',event=>{if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement||event.target instanceof HTMLSelectElement||event.target?.isContentEditable)return;const key=event.code==='Space'?'Space':event.key.length===1?event.key.toLowerCase():event.key;if(runtime.state().active&&project.key.length&&key===project.keyCode){event.preventDefault();runtime.keyPress(key);}});

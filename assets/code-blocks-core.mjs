@@ -1,3 +1,4 @@
+import {sanitizeNickname} from './code-blocks-account.mjs?v=3';
 // Dependency-free, bounded block interpreter. User projects are data; never eval.
 export const LIMITS=Object.freeze({blocks:250,depth:8,text:240,steps:10000,wait:30000,runtime:180000,data:64,listItems:500,totalItems:3000,resultText:2000});
 const field=(label,value,options)=>({label,value,options});
@@ -53,7 +54,10 @@ export const BLOCKS=Object.freeze({
  until:{category:'제어',label:'조건이 참일 때까지 기다리기',fields:{...comparison,left:field('왼쪽','@클릭')}},
  while:{category:'제어',label:'조건이 참인 동안 반복',fields:{...comparison},branches:['body']},
  forever:{category:'제어',label:'계속 반복하기',fields:{},branches:['body']},
- stopAll:{category:'제어',label:'모든 실행 정지',fields:{}}
+ stopAll:{category:'제어',label:'모든 실행 정지',fields:{}},
+ ifLoggedIn:{category:'계정',label:'만일 로그인되어 있다면 / 아니면',fields:{},branches:['body','otherwise']},
+ loginStatus:{category:'계정',label:'로그인 여부를 변수에 저장(1/0)',fields:{name:vn('로그인')}},
+ myNickname:{category:'계정',label:'내 닉네임을 변수에 저장',fields:{name:vn('닉네임')}}
 });
 let serial=0;
 export function newBlock(type,fields={},branches={}){
@@ -124,6 +128,7 @@ export function patchBlock(project,id,name,value){const copy=validateProject(pro
 export function example(name){return validateProject(exampleRaw(name));}
 function exampleRaw(name){
  const b=newBlock;
+ if(name==='account')return {version:1,start:[b('ifLoggedIn',{}, {body:[b('myNickname',{name:'닉네임'}),b('textJoin',{name:'인사',left:'안녕하세요, ',right:'@닉네임'}),b('say',{value:'@인사'}),b('print',{value:'@인사'})],otherwise:[b('say',{value:'안녕하세요, 게스트!'}),b('print',{value:'아직 로그인이 되어 있지 않아요.'})]})],click:[]};
  if(name==='shopping')return {version:1,variables:[{name:'장바구니 수',initial:'0'},{name:'첫 번째',initial:''}],lists:[{name:'장바구니',items:['사과','우유']}],start:[b('listAdd',{list:'장바구니',value:'빵'}),b('listLength',{list:'장바구니',name:'장바구니 수'}),b('listGet',{list:'장바구니',index:'1',name:'첫 번째'}),b('print',{value:'@장바구니 수'}),b('print',{value:'@첫 번째'})],click:[]};
  if(name==='keyboard')return {version:1,keyCode:'Space',start:[b('say',{value:'스페이스 키를 눌러 보세요!'})],click:[],key:[b('move',{value:'20'}),b('turn',{value:'30'})]};
  if(name==='ask')return {version:1,variables:[{name:'답',initial:''}],start:[b('ask',{name:'답',value:'좋아하는 색은?'}),b('say',{value:'@답'}),b('print',{value:'@답'})],click:[]};
@@ -140,8 +145,8 @@ function exampleRaw(name){
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const toNumber=v=>{const n=Number(v);if(!Number.isFinite(n))throw Error('숫자 입력값을 확인하세요.');return n;};
 const defaultDelay=(ms,signal)=>new Promise((resolve,reject)=>{if(signal.aborted)return reject(Error('STOP'));const end=()=>{clearTimeout(t);signal.removeEventListener('abort',end);reject(Error('STOP'))};const t=setTimeout(()=>{signal.removeEventListener('abort',end);resolve()},ms);signal.addEventListener('abort',end,{once:true});});
-export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,random=Math.random,onUpdate=()=>{},onLog=()=>{},onClear=()=>{},onStatus=()=>{},requestInput=async()=>{throw Error('입력 기능을 사용할 수 없어요.');}}={}){
- let controller=null,project=null,busyClick=false,busyKey=false,vars=new Map(),lists=new Map(),stage={},timer=0,started=0,steps=0,runToken=0,active=false;
+export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,random=Math.random,onUpdate=()=>{},onLog=()=>{},onClear=()=>{},onStatus=()=>{},requestInput=async()=>{throw Error('입력 기능을 사용할 수 없어요.');},readAccount=async()=>({state:'unavailable',nickname:'',nicknameState:'unavailable'})}={}){
+ let controller=null,project=null,busyClick=false,busyKey=false,vars=new Map(),lists=new Map(),stage={},timer=0,started=0,steps=0,runToken=0,active=false,accountUsed=false;
  const state=()=>({active,stage:{...stage},variables:Object.fromEntries(vars),lists:Object.fromEntries([...lists].map(([k,v])=>[k,[...v]]))});
  const update=()=>onUpdate(state());
  const guard=(token)=>{if(token!==runToken||controller?.signal.aborted)throw Error('STOP');if(++steps>LIMITS.steps||clock()-started>LIMITS.runtime)throw Error('실행 한도에 도달했어요.');};
@@ -154,10 +159,14 @@ export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,ra
  const truth=v=>!(v===0||v===false||v===''||v==='0'||v==='false');
  const compute=(a,op,c)=>{a=toNumber(a);c=toNumber(c);if((op==='÷'||op==='%')&&c===0)throw Error('0으로 나눌 수 없어요.');return ({'+':()=>a+c,'-':()=>a-c,'×':()=>a*c,'÷':()=>a/c,'%':()=>a%c,'^':()=>a**c})[op]();};
  const condition=(f)=>{const a=value(f.left),b=value(f.right),na=Number(a),nb=Number(b),numeric=a!==''&&b!==''&&Number.isFinite(na)&&Number.isFinite(nb);const x=numeric?na:String(a),y=numeric?nb:String(b);switch(f.op){case '==':return x===y;case '!=':return x!==y;case '>':return x>y;case '>=':return x>=y;case '<':return x<y;case '<=':return x<=y;}};
+ async function account(nickname,token){accountUsed=true;const data=await readAccount({nickname,signal:controller.signal});guard(token);if(data?.state!=='member'&&data?.state!=='guest')throw Error('로그인 상태를 확인할 수 없어요. 인터넷 연결을 확인해 주세요.');return data;}
  async function pause(ms,token){await delay(clamp(Math.round(toNumber(ms)),0,LIMITS.wait),controller.signal);guard(token);}
  async function execute(list,token){
  for(const b of list){guard(token);onStatus('실행 중 · '+BLOCKS[b.type].label,b.id);const f=b.fields;
  switch(b.type){
+ case 'ifLoggedIn':{const a=await account(false,token);await execute(a.state==='member'?b.body:b.otherwise,token);break;}
+ case 'loginStatus':{const a=await account(false,token);store(name(f.name),Number(a.state==='member'));break;}
+ case 'myNickname':{const a=await account(true,token);if(a.state==='member'&&a.nicknameState==='unavailable')throw Error('내 닉네임을 불러오지 못했어요. 연결을 확인해 주세요.');store(name(f.name),a.state==='guest'?'게스트':sanitizeNickname(a.nickname)||'회원');break;}
  case 'print':onLog(String(value(f.value)).slice(0,LIMITS.resultText));break;
  case 'clearLog':onClear();break;
  case 'ask':{const answer=await requestInput(String(value(f.value)).slice(0,LIMITS.text),controller.signal);guard(token);store(name(f.name),String(answer??''));break;}
@@ -208,11 +217,12 @@ export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,ra
  }}
  function stop(message='실행 정지'){controller?.abort();runToken++;active=false;busyClick=busyKey=false;update();onStatus(message,null);}
  function failure(e,token){if(token!==runToken||e.message==='STOP')return;stop('오류: '+e.message);}
- async function start(raw){if(active)stop();project=validateProject(raw);controller=new AbortController();const token=++runToken;active=true;busyClick=busyKey=false;vars=new Map(project.variables.map(v=>[v.name,literal(v.initial)]));lists=new Map(project.lists.map(l=>[l.name,l.items.map(literal)]));stage={x:0,y:0,angle:0,size:100,color:'#16a085',speech:'',visible:true};timer=started=clock();steps=0;update();onStatus('실행 시작',null);
+ async function start(raw){if(active)stop();project=validateProject(raw);controller=new AbortController();const token=++runToken;active=true;busyClick=busyKey=false;accountUsed=false;vars=new Map(project.variables.map(v=>[v.name,literal(v.initial)]));lists=new Map(project.lists.map(l=>[l.name,l.items.map(literal)]));stage={x:0,y:0,angle:0,size:100,color:'#16a085',speech:'',visible:true};timer=started=clock();steps=0;update();onStatus('실행 시작',null);
  try{await execute(project.start,token);if(token!==runToken)return;if(active&&(project.key.length||project.click.length&&stage.visible))onStatus('실행 중 · 이벤트 대기',null);else stop('실행 완료');}catch(e){failure(e,token);}}
  async function click(){if(!active||busyClick||!project?.click.length||!stage.visible)return false;const token=runToken;busyClick=true;try{await execute(project.click,token);if(token===runToken&&active)onStatus('실행 중 · 오브젝트 클릭 대기',null);return true;}catch(e){failure(e,token);return false;}finally{if(token===runToken)busyClick=false;}}
  async function keyPress(key){if(!active||busyKey||!project?.key.length||key!==project.keyCode)return false;const token=runToken;busyKey=true;try{await execute(project.key,token);if(token===runToken&&active)onStatus('실행 중 · 이벤트 대기',null);return true;}catch(e){failure(e,token);return false;}finally{if(token===runToken)busyKey=false;}}
- return{start,stop,click,keyPress,state};
+ function clearAccountData(){if(!accountUsed)return false;stop('계정이 변경되어 실행 기록을 지웠어요.');vars=new Map();lists=new Map();stage={x:0,y:0,angle:0,size:100,color:'#16a085',speech:'',visible:true};accountUsed=false;onClear();update();return true;}
+ return{start,stop,click,keyPress,state,clearAccountData};
 }
 // Readable JavaScript learning view, not evaluated by this program.
 export function javaScriptView(project){
@@ -222,6 +232,9 @@ export function javaScriptView(project){
  function test(f){return v(f.left)+' '+({'==':'===','!=':'!==' }[f.op]||f.op)+' '+v(f.right);}
  function lines(list,depth){const space='  '.repeat(depth),out=[];
  for(const b of list){const f=b.fields;let s='';switch(b.type){
+ case 'ifLoggedIn':out.push(space+'if (await isLoggedIn()) {',...lines(b.body,depth+1),space+'} else {',...lines(b.otherwise,depth+1),space+'}');continue;
+ case 'loginStatus':s=n(f.name)+' = Number(await isLoggedIn());';break;
+ case 'myNickname':s=n(f.name)+' = await getMyNickname();';break;
  case 'print':s='console.log('+v(f.value)+');';break;case 'clearLog':s='console.clear();';break;case 'ask':s=n(f.name)+' = await ask('+v(f.value)+');';break;case 'clearSpeech':s='stage.say(\"\");';break;case 'point':case 'size':s='stage.'+b.type+'('+v(f.value)+');';break;case 'shift':s='stage.shift('+v(f.x)+', '+v(f.y)+');';break;case 'positionGet':s=n(f.name)+' = stage.'+f.axis+';';break;case 'center':s='stage.position(0, 0);';break;case 'say':s='stage.say('+v(f.value)+');';break;case 'move':s='stage.move('+v(f.value)+');';break;case 'turn':s='stage.turn('+v(f.value)+');';break;case 'position':s='stage.position('+v(f.x)+', '+v(f.y)+');';break;case 'show':case 'hide':s='stage.'+b.type+'();';break;case 'color':s='stage.color('+q(f.value)+');';break;
  case 'set':s=n(f.name)+' = '+v(f.value)+';';break;case 'change':s=n(f.name)+' = Number('+n(f.name)+' ?? 0) '+({'×':'*','÷':'/'}[f.op]||f.op)+' Number('+v(f.value)+');';break;case 'random':s=n(f.name)+' = randomInt('+v(f.min)+', '+v(f.max)+');';break;case 'timer':s='timer = performance.now();';break;case 'elapsed':s=n(f.name)+' = Math.round(performance.now() - timer);';break;case 'wait':s='await wait('+v(f.value)+');';break;
  case 'resetVar':s=n(f.name)+' = initialVars['+q(f.name)+'] ?? 0;';break;
@@ -251,5 +264,5 @@ export function javaScriptView(project){
  case 'if':out.push(space+'if ('+test(f)+') {',...lines(b.body,depth+1),space+'} else {',...lines(b.otherwise,depth+1),space+'}');continue;
  case 'until':s='while (!('+test(f)+')) await wait(25);';break;
  }out.push(space+s);}return out;}
- return ['// 학습용 JavaScript 표현 (stage, wait, randomInt, ask, math, sortList 등 보조 기능 필요)','const initialVars = '+q(Object.fromEntries(p.variables.map(v=>[v.name,literal(v.initial)])))+';','const vars = Object.assign(Object.create(null), initialVars);','const lists = '+q(Object.fromEntries(p.lists.map(l=>[l.name,l.items.map(literal)])))+';','let timer = performance.now();','async function whenStart() {',...lines(p.start,1),'}','async function whenClicked() {',...lines(p.click,1),'}','// 키: '+p.keyCode,'async function whenKeyPressed() {',...lines(p.key,1),'}'].join('\n');
+ return ['// 학습용 JavaScript 표현 (stage, wait, randomInt, ask, math, sortList, isLoggedIn, getMyNickname 등 보조 기능 필요)','const initialVars = '+q(Object.fromEntries(p.variables.map(v=>[v.name,literal(v.initial)])))+';','const vars = Object.assign(Object.create(null), initialVars);','const lists = '+q(Object.fromEntries(p.lists.map(l=>[l.name,l.items.map(literal)])))+';','let timer = performance.now();','async function whenStart() {',...lines(p.start,1),'}','async function whenClicked() {',...lines(p.click,1),'}','// 키: '+p.keyCode,'async function whenKeyPressed() {',...lines(p.key,1),'}'].join('\n');
 }
