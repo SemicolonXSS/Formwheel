@@ -6,6 +6,8 @@ const vn=(d='점수')=>field('변수',d),ln=(d='목록')=>field('리스트',d),n
 const comparison={left:field('왼쪽','@점수'),op:field('조건','==',['==','!=','>','>=','<','<=']),right:field('오른쪽','1')};
 export const KEYS=Object.freeze(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',...'abcdefghijklmnopqrstuvwxyz0123456789']);
 export const BLOCKS=Object.freeze({
+ sendSignal:{category:'이벤트',label:'신호 보내기',fields:{value:field('신호','시작')}},
+ switchScene:{category:'이벤트',label:'장면 전환하기',fields:{value:field('장면 이름','장면 2')}},
  print:{category:'출력',label:'출력하기',fields:{value:field('값','안녕하세요!')}},
  clearLog:{category:'출력',label:'출력 모두 지우기',fields:{}},
  ask:{category:'입력',label:'질문하고 답 저장하기',fields:{name:vn('답'),value:field('질문','이름이 무엇인가요?')}},
@@ -80,7 +82,7 @@ function validateData(input){
  const collections=lists.map(l=>{if(!l||!dataName(l.name)||names.has(l.name)||!Array.isArray(l.items)||l.items.length>LIMITS.listItems||l.items.some(v=>!valueText(v))||(total+=l.items.length)>LIMITS.totalItems)throw Error('리스트 이름 또는 항목을 확인하세요.');names.add(l.name);return{name:l.name,items:[...l.items]}});
  return {variables:data,lists:collections};
 }
-function walkBlocks(project,visit){const walk=a=>a.forEach(b=>{visit(b);for(const k of BLOCKS[b.type].branches||[])walk(b[k]);});for(const k of ['start','click','key'])walk(project[k]||[]);}
+function walkBlocks(project,visit){const walk=a=>a.forEach(b=>{visit(b);for(const k of BLOCKS[b.type].branches||[])walk(b[k]);});for(const k of ['start','click','key','signal'])walk(project[k]||[]);}
 export function references(project){const variables=new Set((project.variables||[]).map(v=>v.name)),lists=new Set((project.lists||[]).map(l=>l.name));walkBlocks(project,b=>{for(const [k,v] of Object.entries(b.fields)){if(k==='name'&&dataName(v.trim()))variables.add(v.trim());else if(k==='list'&&dataName(v.trim()))lists.add(v.trim());else if(v.startsWith('@')&&dataName(v.slice(1)))variables.add(v.slice(1));}});return {variables:[...variables],lists:[...lists]};}
 export function editData(project,kind,oldName,entry){
  const copy=validateProject(project);if(!['variables','lists'].includes(kind))throw Error('데이터 종류 오류');
@@ -102,15 +104,15 @@ export function validateProject(input){
  for(const [name,f] of Object.entries(spec.fields)){const v=b.fields?.[name];if(typeof v!=='string'||v.length>LIMITS.text||f.options&&!f.options.includes(v))throw Error('블록 입력값이 올바르지 않습니다.');out.fields[name]=v;}
  for(const branch of spec.branches||[])out[branch]=list(b[branch],depth+1);return out;
  });}
- const keyCode=input.keyCode??'Space';if(!KEYS.includes(keyCode))throw Error('키 이벤트 설정이 올바르지 않아요.');return {version:1,start:list(input.start,0),click:list(input.click,0),key:list(input.key??[],0),keyCode,...validateData(input)};
+ const keyCode=input.keyCode??'Space';if(!KEYS.includes(keyCode))throw Error('키 이벤트 설정이 올바르지 않아요.');const out={version:1,start:list(input.start,0),click:list(input.click,0),key:list(input.key??[],0),keyCode,...validateData(input)};if(input.signal!==undefined||input.signalName!==undefined){if(!dataName(input.signalName??'시작'))throw Error('신호 이름을 확인하세요.');out.signal=list(input.signal??[],0);out.signalName=input.signalName??'시작';}return out;
 }
 export function findBlock(project,id){
  function walk(a,stack,parent=null,branch=null){for(let i=0;i<a.length;i++){const b=a[i];if(b.id===id)return{block:b,list:a,index:i,stack,parent,branch};for(const k of BLOCKS[b.type].branches||[]){const r=walk(b[k],stack,b.id,k);if(r)return r;}}return null;}
- return walk(project.start,'start')||walk(project.click,'click')||walk(project.key||[],'key');
+ return walk(project.start,'start')||walk(project.click,'click')||walk(project.key||[],'key')||walk(project.signal||[],'signal');
 }
 export function targetList(project,target){
- if(!target||!['start','click','key'].includes(target.stack))throw Error('대상 스크립트 오류');
- if(!target.parent)return project[target.stack];
+ if(!target||!['start','click','key','signal'].includes(target.stack))throw Error('대상 스크립트 오류');
+ if(!target.parent){if(target.stack==='signal'){project.signal??=[];project.signalName??='시작';}return project[target.stack];}
  const p=findBlock(project,target.parent);if(!p||p.stack!==target.stack||!BLOCKS[p.block.type].branches?.includes(target.branch))throw Error('대상 블록 오류');
  return p.block[target.branch];
 }
@@ -145,7 +147,7 @@ function exampleRaw(name){
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const toNumber=v=>{const n=Number(v);if(!Number.isFinite(n))throw Error('숫자 입력값을 확인하세요.');return n;};
 const defaultDelay=(ms,signal)=>new Promise((resolve,reject)=>{if(signal.aborted)return reject(Error('STOP'));const end=()=>{clearTimeout(t);signal.removeEventListener('abort',end);reject(Error('STOP'))};const t=setTimeout(()=>{signal.removeEventListener('abort',end);resolve()},ms);signal.addEventListener('abort',end,{once:true});});
-export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,random=Math.random,onUpdate=()=>{},onLog=()=>{},onClear=()=>{},onStatus=()=>{},requestInput=async()=>{throw Error('입력 기능을 사용할 수 없어요.');},readAccount=async()=>({state:'unavailable',nickname:'',nicknameState:'unavailable'})}={}){
+export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,random=Math.random,onUpdate=()=>{},onLog=()=>{},onClear=()=>{},onStatus=()=>{},requestInput=async()=>{throw Error('입력 기능을 사용할 수 없어요.');},onSignal=()=>{},onScene=()=>{},keepAlive=false,initialStage={},readAccount=async()=>({state:'unavailable',nickname:'',nicknameState:'unavailable'})}={}){
  let controller=null,project=null,busyClick=false,busyKey=false,vars=new Map(),lists=new Map(),stage={},timer=0,started=0,steps=0,runToken=0,active=false,accountUsed=false;
  const state=()=>({active,stage:{...stage},variables:Object.fromEntries(vars),lists:Object.fromEntries([...lists].map(([k,v])=>[k,[...v]]))});
  const update=()=>onUpdate(state());
@@ -167,6 +169,8 @@ export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,ra
  case 'ifLoggedIn':{const a=await account(false,token);await execute(a.state==='member'?b.body:b.otherwise,token);break;}
  case 'loginStatus':{const a=await account(false,token);store(name(f.name),Number(a.state==='member'));break;}
  case 'myNickname':{const a=await account(true,token);if(a.state==='member'&&a.nicknameState==='unavailable')throw Error('내 닉네임을 불러오지 못했어요. 연결을 확인해 주세요.');store(name(f.name),a.state==='guest'?'게스트':sanitizeNickname(a.nickname)||'회원');break;}
+ case 'sendSignal':onSignal(String(value(f.value)).slice(0,40));break;
+ case 'switchScene':onScene(String(value(f.value)).slice(0,40));break;
  case 'print':onLog(String(value(f.value)).slice(0,LIMITS.resultText));break;
  case 'clearLog':onClear();break;
  case 'ask':{const answer=await requestInput(String(value(f.value)).slice(0,LIMITS.text),controller.signal);guard(token);store(name(f.name),String(answer??''));break;}
@@ -217,12 +221,13 @@ export function createRuntime({clock=()=>performance.now(),delay=defaultDelay,ra
  }}
  function stop(message='실행 정지'){controller?.abort();runToken++;active=false;busyClick=busyKey=false;update();onStatus(message,null);}
  function failure(e,token){if(token!==runToken||e.message==='STOP')return;stop('오류: '+e.message);}
- async function start(raw){if(active)stop();project=validateProject(raw);controller=new AbortController();const token=++runToken;active=true;busyClick=busyKey=false;accountUsed=false;vars=new Map(project.variables.map(v=>[v.name,literal(v.initial)]));lists=new Map(project.lists.map(l=>[l.name,l.items.map(literal)]));stage={x:0,y:0,angle:0,size:100,color:'#16a085',speech:'',visible:true};timer=started=clock();steps=0;update();onStatus('실행 시작',null);
- try{await execute(project.start,token);if(token!==runToken)return;if(active&&(project.key.length||project.click.length&&stage.visible))onStatus('실행 중 · 이벤트 대기',null);else stop('실행 완료');}catch(e){failure(e,token);}}
+ async function start(raw){if(active)stop();project=validateProject(raw);controller=new AbortController();const token=++runToken;active=true;busyClick=busyKey=receiveBusy=false;accountUsed=false;vars=new Map(project.variables.map(v=>[v.name,literal(v.initial)]));lists=new Map(project.lists.map(l=>[l.name,l.items.map(literal)]));stage={x:0,y:0,angle:0,size:100,color:'#16a085',speech:'',visible:true,...initialStage};timer=started=clock();steps=0;update();onStatus('실행 시작',null);
+ try{await execute(project.start,token);if(token!==runToken)return;if(active&&(keepAlive||project.signal?.length||project.key.length||project.click.length&&stage.visible))onStatus('실행 중 · 이벤트 대기',null);else stop('실행 완료');}catch(e){failure(e,token);}}
  async function click(){if(!active||busyClick||!project?.click.length||!stage.visible)return false;const token=runToken;busyClick=true;try{await execute(project.click,token);if(token===runToken&&active)onStatus('실행 중 · 오브젝트 클릭 대기',null);return true;}catch(e){failure(e,token);return false;}finally{if(token===runToken)busyClick=false;}}
  async function keyPress(key){if(!active||busyKey||!project?.key.length||key!==project.keyCode)return false;const token=runToken;busyKey=true;try{await execute(project.key,token);if(token===runToken&&active)onStatus('실행 중 · 이벤트 대기',null);return true;}catch(e){failure(e,token);return false;}finally{if(token===runToken)busyKey=false;}}
+ let receiveBusy=false;async function receive(signal){if(!active||receiveBusy||!project?.signal?.length||signal!==project.signalName)return false;const token=runToken;receiveBusy=true;try{await execute(project.signal,token);return true;}catch(e){failure(e,token);return false;}finally{if(token===runToken)receiveBusy=false;}}
  function clearAccountData(){if(!accountUsed)return false;stop('계정이 변경되어 실행 기록을 지웠어요.');vars=new Map();lists=new Map();stage={x:0,y:0,angle:0,size:100,color:'#16a085',speech:'',visible:true};accountUsed=false;onClear();update();return true;}
- return{start,stop,click,keyPress,state,clearAccountData};
+ return{start,stop,click,keyPress,receive,state,clearAccountData};
 }
 // Readable JavaScript learning view, not evaluated by this program.
 export function javaScriptView(project){
@@ -235,6 +240,7 @@ export function javaScriptView(project){
  case 'ifLoggedIn':out.push(space+'if (await isLoggedIn()) {',...lines(b.body,depth+1),space+'} else {',...lines(b.otherwise,depth+1),space+'}');continue;
  case 'loginStatus':s=n(f.name)+' = Number(await isLoggedIn());';break;
  case 'myNickname':s=n(f.name)+' = await getMyNickname();';break;
+ case 'sendSignal':s='sendSignal('+v(f.value)+');';break;case 'switchScene':s='switchScene('+v(f.value)+');';break;
  case 'print':s='console.log('+v(f.value)+');';break;case 'clearLog':s='console.clear();';break;case 'ask':s=n(f.name)+' = await ask('+v(f.value)+');';break;case 'clearSpeech':s='stage.say(\"\");';break;case 'point':case 'size':s='stage.'+b.type+'('+v(f.value)+');';break;case 'shift':s='stage.shift('+v(f.x)+', '+v(f.y)+');';break;case 'positionGet':s=n(f.name)+' = stage.'+f.axis+';';break;case 'center':s='stage.position(0, 0);';break;case 'say':s='stage.say('+v(f.value)+');';break;case 'move':s='stage.move('+v(f.value)+');';break;case 'turn':s='stage.turn('+v(f.value)+');';break;case 'position':s='stage.position('+v(f.x)+', '+v(f.y)+');';break;case 'show':case 'hide':s='stage.'+b.type+'();';break;case 'color':s='stage.color('+q(f.value)+');';break;
  case 'set':s=n(f.name)+' = '+v(f.value)+';';break;case 'change':s=n(f.name)+' = Number('+n(f.name)+' ?? 0) '+({'×':'*','÷':'/'}[f.op]||f.op)+' Number('+v(f.value)+');';break;case 'random':s=n(f.name)+' = randomInt('+v(f.min)+', '+v(f.max)+');';break;case 'timer':s='timer = performance.now();';break;case 'elapsed':s=n(f.name)+' = Math.round(performance.now() - timer);';break;case 'wait':s='await wait('+v(f.value)+');';break;
  case 'resetVar':s=n(f.name)+' = initialVars['+q(f.name)+'] ?? 0;';break;
@@ -264,5 +270,5 @@ export function javaScriptView(project){
  case 'if':out.push(space+'if ('+test(f)+') {',...lines(b.body,depth+1),space+'} else {',...lines(b.otherwise,depth+1),space+'}');continue;
  case 'until':s='while (!('+test(f)+')) await wait(25);';break;
  }out.push(space+s);}return out;}
- return ['// 학습용 JavaScript 표현 (stage, wait, randomInt, ask, math, sortList, isLoggedIn, getMyNickname 등 보조 기능 필요)','const initialVars = '+q(Object.fromEntries(p.variables.map(v=>[v.name,literal(v.initial)])))+';','const vars = Object.assign(Object.create(null), initialVars);','const lists = '+q(Object.fromEntries(p.lists.map(l=>[l.name,l.items.map(literal)])))+';','let timer = performance.now();','async function whenStart() {',...lines(p.start,1),'}','async function whenClicked() {',...lines(p.click,1),'}','// 키: '+p.keyCode,'async function whenKeyPressed() {',...lines(p.key,1),'}'].join('\n');
+ return ['// 학습용 JavaScript 표현 (stage, wait, randomInt, ask, math, sortList, isLoggedIn, getMyNickname 등 보조 기능 필요)','const initialVars = '+q(Object.fromEntries(p.variables.map(v=>[v.name,literal(v.initial)])))+';','const vars = Object.assign(Object.create(null), initialVars);','const lists = '+q(Object.fromEntries(p.lists.map(l=>[l.name,l.items.map(literal)])))+';','let timer = performance.now();','async function whenStart() {',...lines(p.start,1),'}','async function whenClicked() {',...lines(p.click,1),'}','// 키: '+p.keyCode,'async function whenKeyPressed() {',...lines(p.key,1),'}',...(p.signal?['// 신호: '+q(p.signalName),'async function whenSignalReceived() {',...lines(p.signal,1),'}']:[])].join('\n');
 }

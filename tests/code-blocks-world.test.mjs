@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {blank,newBlock,validateProject,insertBlock} from '../assets/code-blocks-core.mjs';
+import {worldFrom,pack,unpack,validateWorld,sprite,createWorldRuntime,worldExample} from '../assets/code-blocks-world.mjs';
+const tick=()=>new Promise(r=>setTimeout(r,0));
+test('legacy safe roundtrip and world extension',()=>{const p=blank();assert.deepEqual(unpack(pack(p,null)),{world:null,project:p});const w=worldFrom(p);w.scenes[0].sprites.push(sprite('B'));const packed=pack(p,w);assert.deepEqual(unpack(packed).world,w);assert.throws(()=>validateWorld({scenes:[{name:'',sprites:[]}]}));});
+test('signal stack participates in edit validation',()=>{let p=insertBlock(blank(),{stack:'signal',index:0},newBlock('print'));assert.equal(p.signal.length,1);assert.equal(validateProject(p).signalName,'시작');});
+test('broadcast reaches each matching receiver FIFO and preserves local scripts',async()=>{const a=blank(),b=blank(),c=blank();a.start=[newBlock('sendSignal',{value:'go'}),newBlock('sendSignal',{value:'go'})];for(const p of [b,c]){p.signalName='go';p.signal=[newBlock('change',{name:'count',value:'1'})];}const w=worldFrom(a);w.scenes[0].sprites.push(sprite('B',b),sprite('C',c));const r=createWorldRuntime();r.start(w);await tick();assert.deepEqual(r.state().objects.map(o=>o.variables.count),[undefined,2,2]);r.stop();});
+test('scene switch cancels prior waits and starts new scene',async()=>{const w=worldExample(),r=createWorldRuntime({delay:async()=>{}});r.start(w);await tick();await r.click(0);await tick();assert.equal(r.state().scene,1);assert.match(r.state().objects[0].stage.speech,/도착/);r.stop();});
+test('inter-object signal loop bounded',async()=>{const p=blank();p.start=[newBlock('sendSignal',{value:'loop'})];p.signalName='loop';p.signal=[newBlock('sendSignal',{value:'loop'})];const r=createWorldRuntime();r.start(worldFrom(p));await tick();assert.equal(r.state().active,false);});
