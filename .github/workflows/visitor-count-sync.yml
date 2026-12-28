@@ -15,6 +15,9 @@ on:
       - scripts/private-visitor-email-index.mjs
       - scripts/sync-visitor-count.mjs
       - shared/rank-movers-core.mjs
+      - shared/rank-timeline-core.mjs
+      - scripts/sync-rank-timeline.mjs
+      - .github/workflows/visitor-count-sync.yml
       - scripts/form-rank-metadata.mjs
       - scripts/pick-book.mjs
       - assets/app.js
@@ -96,6 +99,14 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/sync-rapid-queue.mjs
+
+      - name: Archive historical public FormRank quotes
+        id: rank_timeline
+        if: ${{ success() && steps.validate_form_rank.outcome == 'success' }}
+        timeout-minutes: 2
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/sync-rank-timeline.mjs
 
       # Visitors still sync on a ranking test failure, but do not publish unverified ranks.
       - name: Report FormRank validation failure

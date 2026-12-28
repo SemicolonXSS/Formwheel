@@ -1,40 +1,49 @@
-import {compareMovers} from '../shared/rank-movers-core.mjs';
-const ENDPOINT='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/formRank.json';
-const fmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
-const timestamp=at=>fmt.format(new Date(at))+' KST';
-const signed=n=>n>0?'+'+n.toLocaleString('ko-KR'):n.toLocaleString('ko-KR');
-const dialog=document.getElementById('fw-movers-dialog'),status=document.getElementById('fw-movers-status'),body=document.getElementById('fw-movers-body'),range=document.getElementById('fw-movers-range'),metric=document.getElementById('fw-movers-metric'),reload=document.getElementById('fw-movers-refresh');
-let data=null,controller=null,expanded=false;
+import {kstDate,kstMinute,parseKstMinute,readTimelineQuote,selectTimelineQuote,timelineQuotes} from '../shared/rank-timeline-core.mjs';
+const BASE='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/publicVisitorCounts/';
+const ARCHIVE=BASE+'formRankTimelineV1/';
+const stamp=at=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(at));
+const dialog=document.getElementById('fw-movers-dialog'),status=document.getElementById('fw-movers-status'),body=document.getElementById('fw-movers-body'),input=document.getElementById('fw-timeline-at'),lookup=document.getElementById('fw-movers-refresh'),latest=document.getElementById('fw-timeline-latest'),hint=document.getElementById('fw-timeline-hint');
+let controller=null;
 function node(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
-function list(title,rows,kind){
- const section=node('section',null,'fw-movers-group');section.append(node('h3',`${title} (${rows.length})`));
- if(!rows.length){section.append(node('p','변동 없음','fw-movers-muted'));return section;}
- const ol=node('ol',null,'fw-movers-list');
- for(const row of (expanded?rows:rows.slice(0,10))){const li=node('li',null,'fw-movers-row');const a=node('a',row.name);a.href=row.url;a.target='_blank';a.rel='noopener';
-  const ranks=node('span',`${row.previousRank}위 → ${row.rank}위`,'fw-movers-muted');const d=metric.value==='score'?row.scoreChange:row.rankChange;
-  const delta=node('strong',`${kind==='up'?'▲':'▼'} ${signed(d)}${metric.value==='score'?'점':'칸'}`,kind==='up'?'fw-movers-up':'fw-movers-down');
-  const extra=node('small',metric.value==='score'?`${row.previousScore} → ${row.score}점`:`${row.previousScore} → ${row.score}점 (${signed(row.scoreChange)})`,'fw-movers-muted');li.append(a,delta,ranks,extra);ol.append(li);
- }
- section.append(ol);return section;
+const fetchJson=async(url,signal)=>{const r=await fetch(url,{cache:'no-store',credentials:'omit',signal});if(!r.ok)throw Error('unavailable');return r.json()};
+function render(quote,requested){
+ body.replaceChildren();
+ if(!quote){status.textContent='선택한 날짜와 시간 이전에 저장된 순위가 없어요. 다른 시간을 선택해 주세요.';return;}
+ status.textContent='실제 집계: '+stamp(quote.at)+' KST · '+quote.rows.length+'개 프로젝트'+(requested>quote.at?' · 선택 시각 이전 마지막 기록':'');
+ const table=node('table',null,'fw-timeline-table'),head=node('thead'),tr=node('tr');
+ for(const label of ['순위','프로젝트','FormRank 점수']){const th=node('th',label);th.scope='col';tr.append(th)}
+ head.append(tr);table.append(head);const tbody=node('tbody');
+ for(const r of quote.rows){const row=node('tr');row.append(node('td',r.rank+'위'),node('td',r.name),node('td',r.score.toLocaleString('ko-KR',{maximumFractionDigits:2})+'점'));tbody.append(row)}
+ table.append(tbody);body.append(table);
 }
-function render(){
- body.replaceChildren();if(!data){status.textContent='집계 기록 불러오는 중…';return;}
- const result=compareMovers(data,range.value);
- if(result.status==='unavailable'){status.textContent='최신 공식 FormRank 집계를 확인하지 못했어요. 새로고침해 주세요.';return;}
- if(result.status==='pending'){status.textContent='이 비교 구간의 실제 이전 기록이 아직 충분하지 않아요. 다음 서버 집계부터 확인할 수 있어요.';return;}
- status.textContent=`${timestamp(result.baselineAt)} → ${timestamp(result.currentAt)} · ${result.source==='reconstructed'?'전날 신호를 현재 카탈로그로 재계산한 비교':'실제 저장된 공식 집계 비교'}`;
- const summary=node('p',`비교 ${result.compared}개 · 상승 ${result.up.length} · 하락 ${result.down.length} · 유지 ${result.flat.length}`,'fw-movers-summary');body.append(summary);
- const grid=node('div',null,'fw-movers-grid');const asc=metric.value==='score'?result.scoreUp:result.up,desc=metric.value==='score'?result.scoreDown:result.down;
- grid.append(list(metric.value==='score'?'📈 점수 상승':'📈 순위 급등',asc,'up'),list(metric.value==='score'?'📉 점수 하락':'📉 순위 급락',desc,'down'));body.append(grid);
- if(result.newEntries.length)body.append(node('p','비교 제외 (이전 기록 없음): '+result.newEntries.map(r=>`${r.name} ${r.rank}위`).join(', '),'fw-movers-muted'));
- if(result.missing.length)body.append(node('p',`이전 기록에만 존재한 ${result.missing.length}개는 하락으로 계산하지 않았어요.`,'fw-movers-muted'));
- if(!expanded&&(asc.length>10||desc.length>10)){const more=node('button','전체 상승·하락 보기','fw-movers-more');more.type='button';more.addEventListener('click',()=>{expanded=true;render()});body.append(more);}
+async function load(useLatest=false){
+ controller?.abort();const active=new AbortController();controller=active;
+ const now=Date.now();input.max=kstMinute(now);
+ const minute=parseKstMinute(input.value);
+ const at=useLatest?now:minute==null||minute>now?null:Math.min(now,minute+59999);
+ body.replaceChildren();
+ if(at==null||at>now){lookup.disabled=latest.disabled=false;status.textContent='현재 시각 이전의 올바른 날짜와 시간을 선택해 주세요.';return}
+ const timer=setTimeout(()=>active.abort(),10000);lookup.disabled=latest.disabled=true;status.textContent='실제 순위 기록 불러오는 중…';
+ try{
+  const query=new URLSearchParams({orderBy:'"$key"',endAt:JSON.stringify(String(at)),limitToLast:'1'});
+  const [history,meta]=await Promise.allSettled([fetchJson(ARCHIVE+'days/'+kstDate(at)+'.json?'+query,active.signal),fetchJson(ARCHIVE+'meta.json',active.signal)]);
+  if(controller!==active)return;
+  if(meta.status==='fulfilled'&&Number.isSafeInteger(meta.value?.firstAt))hint.textContent='기록 시작: '+stamp(meta.value.firstAt)+' KST · 약 5분마다 실제 집계 저장 (서버 지연 가능)';
+  let quote=history.status==='fulfilled'?selectTimelineQuote(history.value,at):null;
+  // In-flight archive delay: also consult already-public actual current/recent/start records,
+  // never market.prior (which is a reconstructed quote).
+  let publicError=false;
+  if(!quote||useLatest){
+   try{const live=await fetchJson(BASE+'formRank.json',active.signal);const candidate=selectTimelineQuote(Object.fromEntries(timelineQuotes(live).map(q=>[String(q.at),q])),at);if(candidate&&(!quote||candidate.at>quote.at))quote=candidate;}
+   catch{publicError=true;}
+  }
+  if(controller!==active)return;
+  if(!quote&&history.status==='rejected'){status.textContent='순위 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';return;}
+  if(!quote&&publicError&&useLatest){status.textContent='최신 순위 기록을 불러오지 못했어요.';return;}
+  if(useLatest&&quote)input.value=kstMinute(quote.at);
+  render(quote,at);
+ }catch{if(controller===active)status.textContent='순위 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';}
+ finally{clearTimeout(timer);if(controller===active)lookup.disabled=latest.disabled=false;}
 }
-async function load(){
- controller?.abort();controller=new AbortController();const active=controller;const timer=setTimeout(()=>active.abort(),8000);reload.disabled=true;data=null;render();
- try{const response=await fetch(ENDPOINT,{cache:'no-store',credentials:'omit',signal:active.signal});if(!response.ok)throw Error('unavailable');const next=await response.json();if(controller!==active)return;data=next;render();}
- catch{if(controller===active){status.textContent='공식 집계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';body.replaceChildren();}}
- finally{clearTimeout(timer);if(controller===active)reload.disabled=false;}
-}
-range.addEventListener('change',()=>{expanded=false;render()});metric.addEventListener('change',()=>{expanded=false;render()});reload.addEventListener('click',load);dialog.addEventListener('close',()=>{controller?.abort();controller=null;reload.disabled=false;});
-export async function openRankMovers(){expanded=false;await load();}
+lookup.addEventListener('click',()=>load());latest.addEventListener('click',()=>load(true));input.addEventListener('change',()=>load());dialog.addEventListener('close',()=>{controller?.abort();controller=null;lookup.disabled=latest.disabled=false});
+export async function openRankMovers(){input.value=kstMinute(Date.now());await load(true)}

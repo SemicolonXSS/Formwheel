@@ -435,6 +435,18 @@
           "countryCount": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 676 && newData.val() % 1 === 0 && newData.val() * 5 <= newData.parent().child('total').val()"
           }
+        },
+        "formRankTimelineV1": {
+          ".read": false,
+          ".write": false,
+          "meta": {
+            ".read": true
+          },
+          "days": {
+            "$date": {
+              ".read": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && query.orderByKey == true && query.limitToLast == 1 && query.endAt != null"
+            }
+          }
         }
       },
       "social": {

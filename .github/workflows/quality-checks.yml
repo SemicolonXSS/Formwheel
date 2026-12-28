@@ -45,7 +45,7 @@ jobs:
         run: |
           node scripts/project-stay.test.mjs
           node scripts/form-rank.test.mjs
-          node --test tests/rank-market.test.mjs tests/rank-movers.test.mjs tests/predict-ranked.test.mjs tests/predict-practice.test.mjs tests/notice-response.test.mjs
+          node --test tests/rank-market.test.mjs tests/rank-movers.test.mjs tests/rank-timeline.test.mjs tests/predict-ranked.test.mjs tests/predict-practice.test.mjs tests/notice-response.test.mjs
       - name: Validate database rules JSON syntax
         run: node -e "const fs=require('node:fs'),config=JSON.parse(fs.readFileSync('firebase.json','utf8')); JSON.parse(fs.readFileSync(config.database.rules,'utf8')); console.log('PASS configured rules JSON parse')"
       - name: Localization and account theme regression tests
@@ -105,7 +105,7 @@ jobs:
         run: node tests/genesis-card.browser.cjs
       - name: Exercise FormRank popup, touch and card navigation
         run: node scripts/form-rank-popup.browser.cjs
-      - name: Exercise FormRank rank-movers dialog at 320, 390 and 1280 pixels
+      - name: Exercise FormRank timeline dialog at 320, 390 and 1280 pixels
         run: node tests/rank-movers.browser.cjs
       - name: Exercise PREDICT official leaderboard isolated account and ranking UI
         run: node tests/predict-leaderboard.browser.cjs
