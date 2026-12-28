@@ -1,0 +1,282 @@
+{
+  "privateChatV2": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        "meta": {
+          ".read": "auth != null && $room.matches(/^[a-f0-9]{32}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('privateChatV2/rooms').child($room).child('members').child(auth.uid).exists()",
+          ".write": "auth != null && $room.matches(/^[a-f0-9]{32}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && !data.exists() && newData.exists() && newData.child('owner').val() == auth.uid",
+          ".validate": "newData.hasChildren(['owner','name','createdAt'])",
+          "owner": {
+            ".validate": "newData.val() == auth.uid"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+          },
+          "createdAt": {
+            ".validate": "newData.val() == now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "members": {
+          "$uid": {
+            ".read": "auth != null && $room.matches(/^[a-f0-9]{32}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('privateChatV2/rooms').child($room).child('members').child(auth.uid).exists()",
+            ".write": "auth != null && $room.matches(/^[a-f0-9]{32}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && auth.uid == $uid && root.child('privateChatV2/rooms').child($room).child('meta').exists() && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['nickname','joinedAt'])",
+            "nickname": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12"
+            },
+            "joinedAt": {
+              ".validate": "newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "messages": {
+          ".read": "auth != null && $room.matches(/^[a-f0-9]{32}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('privateChatV2/rooms').child($room).child('members').child(auth.uid).exists() && query.orderByChild == 'createdAt' && query.limitToLast != null && query.limitToLast <= 100",
+          ".indexOn": [
+            "createdAt"
+          ],
+          "$message": {
+            ".write": "auth != null && $room.matches(/^[a-f0-9]{32}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('privateChatV2/rooms').child($room).child('members').child(auth.uid).exists() && ((!data.exists() && newData.exists() && newData.child('uid').val() == auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid))",
+            ".validate": "newData.hasChildren(['uid','nickname','text','createdAt'])",
+            "uid": {
+              ".validate": "newData.val() == auth.uid"
+            },
+            "nickname": {
+              ".validate": "newData.val() == root.child('privateChatV2/rooms').child($room).child('members').child(auth.uid).child('nickname').val()"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000"
+            },
+            "createdAt": {
+              ".validate": "newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "fateRoomsV2": {
+    "$code": {
+      ".read": "auth != null && $code.matches(/^[0-9]{4}$/) && !root.child(\"formwheelV2/bans\").child(auth.uid).exists() && (!data.exists() || data.child(\"meta/status\").val() === \"lobby\" || (root.child(\"fateRoomsV2\").child($code).child(\"slots/s0\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s1\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s2\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s3\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s4\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s5\").child(\"uid\").val() === auth.uid))",
+      ".write": "auth != null && $code.matches(/^[0-9]{4}$/) && !root.child(\"formwheelV2/bans\").child(auth.uid).exists() && !data.exists() && newData.exists() && newData.child(\"meta/host\").val() === auth.uid && newData.child(\"meta/status\").val() === \"lobby\" && newData.child(\"meta/round\").val() === 0 && newData.child(\"meta/createdAt\").val() === now && newData.child(\"slots/s0/uid\").val() === auth.uid && !newData.child(\"choices\").exists() && !newData.child(\"slots/s1\").exists() && !newData.child(\"slots/s2\").exists() && !newData.child(\"slots/s3\").exists() && !newData.child(\"slots/s4\").exists() && !newData.child(\"slots/s5\").exists()",
+      ".validate": "newData.hasChildren([\"meta\",\"slots\"])",
+      "meta": {
+        ".write": "auth != null && $code.matches(/^[0-9]{4}$/) && !root.child(\"formwheelV2/bans\").child(auth.uid).exists() && data.exists() && newData.exists() && data.child(\"host\").val() === auth.uid && newData.child(\"host\").val() === data.child(\"host\").val() && newData.child(\"createdAt\").val() === data.child(\"createdAt\").val() && ((data.child(\"status\").val() === \"lobby\" && newData.child(\"status\").val() === \"playing\" && newData.child(\"round\").val() === 1) || (data.child(\"status\").val() === \"playing\" && (!root.child(\"fateRoomsV2\").child($code).child(\"slots/s0\").exists() || root.child(\"fateRoomsV2\").child($code).child(\"choices\").child(data.child(\"round\").val()+\"\").child(root.child(\"fateRoomsV2\").child($code).child(\"slots/s0\").child(\"uid\").val()).exists()) && (!root.child(\"fateRoomsV2\").child($code).child(\"slots/s1\").exists() || root.child(\"fateRoomsV2\").child($code).child(\"choices\").child(data.child(\"round\").val()+\"\").child(root.child(\"fateRoomsV2\").child($code).child(\"slots/s1\").child(\"uid\").val()).exists()) && (!root.child(\"fateRoomsV2\").child($code).child(\"slots/s2\").exists() || root.child(\"fateRoomsV2\").child($code).child(\"choices\").child(data.child(\"round\").val()+\"\").child(root.child(\"fateRoomsV2\").child($code).child(\"slots/s2\").child(\"uid\").val()).exists()) && (!root.child(\"fateRoomsV2\").child($code).child(\"slots/s3\").exists() || root.child(\"fateRoomsV2\").child($code).child(\"choices\").child(data.child(\"round\").val()+\"\").child(root.child(\"fateRoomsV2\").child($code).child(\"slots/s3\").child(\"uid\").val()).exists()) && (!root.child(\"fateRoomsV2\").child($code).child(\"slots/s4\").exists() || root.child(\"fateRoomsV2\").child($code).child(\"choices\").child(data.child(\"round\").val()+\"\").child(root.child(\"fateRoomsV2\").child($code).child(\"slots/s4\").child(\"uid\").val()).exists()) && (!root.child(\"fateRoomsV2\").child($code).child(\"slots/s5\").exists() || root.child(\"fateRoomsV2\").child($code).child(\"choices\").child(data.child(\"round\").val()+\"\").child(root.child(\"fateRoomsV2\").child($code).child(\"slots/s5\").child(\"uid\").val()).exists()) && ((data.child(\"round\").val() < 6 && newData.child(\"status\").val() === \"playing\" && newData.child(\"round\").val() === data.child(\"round\").val()+1) || (data.child(\"round\").val() === 6 && newData.child(\"status\").val() === \"result\" && newData.child(\"round\").val() === 6))))",
+        ".validate": "newData.hasChildren([\"host\",\"status\",\"round\",\"createdAt\"])",
+        "host": {
+          ".validate": "newData.isString()"
+        },
+        "status": {
+          ".validate": "newData.val() === \"lobby\" || newData.val() === \"playing\" || newData.val() === \"result\""
+        },
+        "round": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6 && newData.val() % 1 === 0"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "slots": {
+        "$slot": {
+          ".write": "auth != null && $code.matches(/^[0-9]{4}$/) && !root.child(\"formwheelV2/bans\").child(auth.uid).exists() && $slot.matches(/^s[1-5]$/) && root.child(\"fateRoomsV2\").child($code).child(\"meta/status\").val() === \"lobby\" && !data.exists() && newData.exists() && newData.child(\"uid\").val() === auth.uid && !(root.child(\"fateRoomsV2\").child($code).child(\"slots/s0\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s1\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s2\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s3\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s4\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s5\").child(\"uid\").val() === auth.uid)",
+          ".validate": "$slot.matches(/^s[0-5]$/) && newData.hasChildren([\"uid\",\"name\"])",
+          "uid": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "choices": {
+        "$round": {
+          "$uid": {
+            ".write": "auth != null && $code.matches(/^[0-9]{4}$/) && !root.child(\"formwheelV2/bans\").child(auth.uid).exists() && $round.matches(/^[1-6]$/) && auth.uid === $uid && (root.child(\"fateRoomsV2\").child($code).child(\"slots/s0\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s1\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s2\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s3\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s4\").child(\"uid\").val() === auth.uid || root.child(\"fateRoomsV2\").child($code).child(\"slots/s5\").child(\"uid\").val() === auth.uid) && root.child(\"fateRoomsV2\").child($code).child(\"meta/status\").val() === \"playing\" && root.child(\"fateRoomsV2\").child($code).child(\"meta/round\").val()+\"\" === $round && !data.exists() && newData.exists()",
+            ".validate": "newData.val() === \"safe\" || newData.val() === \"greed\" || newData.val() === \"chaos\" || newData.val() === \"revenge\""
+          }
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    }
+  },
+  "battleClassicV2": {
+    "$code": {
+      ".read": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && (!data.exists() || data.child('state/phase').val() === 'waiting' || (root.child('battleClassicV2').child($code).child('players/a0/uid').val() === auth.uid || root.child('battleClassicV2').child($code).child('players/a1/uid').val() === auth.uid || root.child('battleClassicV2').child($code).child('players/a2/uid').val() === auth.uid || root.child('battleClassicV2').child($code).child('players/a3/uid').val() === auth.uid || root.child('battleClassicV2').child($code).child('players/b0/uid').val() === auth.uid || root.child('battleClassicV2').child($code).child('players/b1/uid').val() === auth.uid || root.child('battleClassicV2').child($code).child('players/b2/uid').val() === auth.uid || root.child('battleClassicV2').child($code).child('players/b3/uid').val() === auth.uid))",
+      ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && ((!data.exists() && newData.exists() && newData.child('meta/hostUid').val() === auth.uid && newData.child('players/a0/uid').val() === auth.uid && newData.child('state/phase').val() === 'waiting' && newData.child('players/a0/joinedAt').val() === now && newData.child('players/a0/lastSeenAt').val() === now && newData.child('players/a0/connected').val() === true && !newData.child('players/a0/answers').exists() && !newData.child('players/a0/left').exists() && !newData.child('players/a0/leftAt').exists() && !newData.child('players/a1').exists() && !newData.child('players/a2').exists() && !newData.child('players/a3').exists() && !newData.child('players/b0').exists() && !newData.child('players/b1').exists() && !newData.child('players/b2').exists() && !newData.child('players/b3').exists()) || (data.exists() && !newData.exists() && data.child('meta/hostUid').val() === auth.uid && data.child('state/phase').val() === 'waiting'))",
+      ".validate": "newData.hasChildren(['meta','state','players']) && newData.child('players/a0/uid').val() === newData.child('meta/hostUid').val()",
+      "meta": {
+        ".validate": "newData.hasChildren(['hostId','hostUid','hostName','mode','teamSize','timeLimit','quizId','questionCount','questions']) && ((newData.child('mode').val() === '1v1' && newData.child('teamSize').val() === 1) || (newData.child('mode').val() === 'team' && newData.child('teamSize').val() >= 2)) && (newData.child('questionCount').val() <= 0 || newData.child('questions/0').exists()) && (newData.child('questionCount').val() <= 1 || newData.child('questions/1').exists()) && (newData.child('questionCount').val() <= 2 || newData.child('questions/2').exists()) && (newData.child('questionCount').val() <= 3 || newData.child('questions/3').exists()) && (newData.child('questionCount').val() <= 4 || newData.child('questions/4').exists()) && (newData.child('questionCount').val() <= 5 || newData.child('questions/5').exists()) && (newData.child('questionCount').val() <= 6 || newData.child('questions/6').exists()) && (newData.child('questionCount').val() <= 7 || newData.child('questions/7').exists()) && (newData.child('questionCount').val() <= 8 || newData.child('questions/8').exists()) && (newData.child('questionCount').val() <= 9 || newData.child('questions/9').exists()) && (newData.child('questionCount').val() <= 10 || newData.child('questions/10').exists()) && (newData.child('questionCount').val() <= 11 || newData.child('questions/11').exists()) && (newData.child('questionCount').val() <= 12 || newData.child('questions/12').exists()) && (newData.child('questionCount').val() <= 13 || newData.child('questions/13').exists()) && (newData.child('questionCount').val() <= 14 || newData.child('questions/14').exists()) && (newData.child('questionCount').val() <= 15 || newData.child('questions/15').exists()) && (newData.child('questionCount').val() <= 16 || newData.child('questions/16').exists()) && (newData.child('questionCount').val() <= 17 || newData.child('questions/17').exists()) && (newData.child('questionCount').val() <= 18 || newData.child('questions/18').exists()) && (newData.child('questionCount').val() <= 19 || newData.child('questions/19').exists()) && (newData.child('questionCount').val() <= 20 || newData.child('questions/20').exists()) && (newData.child('questionCount').val() <= 21 || newData.child('questions/21').exists()) && (newData.child('questionCount').val() <= 22 || newData.child('questions/22').exists()) && (newData.child('questionCount').val() <= 23 || newData.child('questions/23').exists()) && (newData.child('questionCount').val() <= 24 || newData.child('questions/24').exists()) && (newData.child('questionCount').val() <= 25 || newData.child('questions/25').exists()) && (newData.child('questionCount').val() <= 26 || newData.child('questions/26').exists()) && (newData.child('questionCount').val() <= 27 || newData.child('questions/27').exists()) && (newData.child('questionCount').val() <= 28 || newData.child('questions/28').exists()) && (newData.child('questionCount').val() <= 29 || newData.child('questions/29').exists())",
+        "hostId": {
+          ".validate": "newData.val() === 'a0'"
+        },
+        "hostUid": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+        },
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+        },
+        "mode": {
+          ".validate": "newData.val() === '1v1' || newData.val() === 'team'"
+        },
+        "teamSize": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4 && newData.val() % 1 === 0"
+        },
+        "timeLimit": {
+          ".validate": "newData.val() === 10 || newData.val() === 15 || newData.val() === 20 || newData.val() === 30"
+        },
+        "quizId": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+        },
+        "questionCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30 && newData.val() % 1 === 0"
+        },
+        "questions": {
+          ".validate": "newData.hasChild('0')",
+          "$q": {
+            ".validate": "newData.hasChildren(['text','choices','correct']) && (($q === '0' && 0 < newData.parent().parent().child('questionCount').val()) || ($q === '1' && 1 < newData.parent().parent().child('questionCount').val()) || ($q === '2' && 2 < newData.parent().parent().child('questionCount').val()) || ($q === '3' && 3 < newData.parent().parent().child('questionCount').val()) || ($q === '4' && 4 < newData.parent().parent().child('questionCount').val()) || ($q === '5' && 5 < newData.parent().parent().child('questionCount').val()) || ($q === '6' && 6 < newData.parent().parent().child('questionCount').val()) || ($q === '7' && 7 < newData.parent().parent().child('questionCount').val()) || ($q === '8' && 8 < newData.parent().parent().child('questionCount').val()) || ($q === '9' && 9 < newData.parent().parent().child('questionCount').val()) || ($q === '10' && 10 < newData.parent().parent().child('questionCount').val()) || ($q === '11' && 11 < newData.parent().parent().child('questionCount').val()) || ($q === '12' && 12 < newData.parent().parent().child('questionCount').val()) || ($q === '13' && 13 < newData.parent().parent().child('questionCount').val()) || ($q === '14' && 14 < newData.parent().parent().child('questionCount').val()) || ($q === '15' && 15 < newData.parent().parent().child('questionCount').val()) || ($q === '16' && 16 < newData.parent().parent().child('questionCount').val()) || ($q === '17' && 17 < newData.parent().parent().child('questionCount').val()) || ($q === '18' && 18 < newData.parent().parent().child('questionCount').val()) || ($q === '19' && 19 < newData.parent().parent().child('questionCount').val()) || ($q === '20' && 20 < newData.parent().parent().child('questionCount').val()) || ($q === '21' && 21 < newData.parent().parent().child('questionCount').val()) || ($q === '22' && 22 < newData.parent().parent().child('questionCount').val()) || ($q === '23' && 23 < newData.parent().parent().child('questionCount').val()) || ($q === '24' && 24 < newData.parent().parent().child('questionCount').val()) || ($q === '25' && 25 < newData.parent().parent().child('questionCount').val()) || ($q === '26' && 26 < newData.parent().parent().child('questionCount').val()) || ($q === '27' && 27 < newData.parent().parent().child('questionCount').val()) || ($q === '28' && 28 < newData.parent().parent().child('questionCount').val()) || ($q === '29' && 29 < newData.parent().parent().child('questionCount').val()))",
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000"
+            },
+            "choices": {
+              ".validate": "newData.hasChildren(['0','1','2','3'])",
+              "0": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+              },
+              "1": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+              },
+              "2": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+              },
+              "3": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+              },
+              "$other": {
+                ".validate": "false"
+              }
+            },
+            "correct": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && newData.val() % 1 === 0"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      },
+      "state": {
+        ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && root.child('battleClassicV2').child($code).child('meta/hostUid').val() === auth.uid && data.exists() && newData.exists() && newData.child('updatedAt').val() === now && ((data.child('phase').val() === 'waiting' && newData.child('phase').val() === 'countdown' && root.child('battleClassicV2').child($code).child('players/a0').exists() && root.child('battleClassicV2').child($code).child('players/b0').exists() && newData.child('round').val() === 0 && newData.child('countdownEndsAt').val() >= now + 1500 && newData.child('countdownEndsAt').val() <= now + 4500) || (data.child('phase').val() === 'countdown' && newData.child('phase').val() === 'playing' && now >= data.child('countdownEndsAt').val() - 500 && newData.child('round').val() === data.child('round').val() && newData.child('countdownEndsAt').val() === data.child('countdownEndsAt').val() && newData.child('roundStartedAt').val() >= now + -1500 && newData.child('roundStartedAt').val() <= now + 1500 && newData.child('roundEndsAt').val() === newData.child('roundStartedAt').val() + root.child('battleClassicV2').child($code).child('meta/timeLimit').val()*1000) || (data.child('phase').val() === 'playing' && newData.child('phase').val() === 'result' && newData.child('round').val() === data.child('round').val() && ((!root.child('battleClassicV2').child($code).child('players/a0').exists() || root.child('battleClassicV2').child($code).child('players/a0/answers').child(data.child('round').val()+'').exists()) && (!root.child('battleClassicV2').child($code).child('players/a1').exists() || root.child('battleClassicV2').child($code).child('players/a1/answers').child(data.child('round').val()+'').exists()) && (!root.child('battleClassicV2').child($code).child('players/a2').exists() || root.child('battleClassicV2').child($code).child('players/a2/answers').child(data.child('round').val()+'').exists()) && (!root.child('battleClassicV2').child($code).child('players/a3').exists() || root.child('battleClassicV2').child($code).child('players/a3/answers').child(data.child('round').val()+'').exists()) && (!root.child('battleClassicV2').child($code).child('players/b0').exists() || root.child('battleClassicV2').child($code).child('players/b0/answers').child(data.child('round').val()+'').exists()) && (!root.child('battleClassicV2').child($code).child('players/b1').exists() || root.child('battleClassicV2').child($code).child('players/b1/answers').child(data.child('round').val()+'').exists()) && (!root.child('battleClassicV2').child($code).child('players/b2').exists() || root.child('battleClassicV2').child($code).child('players/b2/answers').child(data.child('round').val()+'').exists()) && (!root.child('battleClassicV2').child($code).child('players/b3').exists() || root.child('battleClassicV2').child($code).child('players/b3/answers').child(data.child('round').val()+'').exists()) || now >= data.child('roundEndsAt').val()) && newData.child('roundStartedAt').val() === data.child('roundStartedAt').val() && newData.child('roundEndsAt').val() === data.child('roundEndsAt').val() && newData.child('resultEndsAt').val() >= now + 700 && newData.child('resultEndsAt').val() <= now + 3700) || (data.child('phase').val() === 'result' && newData.child('phase').val() === 'countdown' && now >= data.child('resultEndsAt').val() - 500 && newData.child('round').val() === data.child('round').val()+1 && newData.child('round').val() < root.child('battleClassicV2').child($code).child('meta/questionCount').val() && newData.child('countdownEndsAt').val() >= now + 1500 && newData.child('countdownEndsAt').val() <= now + 4500) || (data.child('phase').val() === 'result' && newData.child('phase').val() === 'finished' && now >= data.child('resultEndsAt').val() - 500 && newData.child('round').val() === data.child('round').val() && data.child('round').val() === root.child('battleClassicV2').child($code).child('meta/questionCount').val()-1 && newData.child('finishedAt').val() === now))",
+        ".validate": "newData.hasChildren(['phase','round','updatedAt']) && ((newData.child('phase').val() === 'waiting' && newData.child('round').val() === -1) || (newData.child('phase').val() !== 'waiting' && newData.child('round').val() >= 0 && newData.child('round').val() < newData.parent().child('meta/questionCount').val()))",
+        "phase": {
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'countdown' || newData.val() === 'playing' || newData.val() === 'result' || newData.val() === 'finished'"
+        },
+        "round": {
+          ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 29 && newData.val() % 1 === 0"
+        },
+        "updatedAt": {
+          ".validate": "newData.val() === now"
+        },
+        "countdownEndsAt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0"
+        },
+        "roundStartedAt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0"
+        },
+        "roundEndsAt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0"
+        },
+        "resultEndsAt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0"
+        },
+        "finishedAt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      },
+      "players": {
+        "$slot": {
+          ".validate": "newData.hasChildren(['uid','name','role','team','connected','joinedAt','lastSeenAt']) && (($slot.matches(/^[ab]0$/) && 0 < newData.parent().parent().child('meta/teamSize').val()) || ($slot.matches(/^[ab]1$/) && 1 < newData.parent().parent().child('meta/teamSize').val()) || ($slot.matches(/^[ab]2$/) && 2 < newData.parent().parent().child('meta/teamSize').val()) || ($slot.matches(/^[ab]3$/) && 3 < newData.parent().parent().child('meta/teamSize').val()))",
+          "uid": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "role": {
+            ".validate": "($slot === 'a0' && newData.val() === 'host') || ($slot !== 'a0' && newData.val() === 'player')"
+          },
+          "team": {
+            ".validate": "($slot.matches(/^a[0-3]$/) && newData.val() === 'A') || ($slot.matches(/^b[0-3]$/) && newData.val() === 'B')"
+          },
+          "connected": {
+            ".validate": "newData.isBoolean()",
+            ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && root.child('battleClassicV2').child($code).child('players').child($slot).child('uid').val() === auth.uid && newData.exists()"
+          },
+          "joinedAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0"
+          },
+          "lastSeenAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0",
+            ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && root.child('battleClassicV2').child($code).child('players').child($slot).child('uid').val() === auth.uid && newData.exists() && newData.val() === now"
+          },
+          "left": {
+            ".validate": "newData.isBoolean()",
+            ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && root.child('battleClassicV2').child($code).child('players').child($slot).child('uid').val() === auth.uid && newData.exists()"
+          },
+          "leftAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0",
+            ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && root.child('battleClassicV2').child($code).child('players').child($slot).child('uid').val() === auth.uid && newData.exists() && newData.val() === now"
+          },
+          "$other": {
+            ".validate": "false"
+          },
+          ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && $slot.matches(/^[ab][0-3]$/) && $slot !== 'a0' && !data.exists() && newData.exists() && root.child('battleClassicV2').child($code).child('state/phase').val() === 'waiting' && newData.child('uid').val() === auth.uid && root.child('battleClassicV2').child($code).child('players/a0/uid').val() !== auth.uid && root.child('battleClassicV2').child($code).child('players/a1/uid').val() !== auth.uid && root.child('battleClassicV2').child($code).child('players/a2/uid').val() !== auth.uid && root.child('battleClassicV2').child($code).child('players/a3/uid').val() !== auth.uid && root.child('battleClassicV2').child($code).child('players/b0/uid').val() !== auth.uid && root.child('battleClassicV2').child($code).child('players/b1/uid').val() !== auth.uid && root.child('battleClassicV2').child($code).child('players/b2/uid').val() !== auth.uid && root.child('battleClassicV2').child($code).child('players/b3/uid').val() !== auth.uid && newData.child('joinedAt').val() === now && newData.child('lastSeenAt').val() === now && newData.child('connected').val() === true && !newData.hasChild('answers') && !newData.hasChild('left') && !newData.hasChild('leftAt')",
+          "answers": {
+            "$r": {
+              ".write": "auth != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && $code.matches(/^[0-9]{4}$/) && root.child('battleClassicV2').child($code).child('players').child($slot).child('uid').val() === auth.uid && !data.exists() && newData.exists() && root.child('battleClassicV2').child($code).child('state/phase').val() === 'playing' && $r === root.child('battleClassicV2').child($code).child('state/round').val()+'' && now >= root.child('battleClassicV2').child($code).child('state/roundStartedAt').val() - 750 && now <= root.child('battleClassicV2').child($code).child('state/roundEndsAt').val() && newData.child('submittedAt').val() === now",
+              ".validate": "newData.hasChildren(['answer','submitted','submittedAt'])",
+              "answer": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && newData.val() % 1 === 0"
+              },
+              "submitted": {
+                ".validate": "newData.val() === true"
+              },
+              "submittedAt": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999 && newData.val() % 1 === 0"
+              },
+              "$other": {
+                ".validate": "false"
+              }
+            }
+          }
+        }
+      },
+      "$other": {
+        ".validate": "false"
+      }
+    }
+  }
+}
