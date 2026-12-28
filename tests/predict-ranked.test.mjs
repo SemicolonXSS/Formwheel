@@ -83,3 +83,19 @@ test('PREDICT can itself be traded using its published canonical catalog rank, n
  const unpublished={...quote,rows:quote.rows.filter(r=>r.id!==self.id)};
  a=apply(a,req(4,'buy',self.id,1000),unpublished);assert.equal(a.receipt.status,'rejected');
 });
+
+test('public nickname can change and reset after join, preserving stable alias, holdings and chips',()=>{
+ let a=join();a=apply(a,req(2,'buy','grid',4000));const before=structuredClone(a.ledger);
+ const rename=(seq,nickname)=>({...req(seq,'rename'),nickname});
+ for(const invalid of ['A','<script>','person@example.com','010-1234-5678','ADMIN','관리자','P-ABCDEF123456','x'.repeat(21),'   ']){
+  const bad=apply(a,rename(3,invalid));assert.equal(bad.receipt.status,'rejected',invalid);assert.deepEqual(bad.ledger,before)
+ }
+ const banned=processAccount({...a,request:rename(3,'MintPlayer')},{market:null,now,alias,banned:true});assert.equal(banned.receipt.code,'banned');
+ a=apply(a,rename(3,'Sem;Colon'),null);assert.equal(a.receipt.code,'renamed');assert.equal(a.ledger.nickname,'Sem;Colon');
+ assert.deepEqual({...a.ledger,nickname:undefined},{...before,nickname:undefined});
+ const board=buildLeaderboard({PRIVATE_UID:a},market(),now);assert.deepEqual(board.rows[0],{alias,nickname:'Sem;Colon',netCents:10000,rank:1});assert.ok(!JSON.stringify(board).includes('PRIVATE_UID'));
+ a=apply(a,rename(4,'민트 플레이어'),null);assert.equal(a.ledger.nickname,'민트 플레이어');
+ a=apply(a,rename(5,''),null);assert.equal(a.receipt.code,'renamed');assert.equal(a.ledger.nickname,undefined);assert.equal(buildLeaderboard({a},market(),now).rows[0].nickname,undefined);
+ a=apply(a,req(6,'leave'),null);assert.equal(apply(a,rename(7,'MintPlayer'),null).receipt.code,'join-required');
+ assert.equal(apply({},rename(1,'MintPlayer'),null).receipt.code,'join-required');
+});

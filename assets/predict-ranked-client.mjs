@@ -13,11 +13,11 @@ export async function createRankedClient({onIdentity,onAccount,onError}){
  },()=>onError('Google 로그인 상태를 확인하지 못했습니다.'));
  return {
   async signIn(){if(!user)await signInWithPopup(auth,new GoogleAuthProvider())},
-  async submit(kind,projectId='',stake=0){
+  async submit(kind,projectId='',stake=0,nickname){
    if(!user||auth.currentUser?.uid!==user.uid)throw Error('Google 로그인 후 이용해 주세요.');
    if(current?.request)throw Error('이전 요청이 아직 처리 중입니다.');
    const seq=(Number.isSafeInteger(current?.seq)?current.seq:0)+1;
-   await set(ref(db,RANKED_PATH+'/accounts/'+user.uid+'/request'),{seq,kind,projectId,stake,createdAt:serverTimestamp()});
+   await set(ref(db,RANKED_PATH+'/accounts/'+user.uid+'/request'),{seq,kind,projectId,stake,createdAt:serverTimestamp(),...(kind==='rename'?{nickname}:{})});
   },
   disconnect(){unsubscribe?.();authStop()}
  };

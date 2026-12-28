@@ -76,3 +76,25 @@ test('banned member cannot join/trade, but can request public opt-out',async()=>
  await assertFails(set(ref(user,path('banned','request')),request(1,'join')));
  await assertSucceeds(set(ref(user,path('banned','request')),request(1,'leave')));
 });
+
+test('nickname request only from active owner, immutable and exact schema; no direct public or ledger write',async()=>{
+ const owner=dbFor('nick-owner'),intruder=dbFor('nick-other'),guest=env.unauthenticatedContext().database(),anon=dbFor('nick-anon',{email_verified:true,firebase:{sign_in_provider:'anonymous'}});
+ const key=path('nick-owner','request'),rename=(nickname,seq=1)=>({...request(seq,'rename'),nickname});
+ await assertFails(set(ref(owner,key),rename('Sem;Colon'))); // no registration yet
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),path('nick-owner','ledger')),{active:true}));
+ for(const db of [intruder,guest,anon])await assertFails(set(ref(db,key),rename('MintPlayer')));
+ for(const name of ['Q','<html>','x@y.com','x'.repeat(21),'   '])await assertFails(set(ref(owner,key),rename(name)));
+ await assertFails(set(ref(owner,key),request(1,'rename')));
+ await assertFails(set(ref(owner,key),{...request(1,'buy','grid',100),nickname:'MintPlayer'}));
+ await assertFails(set(ref(owner,key),{...rename('MintPlayer'),stake:1}));
+ await assertFails(set(ref(owner,key),{...rename('MintPlayer'),cash:99999}));
+ await assertFails(set(ref(owner,key),rename('MintPlayer',2)));
+ await assertSucceeds(set(ref(owner,key),rename('Sem;Colon')));
+ await assertFails(set(ref(owner,key),rename('민트 플레이어')));
+ await assertFails(set(ref(owner,path('nick-owner','ledger/nickname')),'Fake'));
+ await assertFails(set(ref(owner,RANKED_PATH+'/publicLeaderboard/rows/0/nickname'),'Fake'));
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),key),null));
+ await assertSucceeds(set(ref(owner,key),rename('')));
+ await env.withSecurityRulesDisabled(async c=>{await set(ref(c.database(),key),null);await set(ref(c.database(),'formwheelV2/bans/nick-owner'),true)});
+ await assertFails(set(ref(owner,key),rename('MintPlayer')));
+});

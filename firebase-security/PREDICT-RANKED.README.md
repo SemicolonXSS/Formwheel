@@ -16,8 +16,12 @@ out, Rapid or purchases are involved.
   exactly one immutable request at the next sequence. No client can change a
   ledger, receipt, another account or the public ranking. A banned account
   cannot issue new commands except a public opt-out.
-- An opt-in generated random alias (not a nickname, UID, email or hash of
-  an email) and net virtual-chip value appear in the public TOP 100 only.
+- An opt-in generated random alias (not a UID, email or hash of an email), optional
+  user-chosen public nickname, and net virtual-chip value appear in the TOP 100.
+  A registered user can change or reset the nickname using an immutable rename
+  request. The stable alias remains visible and balances/positions are unchanged.
+  The server validates 2–20 characters (or empty to reset), rejects obvious
+  contact strings and reserved staff names; never use personal information.
   Leaving hides the alias after the server processes the request; prior official
   records remain so rejoining cannot reset the balance. Banned accounts are
   excluded by the worker. Incomplete/stale quotes never create a fake rank.
