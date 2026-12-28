@@ -187,7 +187,8 @@ const server=http.createServer((req,res)=>{
     return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:source});
    });
    await page.locator('#publishMap').click();
-   await page.locator('#submission input[name=title]').waitFor();
+   await page.waitForURL(/\/workshop\/gallery\.html\?category=Parking#parking=v1\./);
+   await page.getByText('맵 연결 완료', {exact:false}).waitFor(); // async Firebase module and form initialization
    assert.equal(await page.locator('#submission input[name=title]').inputValue(),'친구의 테스트 맵');
    assert.equal(await page.locator('#category').inputValue(),'Parking');
    await page.locator('#works .work').waitFor();
