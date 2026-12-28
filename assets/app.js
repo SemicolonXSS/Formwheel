@@ -952,9 +952,9 @@ const reviewStages={
 };
 function reviewStage(name){
   if(!Object.hasOwn(constructionWarnings,name))return "clear";
-  if(["PVP","Scribble","Music","Time","Dice Duel","Wheel Battle","Quiz","Piano","Risk","GCrown","Vault"].includes(name))return "test";
-  // 2026-12-27: repaired room versions and integrated Rules passed emulator tests and are deployed.
-  // Keep the unresolved legacy permissions visibly flagged; real-device sessions still need testing.
+  if(["PVP","Scribble","Music"].includes(name))return "test";
+  // 2026-12-28: eight repaired online room protocols passed production REST smoke tests.
+  // Keep unresolved legacy permissions visibly flagged; Classic Battle remains separate.
   if(["Battle","Chat","Fate","Spy"].includes(name))return "red";
   return "yellow";
 }
@@ -1251,19 +1251,11 @@ if (favoriteToggle && favoritePanel && favoriteOptions) {
 // Maintenance notices are advisory: never block otherwise working offline gameplay.
 const constructionWarnings = {
   "Battle": "Firebase 온라인 방 만들기·참가 및 퀴즈 목록 접근 차단",
-  "Risk": "새 UID 방·대전 권한 및 에뮬레이터 검증 통과 · 운영 실전 테스트 대기",
-  "GCrown": "새 UID 방 권한 검증 통과 · 운영 실전 테스트 대기",
-  "Time": "새 UID 방·순위표 권한 검증 통과 · 운영 실전 테스트 대기",
   "Chat": "Firebase 채팅방·사용자 목록·실시간 메시지 접근 차단",
-  "Dice Duel": "새 UID 대결 방 권한 검증 통과 · 운영 실전 테스트 대기",
   "Fate": "Firebase 온라인 대전 및 전체 선택 통계 접근 차단",
-  "Quiz": "새 V2 퀴즈 방 검증 통과 · 클래식 Battle 접근 차단",
   "Spy": "Firebase 온라인 방 만들기·참가 권한 차단",
-  "Wheel Battle": "새 UID 방·대전 권한 검증 통과 · 운영 실전 테스트 대기",
   "Scribble": "라운드 확장 후 문장·그림 릴레이 실전 테스트",
-  "Vault": "새 UID 금고 권한·에뮬레이터 검증 통과 · 운영 실전 테스트 대기",
   "PVP": "온라인 모션·이펙트 및 전리품 실전 테스트",
-  "Piano": "새 UID 방 생성·참가 권한 검증 통과 · 운영 실전 테스트 대기",
   "Music": "곡 저장·순위표 에뮬레이터 통과 · 운영 등록 실전 검증 대기",
 };
 
