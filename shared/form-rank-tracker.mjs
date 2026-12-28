@@ -1,7 +1,7 @@
 import {projectId,dayKey,advanceVisit} from "./form-rank-core.mjs";
 import {claimVisibleTime} from "./visitor-time.js";
 import {createStayWriter} from "./project-stay.mjs";
-const id=projectId(location.pathname);
+const id=projectId(location.pathname,location.hash);
 const excluded=/^(chatgpt|chatgptcom|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
 const guard=Symbol.for("fw.project-stay.v1");
 if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=="1"&&!window[guard]){
@@ -13,7 +13,7 @@ if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globa
 
  let owner=null,writer=null,signing=false,active=0,rankTarget=null,rankDay=null,rankBusy=false,rankDone=false,rankRetryAt=0;
  let suspended=false,registration=null;
- const visible=()=>!suspended&&document.visibilityState==="visible"&&!document.prerendering;
+ const visible=()=>!suspended&&document.visibilityState==="visible"&&!document.prerendering&&projectId(location.pathname,location.hash)===id;
  const reload=performance.getEntriesByType("navigation")[0]?.type==="reload";
  const rankError=error=>{console.debug("FORM RANK tracking unavailable",error.code||error.message);return /permission[_ -]?denied/i.test(String(error.code||error.message))};
  async function registerRank(user){
@@ -63,6 +63,7 @@ if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globa
  onAuthStateChanged(auth,authChanged);
  setInterval(()=>{void writer?.sample();if(visible())void registerRank(auth.currentUser);},15000);
  document.addEventListener("visibilitychange",()=>{void writer?.sample(visible());if(visible())authChanged(auth.currentUser);});
+ window.addEventListener("hashchange",()=>{void writer?.sample(visible());if(visible())authChanged(auth.currentUser);});
  window.addEventListener("pagehide",()=>{suspended=true;void writer?.sample(false);});
  window.addEventListener("pageshow",()=>{suspended=false;void writer?.sample(visible());if(visible())authChanged(auth.currentUser);});
 }

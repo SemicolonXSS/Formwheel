@@ -33,4 +33,4 @@ $('exportPlan').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,...n
 $('importPlan').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>65536)throw Error('파일이 너무 큽니다');const data=JSON.parse(await file.text());if(data?.version!==1||!Array.isArray(data.wishes)||data.wishes.some(id=>!product(id))||(data.target!==null&&!product(data.target)))throw Error('지원하지 않는 목표 목록입니다');if(!confirm('현재 목표와 찜 목록을 파일 내용으로 교체할까요?'))return;if(!changePlan(data))throw Error('저장 실패');render();$('planStatus').textContent='목표 목록을 복원했어요.'}catch(err){$('planStatus').textContent=err.message}finally{e.target.value=''}};
 $('catalogSearch').oninput=render;$('catalogSort').onchange=render;$('reset').onclick=()=>{changePlan({...s,target:null});render()};$('refresh').onclick=render;window.addEventListener('storage',e=>{if(e.key===null||e.key===WALLET||e.key===STORAGE){s=normalize(read());render()}});window.addEventListener('pageshow',()=>{s=normalize(read());render()});render();
 })();
-</script></body></html>
+</script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>

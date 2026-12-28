@@ -1,5 +1,21 @@
 // Shared route allowlist and deterministic, privacy-preserving scoring.
 export const ROUTES=Object.freeze({
+  // Stable catalog IDs: preserve existing PREDICT holdings and historical quotes.
+  "/formwheel/predict.html": "auto-formwheel-predict-html-nlqyok",
+  "/formwheel/genesis.html": "auto-formwheel-genesis-html-wcrab1",
+  "/formwheel/nexus.html": "auto-formwheel-nexus-html-mfqo5q",
+  "/formwheel/time-capsule.html": "auto-formwheel-time-capsule-html-8q7p3u",
+  "/formwheel/passport.html": "auto-formwheel-passport-html-ng0uu9",
+  "/formwheel/hall-of-fame.html": "auto-formwheel-hall-of-fame-html-k4ehag",
+  "/formwheel/sns.html": "auto-formwheel-sns-html-18b2qk9",
+  "/formwheel/rapid-2.html": "auto-formwheel-rapid-2-html-17le0n8",
+  "/formwheel_form": "auto-formwheel-form-12g7tn2",
+  "/formwheel_note": "auto-formwheel-note-1aac3k4",
+  "/formwheel_chat": "auto-formwheel-chat-m2f6ry",
+  "/formwheel_wheelb": "auto-formwheel-wheelb-1tjqbz3",
+  "/formwheel_diceduel": "auto-formwheel-diceduel-1wrkxoh",
+  "/formwheel_fate": "auto-formwheel-fate-8w30a6",
+  "/formwheel_risk": "auto-formwheel-risk-z1178r",
   "/formwheel/parking.html": "parking",
   "/formwheel/ctf.html": "ctf",
   "/formwheel/eokgga.html": "eokgga",
@@ -77,7 +93,14 @@ export const ROUTES=Object.freeze({
   "/formwheel/optical-chaos-v2.html": "optical-chaos-v4",
   "/formwheel/optical-chaos-v3.html": "optical-chaos-v4"
 });
-export const projectId=pathname=>ROUTES[String(pathname).toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"")]||null;
+// Two catalog entries redirect to dedicated sections. Attribute exact landing
+// anchors only, never general About/Profile browsing or unrelated sections.
+export const projectId=(pathname,hash="")=>{
+ const route=String(pathname).toLowerCase().replace(/\/index\.html$/,"").replace(/\/$/,"");
+ if(route==="/formwheel/about.html"&&hash==="#time-capsule")return ROUTES["/formwheel/time-capsule.html"];
+ if(route==="/formwheel/profile.html"&&hash==="#play-passport")return ROUTES["/formwheel/passport.html"];
+ return ROUTES[route]||null;
+};
 // Normalize only unambiguous legacy spellings; never redistribute generic "Formwheel" records.
 const projectKeys=new Set(Object.values(ROUTES));
 export function stayProjectKey(raw){

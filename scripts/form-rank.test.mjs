@@ -258,3 +258,29 @@ assert.equal(evalIn(`formRankMarketSnapshot(now).rows.every(r=>!r.activityKnown)
 assert.equal(evalIn(`formRankSnapshot={...registered,league:{...registered.league,projects:{}}};formRankMarketSnapshot(now).rows.filter(r=>r.serverKnown).length`),0);
 assert.equal(evalIn(`formRankMarketSnapshot(now).rows.length`),catalogEntries.length);
 console.log("Full automatic rank catalog, future project registration and privacy passed");
+
+// Explicit collection coverage for active catalog entries, with unchanged
+// historical auto IDs and no new daily-pick eligibility.
+const expandedCatalog=catalogEntries.filter(p=>p.id.startsWith("auto-")&&p.route!=="/formwheel/holdem.html");
+assert.equal(expandedCatalog.length,15);
+for(const {id,route} of expandedCatalog){
+ assert.equal(projectId(route),id);
+ assert.equal(aggregateRank({u:{[id]:{[day]:rec(1)}}},now).projects[id],undefined,"suppress small cohorts");
+ const cohort=Object.fromEntries(Array.from({length:5},(_,i)=>["test-"+i,{[id]:{[day]:rec(1,now,true)}}]));
+ assert.equal(aggregateRank(cohort,now).projects[id].unique,5);
+ if(route.startsWith("/formwheel_")){
+  for(const loader of ["direct-visitor.js","formwheel-ui.js"])
+   assert.ok(readFileSync(new URL("../shared/"+loader,import.meta.url),"utf8").includes(JSON.stringify(route)));
+ }else{
+  const target=route.endsWith("/time-capsule.html")?"about.html":route.endsWith("/passport.html")?"profile.html":route.split("/").pop();
+  assert.match(readFileSync(new URL("../"+target,import.meta.url),"utf8"),/src="\.\/shared\/form-rank-tracker\.mjs"/);
+ }
+}
+assert.equal(projectId("/Formwheel/about.html","#time-capsule"),"auto-formwheel-time-capsule-html-8q7p3u");
+assert.equal(projectId("/Formwheel/profile.html","#play-passport"),"auto-formwheel-passport-html-ng0uu9");
+assert.equal(projectId("/Formwheel/about.html"),null);
+assert.equal(projectId("/Formwheel/profile.html","#skill-atlas"),null);
+assert.equal(projectId("/Formwheel/holdem.html"),null);
+assert.equal(projectId("/Formwheel_BlitZ/"),null);
+assert.equal(projectId("/Formwheel_IWannaGetTheFlag/"),null);
+console.log("Expanded exact catalog activity routes, privacy threshold and aliases passed");

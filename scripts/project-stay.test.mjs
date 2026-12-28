@@ -58,14 +58,14 @@ const {advanceVisit,dayKey}=await import("../shared/form-rank-core.mjs");
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 const source=tracker.replace(/^import .*;\n/gm,"").replace(/import\("https:[^"]+firebase-(app|auth|database)\.js"\)/g,(_,name)=>"sdk."+name);
 const execute=new AsyncFunction("projectId","dayKey","advanceVisit","claimVisibleTime","createStayWriter","location","navigator","window","document","performance","Date","setInterval","sdk","console",source);
-async function rankFixture({mode="network",reload=false,previous=null}={}){
+async function rankFixture({mode="network",reload=false,previous=null,pathname="/Formwheel/edu.html",hash="",search="",expected="edu",navigator={}}={}){
  let time=Date.UTC(2026,11,22,1),value=previous,calls=0,tick,authObserver;
  const auth={currentUser:{uid:"mock"}};
  const document={visibilityState:"visible",addEventListener(){}};
  const window={addEventListener(){}};
  const snapshot=()=>({exists:()=>value!==null,val:()=>value});
  const runTransaction=async(path,update)=>{
-  assert.match(path,/^formwheelV2\/formRankActivity\/mock\/edu\/\d+$/);
+  assert.equal(path,"formwheelV2/formRankActivity/mock/"+expected+"/"+dayKey(time));
   calls++;
   if(calls===1&&mode==="permission")throw Error("PERMISSION_DENIED");
   if(calls===1&&mode==="network")throw Error("network");
@@ -78,7 +78,7 @@ async function rankFixture({mode="network",reload=false,previous=null}={}){
   auth:{getAuth:()=>auth,onAuthStateChanged:(_,cb)=>{authObserver=cb;cb(auth.currentUser)},signInAnonymously:async()=>{}},
   database:{getDatabase:()=>({}),ref:(_,path)=>path,runTransaction,get:async()=>{calls++;return snapshot()}}};
  await execute(projectId,dayKey,advanceVisit,()=>0,()=>({sample:async()=>{},stop(){}}),
- {pathname:"/Formwheel/edu.html",hostname:"semicolonxss.github.io",search:""}, {},window,document,
+ {pathname,hostname:"semicolonxss.github.io",search,hash}, navigator,window,document,
  {getEntriesByType:()=>[{type:reload?"reload":"navigate"}]}, {now:()=>time},cb=>{tick=cb},sdk,{debug(){},warn(){}});
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
  await flush();
@@ -94,3 +94,18 @@ const hidden=await rankFixture();hidden.document.visibilityState="hidden";await 
 const expired=await rankFixture();await expired.tick(300001);assert.equal(expired.calls,1);
 const signedOut=await rankFixture();signedOut.signOut();await signedOut.tick();assert.equal(signedOut.calls,1);
 console.log("FORM RANK tracker retry, cooldown, privacy and owner regression passed");
+
+const predict=await rankFixture({pathname:"/Formwheel/predict.html",expected:"auto-formwheel-predict-html-nlqyok"});
+await predict.tick();assert.equal(predict.value.count,1);
+const capsule=await rankFixture({pathname:"/Formwheel/about.html",hash:"#time-capsule",expected:"auto-formwheel-time-capsule-html-8q7p3u"});
+await capsule.tick();assert.equal(capsule.value.count,1);
+for(const options of [
+ {pathname:"/Formwheel/predict.html",search:"?utm_source=chatgpt"},
+ {pathname:"/Formwheel/predict.html",navigator:{globalPrivacyControl:true}},
+ {pathname:"/Formwheel/predict.html",navigator:{doNotTrack:"1"}},
+ {pathname:"/Formwheel/about.html"},
+ {pathname:"/Formwheel/holdem.html"},
+ {pathname:"/Blitz/"},
+ {pathname:"/IWannaGetTheFlag/"},
+]){const fixture=await rankFixture(options);assert.equal(fixture.calls,0);assert.equal(fixture.value,null)}
+console.log("PREDICT, dedicated landing activity and opt-out tracking mocks passed");
