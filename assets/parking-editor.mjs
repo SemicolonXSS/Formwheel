@@ -116,9 +116,10 @@ $("openMap").onclick=()=>{
  try{commit(parseParkingMapLink($("openMapUrl").value.trim()));start("play")}
  catch(e){$("shareStatus").textContent=safeError(e)}
 };
-sync();
-if(location.hash.startsWith("#map=")){
- try{map=decodeParkingMap(location.hash.slice(5));sync();start("play")}
- catch(e){status("공유 맵을 열 수 없어요. "+safeError(e))}
+function loadSharedMap(){
+ if(!location.hash.startsWith("#map="))return;
+ try{const incoming=decodeParkingMap(location.hash.slice(5));run=null;commit(incoming);start("play")}
+ catch(e){run=null;cancelValidation();verified=null;setMode("edit");status("공유 맵을 열 수 없어요. "+safeError(e))}
 }
+sync();loadSharedMap();window.addEventListener("hashchange",loadSharedMap);
 requestAnimationFrame(frame);

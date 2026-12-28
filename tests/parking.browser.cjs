@@ -167,6 +167,8 @@ const server=http.createServer((req,res)=>{
    await page.locator('#playControls').waitFor({state:'visible'});
    assert.match(await page.locator('#status').textContent(),/직접 주행/);
    assert.equal(await page.locator('#name').inputValue(),'친구의 테스트 맵');
+   await page.reload();await page.locator('#playControls').waitFor({state:'visible'});
+   assert.equal(await page.locator('#name').inputValue(),'친구의 테스트 맵');
    assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
    await page.locator('#edit').click();
