@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v27-20261228-rank-timeline";
+const CACHE = "formwheel-hub-v27-20261228-rank-timeline-midnight";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",

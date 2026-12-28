@@ -29,8 +29,8 @@ export function readTimelineQuote(s){
  if(!readCompact(core))return null;
  return {...s,rows:s.rows.map(([id,rank,score,name])=>({id,rank,score,name})).sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name,'ko')||a.id.localeCompare(b.id))};
 }
-export function selectTimelineQuote(records,at){
+export function selectTimelineQuote(records,at,allowPreviousDay=false){
  if(!Number.isSafeInteger(at)||at<1)return null;
  return Object.entries(records||{}).map(([key,s])=>String(s?.at)===key?readTimelineQuote(s):null)
- .filter(s=>s&&s.at<=at&&s.day===dayKey(at)).sort((a,b)=>b.at-a.at)[0]||null;
+ .filter(s=>s&&s.at<=at&&(s.day===dayKey(at)||(allowPreviousDay&&s.day===dayKey(at)-1))).sort((a,b)=>b.at-a.at)[0]||null;
 }

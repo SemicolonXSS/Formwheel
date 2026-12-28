@@ -29,3 +29,12 @@ test('selection never uses future or fabricated dates; tie and names preserved',
  assert.equal(selectTimelineQuote(records,t+86400000),null);
  assert.equal(readTimelineQuote({...a,rows:[['a',0,100,'Alpha']]}),null);
 });
+
+test('KST midnight: previous-day actual 23:57 snapshot is eligible for 00:01, never a subsequent quote',()=>{
+ const before=Date.UTC(2026,11,28,14,57),after=Date.UTC(2026,11,28,15,4),selected=Date.UTC(2026,11,28,15,1);
+ const a=quote(before,[['a',2,108,'Alpha']]),b=quote(after,[['a',1,110,'Alpha']]);
+ assert.equal(selectTimelineQuote({[before]:a,[after]:b},selected),null);
+ const actual=selectTimelineQuote({[before]:a,[after]:b},selected,true);
+ assert.equal(actual.at,before);assert.equal(actual.rows[0].rank,2);
+ assert.equal(selectTimelineQuote({[before]:a},selected+86400000,true),null);
+});
