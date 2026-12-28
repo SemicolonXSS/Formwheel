@@ -1,6 +1,6 @@
 // PREDICT official season — trusted server computation, never localStorage balances.
 // Virtual chips only: no currency, purchase, withdrawal, prizes or Rapid.
-import {STARTING_BALANCE,DAILY_VISIT_POINTS,dayKey,portfolioBalance,portfolioSummary,buyPosition,sellPosition,settleLifecycle} from './rank-market-core.mjs';
+import {STARTING_BALANCE,DAILY_VISIT_POINTS,MIN_BUY_CENTS,dayKey,portfolioBalance,portfolioSummary,buyPosition,sellPosition,settleLifecycle} from './rank-market-core.mjs?v=8';
 export const RANKED_PATH='formwheelV2/predictRankedV1';
 export const SEASON='2026-27-v1', TRADE_LIMIT=20, REQUEST_TTL=24*60*60*1000, MAX_STAKE=10000000000, TOP_LIMIT=100;
 export const KINDS=['join','claim','buy','sell','leave','rename'];
@@ -83,6 +83,7 @@ export function processAccount(raw,{market=null,now,alias,banned=false}){
  try{
   let next;
   if(r.kind==='buy'){
+   if(r.stake<MIN_BUY_CENTS)return finish('rejected','minimum-buy');
    if(r.stake>ledger.cash)return finish('rejected','insufficient-balance');
    if(ledger.positions.some(p=>p.id===r.projectId))return finish('rejected','already-owned');
    const amount=(r.stake/100).toFixed(2);

@@ -45,6 +45,10 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/—/);
    await page.evaluate(()=>window.__officialAck('join'));assert.match(await ranked.locator('.pl-confirmed').innerText(),/100 칩/);
    await ranked.getByRole('combobox',{name:'공식 시즌 프로젝트'}).selectOption('grid');
+   await ranked.getByRole('spinbutton',{name:'공식 매수 칩'}).fill('2.99');
+   await ranked.getByRole('button',{name:'공식 매수',exact:true}).click();
+   await ranked.getByText('최소 매수는 3칩이에요.',{exact:false}).waitFor();
+   assert.equal(await page.evaluate(()=>window.__rankedIntents.length),1);
    await ranked.getByRole('spinbutton',{name:'공식 매수 칩'}).fill('50');
    await ranked.getByRole('button',{name:'공식 매수',exact:true}).click();assert.equal(await ranked.getByRole('button',{name:'공식 매수',exact:true}).isDisabled(),true);
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/100 칩/); // no optimistic balance

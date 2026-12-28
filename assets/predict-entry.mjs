@@ -1,5 +1,5 @@
-import {readPublishedMarket,currentPublishedMarket} from "../shared/rank-market-core.mjs?v=7";
-import {mountRankMarket} from "./rank-market-page.mjs?v=10";
+import {readPublishedMarket,currentPublishedMarket} from "../shared/rank-market-core.mjs?v=8";
+import {mountRankMarket} from "./rank-market-page.mjs?v=11";
 const root=document.getElementById("predict-root"),catalog=[];
 let published=null,inflight=null;
 function source(){return currentPublishedMarket(published);}
@@ -23,6 +23,6 @@ async function refresh(){
  return inflight;
 }
 root.replaceChildren();mountRankMarket({source,catalog,refresh,root});
-void import("./predict-leaderboard.mjs?v=2").then(({mountPredictLeaderboard})=>mountPredictLeaderboard({root:root.querySelector(".rm-main"),market:source})).catch(()=>{});
+void import("./predict-leaderboard.mjs?v=3").then(({mountPredictLeaderboard})=>mountPredictLeaderboard({root:root.querySelector(".rm-main"),market:source})).catch(()=>{});
 const auto=()=>{if(!document.hidden)void refresh().catch(()=>{});};
 auto();setInterval(auto,300000);document.addEventListener("visibilitychange",auto);

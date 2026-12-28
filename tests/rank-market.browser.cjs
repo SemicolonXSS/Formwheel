@@ -111,11 +111,14 @@ const server=http.createServer((req,res)=>{
    assert.equal(await selfCard.count(),1);
    await selfCard.getByRole('button').click();
    const previousCash=await dialog.locator('.rm-metrics').innerText();
-   await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('1');
+   await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('2.99');
+   await dialog.getByRole('button',{name:'매수',exact:true}).click();
+   await dialog.getByText('최소 매수는 3칩이에요.',{exact:false}).waitFor();
+   await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('3');
    await dialog.getByRole('button',{name:'매수',exact:true}).click();
    await dialog.getByText('매수 완료!',{exact:false}).waitFor();
    assert.equal(await selfCard.getAttribute('data-owned'),'true');
-   assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2')).find(p=>p.id===id&&p.status==='open').stake,self.id),100);
+   assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2')).find(p=>p.id===id&&p.status==='open').stake,self.id),300);
    // Sell through the selected project; the other existing positions remain untouched.
    await dialog.locator('.rm-actions').getByRole('button',{name:'매도',exact:true}).click();
    await dialog.getByText('매도 완료!',{exact:false}).waitFor();

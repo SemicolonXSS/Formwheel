@@ -1,4 +1,4 @@
-import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights,settleLifecycle} from "../shared/rank-market-core.mjs?v=7";
+import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights,settleLifecycle,MIN_BUY_CENTS} from "../shared/rank-market-core.mjs?v=8";
 
 import {practiceStorage,exportPractice,validatePracticeRecord} from "../shared/predict-practice-sync.mjs?v=1";
 
@@ -93,7 +93,7 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
  title.id="fw-rank-market-title";
  heading.append(el("span","📈 FORM RANK · CHIP MARKET","rm-eyebrow"),title,el("p","실제 FormRank 순위로 가상 칩을 투자하고 수익률을 확인하세요."));
  const close=el("a","⌂ 허브","rm-close");const home=new URL("./",location.href);for(const key of ["utm_source","fwTheme"]){const value=new URL(location.href).searchParams.get(key);if(value!==null)home.searchParams.set(key,value);}close.href=home.href;close.setAttribute("aria-label","Formwheel 허브 돌아가기");head.append(heading,close);
- const main=el("div",null,"rm-main"),notice=el("p","100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 1~3위 특별 수익률이 우선 적용됩니다. 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 모의 투자입니다. 계정 연결 시 기기 간 연습 기록이 동기화되며 공식 시즌과 별도입니다.","rm-notice");
+ const main=el("div",null,"rm-main"),notice=el("p","최소 매수 3칩 · 100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 1~3위 특별 수익률이 우선 적용됩니다. 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 모의 투자입니다. 계정 연결 시 기기 간 연습 기록이 동기화되며 공식 시즌과 별도입니다.","rm-notice");
  const accountPanel=el("section",null,"rm-panel"),accountStatus=el("p","계정 상태 확인 중…","rm-caption");
  accountStatus.setAttribute("role","status");
  const accountConnect=button("Google 로그인 / 계정 연결",()=>void connectPractice(true)),accountImport=button("이 계정에 기기 기록 연결",()=>void linkPractice()),accountRetry=button("계정 다시 확인",()=>void connectPractice(false,true));
@@ -123,7 +123,7 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
  const topBonus=el("section",null,"rm-panel");topBonus.append(el("h3","🏆 TOP 3 특별 수익률"),el("p","24시간 이상 보유 후 공식 순위 유지: 1위 +15% · 2위 +10% · 3위 +5%. 상승: 2위→1위 +15% · 3위→1위 +15% · 3위→2위 +10%. 나머지는 기존 순위당 ±5%입니다.","rm-caption"),el("p","공식 섭종: 투자 원금 95% 반환. 공식 합병: 원금을 합병 대상의 현재 순위에 자동 이전. 이미 보유한 대상은 현재 평가액과 합칩니다.","rm-caption"));
  const picked=el("div",null,"rm-selection"),actions=el("div",null,"rm-actions");
  const inputWrap=el("div",null,"rm-chip-input"),label=el("label","투자할 칩");
- const amount=el("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.inputMode="decimal";amount.value="10";amount.setAttribute("aria-label","투자할 칩");
+ const amount=el("input");amount.type="number";amount.min=String(MIN_BUY_CENTS/100);amount.step="0.01";amount.inputMode="decimal";amount.value="10";amount.setAttribute("aria-label","투자할 칩");
  label.append(amount);const max=button("전액",()=>{amount.value=String(stats().cash/100)});inputWrap.append(label,max);
  const buy=button("매수",()=>void trade("buy",selected,amount.value),"up"),sell=button("매도",()=>void trade("sell",selected),"down");
  actions.append(buy,sell);
@@ -321,7 +321,7 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
  function drawSelected(){
   picked.replaceChildren();
   const row=(market?.rows||catalog).find(r=>r.id===selected),position=positions.find(p=>p.id===selected&&p.status==="open"),quote=position&&investmentQuote(position,market);
-  buy.disabled=accountLocked()||!row?.serverKnown||!!position||stats().cash<=0||loanStatus(loan).blocked;amount.disabled=buy.disabled;max.disabled=buy.disabled;
+  buy.disabled=accountLocked()||!row?.serverKnown||!!position||stats().cash<MIN_BUY_CENTS||loanStatus(loan).blocked;amount.disabled=buy.disabled;max.disabled=buy.disabled;
   amount.max=String(stats().cash/100);
   sell.disabled=accountLocked()||!position||!quote;sell.textContent=quote?.refund?"원금 반환":"매도";
   if(!row){picked.append(el("p","왼쪽 또는 위 마켓에서 프로젝트를 선택하세요."));return}

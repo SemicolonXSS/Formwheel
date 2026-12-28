@@ -88,8 +88,8 @@ const portfolioFixture=(r,at=now,model=4)=>({...today,at,day:dayKey(at),model,ro
 test("deposit debits available chips; sell at current official rank returns appreciated/depreciated chips once",()=>{
  const p=buyPosition([],portfolioFixture(10),rows[0].id,"100",100,now);
  assert.equal(portfolioBalance(p,100),0);assert.equal(portfolioSummary(p,100,portfolioFixture(8),now).total,11000);
- assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[1].id,"1",100,now),/부족/);
- assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[0].id,"1",100,now),/이미/);
+ assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[1].id,"3",100,now),/부족/);
+ assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[0].id,"3",100,now),/이미/);
  const gained=sellPosition(p,portfolioFixture(8,now+1),rows[0].id,now+1);
  assert.equal(portfolioBalance(gained,100),11000);
  assert.equal(gained[0].proceeds,11000);
@@ -105,7 +105,7 @@ test("stale/absent quotes cannot trade and scoring-model changes refund only pri
  assert.equal(portfolioSummary(p,100,null,now).total,null);
  assert.throws(()=>sellPosition(p,portfolioFixture(10,now-1),rows[0].id,now),/최신/);
  assert.throws(()=>sellPosition(p,{...portfolioFixture(10),rows:[]},rows[0].id,now),/최신/);
- assert.throws(()=>buyPosition([],portfolioFixture(10,now-3600001),rows[0].id,"1",100,now),/최신/);
+ assert.throws(()=>buyPosition([],portfolioFixture(10,now-3600001),rows[0].id,"3",100,now),/최신/);
  const refunded=sellPosition(p,portfolioFixture(2,now+10,3),rows[0].id,now+10);
  assert.equal(refunded[0].status,"refunded");assert.equal(portfolioBalance(refunded,100),10000);
 });
@@ -176,7 +176,7 @@ test("initial overdue loan decreases daily reward and permits new purchases and 
  const l=borrowChips(emptyLoan(),"100",now);
  const p=buyPosition([],portfolioFixture(10),rows[0].id,"50",100,now,l);
  const due=now+7*DAY_MS,market=portfolioFixture(9,due);
- assert.doesNotThrow(()=>buyPosition(p,market,rows[1].id,"1",100,due,l));
+ assert.doesNotThrow(()=>buyPosition(p,market,rows[1].id,"3",100,due,l));
  assert.equal(loanStatus(l,due).dailyBonus,9);
  const sold=sellPosition(p,market,rows[0].id,due);
  const partial=repayChips(l,"12",portfolioBalance(sold,100,l),due);
@@ -186,7 +186,7 @@ test("initial overdue loan decreases daily reward and permits new purchases and 
  assert.equal(loanDebt(paid,due),0);
  assert.equal(paid.active,undefined);
  assert.equal(loanStatus(paid,due).dailyBonus,9);
- assert.doesNotThrow(()=>buyPosition(sold,market,rows[1].id,"1",100,due,paid));
+ assert.doesNotThrow(()=>buyPosition(sold,market,rows[1].id,"3",100,due,paid));
 });
 test("grandfather outstanding previous loans; partial repayment doesn't erase later interest or compound it",()=>{
  const old={borrowed:10000,fees:500,repaid:2000};
@@ -215,7 +215,7 @@ test("each late loan reduces future daily bonus once, never past one; further de
   assert.equal(s.blocked,duration>0);
   if(duration){
    const market=portfolioFixture(10,due);
-   assert.throws(()=>buyPosition([],market,rows[0].id,"1",100,due,l),/제한 기간/);
+   assert.throws(()=>buyPosition([],market,rows[0].id,"3",100,due,l),/제한 기간/);
    assert.equal(s.blockedUntil,due+duration);
    assert.equal(loanStatus(l,s.blockedUntil-1).blocked,true);
   }
@@ -326,3 +326,6 @@ test("standalone trusted published data matches canonical catalog, descriptions,
  const serialized=JSON.parse(JSON.stringify(data,(_,v)=>v===null?undefined:v));
  assert.equal(currentPublishedMarket(serialized,now).rows.length,rankCatalogEntries().length);
 });
+
+
+test("minimum buy 3 chips inclusive, earlier small holdings remain sellable",()=>{const market=portfolioFixture(10);assert.throws(()=>buyPosition([],market,rows[0].id,"2.99",100,now),/최소 매수/);const p=buyPosition([],market,rows[0].id,"3",100,now);assert.equal(p[0].stake,300);const legacy=[{...p[0],stake:1}];assert.equal(sellPosition(legacy,market,rows[0].id,now)[0].status,"sold");assert.equal(chipCents("0.01"),1);});

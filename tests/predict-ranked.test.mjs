@@ -25,7 +25,7 @@ test('KST daily bonus is server-timestamped, once per day, no backfill or duplic
 test('actual trusted ranks determine official returns and no client prices/balance can enter',()=>{
  let a=join();a=apply(a,req(2,'buy','grid',10000));assert.equal(a.ledger.cash,0);assert.equal(a.ledger.positions[0].entryRank,10);
  assert.equal(valuation(a.ledger,market(now,8),now),11000);
- a=apply(a,req(3,'buy','escape',1));assert.equal(a.receipt.code,'insufficient-balance');
+ a=apply(a,req(3,'buy','escape',300));assert.equal(a.receipt.code,'insufficient-balance');
  a=apply(a,req(4,'sell','grid',0),market(now,8));assert.equal(a.ledger.cash,11000);assert.equal(a.ledger.positions.length,0);
  const bad=apply(a,{...req(5,'buy','grid',100),rank:100});assert.equal(bad.receipt.status,'rejected');assert.equal(bad.ledger.cash,11000);
 });
@@ -99,3 +99,5 @@ test('public nickname can change and reset after join, preserving stable alias, 
  a=apply(a,req(6,'leave'),null);assert.equal(apply(a,rename(7,'MintPlayer'),null).receipt.code,'join-required');
  assert.equal(apply({},rename(1,'MintPlayer'),null).receipt.code,'join-required');
 });
+
+test('official minimum is 3 chips, rejects tiny request without changing existing ledger',()=>{let a=join();let previous=structuredClone(a.ledger);a=apply(a,req(2,'buy','grid',299));assert.equal(a.receipt.code,'minimum-buy');assert.deepEqual(a.ledger,previous);a=apply(a,req(3,'buy','grid',300));assert.equal(a.receipt.code,'bought');assert.equal(a.ledger.positions[0].stake,300);assert.equal(a.ledger.cash,9700);});

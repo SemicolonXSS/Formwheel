@@ -1,11 +1,11 @@
-import {chipCents,dayKey} from '../shared/rank-market-core.mjs';
-import {validNickname} from '../shared/predict-ranked-core.mjs?v=2';
+import {buyChipCents,MIN_BUY_CENTS,dayKey} from '../shared/rank-market-core.mjs?v=8';
+import {validNickname} from '../shared/predict-ranked-core.mjs?v=3';
 const BOARD_URL='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/predictRankedV1/publicLeaderboard.json';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e};
 const button=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b};
 const chips=c=>Number.isSafeInteger(c)?(c/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+' 칩':'—';
 const date=t=>Number.isFinite(t)?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
-const messages={banned:'공식 참가가 제한된 계정입니다.',renamed:'공개 닉네임 변경 완료',joined:'공식 시즌 참가 완료',resumed:'기존 공식 계정으로 참가 재개',left:'리더보드 공개 참가 종료 (기록은 보존)',claimed:'일일 10칩 지급 완료','already-claimed':'오늘 보너스는 이미 받았어요.',bought:'공식 매수 완료',sold:'공식 매도 완료','insufficient-balance':'공식 보유 칩이 부족합니다.','already-owned':'이미 보유한 프로젝트입니다.','not-owned':'보유 중인 프로젝트가 아닙니다.','market-unavailable':'공식 순위 집계가 오래되어 거래를 처리하지 못했습니다.','daily-trade-limit':'오늘 공식 거래 20회 한도에 도달했습니다.','join-required':'공식 시즌에 먼저 참가하세요.','invalid-or-expired':'잘못되었거나 만료된 요청입니다.','trade-unavailable':'현재 공식 가격으로 거래할 수 없습니다.','balance-limit':'공식 잔액 한도 초과','ledger-invalid':'공식 기록을 점검 중입니다.'};
+const messages={banned:'공식 참가가 제한된 계정입니다.',renamed:'공개 닉네임 변경 완료',joined:'공식 시즌 참가 완료',resumed:'기존 공식 계정으로 참가 재개',left:'리더보드 공개 참가 종료 (기록은 보존)',claimed:'일일 10칩 지급 완료','already-claimed':'오늘 보너스는 이미 받았어요.',bought:'공식 매수 완료',sold:'공식 매도 완료','insufficient-balance':'공식 보유 칩이 부족합니다.','minimum-buy':'최소 매수는 3칩입니다.','already-owned':'이미 보유한 프로젝트입니다.','not-owned':'보유 중인 프로젝트가 아닙니다.','market-unavailable':'공식 순위 집계가 오래되어 거래를 처리하지 못했습니다.','daily-trade-limit':'오늘 공식 거래 20회 한도에 도달했습니다.','join-required':'공식 시즌에 먼저 참가하세요.','invalid-or-expired':'잘못되었거나 만료된 요청입니다.','trade-unavailable':'현재 공식 가격으로 거래할 수 없습니다.','balance-limit':'공식 잔액 한도 초과','ledger-invalid':'공식 기록을 점검 중입니다.'};
 function validBoard(raw){
  if(!raw||raw.schema!==1||raw.season!=='2026-27-v1'||!Number.isSafeInteger(raw.updatedAt)||!['ready','quote-unavailable'].includes(raw.status)||!Number.isSafeInteger(raw.activeCount)||!Number.isSafeInteger(raw.rankedCount)||!Number.isSafeInteger(raw.excludedCount)||raw.activeCount<0||raw.rankedCount<0||raw.excludedCount<0)return null;
  const rows=raw.rows??[];
@@ -38,7 +38,7 @@ const css=`
 export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);
  try{const res=await fetch(BOARD_URL,{signal:c.signal,cache:'no-store',credentials:'omit'});if(!res.ok)throw Error('leaderboard unavailable');return await res.json()}finally{clearTimeout(timer)}
-},makeClient=async callbacks=>(await import('./predict-ranked-client.mjs?v=2')).createRankedClient(callbacks)}){
+},makeClient=async callbacks=>(await import('./predict-ranked-client.mjs?v=3')).createRankedClient(callbacks)}){
  if(!root||document.getElementById('predict-leaderboard'))return;
  const panel=el('section',null,'rm-panel');panel.id='predict-leaderboard';panel.setAttribute('aria-label','공식 PREDICT 리더보드');
  const header=el('div',null,'pl-header'),heading=el('div'),title=el('h2','🏆 PREDICT 공식 리더보드','pl-title');
@@ -60,12 +60,12 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  const nameActions=el('div',null,'pl-actions');nameActions.append(rename,resetName);
  namePanel.append(el('h3','공개 닉네임 변경'),nicknameLabel,nameActions,el('p','모두에게 표시됩니다. 실명·이메일·전화번호는 입력하지 마세요. 고유 별칭은 유지되며 같은 닉네임도 구분됩니다.','rm-caption'));
  const selection=el('label','공식 프로젝트','pl-select'),select=el('select');select.setAttribute('aria-label','공식 시즌 프로젝트');selection.append(select);
- const amountLabel=el('label','공식 매수 칩','pl-amount'),amount=el('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.inputMode='decimal';amount.value='10';amount.setAttribute('aria-label','공식 매수 칩');amountLabel.append(amount);
- const buy=button('공식 매수',()=>{let stake;try{stake=chipCents(amount.value)}catch(e){accountStatus.textContent=e.message;return}void submit('buy',select.value,stake)});
+ const amountLabel=el('label','공식 매수 칩','pl-amount'),amount=el('input');amount.type='number';amount.min=String(MIN_BUY_CENTS/100);amount.step='0.01';amount.inputMode='decimal';amount.value='10';amount.setAttribute('aria-label','공식 매수 칩');amountLabel.append(amount);
+ const buy=button('공식 매수',()=>{let stake;try{stake=buyChipCents(amount.value)}catch(e){accountStatus.textContent=e.message;return}void submit('buy',select.value,stake)});
  const sell=button('공식 매도',()=>void submit('sell',select.value));
  const actions=el('div',null,'pl-actions');actions.append(buy,sell);
  const memberControls=el('div',null,'pl-actions');memberControls.append(claim,leave);
- profile.append(el('h3','내 공식 계정'),login,join,accountStatus,ownBalance,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,el('p','요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산뿐입니다.','rm-caption'));
+ profile.append(el('h3','내 공식 계정'),login,join,accountStatus,ownBalance,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,el('p','최소 매수 3칩 · 요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산뿐입니다.','rm-caption'));
  grid.append(leader,profile);panel.append(el('style',css),header,boardStatus,explanation,grid);const featured=root.querySelector('.rm-featured');if(featured)featured.after(panel);else root.prepend(panel);
  let board=null,identity=false,account=null,accountLoaded=false,transport=null,loadingClient=null,sending=false,refreshing=false,showAll=false,fetchFailed=false,notice='',nameKey=null;
  function render(){
@@ -97,7 +97,7 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
   if(candidates.some(r=>r.id===selected))select.value=selected;
   selection.hidden=amountLabel.hidden=actions.hidden=!active;select.disabled=!usable||pending||sending||!readyMarket||board?.status!=='ready';
   const owned=(l?.positions||[]).some(p=>p.id===select.value);
-  buy.disabled=select.disabled||owned||!select.value;sell.disabled=select.disabled||!owned;
+  buy.disabled=select.disabled||owned||!select.value||(l?.cash??0)<MIN_BUY_CENTS;sell.disabled=select.disabled||!owned;
   amount.disabled=select.disabled||owned;
   ownBalance.textContent=l?'공식 보유 칩 '+chips(l.cash)+' · '+(l.nickname?l.nickname+' ('+l.alias+')':l.alias):'공식 잔액 —';
   const myRank=board?.rows?.find(r=>r.alias===l?.alias),holdings=l?.positions||[];

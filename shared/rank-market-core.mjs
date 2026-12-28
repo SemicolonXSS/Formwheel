@@ -100,13 +100,14 @@ export function summary(rows,profile=null){
 // a gain. Each rank position changes value by 5% of the ORIGINAL principal.
 // Values use integer hundredths of a chip, never real currency.
 export const PORTFOLIO_KEY="fw:predict:portfolio:v2";
-export const RANK_PERCENT=5, MAX_POSITIONS=72;
+export const RANK_PERCENT=5, MAX_POSITIONS=72, MIN_BUY_CENTS=300;
 export function chipCents(input){
  const x=String(input).trim();if(!/^(?:\d{1,9})(?:\.\d{1,2})?$/.test(x))throw Error("칩은 소수점 둘째 자리까지 입력해 주세요.");
  const [whole,fraction=""]=x.split(".");const n=Number(whole)*100+Number(fraction.padEnd(2,"0"));
  if(!Number.isSafeInteger(n)||n<=0)throw Error("0.01칩 이상을 입력해 주세요.");
  return n;
 }
+export function buyChipCents(input){const n=chipCents(input);if(n<MIN_BUY_CENTS)throw Error("최소 매수는 3칩이에요.");return n;}
 export function rankReturn(stake,entryRank,rank){
  if(!Number.isSafeInteger(stake)||stake<=0||!validRank(entryRank)||!validRank(rank))throw Error("순위나 투자 칩이 잘못되었어요.");
  const percent=Math.max(-100,(entryRank-rank)*RANK_PERCENT);
@@ -169,7 +170,7 @@ export function buyPosition(positions,market,id,amount,earnedPoints,now=Date.now
  if(positions.length>=10000)throw Error("이 브라우저의 투자 기록 한도에 도달했어요.");
  if(positions.some(p=>p.status==="open"&&p.id===id))throw Error("이 프로젝트는 이미 보유 중이에요. 매도한 후 다시 투자할 수 있어요.");
  if(positions.filter(p=>p.status==="open").length>=MAX_POSITIONS)throw Error("보유 한도에 도달했어요.");
- const stake=chipCents(amount);
+ const stake=buyChipCents(amount);
  if(stake>portfolioBalance(positions,earnedPoints,loan))throw Error("보유 칩이 부족해요.");
  const row=market.rows.find(r=>r.id===id&&r.serverKnown&&validRank(r.rank));
  if(!row)throw Error("현재 순위를 확인할 수 없어요.");
