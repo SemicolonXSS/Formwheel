@@ -3,6 +3,7 @@ import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,s
 import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261228-parking-lab";
 import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
 import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord,targetLocked,shiftGateHint} from "../shared/parking-shift.mjs?v=20261228-parking-access";
+const genesisParking=window.FormGenesis?.current("parking");
 let shift=null,shiftNote="",shiftCollisionText="";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
@@ -93,11 +94,12 @@ function gearTo(g){
  $("gearToggle").setAttribute("aria-label",g===1?"현재 전진 D, 누르면 후진 R":"현재 후진 R, 누르면 전진 D");$("drive").setAttribute("aria-pressed",String(g===1));$("reverse").setAttribute("aria-pressed",String(g===-1))}
 function clearInput(){input.clear();document.querySelectorAll(".drive").forEach(b=>b.classList.remove("down"))}
 function rememberResume(mode,index){
+ if(genesisParking)return;
  if(mode!=="stage"&&mode!=="shift")return;
  try{localStorage.setItem("fw:hub:resume:parking:v1",JSON.stringify({mode,stage:index+1,at:Date.now()}))}catch{}
 }
 function reset(newRandom=false,fromCollision=false){
- stopDemo();demoNotice="";nextAt=0;practice=waiting=false;trail=[];
+ stopDemo();demoNotice="";nextAt=0;practice=waiting=false;trail=[];if(genesisParking){$("mode").value="stage";$("stage").value=genesisParking.bonus?"0":"1";vehiclePreference="0";practice=true}
  shiftCollisionText=fromCollision&&shift?.oneWayHit?"역방향 일방통행 충돌! 퍼즐 처음부터 다시 시작합니다.":"";
  if(fromCollision){collisionRetries++;collisionUntil=performance.now()+1100}
  else{collisionRetries=0;collisionUntil=0}
@@ -115,8 +117,8 @@ function reset(newRandom=false,fromCollision=false){
  const seedForRound=mode==="random"&&(newRandom||round?.mode!=="random")?(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1:0;
  round=chooseParkingRound({mode,index:+$("stage").value,vehicleChoice:vehiclePreference,day:daily,previous:round,newRound:newRandom,seed:seedForRound});
  const {index,vehicleIndex:v,seed}=round;
- rememberResume(mode,index);runKey=round.runKey;
- $("stage").disabled=mode!=="stage";$("vehicle").disabled=mode!=="stage";
+ rememberResume(mode,index);runKey=genesisParking?"":round.runKey;
+ $("mode").disabled=!!genesisParking;$("stage").disabled=!!genesisParking||mode!=="stage";$("vehicle").disabled=!!genesisParking||mode!=="stage";
  $("stage").value=String(index);$("vehicle").value=mode==="random"?"random":mode==="daily"?String(v):vehiclePreference;
  vehicle=VEHICLES[v];stage=makeStage(index,vehicle,seed);state=initialState(stage);recorder.start({stage,color:vehicle.color});capture(true);acc=0;last=0;previousStatus="";
  $("result").hidden=true;$("next").hidden=mode==="daily"||(mode==="stage"&&index===STAGES.length-1);$("next").textContent=mode==="random"?"새 랜덤 주차":"다음 스테이지";
@@ -124,7 +126,7 @@ function reset(newRandom=false,fromCollision=false){
  syncVehicleControls();$("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
 }
 function syncShiftUI(){
- document.body.dataset.parkingMode=shift?"shift":$("mode").value;$("stageSetting").hidden=!!shift;$("shiftSetting").hidden=!shift;$("shiftSwitch").hidden=!shift;$("aiDemo").hidden=!!shift;
+ document.body.dataset.parkingMode=shift?"shift":$("mode").value;$("stageSetting").hidden=!!shift;$("shiftSetting").hidden=!shift;$("shiftSwitch").hidden=!shift;$("aiDemo").hidden=!!shift||!!genesisParking;
  $("shiftRecord").hidden=!shift;$("modeHelp").textContent=shift?"PC: ← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진 · V 차량 교대 · X 재시작. 충돌하면 처음부터, 모든 차량 주차 성공 시 다음 코스로 이동합니다.":"PC: ← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진 · X 재시작. 충돌하면 즉시 재시작하고, 주차에 성공하면 다음 코스로 자동 이동합니다.";
  if(shift){let time="",old="";try{const r=JSON.parse(localStorage.getItem(SHIFT_RECORD_KEY)||"{}")[shift.index];if(Number.isFinite(r?.time))time=" · 최고 "+r.time+"초";const classic=JSON.parse(localStorage.getItem(LEGACY_SHIFT_RECORD_KEY)||"{}")[shift.index];if(Number.isFinite(classic?.time))old=" · 이전 버전 최고 "+classic.time+"초 (별도 보존)"}catch{}$("shiftRecord").textContent="SHIFT V2 별도 기록"+time+old}
 }
@@ -156,6 +158,7 @@ function stopDemo(){
  if(demo){demo=null;setDemoControls(false);clearInput();last=0;acc=0;$("gearValue").textContent=gear===1?"D":"R"}
 }
 function startDemo(){
+ if(genesisParking)return;
  if(demo){stopDemo();demoNotice="";return}
  if(shift||state.clear)return;
  demoNotice="";clearInput();acc=0;last=0;
@@ -230,18 +233,23 @@ function updateHud(){
 function finish(){
  finishReplay("주차 성공");
  const r=score(state,stage);
- if(!practice){window.FormWorldMission?.record('parking.clear');window.FormWorldMission?.record('parking.stars',r.stars)}
+ if(!practice&&!genesisParking){window.FormWorldMission?.record('parking.clear');window.FormWorldMission?.record('parking.stars',r.stars)}
  saveResult(runKey,r);
  $("stars").textContent="★".repeat(r.stars)+"☆".repeat(3-r.stars);
  $("summary").textContent=r.time+"초 · 정확도 "+r.accuracy+"% · 재시도 "+collisionRetries+"회";
  const mode=$("mode").value;
- const hasNext=mode==="random"||(mode==="stage"&&stage.index<STAGES.length-1);
+ const hasNext=!genesisParking&&(mode==="random"||(mode==="stage"&&stage.index<STAGES.length-1));
  nextAt=hasNext?performance.now()+1200:0;
  $("next").hidden=!hasNext;
  $("advanceInfo").textContent=hasNext?"잠시 후 자동으로 다음 코스로 이동합니다.":mode==="daily"?"오늘의 챌린지 완료!":"마지막 스테이지 완료!";
  $("result").hidden=false;clearInput();renderRecords();
+ if(genesisParking){$("advanceInfo").textContent="GENESIS 완료 · 일반 기록 미반영";window.FormGenesis?.complete('parking',{metric:r.time,clean:r.stars===3})}
+ const recordCard={game:'FORM PARKING',detail:stage.name,stats:[['시간',r.time+'초'],['정확도',r.accuracy+'%'],['별','★'.repeat(r.stars)]],url:'https://semicolonxss.github.io/Formwheel/parking.html',practice:!!genesisParking||practice};
+ import('./form-result-card.mjs?v=1').then(m=>m.mountResultCard($('parking-result-card'),recordCard)).catch(()=>{});
+
 }
 function advance(){
+ if(genesisParking)return;
  if(shift){if(shift.index<SHIFT_STAGES.length-1){$("shiftStage").value=String(shift.index+1);reset()}return}
  const mode=$("mode").value;
  if(mode==="daily"||(mode==="stage"&&stage.index===STAGES.length-1))return;
@@ -265,7 +273,7 @@ $("mobileOpen").addEventListener("click",()=>setMobilePlay(true));
 $("mobileMenu").addEventListener("click",()=>setMobilePlay(false));
 if(mobileLayout.addEventListener)mobileLayout.addEventListener("change",syncMobileLayout);
 else mobileLayout.addListener(syncMobileLayout);
-panelBox=mountPanel(store,{capture:snapshot,restore:restoreSnapshot,anchors:[$("restart"),$("mobileMenu")]});
+if(!genesisParking)panelBox=mountPanel(store,{capture:snapshot,restore:restoreSnapshot,anchors:[$("restart"),$("mobileMenu")]});
 function frame(now){
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
  if(shift){
@@ -297,7 +305,7 @@ function frame(now){
  if(!document.hidden&&!menuPaused()&&nextAt&&now>=nextAt){advance();requestAnimationFrame(frame);return}
  if(waiting&&["gas","brake","left","right"].some(active))waiting=false;
   if(!document.hidden&&!menuPaused()&&!panelBox?.open&&!waiting&&!state.clear){
-   if(!trail.length||state.elapsed-trail.at(-1).state.elapsed>=.5){trail.push(snapshot());if(trail.length>4)trail.shift()}
+   if(!genesisParking&&(!trail.length||state.elapsed-trail.at(-1).state.elapsed>=.5)){trail.push(snapshot());if(trail.length>4)trail.shift()}
   if(active("gas")||active("brake")||active("left")||active("right"))demoNotice="";
   acc+=dt;
   while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active("gas"),brake:active("brake"),steer:Number(active("right"))-Number(active("left"))},1/120);capture();if(state.hits>0){try{if(trail[0])store.setAuto(trail[0])}catch{}finishReplay("충돌로 재시작");reset(false,true);break}if(state.clear){finish();break}}
@@ -592,4 +600,4 @@ if(initialQuery.get("mode")==="stage"){
  const selected=Number(initialQuery.get("stage"));
  if(Number.isInteger(selected)&&selected>=1&&selected<=SHIFT_STAGES.length)$("shiftStage").value=String(selected-1);
 }
-syncMobileLayout();reset();requestAnimationFrame(frame);
+syncMobileLayout();reset();if(genesisParking){$("stageSub").textContent="GENESIS · "+(genesisParking.bonus?"쉬운 코스":"기본 코스")+" · 일반 기록 미반영";$("storageInfo").textContent="GENESIS 연계 도전 · 일반 기록 미반영"}requestAnimationFrame(frame);

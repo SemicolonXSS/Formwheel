@@ -104,5 +104,5 @@ body[data-parking-mode="shift"] button[aria-label="체크포인트"]{display:non
 <p class="helper" id="modeHelp">PC: ← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진 · X 재시작. 충돌하면 즉시 재시작하고, 주차에 성공하면 다음 코스로 자동 이동합니다.</p>
 <div id="result" class="result" hidden><h2 id="resultTitle">주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
-<section class="panel"><h2>내 기록</h2><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="shiftRecord" hidden></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
-</main><script type="module" src="./assets/parking.mjs?v=20261228-parking-lab"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
+<section class="panel"><h2>내 기록</h2><div id="parking-result-card"></div><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="shiftRecord" hidden></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
+</main><script src="./shared/form-genesis.js?v=20261228-chain"></script><script type="module" src="./assets/parking.mjs?v=20261228-parking-genesis"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>

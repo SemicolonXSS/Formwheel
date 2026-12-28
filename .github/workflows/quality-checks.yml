@@ -45,7 +45,7 @@ jobs:
         run: |
           node scripts/project-stay.test.mjs
           node scripts/form-rank.test.mjs
-          node --test tests/hub-experience.test.mjs tests/hub-discovery1a.test.cjs tests/hub-discovery1b.test.cjs tests/rank-market.test.mjs tests/rank-movers.test.mjs tests/rank-timeline.test.mjs tests/predict-ranked.test.mjs tests/predict-practice.test.mjs tests/notice-response.test.mjs
+          node --test tests/genesis-chain.test.mjs tests/hub-experience.test.mjs tests/hub-discovery1a.test.cjs tests/hub-discovery1b.test.cjs tests/rank-market.test.mjs tests/rank-movers.test.mjs tests/rank-timeline.test.mjs tests/predict-ranked.test.mjs tests/predict-practice.test.mjs tests/notice-response.test.mjs
       - name: Validate database rules JSON syntax
         run: node -e "const fs=require('node:fs'),config=JSON.parse(fs.readFileSync('firebase.json','utf8')); JSON.parse(fs.readFileSync(config.database.rules,'utf8')); console.log('PASS configured rules JSON parse')"
       - name: Localization and account theme regression tests
@@ -95,7 +95,9 @@ jobs:
       - name: Exercise GRID Signal Run failure, campaign and mobile controls
         run: node tests/grid-signal.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports
-        run: node tests/genesis-card.browser.cjs
+        run: |
+          node tests/genesis-card.browser.cjs
+          node tests/genesis-chain.browser.cjs
       - name: Exercise CODE multi-tab storage and keyboard focus (isolated)
         run: node tests/code-wave4.browser.cjs
       - name: Exercise CODE block studio editing, real reaction timing and storage recovery

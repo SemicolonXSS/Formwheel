@@ -20,10 +20,10 @@
 <h1>FORM GENESIS</h1>
 <p>연계 도전</p>
 <section class="panel" aria-label="도전 설정">
-<div class="route"><span>Optical Chaos</span> → <span>Polyrhythm</span></div>
-<p>도움 없이 빠르게 풀면 다음 게임에서 목숨을 최대 2개 더 얻습니다.</p>
+<div class="route" id="genesis-route"><span>Optical Chaos</span> → <span>Polyrhythm</span></div>
+<p>2게임 기본 모드 또는 3~5게임 연계 도전. 앞 게임을 잘하면 다음 게임의 목숨이 늘거나 더 쉬운 코스를 지정받습니다. 연계 도전 결과는 일반 기록과 분리돼요.</p>
 <p id="genesis-result" role="status" hidden></p>
-<form id="genesis-form">
+<form id="genesis-form"><fieldset><legend>연계 게임 수</legend><div class="choices"><label><input type="radio" name="length" value="2" checked>2 (기본)</label><label><input type="radio" name="length" value="3">3</label><label><input type="radio" name="length" value="4">4</label><label><input type="radio" name="length" value="5">5</label></div></fieldset>
 <fieldset><legend>리듬 성공 횟수</legend><div class="choices">
 <label><input type="radio" name="target" value="5">5</label>
 <label><input type="radio" name="target" value="10" checked>10</label>
@@ -36,6 +36,6 @@
 <noscript>도전을 시작하려면 JavaScript를 활성화해 주세요.</noscript>
 </section>
 </main>
-<script src="./shared/form-genesis.js?v=20261227-card" data-genesis-page="1"></script>
+<script src="./shared/form-genesis.js?v=20261228-chain" data-genesis-page="1"></script>
 <script type="module" src="./shared/form-rank-tracker.mjs"></script></body>
 </html>

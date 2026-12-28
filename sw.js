@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v27-20261228-grid-lab";
+const CACHE = "formwheel-hub-v27-20261228-genesis-chain";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -28,7 +28,7 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/code-blocks-core.mjs?v=4",
   "/Formwheel/assets/code-blocks-world.mjs?v=4",
   "/Formwheel/assets/code-blocks-account.mjs?v=3",
-  "/Formwheel/assets/grid-signal-ui.mjs?v=20261228-grid-lab",
+  "/Formwheel/assets/grid-signal-ui.mjs?v=20261228-grid-genesis",
   "/Formwheel/assets/grid-expedition.mjs?v=20261228-grid-lab",
   "/Formwheel/assets/grid-lab.mjs?v=20261228-grid-lab",
   "/Formwheel/assets/grid-lab-worker.mjs?v=20261228-grid-lab",
@@ -38,7 +38,7 @@ const OFFLINE_ASSETS = [
   // The GENESIS launcher is a dependency of the linked challenge, not a standalone game.
   "/Formwheel/genesis.html",
   "/Formwheel/shared/form-genesis.js",
-  "/Formwheel/shared/form-genesis.js?v=20261227-card",
+  "/Formwheel/shared/form-genesis.js?v=20261228-chain",
   "/Formwheel/shared/form-playback.js?v=20261222",
   "/Formwheel/shared/share-card-v2.js?v=20261123",
   "/Formwheel/shared/game-discovery.js?v=20261124",
