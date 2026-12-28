@@ -74,6 +74,18 @@ textarea:focus,input:focus{border-color:#275bcc;box-shadow:0 0 0 3px #275bcc25}
 @media(max-width:480px){main{display:block}.welcome{min-height:0}.actions{flex-wrap:wrap}.top{flex-wrap:wrap}}
 
 </style>
+<style id="fw-quality-layout-20261229">
+main{max-width:1180px;gap:12px;grid-template-columns:190px minmax(0,1fr) 220px}
+.panel.left nav{display:grid;gap:4px}.panel.left nav a{border:1px solid #d8e2f0;padding:9px 10px}
+.welcome{min-height:0;padding:18px;margin-bottom:10px}.welcome h1{font-size:clamp(25px,4vw,37px);line-height:1.15;margin:6px 0}.welcome p{font-size:12px}
+.sns-composer-title{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #d8e2f0;padding-bottom:8px;margin-bottom:8px}
+.sns-composer-title .heading{margin:0;font-size:16px}.sns-composer-title span{font-size:10px;font-weight:750;color:#526682}
+.composer{padding:14px}.composer input{min-height:42px}.composer textarea{min-height:96px}.composer .actions{margin-top:7px}
+.sns-feed-filters{display:flex;gap:6px;align-items:center;padding:7px 9px;border:1px solid #d8e2f0;background:#fff;border-radius:9px;margin:5px 0 10px}
+.sns-feed-filters #matchCount{margin-left:auto}.sns-feed-filters select{min-width:0;padding:6px;font-size:12px}
+aside.panel .stat{padding:10px 4px}
+@media(max-width:880px){main{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}.panel.left{padding:8px}.panel.left h2{display:none}.panel.left nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.panel.left nav a{text-align:center;padding:7px 3px;font-size:12px}.panel.left .note{margin:6px 3px;font-size:11px}.welcome{padding:13px}.welcome h1 br{display:none}.composer{padding:12px}}
+</style>
 </head>
 <body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
 <header><div class="top"><a href="./index.html" class="logo">FORMWHEEL <em>SNS</em></a><a class="hub" href="./index.html">↖ Hub로 돌아가기</a></div></header>
@@ -81,9 +93,9 @@ textarea:focus,input:focus{border-color:#275bcc;box-shadow:0 0 0 3px #275bcc25}
 <section class="panel left"><h2>EXPLORE</h2><nav aria-label="SNS 메뉴"><a class="active" href="#feed">⌂ 홈 피드</a><a href="#write">✎ 글 작성</a><a href="#about">◇ SNS 소개</a></nav><p class="note">Formwheel 안에서 소통하는 새로운 공간. 지금은 내 브라우저에서만 동작하는 로컬 미리보기야.</p></section>
 <section id="feed">
 <div class="welcome"><div class="eyebrow">FORMWHEEL / SOCIAL SPACE</div><h1>우리의 이야기가<br>시작되는 곳.</h1><p>게임 이야기부터 새로운 아이디어까지. Formwheel SNS에 오신 것을 환영해요!</p></div>
-<section class="composer" id="write" aria-label="게시글 작성"><p class="heading">✦ 새 게시글</p><label class="muted" for="nickname">표시 이름</label><input id="nickname" maxlength="24" placeholder="닉네임 (최대 24자)" autocomplete="nickname"><label class="muted" for="message">내용</label><textarea id="message" maxlength="500" placeholder="오늘은 어떤 이야기를 나눌까요? (최대 500자)"></textarea><div class="actions"><span class="muted" id="counter">0 / 500</span><button class="action" id="cancelEdit" type="button" hidden>수정 취소</button><button class="primary" id="publish" type="button">게시하기 ↗</button></div><p class="muted" id="feedback" role="status" aria-live="polite"></p></section>
+<section class="composer" id="write" aria-label="게시글 작성"><div class="sns-composer-title"><p class="heading">✦ 새 게시글</p><span>LOCAL DRAFT · 기기 저장</span></div><label class="muted" for="nickname">표시 이름</label><input id="nickname" maxlength="24" placeholder="닉네임 (최대 24자)" autocomplete="nickname"><label class="muted" for="message">내용</label><textarea id="message" maxlength="500" placeholder="오늘은 어떤 이야기를 나눌까요? (최대 500자)"></textarea><div class="actions"><span class="muted" id="counter">0 / 500</span><button class="action" id="cancelEdit" type="button" hidden>수정 취소</button><button class="primary" id="publish" type="button">게시하기 ↗</button></div><p class="muted" id="feedback" role="status" aria-live="polite"></p></section>
 <div class="feedtitle"><h2>✧ 내 피드</h2><input id="search" aria-label="게시글 검색" placeholder="검색..." style="max-width:175px;padding:9px 11px;font-size:13px"></div>
-<label class="muted" for="sortPosts">정렬 </label><select id="sortPosts"><option value="new">최신순</option><option value="old">오래된순</option><option value="liked">좋아요순</option></select> <span id="matchCount" class="muted"></span><div id="posts" aria-live="polite"></div>
+<div class="sns-feed-filters"><label class="muted" for="sortPosts">정렬 </label><select id="sortPosts"><option value="new">최신순</option><option value="old">오래된순</option><option value="liked">좋아요순</option></select> <span id="matchCount" class="muted"></span></div><div id="posts" aria-live="polite"></div>
 </section>
 <aside class="panel" id="about"><h2>SOCIAL LAB · PREVIEW</h2><div class="status">🧪 로컬 미리보기 모드<br>게시글은 서버에 전송되지 않고 이 브라우저에만 저장돼요.</div><div class="stat"><span>내 게시글</span><strong id="postCount">0</strong></div><div class="stat"><span>내가 누른 좋아요</span><strong id="likeCount">0</strong></div><p class="note">이 버전은 로그인, 팔로우, 공개 게시글, 다른 사람과의 실시간 공유를 제공하지 않아요.</p><button class="action" id="exportPosts" type="button">백업 내보내기</button> <button class="action" id="importPosts" type="button">백업 불러오기</button><input id="backupFile" type="file" accept=".json,application/json" hidden><button class="action" id="clearPosts" type="button">로컬 게시글 전체 삭제</button><div class="footer">기존 Formwheel Firebase 데이터 및 보안 규칙과 분리된 안전한 데모입니다.</div></aside>
 </main>

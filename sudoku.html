@@ -56,26 +56,41 @@ body:not([data-fw-global-theme]) .cell:focus-visible{outline-offset:-3px;z-index
 .sudoku-modes a{min-height:44px;display:inline-flex;align-items:center}.actions button,.bar button,select{min-height:44px}
 @media(max-width:420px){.sudoku-modes a{flex:1 1 auto;font-size:12px;padding-inline:8px}.bar{gap:5px}.bar label{min-width:0}.bar select{max-width:100%}.nums button{min-height:42px}}
 </style>
+<style id="fw-quality-layout-20261229">
+main:not(.twin-main){max-width:1000px}
+.sudoku-classic-workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(245px,1fr);gap:11px;align-items:start}
+.sudoku-play-panel,.sudoku-keypad{min-width:0;border:1px solid #c4d1e2;background:#fffdfa;border-radius:14px;padding:12px}
+.sudoku-kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:#24446c;margin:0 0 7px}
+.sudoku-play-panel .board{margin:0 auto}
+.sudoku-keypad .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}
+.sudoku-keypad .nums button{max-width:none;min-width:0;min-height:43px;padding:8px 0}
+.sudoku-keypad .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+.sudoku-keypad .actions button{min-width:0;font-size:13px;padding:8px 4px;min-height:42px}
+.sudoku-keypad .status{padding:8px;background:#e3ebf5;border-radius:8px;margin:7px 0}
+.twin-keypad{max-width:660px;margin:10px auto}.twin-keypad .nums{grid-template-columns:repeat(9,minmax(0,1fr))}
+.twin-keypad .actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){.sudoku-classic-workspace{grid-template-columns:minmax(0,1fr);gap:8px}.sudoku-play-panel,.sudoku-keypad{padding:7px}.sudoku-play-panel .board{max-width:500px}.sudoku-keypad .nums{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.sudoku-keypad .nums button{font-size:17px;min-height:44px}.sudoku-keypad .actions{grid-template-columns:repeat(2,minmax(0,1fr))}.sudoku-keypad .actions button{min-height:38px}}
+</style>
 </head>
 <body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a><main id="fw-main-content" tabindex="-1">
 <a href="./">← Formwheel Hub</a><h1>🧩 Sudoku</h1><p class="hint">각 가로줄·세로줄·3×3 칸에 1~9를 한 번씩 채워 보세요.</p>
 <nav class="sudoku-modes" aria-label="게임 모드"><a id="classic-link" href="?">일반 스도쿠</a><a id="twin-link" href="?mode=twin">TWIN GRID · 두 판 연결</a></nav>
 <div id="classic-mode"><div class="bar"><label>난이도 <select id="difficulty"><option value="beginner">입문</option><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option><option value="expert">전문가</option></select></label><span class="badge" id="clock">⏱ 00:00</span><button class="primary" id="new">새 퍼즐</button></div>
-<div class="board" id="board" role="grid" aria-label="스도쿠 게임판"></div>
-<div class="nums" id="numbers" aria-label="숫자 입력"></div>
+<div class="sudoku-classic-workspace"><section class="sudoku-play-panel" aria-label="퍼즐 판"><div class="sudoku-kicker">01 / PUZZLE BOARD</div><div class="board" id="board" role="grid" aria-label="스도쿠 게임판"></div>
+</section><section class="sudoku-keypad" aria-label="숫자 및 풀이 도구"><div class="sudoku-kicker">02 / SOLVE CONSOLE</div><div class="nums" id="numbers" aria-label="숫자 입력"></div>
 <div class="actions"><button id="erase">⌫ 지우기</button><button id="notes">✏️ 메모 끔</button><button id="undo">↶ 실행 취소</button><button id="hint">💡 힌트</button></div>
 <div class="actions"><button id="check">✓ 확인</button><button id="reset">↺ 처음부터</button></div>
 <p id="status" class="status" aria-live="polite">칸을 고르고 숫자를 입력하세요.</p>
-<footer>힌트는 숫자를 채우지 않고 후보만 알려줘요 (+30초) · 자동 저장 · 오프라인 플레이</footer>
+</section></div><footer>힌트는 숫자를 채우지 않고 후보만 알려줘요 (+30초) · 자동 저장 · 오프라인 플레이</footer>
 </div>
 <section id="twin-mode" hidden aria-labelledby="twin-heading">
 <h2 id="twin-heading">TWIN GRID</h2><p>두 판의 가운데 민트색 3×3 칸은 공유합니다. 가로·세로·3×3 규칙을 두 판에서 모두 만족해야 성공!</p>
 <div class="bar"><span class="badge" id="twin-progress">0/153칸</span><span class="badge" id="twin-clock">⏱ 00:00</span><button type="button" class="primary" id="twin-new">새 퍼즐</button></div>
 <div class="twin-tabs" aria-label="게임판 선택"><button type="button" id="twin-tab-0">A판</button><button type="button" id="twin-tab-1">B판</button></div>
 <div class="twin-boards"><section class="twin-panel twin-visible" id="twin-panel-0"><h3>A판</h3><div class="board" id="twin-board-0" role="grid" aria-label="TWIN GRID A판"></div></section><section class="twin-panel" id="twin-panel-1"><h3>B판</h3><div class="board" id="twin-board-1" role="grid" aria-label="TWIN GRID B판"></div></section></div>
-<div class="nums" id="twin-numbers" aria-label="숫자 입력"></div>
+<section class="sudoku-keypad twin-keypad" aria-label="공유 숫자 및 풀이 도구"><div class="sudoku-kicker">SOLVE CONSOLE · A / B</div><div class="nums" id="twin-numbers" aria-label="숫자 입력"></div>
 <div class="actions"><button type="button" id="twin-erase">⌫ 지우기</button><button type="button" id="twin-notes">✏️ 메모 끔</button><button type="button" id="twin-undo">↶ 실행 취소</button><button type="button" id="twin-hint">💡 힌트</button><button type="button" id="twin-check">✓ 확인</button><button type="button" id="twin-reset">↺ 처음부터</button></div>
-<p id="twin-status" class="status twin-status" aria-live="polite"></p><p id="twin-storage" role="status"></p><footer>TWIN GRID는 일반 스도쿠와 별도로 저장되며 공식 미션에 반영되지 않아요.</footer>
+<p id="twin-status" class="status twin-status" aria-live="polite"></p><p id="twin-storage" role="status"></p></section><footer>TWIN GRID는 일반 스도쿠와 별도로 저장되며 공식 미션에 반영되지 않아요.</footer>
 </section></main>
 <script id="sudoku-classic-app">
 (()=>{

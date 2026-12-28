@@ -26,11 +26,25 @@ body:not([data-fw-global-theme]) .board{border:1px solid #617182;background:#0b1
 body:not([data-fw-global-theme]) :is(button,canvas):focus-visible{outline:3px solid #a0d2ff;outline-offset:2px}
 @media(max-width:480px){body{padding:10px}.panel{padding:10px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.stats span{min-width:0;font-size:12px}.tools{gap:6px}.tools button{flex:1 1 90px;min-width:0}.tools #coord{flex-basis:100%;overflow-wrap:anywhere}#palette{gap:5px}#palette button{width:40px;height:40px}}
 </style>
+<style id="fw-quality-layout-20261229">
+main{max-width:1180px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stats span{min-width:0}
+.pixel-workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr);gap:10px;align-items:start}
+.pixel-play-panel,.pixel-tool-panel{min-width:0;padding:9px;border:1px solid #617182;border-radius:13px;background:#1c212a}
+.pixel-kicker{font-size:11px;font-weight:850;letter-spacing:.13em;color:#d4dfed;margin-bottom:8px}
+.pixel-play-panel .board{max-height:70vh;min-height:180px}
+.pixel-tool-panel .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+.pixel-tool-panel .tools button{min-width:0;padding:8px 4px;font-size:12px}
+.pixel-tool-panel #coord,.pixel-tool-panel #place{grid-column:1/-1}
+.pixel-tool-panel #swatch{width:100%;max-width:75px}
+.pixel-tool-panel #palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(32px,1fr));gap:4px;padding:5px 2px}
+.pixel-tool-panel #palette button{width:100%;height:35px;min-width:0}
+@media(max-width:720px){.pixel-workspace{grid-template-columns:minmax(0,1fr);gap:8px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pixel-play-panel,.pixel-tool-panel{padding:6px}.pixel-play-panel .board{min-height:145px;max-height:48vh}.pixel-tool-panel #palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.pixel-tool-panel #palette button{height:44px}}
+</style>
 </head><body><a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a><main id="fw-main-content" tabindex="-1">
 <div class="top"><a href="./index.html">← Formwheel Hub</a><strong>🎨 MULTIPLAYER</strong></div><h1>PIXEL WAR</h1><p>함께 그리는 끝없는 픽셀 캔버스. 30초마다 한 칸씩!</p>
 <div class="panel"><div class="stats"><span>크기 <b id="size">100×100</b></span><span>칠해진 칸 <b id="count">0</b></span><span>누적 배치 <b id="placements">0</b></span><span>다음 배치 <b id="cooldown">준비 중</b></span></div><p id="status" role="status">연결 중…</p>
-<div class="tools"><button id="minus">− 축소</button><button id="plus">+ 확대</button><button id="fit">전체 보기</button><button id="pick" disabled>선택 칸 색상 가져오기</button><button id="clearSelection" disabled>선택 해제</button><button id="download">PNG 저장</button><button id="place" disabled>선택한 칸 색칠</button><span id="coord" aria-live="polite">칸을 선택하세요</span><span id="swatch" aria-label="선택 색상"></span></div>
-<div id="palette" aria-label="색상 선택"></div><div class="board" id="viewport"><canvas tabindex="0" aria-label="픽셀 캔버스, 방향키로 위치 선택" id="canvas" width="100" height="100"></canvas></div><p><small>캔버스를 터치하거나 클릭해 위치를 선택한 뒤 색칠 버튼을 누르세요. 확대/축소는 버튼으로 조절할 수 있어요.</small></p></div>
+<div class="pixel-workspace"><section class="pixel-play-panel" aria-label="픽셀 보드"><div class="pixel-kicker">01 / LIVE CANVAS</div><div class="board" id="viewport"><canvas tabindex="0" aria-label="픽셀 캔버스, 방향키로 위치 선택" id="canvas" width="100" height="100"></canvas></div></section><section class="pixel-tool-panel" aria-label="픽셀 조작 도구"><div class="pixel-kicker">02 / PAINT CONSOLE</div><div class="tools"><button id="minus">− 축소</button><button id="plus">+ 확대</button><button id="fit">전체 보기</button><button id="pick" disabled>선택 칸 색상 가져오기</button><button id="clearSelection" disabled>선택 해제</button><button id="download">PNG 저장</button><button id="place" disabled>선택한 칸 색칠</button><span id="coord" aria-live="polite">칸을 선택하세요</span><span id="swatch" aria-label="선택 색상"></span></div>
+<div id="palette" aria-label="색상 선택"></div></section></div><p><small>캔버스를 터치하거나 클릭해 위치를 선택한 뒤 색칠 버튼을 누르세요. 확대/축소는 버튼으로 조절할 수 있어요.</small></p></div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
