@@ -90,6 +90,12 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts playwright@1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
+        run: node tests/parking.browser.cjs
+      - name: Exercise GRID Signal Run failure, campaign and mobile controls
+        run: node tests/grid-signal.browser.cjs
+      - name: Exercise FORM GENESIS single card and linked challenge across viewports
+        run: node tests/genesis-card.browser.cjs
       - name: Exercise CODE multi-tab storage and keyboard focus (isolated)
         run: node tests/code-wave4.browser.cjs
       - name: Exercise CODE block studio editing, real reaction timing and storage recovery
@@ -99,10 +105,8 @@ jobs:
           node tests/code-blocks-world.browser.cjs
       - name: Exercise inline live notice and per-notice controls across viewports
         run: node tests/notice-response.browser.cjs
-      - name: Exercise GRID Signal Run failure, campaign and mobile controls
-        run: node tests/grid-signal.browser.cjs
-      - name: Exercise FORM GENESIS single card and linked challenge across viewports
-        run: node tests/genesis-card.browser.cjs
+
+
       - name: Exercise HUB discovery filters at 320, 390 and 1280 pixels
         run: |
           node tests/hub-discovery1a.browser.cjs
@@ -139,8 +143,7 @@ jobs:
         run: node tests/awards-guest.browser.cjs
       - name: Exercise Maker, Quest and Random Lab recovery and account transitions
         run: node tests/night-audit-20261226.browser.cjs
-      - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
-        run: node tests/parking.browser.cjs
+
       - name: Exercise TWIN GRID, SPECTRUM SPLIT and CODE COUNTEREXAMPLE
         run: |
           node tests/twin-grid.browser.cjs

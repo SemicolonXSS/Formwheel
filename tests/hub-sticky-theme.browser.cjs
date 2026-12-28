@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   for(const note of presence.notes){assert.notEqual(note.display,'none');assert.ok(note.font>=12&&note.height>0,JSON.stringify(note));}
   assert.ok(presence.clearance>=presence.navHeight,JSON.stringify(presence));
   assert.ok(presence.statsScrollWidth<=presence.statsWidth+2,JSON.stringify(presence));
-  await page.locator('#fw-a21 details').evaluate(el=>el.open=true);
+  await page.locator('#fw-a21 details:has(#fw-a21-milestones)').evaluate(el=>el.open=true);
   const read=()=>page.evaluate(()=>{const header=document.querySelector('body > header'),nav=document.getElementById('fw-horizon-nav'),h=header.getBoundingClientRect(),n=nav.getBoundingClientRect(),last=nav.lastElementChild.getBoundingClientRect();return {scroll:scrollY,headerPosition:getComputedStyle(header).position,headerTop:h.top,headerBottom:h.bottom,navTop:n.top,navBottom:n.bottom,navPosition:getComputedStyle(nav).position,navRight:n.right,navLeft:n.left,lastRight:last.right,mainLeft:document.getElementById("fw-main-content").getBoundingClientRect().left,innerHeight,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth}});
   const rewindIsFullWidth=async()=>{
    for(const view of ['home','game','create','tool','events','home']){
