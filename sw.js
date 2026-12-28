@@ -33,8 +33,10 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/grid-expedition.mjs?v=20261228-grid-lab",
   "/Formwheel/assets/grid-lab.mjs?v=20261228-grid-lab",
   "/Formwheel/assets/grid-lab-worker.mjs?v=20261228-grid-lab",
-  "/Formwheel/assets/spectrum-split.mjs?v=20261227",
+  "/Formwheel/assets/spectrum-split.mjs?v=20261229",
   "/Formwheel/shared/spectrum-split.mjs",
+  "/Formwheel/assets/double-beam.mjs?v=20261229",
+  "/Formwheel/shared/double-beam.mjs?v=20261229",
   "/Formwheel/shared/form-signal.js?v=091",
   // The GENESIS launcher is a dependency of the linked challenge, not a standalone game.
   "/Formwheel/genesis.html",

@@ -5,7 +5,7 @@ export function mountSpectrum(main){
   // Keep this mode independent of normal chapter, GENESIS and mission progress.
   main.classList.add('spectrum-split');
   main.innerHTML=`<a href="./">← Formwheel Hub</a><h1>🔦 OPTICAL CHAOS · SPECTRUM SPLIT</h1>
-    <nav aria-label="챕터 선택" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><a href="./optical-chaos.html?chapter=1">Chapter 1 · Prism</a><a href="./optical-chaos.html?chapter=2">Chapter 2 · Classic Nightmare</a><a href="./optical-chaos.html?chapter=3">Chapter 3 · Practice</a><a href="./optical-chaos.html?chapter=4">Chapter 4 · Classic Nightmare</a><a href="./optical-chaos.html?chapter=5" aria-current="page">Chapter 5 · Spectrum Split</a></nav>
+    <nav aria-label="챕터 선택" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><a href="./optical-chaos.html?chapter=1">Chapter 1 · Prism</a><a href="./optical-chaos.html?chapter=2">Chapter 2 · Classic Nightmare</a><a href="./optical-chaos.html?chapter=3">Chapter 3 · Practice</a><a href="./optical-chaos.html?chapter=4">Chapter 4 · Classic Nightmare</a><a href="./optical-chaos.html?chapter=5" aria-current="page">Chapter 5 · Spectrum Split</a><a href="./optical-chaos.html?chapter=6">Chapter 6 · Double Beam</a></nav>
     <p>프리즘과 거울을 함께 조절해 빨강(R)·초록(G)·파랑(B) 광선을 각각의 수신기에 동시에 보내세요. 모든 표시된 거울을 순서대로 거쳐야 성공입니다.</p>
     <div class="game-layout"><div class="board"><canvas width="900" height="560" id="spectrum-scene" aria-label="세 가지 색의 광학 반사 퍼즐"></canvas></div>
     <div class="panel"><label for="spectrum-stage">스테이지 <select id="spectrum-stage"></select></label>

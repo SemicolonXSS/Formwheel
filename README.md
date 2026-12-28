@@ -90,6 +90,7 @@ console.log(projects.map(project => project.name));
 
 - [Sudoku · TWIN GRID](https://semicolonxss.github.io/Formwheel/sudoku.html?mode=twin): 두 보드가 공유하는 3×3 구역을 함께 해결하는 스도쿠.
 - [Optical Chaos · SPECTRUM SPLIT](https://semicolonxss.github.io/Formwheel/optical-chaos.html?chapter=5): 프리즘으로 나뉜 색 광선을 각각의 목표에 동시에 도달시키는 광학 퍼즐.
+- [Optical Chaos · DOUBLE BEAM](https://semicolonxss.github.io/Formwheel/optical-chaos.html?chapter=6): 두 독립 광원이 공용 거울의 정수 각도를 공유해 각 수신기를 동시에 맞추는 12단계 광학 퍼즐.
 - [CODE · COUNTEREXAMPLE](https://semicolonxss.github.io/Formwheel/code.html): 예제 프로그램의 오류를 드러내는 입력을 찾아 디버깅과 테스트 설계를 연습하는 모드.
 
 각 모드는 기존 프로젝트에서 선택할 수 있으며 일반 게임의 공식 성적과 별도로 처리됩니다. 기존 퍼즐과 코딩 작업은 계속 사용할 수 있습니다.

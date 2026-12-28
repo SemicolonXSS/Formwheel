@@ -151,4 +151,5 @@ jobs:
         run: |
           node tests/twin-grid.browser.cjs
           node tests/spectrum-split.browser.cjs
+          node tests/double-beam.browser.cjs
           node tests/code-counterexample.browser.cjs
