@@ -14,13 +14,13 @@ export async function processRapidRequest(db,auth,uid,req,now=Date.now()){
  };
  try{
   const op=parseQueued(req);
-  if(!Number.isSafeInteger(req.createdAt)||req.createdAt>now||req.createdAt<1)throw new WalletError('거래 신청 시각이 올바르지 않아요.');
+  if(!Number.isSafeInteger(req.createdAt)||req.createdAt>now+60000||req.createdAt<1)throw new WalletError('거래 신청 시각이 올바르지 않아요.');
   const user=await auth.getUser(uid).catch(err=>{if(err.code==='auth/user-not-found')return null;throw err;});
-  if(!user||user.disabled||user.emailVerified!==true||!user.email||!user.providerData?.length)throw new WalletError('인증된 Formwheel 계정이 필요해요.');
+  if(!user||user.disabled||user.emailVerified!==true||!user.email)throw new WalletError('인증된 Formwheel 계정이 필요해요.');
   if((await db.ref('formwheelV2/bans').child(uid).get()).exists())throw new WalletError('제한된 계정입니다.');
   const wallet=db.ref('formwheelV2/rapidWallets').child(uid);
   const initial=(await wallet.get()).val();let first=true,failure;
-  const result=await wallet.transaction(cur=>{if(first&&cur===null&&initial!==null){first=false;return null;}first=false;try{failure=null;return apply(cur,op,now,{refundRequestedAt:req.createdAt})}catch(e){failure=e;return undefined;}},undefined,false);
+  const result=await wallet.transaction(cur=>{if(first&&cur===null&&initial!==null){first=false;return null;}first=false;try{failure=null;return apply(cur,op,Math.max(now,req.createdAt),{refundRequestedAt:req.createdAt})}catch(e){failure=e;return undefined;}},undefined,false);
   if(!result.committed||!result.snapshot.exists()){if(failure instanceof WalletError)throw failure;throw Error('Wallet transaction was not committed');}
   return {settled:await settle('done','서버 거래가 완료됐어요.'),status:'done'};
  }catch(e){

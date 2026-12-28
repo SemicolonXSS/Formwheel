@@ -14,7 +14,7 @@ const key='AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE';
 const ts={'.sv':'timestamp'};
 function check(label,expr){assert.ok(expr,label);console.log('PASS '+label);passed++;}
 async function http(method,path,body,status=200){const response=await fetch(base+path+'.json?auth='+encodeURIComponent(token),{method,headers:{'Content-Type':'application/json'},...(method==='GET'?{}:{body:JSON.stringify(body)})});check(method+' '+path.replace(uid,'[QA]')+' '+status,response.status===status);return response.json()}
-async function run(action,value,id){const req={action,value,id,status:'pending',createdAt:ts};await http('PUT',QUEUE_PATH+'/'+uid,req);const stored=(await q.get()).val();if(stored.status==='pending')await processRapidRequest(db,auth,uid,stored,Date.now());const result=await http('GET',QUEUE_PATH+'/'+uid);check(action+' complete',result.status==='done');return await http('GET','formwheelV2/rapidWallets/'+uid);}
+async function run(action,value,id){const req={action,value,id,status:'pending',createdAt:ts};await http('PUT',QUEUE_PATH+'/'+uid,req);const stored=(await q.get()).val();if(stored.status==='pending')await processRapidRequest(db,auth,uid,stored,Date.now());const result=await http('GET',QUEUE_PATH+'/'+uid);if(result.status!=='done')console.log('QA result status: '+String(result.status)+'; '+String(result.message||'').slice(0,180));check(action+' complete',result.status==='done');return await http('GET','formwheelV2/rapidWallets/'+uid);}
 try{
  check('QA namespace empty',!(await q.get()).exists()&&!(await w.get()).exists());
  await auth.createUser({uid,email,password,emailVerified:true});created=true;
