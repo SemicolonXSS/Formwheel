@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v24-20261228-grid-potion-free";
+const CACHE = "formwheel-hub-v25-20261228-grid-stage-ramp";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
@@ -24,8 +24,8 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/code-blocks-core.mjs?v=4",
   "/Formwheel/assets/code-blocks-world.mjs?v=4",
   "/Formwheel/assets/code-blocks-account.mjs?v=3",
-  "/Formwheel/assets/grid-signal-ui.mjs?v=20261228-potion-free",
-  "/Formwheel/assets/grid-expedition.mjs?v=20261228-potion-free",
+  "/Formwheel/assets/grid-signal-ui.mjs?v=20261228-stage-ramp",
+  "/Formwheel/assets/grid-expedition.mjs?v=20261228-stage-ramp",
   "/Formwheel/assets/spectrum-split.mjs?v=20261227",
   "/Formwheel/shared/spectrum-split.mjs",
   "/Formwheel/shared/form-signal.js?v=091",

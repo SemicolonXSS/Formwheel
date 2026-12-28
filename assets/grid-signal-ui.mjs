@@ -1,4 +1,4 @@
-import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record} from './grid-expedition.mjs?v=20261228-potion-free';
+import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage} from './grid-expedition.mjs?v=20261228-stage-ramp';
 const $=id=>document.getElementById(id);
 const sprite={
  player:'<rect x="5" y="6" width="22" height="21" rx="7" fill="#4df2cb"/><circle cx="16" cy="5" r="2.6" fill="#d7fff5"/><path d="M16 7v4" stroke="#dafaf0" stroke-width="2"/><rect x="9" y="12" width="14" height="8" rx="4" fill="#102d3c"/><circle cx="12.5" cy="16" r="1.6" fill="#fff"/><circle cx="19.5" cy="16" r="1.6" fill="#fff"/><path d="M10 26v3m12-3v3" stroke="#56d6c2" stroke-width="3" stroke-linecap="round"/>',
@@ -14,7 +14,7 @@ let storage;try{storage=localStorage}catch{}
 const progress=readProgress(storage);let index=0,stage,state,tiles=[],lastRecord=false;
 const names=['SIGNAL · 신호 침투','CROSS FIRE · 교차 사격','CORE LOCK · 코어 봉쇄'];
 const titleText={wall:'벽',floor:'이동 가능',exit:'탈출구',key:'액세스 키',gate:'잠긴 게이트',potion:'회복 포션',trap:'전기 함정'};
-function chooseStage(n){if(!Number.isInteger(n)||n<0||n>unlocked(progress))return;index=n;stage=STAGES[index];state=startGame(stage);lastRecord=false;buildBoard();render();$('status').classList.remove('bad');$('status').textContent='미로 진입 · 키 '+stage.keys.length+'개와 게이트 '+stage.gates.length+'개를 확보하세요.'}
+function chooseStage(n){if(!Number.isInteger(n)||n<0||n>unlocked(progress))return;index=n;saveSelectedStage(progress,index,storage);stage=STAGES[index];state=startGame(stage);lastRecord=false;buildBoard();render();$('status').classList.remove('bad');$('status').textContent='미로 진입 · 키 '+stage.keys.length+'개와 게이트 '+stage.gates.length+'개를 확보하세요.'}
 function buildBoard(){
  const board=$('board');board.style.setProperty('--cols',stage.w);
  tiles=Array.from({length:stage.map.length},(_,i)=>{
@@ -29,7 +29,7 @@ function buildBoard(){
 }
 function render(){
  const chapter=Math.floor(index/10),pad=String(index+1).padStart(2,'0');
- $('chapter').textContent='CHAPTER '+String(chapter+1).padStart(2,'0')+' · '+names[chapter].split(' · ')[0];
+ $('chapter').textContent='CHAPTER '+String(chapter+1).padStart(2,'0')+' · '+names[chapter].split(' · ')[0]+(index<7?' · 입문':index<20?' · 도전':' · 고난도');
  $('stage').textContent=names[chapter].split(' · ')[1]+' · '+pad+' / '+STAGES.length;
  const select=$('stage-select');if(select.options.length!==unlocked(progress)+1)select.replaceChildren(...Array.from({length:unlocked(progress)+1},(_,i)=>new Option('STAGE '+String(i+1).padStart(2,'0'),String(i))));select.value=String(index);
  $('hp').textContent=state.hp+' / '+MAX_HP;
@@ -83,4 +83,4 @@ document.addEventListener('keydown',e=>{
  else if(Object.hasOwn(keyboard,key)){e.preventDefault();act(keyboard[key])}
  else if(e.code==='Space'&&(!e.target.closest('button,a')||e.target.matches('.tile'))){e.preventDefault();act('potion')}
 });
-chooseStage(0);
+chooseStage(selectedStage(progress,storage));

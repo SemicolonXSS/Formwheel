@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {STAGES,STAGE_COUNT,MAX_HP,startGame,nextAction,laserActive,laserWarning,monsterMoves,generateStage,readProgress,record,unlocked,SAVE_KEY,LEGACY_KEY} from '../assets/grid-expedition.mjs';
+import {STAGES,STAGE_COUNT,MAX_HP,startGame,nextAction,laserActive,laserWarning,monsterMoves,generateStage,readProgress,record,unlocked,selectedStage,saveSelectedStage,STAGE_KEY,SAVE_KEY,LEGACY_KEY} from '../assets/grid-expedition.mjs';
 const routes=JSON.parse(fs.readFileSync(new URL('./grid-solutions.json',import.meta.url)));
 const decode={U:'up',D:'down',L:'left',R:'right',W:'wait',P:'potion'};
 const small={number:1,w:5,h:5,map:'#####'+'#...#'+'#...#'+'#...#'+'#####',start:6,exit:18,keys:[7],gates:[12],items:[11],traps:[16],lasers:[],foes:[],turnLimit:20,startHp:5,startPotions:1};
@@ -13,10 +13,25 @@ test('30 distinct reproducible stages, real foes and lasers scaled across 3 chap
   assert.equal(new Set([s.start,s.exit,...s.keys,...s.gates,...s.items,...s.traps,...s.foes.map(f=>f.spawn)]).size,2+s.keys.length+s.gates.length+s.items.length+s.traps.length+s.foes.length);
  }
 });
+test('difficulty ramps from a forgiving opening to faster, more dangerous final stages',()=>{
+ const early=STAGES.slice(0,7),late=STAGES.slice(25);
+ for(const s of early){assert.equal(s.startPotions,2);assert.ok(s.foes.every(f=>f.damage===1&&f.cadence>=5&&f.range<=3));assert.ok(s.lasers.every(l=>l.damage===1&&l.period>=6))}
+ for(const s of late){assert.equal(s.startHp,4);assert.equal(s.startPotions,1);assert.ok(s.foes.every(f=>f.damage===3&&f.cadence===2&&f.range>=7));assert.ok(s.lasers.every(l=>l.damage===2&&l.period===3));assert.equal(s.keys.length,2)}
+});
+test('selected stage survives reload and never unlocks a locked stage or alters records',()=>{
+ const data=new Map([[LEGACY_KEY,'{"0":12,"1":20}']]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const progress=readProgress(storage);assert.equal(selectedStage(progress,storage),0);
+ assert.equal(saveSelectedStage(progress,2,storage),true);assert.equal(selectedStage(readProgress(storage),storage),2);
+ assert.equal(saveSelectedStage(progress,3,storage),false);assert.equal(selectedStage(progress,storage),2);
+ for(const raw of ['30','-1','3','2.5','oops','9999999999999999999999']){data.set(STAGE_KEY,raw);assert.equal(selectedStage(progress,storage),0)}
+ assert.equal(data.get(LEGACY_KEY),'{"0":12,"1":20}');assert.equal(data.has(SAVE_KEY),false);
+ const blocked={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
+ assert.equal(selectedStage(progress,blocked),0);assert.equal(saveSelectedStage(progress,2,blocked),false);
+});
 for(const [i,stage] of STAGES.entries())test('known valid action route clears stage '+stage.number+' using exact gameplay mechanics',()=>{
  let s=startGame(stage);
  for(const c of routes[i])s=nextAction(stage,s,decode[c]);
- assert.equal(s.outcome,'clear');assert.ok(s.hp>0);assert.ok(s.turn<=stage.turnLimit);assert.equal(s.gates,(1<<stage.gates.length)-1);
+ assert.equal(s.outcome,'clear');assert.ok(s.hp>0);assert.ok(s.turn<=stage.turnLimit);assert.equal(s.gates,(1<<stage.gates.length)-1);if(i<7)assert.ok(s.hp>=4,'opening stage should have a forgiving clear route');
 });
 test('wall and locked door do not advance turns; key opens required gate; exit cannot be bypassed',()=>{
  const s=startGame(small);assert.equal(nextAction(small,s,'up').turn,0);

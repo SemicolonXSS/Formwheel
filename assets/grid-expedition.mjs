@@ -1,6 +1,6 @@
 // GRID · SIGNAL RUN. Deterministic, turn-based expedition core. No timers/network.
 export const ACTIONS=Object.freeze({up:[0,-1],left:[-1,0],down:[0,1],right:[1,0]});
-export const LEGACY_KEY='fw-grid-expedition-v1', SAVE_KEY='fw-grid-signal-run-v2';
+export const LEGACY_KEY='fw-grid-expedition-v1', SAVE_KEY='fw-grid-signal-run-v2', STAGE_KEY='fw-grid-selected-stage-v1';
 export const MAX_HP=5, STAGE_COUNT=30;
 const nkey=(x,y,w)=>y*w+x;
 const xy=(i,w)=>[i%w,Math.floor(i/w)];
@@ -52,8 +52,13 @@ export function generateStage(n,seed=7919+n*811){
  const i=take(i=>d0[i]>=4&&de[i]>=3&&!lasers.some(l=>l.cells.includes(i))&&foes.every(f=>distances(map,w,h,f.spawn)[i]>=5));
  if(i!==undefined){foes.push({spawn:i,cadence:n<4?4:n<15?3:2,range:n<10?4:n<20?5:6,offset:k,damage:n<20?2:3});used.add(i)}
  }
+ // Difficulty ramps without changing the existing map, item, gate or enemy positions.
+ const early=n<3,training=n<7,final=n>=25;
+ const laserPeriod=early?8:training?6:n<10?5:final?3:4;
+ for(const [i,l] of lasers.entries()){l.period=laserPeriod;l.offset=(n+i*2)%laserPeriod;l.damage=training?1:2}
+ for(const f of foes){if(early){f.cadence=6;f.range=2;f.damage=1}else if(training){f.cadence=5;f.range=3;f.damage=1}else if(final){f.range=7+(n>=28?1:0)}}
  const objectives=[start,...keys,...gates,exit];let routeLen=0;for(let k=1;k<objectives.length;k++)routeLen+=distances(map,w,h,objectives[k-1])[objectives[k]];
- return {number:n+1,w,h,map:map.join(''),start,exit,keys,gates,items,traps,lasers,foes,seed,turnLimit:Math.max(45,routeLen+Math.max(24,32-Math.floor(n/2))),startHp:n<20?MAX_HP:MAX_HP-1,startPotions:1};
+ return {number:n+1,w,h,map:map.join(''),start,exit,keys,gates,items,traps,lasers,foes,seed,turnLimit:Math.max(45,routeLen+(early?48:training?38:final?20:Math.max(24,32-Math.floor(n/2)))),startHp:n<20?MAX_HP:MAX_HP-1,startPotions:training?2:1};
 }
 export function startGame(stage){return {pos:stage.start,turn:0,hp:stage.startHp,potions:stage.startPotions,keyCount:0,keys:0,gates:0,items:0,traps:0,foes:stage.foes.map(f=>f.spawn),outcome:'playing',events:[]}}
 const bit=(i)=>1<<i;
@@ -88,8 +93,8 @@ export function nextAction(stage,state,action){
  if(tile==='gate'){result.gates|=bit(stage.gates.indexOf(destination));result.keyCount--;result.events.push('게이트 잠금 해제!')}
  if(tile==='potion'){result.items|=bit(stage.items.indexOf(destination));result.potions++;result.events.push('회복 포션 획득 · 포션 +1 (보관)!')}
  if(tile==='trap'){result.traps|=bit(stage.traps.indexOf(destination));result.hp--;result.events.push('전기 함정: 에너지 -1.')}
- const beam=stage.lasers.some(l=>laserActive(l,result.turn)&&l.cells.includes(destination));
- if(beam){result.hp-=2;result.events.push('레이저 피격: 에너지 -2.')}
+ const beam=Math.max(0,...stage.lasers.filter(l=>laserActive(l,result.turn)&&l.cells.includes(destination)).map(l=>l.damage??2));
+ if(beam){result.hp-=beam;result.events.push('레이저 피격: 에너지 -'+beam+'.')}
  const blocked=new Set(stage.gates.filter((_,i)=>!(result.gates&bit(i))));
  // Every monster uses shortest legal path. A successful hit pushes it back to spawn.
  for(let k=0;k<stage.foes.length;k++){
@@ -114,6 +119,9 @@ export function readProgress(storage){let legacy={},runs={};try{const raw=JSON.p
  return {legacy,runs}
 }
 export function unlocked(progress){let n=0;while(n<STAGE_COUNT-1&&(Object.hasOwn(progress.runs,n)||Object.hasOwn(progress.legacy,n)))n++;return n}
+// Save only the selected stage: a reload restarts that same stage, never bypasses unlocks.
+export function selectedStage(progress,storage){try{const raw=storage?.getItem(STAGE_KEY);if(typeof raw==='string'&&/^\d+$/.test(raw)){const n=Number(raw);if(Number.isSafeInteger(n)&&n>=0&&n<=unlocked(progress))return n}}catch{}return 0}
+export function saveSelectedStage(progress,index,storage){if(!Number.isInteger(index)||index<0||index>unlocked(progress))return false;try{storage?.setItem(STAGE_KEY,String(index));return true}catch{return false}}
 export function record(progress,index,state,storage){if(state.outcome!=='clear')return false;const old=progress.runs[index];if(old&&(old.turns<state.turn||old.turns===state.turn&&old.hp>=state.hp))return false;progress.runs[index]={turns:state.turn,hp:state.hp};try{storage?.setItem(SAVE_KEY,JSON.stringify(progress.runs))}catch{}return true}
 // Seeds validated against the complete turn engine (key/door requirements, damage,
 // item use, hazards and movement deadline). See tests/grid-expedition.test.mjs.
