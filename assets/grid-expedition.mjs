@@ -60,7 +60,7 @@ export function generateStage(n,seed=7919+n*811){
  const objectives=[start,...keys,...gates,exit];let routeLen=0;for(let k=1;k<objectives.length;k++)routeLen+=distances(map,w,h,objectives[k-1])[objectives[k]];
  return {number:n+1,w,h,map:map.join(''),start,exit,keys,gates,items,traps,lasers,foes,seed,turnLimit:Math.max(45,routeLen+(early?48:training?38:final?20:Math.max(24,32-Math.floor(n/2)))),startHp:n<20?MAX_HP:MAX_HP-1,startPotions:training?2:1};
 }
-export function startGame(stage){return {pos:stage.start,turn:0,hp:stage.startHp,potions:stage.startPotions,keyCount:0,keys:0,gates:0,items:0,traps:0,foes:stage.foes.map(f=>f.spawn),outcome:'playing',events:[]}}
+export function startGame(stage){return {...(stage.startDecoys?{decoys:stage.startDecoys,decoy:null}:{}),pos:stage.start,turn:0,hp:stage.startHp,potions:stage.startPotions,keyCount:0,keys:0,gates:0,items:0,traps:0,foes:stage.foes.map(f=>f.spawn),outcome:'playing',events:[]}}
 const bit=(i)=>1<<i;
 const allMask=(items)=>(1<<items.length)-1;
 export const laserActive=(laser,turn)=>((turn+laser.offset)%laser.period)===laser.period-1;
@@ -73,10 +73,24 @@ export function tileAt(stage,state,i){
  const j=stage[name].indexOf(i);if(j>=0&&!(state[name]&bit(j)))return key
  }return 'floor'
 }
+export const DECOY_TURNS=3,DECOY_RANGE=3;
+// Signals can be placed on reachable empty floor or the player’s floor, never across
+// a wall/closed gate, on an enemy, or on an uncollected item. Invalid attempts are free.
+export function decoyTargets(stage,state){
+ if(!stage.startDecoys||!state.decoys||state.decoy||state.outcome!=='playing')return[];
+ const blocked=new Set(stage.gates.filter((_,i)=>!(state.gates&bit(i))));
+ const d=distances(stage.map,stage.w,stage.h,state.pos,blocked);
+ return [...d].map((n,i)=>n>=0&&n<=DECOY_RANGE&&!blocked.has(i)&&tileAt(stage,state,i)==='floor'&&!state.foes.includes(i)?i:-1).filter(i=>i>=0);
+}
 export function nextAction(stage,state,action){
  if(state.outcome!=='playing')return state;
  const result={...state,foes:[...state.foes],events:[]};
  let destination=state.pos,tile='floor';
+ if(action&&typeof action==='object'&&action.type==='decoy'){
+  if(!decoyTargets(stage,state).includes(action.tile))return {...state,events:['설치할 수 없는 신호 위치입니다.']};
+  result.decoys--;result.decoy={tile:action.tile,remaining:DECOY_TURNS};result.events.push('신호 미끼 설치 · 다음 3턴 동안 센티널 유인 · 설치 턴 소모 없음.');
+  return result;
+ }
  if(Object.hasOwn(ACTIONS,action)){
  const[x,y]=xy(state.pos,stage.w),[dx,dy]=ACTIONS[action],nx=x+dx,ny=y+dy;
  if(nx<0||nx>=stage.w||ny<0||ny>=stage.h){return {...state,events:['벽으로 막힌 길입니다.']}}
@@ -111,15 +125,19 @@ export function nextAction(stage,state,action){
   continue;
  }
  const retreat=foe.pattern==='warden'&&Math.floor((result.turn+foe.offset)/foe.cadence)%2===1;
- const target=retreat?foe.spawn:destination,steps=foe.pattern==='charger'&&!retreat?2:1;
+ const distracted=Boolean(result.decoy?.remaining)&&!retreat, target=retreat?foe.spawn:distracted?result.decoy.tile:destination,steps=foe.pattern==='charger'&&!retreat?2:1;
  for(let step=0;step<steps;step++){
   const from=result.foes[k],d=distances(stage.map,stage.w,stage.h,target,blocked);
-  if(d[from]<1||(!retreat&&d[from]>foe.range))break;
+  if(d[from]<1||(!retreat&&!distracted&&d[from]>foe.range))break;
   const candidate=neighbors(from,stage.w,stage.h).find(i=>legal(i,from)&&d[i]===d[from]-1);
   if(candidate===destination){hit();break}
   if(candidate===undefined)break;
   result.foes[k]=candidate;
  }
+ }
+ if(result.decoy){
+  const remaining=result.decoy.remaining-1;result.decoy=remaining>0?{...result.decoy,remaining}:null;
+  if(!remaining)result.events.push('신호 종료 · 센티널이 다시 플레이어를 추적합니다.');
  }
  result.hp=Math.max(0,result.hp);
  if(!result.hp){result.outcome='failed';result.events.push('에너지 소진 · 다시 도전하세요.')}

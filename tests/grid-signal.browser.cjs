@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),base='https://semicolonxss.github.io/Formwheel/',mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const solutions=JSON.parse(fs.readFileSync(path.join(__dirname,'grid-solutions.json')));
+const decoySolutions=JSON.parse(fs.readFileSync(path.join(__dirname,'grid-decoy-solutions.json')));
 const action={U:'up',D:'down',L:'left',R:'right',W:'wait',P:'potion'};
 const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'p'};
 (async()=>{
@@ -122,13 +123,49 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'p'};
    assert.match(await page.locator('#result-title').textContent(),/BOSS CLEAR/);
    assert.ok(await page.evaluate(key=>JSON.parse(localStorage.getItem(key))['0'],BOSS_KEY));
    await page.locator('#next-stage').click();assert.match(await page.locator('#stage').textContent(),/CHARGER/);
+   // Signal decoy is a fourth isolated mode with actual place-target controls.
+   const bossBefore=await page.evaluate(key=>localStorage.getItem(key),BOSS_KEY);
+   await page.locator('#mode-decoy').click();assert.match(await page.locator('#chapter').textContent(),/SIGNAL DECOY/);
+   assert.equal(await page.locator('#stage-select option').count(),6);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   assert.match(await page.locator('#decoy-supply').textContent(),/미끼 ×1/);
+   const aim=async()=>{if(width<500)await page.locator('#decoy-aim').tap();else{await page.locator('#fw-main-content').focus();await page.keyboard.press('f')}};
+   await aim();assert.ok(await page.locator('.tile.decoy-target').count()>0);
+   if(width===1280)await page.keyboard.press('Escape');else await page.locator('#decoy-aim').tap();
+   assert.equal(await page.locator('.tile.decoy-target').count(),0);
+   const playDecoy=async a=>{
+    if(typeof a==='object'){
+     const before=await page.locator('#turns').textContent();
+     await aim();assert.equal(await page.locator('.tile[data-tile="'+a.tile+'"]').getAttribute('tabindex'),'0');
+     const cell=page.locator('.tile[data-tile="'+a.tile+'"]');assert.match(await cell.getAttribute('class'),/decoy-target/);
+     if(width<500)await cell.tap();else{await cell.focus();await page.keyboard.press('Enter')}
+     assert.equal(await page.locator('#turns').textContent(),before);
+     assert.match(await page.locator('#decoy-supply').textContent(),/유인 3턴/);
+     assert.equal(await page.locator('.tile.decoy-live').count(),1);
+     assert.equal(await page.locator('#decoy-aim').isDisabled(),true);
+    }else await playAction(a);
+   };
+   for(const a of decoySolutions[0])await playDecoy(a);
+   assert.match(await page.locator('#result-title').textContent(),/DECOY CLEAR/);
+   assert.equal(await page.locator('.tile.decoy-live').count(),0);
+   assert.match(await page.locator('#best-steps').textContent(),/최고 기록/);
+   assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fw-grid-decoy-runs-v1'))['0']));
+   await page.locator('#next-stage').click();assert.equal(await page.locator('#stage-select').inputValue(),'1');
+   await page.reload({waitUntil:'domcontentloaded'});await page.locator('.tile.player').waitFor();
+   assert.match(await page.locator('#chapter').textContent(),/SIGNAL DECOY/);assert.equal(await page.locator('#stage-select').inputValue(),'1');
+   await page.locator('#stage-select').selectOption('2');
+   for(const a of decoySolutions[2])await playDecoy(a);
+   assert.match(await page.locator('#result-title').textContent(),/DECOY CLEAR/);assert.equal(await page.locator('#hp').textContent(),'5 / 5');
+   assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fw-grid-decoy-runs-v1'))['2']));
+   assert.equal(await page.evaluate(key=>localStorage.getItem(key),BOSS_KEY),bossBefore);
+   assert.deepEqual(await page.evaluate(()=>({runs:localStorage.getItem('fw-grid-signal-run-v2'),selected:localStorage.getItem('fw-grid-selected-stage-v1'),legacy:localStorage.getItem('fw-grid-expedition-v1')})),campaignBefore);
    await page.locator('#mode-campaign').click();assert.equal(await page.locator('#stage-select').inputValue(),'2');
    assert.deepEqual(await page.evaluate(()=>({runs:localStorage.getItem('fw-grid-signal-run-v2'),selected:localStorage.getItem('fw-grid-selected-stage-v1'),legacy:localStorage.getItem('fw-grid-expedition-v1')})),campaignBefore);
    await page.reload({waitUntil:'domcontentloaded'});await page.locator('.tile.player').waitFor();assert.equal(await page.locator('#stage-select').inputValue(),'2');
    if(process.env.GRID_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.GRID_SCREENSHOT_DIR,'grid-'+width+'.png'),fullPage:true});
    assert.deepEqual(errors,[]);
    await context.close();
-   console.log('PASS '+width+'px: failure, reset, real controls, full clear, record, legacy unlock and reload, custom proof and boss isolation');
+   console.log('PASS '+width+'px: failure, reset, real controls, full clear, record, legacy unlock and reload, custom proof, bosses and decoy isolation');
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

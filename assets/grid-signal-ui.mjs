@@ -1,6 +1,7 @@
 import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=1';
-import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage} from './grid-expedition.mjs?v=20261228-grid-lab';
-import {BOSSES,SYMBOLS,PALETTE,blankDraft,demoDraft,buildCustom,readDraft,saveDraft,exportDraft,importDraft,bossName,bossNext,readBossRuns,recordBoss} from './grid-lab.mjs?v=20261228-grid-lab';
+import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage,decoyTargets} from './grid-expedition.mjs?v=20261229-grid-decoy';
+import {BOSSES,SYMBOLS,PALETTE,blankDraft,demoDraft,buildCustom,readDraft,saveDraft,exportDraft,importDraft,bossName,bossNext,readBossRuns,recordBoss} from './grid-lab.mjs?v=20261229-grid-decoy';
+import {DECOY_STAGES,readDecoyRuns,recordDecoy,selectedDecoy,saveSelectedDecoy} from './grid-decoy.mjs?v=20261229-grid-decoy';
 const $=id=>document.getElementById(id);
 const sprite={
  player:'<rect x="5" y="6" width="22" height="21" rx="7" fill="#4df2cb"/><circle cx="16" cy="5" r="2.6" fill="#d7fff5"/><path d="M16 7v4" stroke="#dafaf0" stroke-width="2"/><rect x="9" y="12" width="14" height="8" rx="4" fill="#102d3c"/><circle cx="12.5" cy="16" r="1.6" fill="#fff"/><circle cx="19.5" cy="16" r="1.6" fill="#fff"/><path d="M10 26v3m12-3v3" stroke="#56d6c2" stroke-width="3" stroke-linecap="round"/>',
@@ -13,16 +14,24 @@ const sprite={
 };
 const svg=name=>sprite[name]?'<svg viewBox="0 0 32 32" aria-hidden="true">'+sprite[name]+'</svg>':'';
 let storage;try{storage=localStorage}catch{}
-const progress=readProgress(storage),bossRuns=readBossRuns(storage);const genesis=window.FormGenesis?.current('grid'),challenge=genesis?null:readStageLink('grid',location.search,{stageCount:STAGES.length});let index=0,stage,state,tiles=[],lastRecord=false,mode='campaign',bossIndex=0,customStage=null;
+const progress=readProgress(storage),bossRuns=readBossRuns(storage),decoyRuns=readDecoyRuns(storage);const genesis=window.FormGenesis?.current('grid'),challenge=genesis?null:readStageLink('grid',location.search,{stageCount:STAGES.length});let index=selectedStage(progress,storage),stage,state,tiles=[],lastRecord=false,mode='campaign',bossIndex=0,decoyIndex=selectedDecoy(storage),aiming=false,customStage=null;
 let draft=readDraft(storage),paintSymbol='#',validationWorker=null,validationId=0,validationTimer=null;
-function setMode(next){mode=next;$('grid-play').hidden=next==='editor';$('grid-lab').hidden=next!=='editor';for(const n of ['campaign','boss','editor'])$('mode-'+n).setAttribute('aria-pressed',String(n===(next==='custom'?'editor':next)));$('stage-picker').hidden=next==='custom'||next==='genesis'||next==='challenge';$('back-editor').hidden=next!=='custom'}
-function startStage(selected,message){$('result').querySelector('[data-fw-result-card]')?.remove();stage=selected;state=startGame(stage);lastRecord=false;buildBoard();render();$('status').classList.remove('bad');$('status').textContent=message}
+function setMode(next){mode=next;aiming=false;if(!genesis&&!challenge){try{const url=new URL(location.href);if(next==='decoy')url.searchParams.set('mode','decoy');else if(url.searchParams.get('mode')==='decoy')url.searchParams.delete('mode');if(url.href!==location.href)history.replaceState(null,'',url)}catch{}}$('grid-play').hidden=next==='editor';$('grid-lab').hidden=next!=='editor';for(const n of ['campaign','boss','decoy','editor'])$('mode-'+n).setAttribute('aria-pressed',String(n===(next==='custom'?'editor':next)));$('stage-picker').hidden=next==='custom'||next==='genesis'||next==='challenge';$('back-editor').hidden=next!=='custom'}
+function startStage(selected,message){aiming=false;$('result').querySelector('[data-fw-result-card]')?.remove();stage=selected;state=startGame(stage);lastRecord=false;buildBoard();render();$('status').classList.remove('bad');$('status').textContent=message}
 function chooseBoss(n){if(genesis||challenge||!Number.isInteger(n)||n<0||n>=BOSSES.length)return;setMode('boss');bossIndex=n;startStage(BOSSES[n].stage,'보스 도전 · '+BOSSES[n].description)}
+function chooseDecoy(n){if(genesis||challenge||!Number.isInteger(n)||n<0||n>=DECOY_STAGES.length)return;setMode('decoy');decoyIndex=n;saveSelectedDecoy(storage,n);const d=DECOY_STAGES[n];startStage(d.stage,'SIGNAL DECOY · '+d.description)}
+function toggleDecoyAim(){
+ if(mode!=='decoy'||state.outcome!=='playing')return;
+ if(aiming){aiming=false;render();$('decoy-aim').focus();return}
+ if(!decoyTargets(stage,state).length)return;
+ aiming=true;render();$('status').textContent='설치 위치를 선택하세요. 강조된 칸을 탭하거나 Tab으로 이동한 뒤 Enter를 누르세요.';
+}
+$('decoy-aim').addEventListener('click',toggleDecoyAim);
 function openEditor(){if(genesis||challenge)return;setMode('editor');syncLab();drawLab()}
 function startCustom(){try{customStage=buildCustom(currentDraft());setMode('custom');startStage(customStage,'제작 맵 테스트 · 정식 기록에 반영되지 않습니다.')}catch(e){labMessage(e.message)}}
 function startChallenge(){index=challenge.stage-1;setMode('challenge');startStage(STAGES[index],'친구의 스테이지 도전 · 캠페인 기록 미반영')}
 function startGenesis(){if(!window.FormGenesis?.current('grid'))return;index=genesis.bonus?0:1;setMode('genesis');startStage(STAGES[index],'GENESIS · '+(genesis.bonus?'쉬운 코스':'기본 코스')+' · 캠페인 기록 미반영')}
-function restart(){if(mode==='genesis')startGenesis();else if(mode==='challenge')startChallenge();else if(mode==='campaign')chooseStage(index);else if(mode==='boss')chooseBoss(bossIndex);else if(mode==='custom'&&customStage)startStage(customStage,'제작 맵 재시작 · 정식 기록 미반영')}
+function restart(){if(mode==='genesis')startGenesis();else if(mode==='challenge')startChallenge();else if(mode==='campaign')chooseStage(index);else if(mode==='boss')chooseBoss(bossIndex);else if(mode==='decoy')chooseDecoy(decoyIndex);else if(mode==='custom'&&customStage)startStage(customStage,'제작 맵 재시작 · 정식 기록 미반영')}
 function labMessage(message){$('lab-status').textContent=message}
 function invalidate(){validationId++;if(validationWorker)validationWorker.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false;labMessage('맵 수정됨 · 다시 검사해 주세요.')}
 function currentDraft(){return {...draft,turnLimit:Number($('lab-turns').value),startHp:Number($('lab-hp').value),startPotions:Number($('lab-potions').value)}}
@@ -39,7 +48,7 @@ function drawLab(){
 function validateLab(){
  invalidate();let clean;try{clean=currentDraft();buildCustom(clean);persistLab()}catch(e){labMessage(e.message);return}
  const id=validationId;$('lab-validate').disabled=true;labMessage('실제 턴 엔진으로 경로 검사 중…');
- try{validationWorker=new Worker(new URL('./grid-lab-worker.mjs?v=20261228-grid-lab',import.meta.url),{type:'module'});
+ try{validationWorker=new Worker(new URL('./grid-lab-worker.mjs?v=20261229-grid-decoy',import.meta.url),{type:'module'});
   validationWorker.onmessage=({data})=>{if(data.id!==id||id!==validationId)return;const r=data.result;labMessage(data.error|| (r.status==='solved'?'✓ 클리어 검증 완료 · '+r.turns+'턴, 남은 체력 '+r.hp+' · 실제 경로 재실행 확인':r.status==='impossible'?'✕ 클리어 불가능 · '+r.reason:'검증 한도 · '+r.reason));validationWorker?.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false};
   validationWorker.onerror=()=>{if(id!==validationId)return;labMessage('검증기를 실행하지 못했어요. 테스트 플레이는 가능합니다.');validationWorker?.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false};
   validationTimer=setTimeout(()=>{if(id!==validationId)return;validationWorker?.terminate();validationWorker=null;labMessage('시간 제한으로 검증을 완료하지 못했어요. 불가능으로 판정하지 않았습니다.');$('lab-validate').disabled=false},20000);
@@ -54,7 +63,7 @@ $('lab-export').addEventListener('click',()=>{try{$('lab-json').value=exportDraf
 $('lab-import').addEventListener('click',()=>{try{replaceDraft(importDraft($('lab-json').value));labMessage('맵 가져오기 완료 · 실제 클리어 검사 전입니다.')}catch(e){labMessage(e.message)}});
 $('lab-download').addEventListener('click',()=>{try{const url=URL.createObjectURL(new Blob([exportDraft(currentDraft())],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='grid-map.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);labMessage('맵 JSON 내보내기 완료.')}catch(e){labMessage(e.message)}});
 $('lab-file').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>8192)throw Error('맵 파일은 8KB 이하여야 합니다.');replaceDraft(importDraft(await f.text()));labMessage('맵 파일 가져오기 완료 · 검사 전.')}catch(err){labMessage(err.message)}finally{e.target.value=''}});
-$('mode-campaign').addEventListener('click',()=>chooseStage(index));$('mode-boss').addEventListener('click',()=>chooseBoss(bossIndex));$('mode-editor').addEventListener('click',openEditor);$('back-editor').addEventListener('click',openEditor);
+$('mode-campaign').addEventListener('click',()=>chooseStage(index));$('mode-boss').addEventListener('click',()=>chooseBoss(bossIndex));$('mode-decoy').addEventListener('click',()=>chooseDecoy(decoyIndex));$('mode-editor').addEventListener('click',openEditor);$('back-editor').addEventListener('click',openEditor);
 
 const names=['SIGNAL · 신호 침투','CROSS FIRE · 교차 사격','CORE LOCK · 코어 봉쇄'];
 const titleText={wall:'벽',floor:'이동 가능',exit:'탈출구',key:'액세스 키',gate:'잠긴 게이트',potion:'회복 포션',trap:'전기 함정'};
@@ -64,6 +73,10 @@ function buildBoard(){
  tiles=Array.from({length:stage.map.length},(_,i)=>{
  const b=document.createElement('button');b.type='button';b.className='tile';b.tabIndex=-1;b.dataset.tile=String(i);
  b.addEventListener('click',()=>{
+ if(aiming&&mode==='decoy'){
+  if(!decoyTargets(stage,state).includes(i)){$('status').textContent='강조된 빈 칸에만 신호를 설치할 수 있습니다.';return}
+  act({type:'decoy',tile:i});return;
+ }
  const delta=i-state.pos;let a;
  if(delta===-stage.w)a='up';else if(delta===stage.w)a='down';else if(delta===-1&&Math.floor(i/stage.w)===Math.floor(state.pos/stage.w))a='left';else if(delta===1&&Math.floor(i/stage.w)===Math.floor(state.pos/stage.w))a='right';
  if(a)act(a);else if(state.outcome==='playing')$('status').textContent='현재 위치의 인접 칸을 선택하세요.';
@@ -84,6 +97,9 @@ function render(){
  }else if(mode==='boss'){
   const boss=BOSSES[bossIndex];$('chapter').textContent='BOSS CHALLENGE · '+(bossIndex+1)+' / '+BOSSES.length;$('stage').textContent=boss.name;$('stage-description').textContent=boss.description;
   if(select.dataset.mode!=='boss')select.replaceChildren(...BOSSES.map((b,i)=>new Option('BOSS '+(i+1),String(i))));select.dataset.mode='boss';select.value=String(bossIndex);
+ }else if(mode==='decoy'){
+  const d=DECOY_STAGES[decoyIndex];$('chapter').textContent='SIGNAL DECOY · '+(decoyIndex+1)+' / '+DECOY_STAGES.length;$('stage').textContent=d.name;$('stage-description').textContent=d.description;
+  if(select.dataset.mode!=='decoy')select.replaceChildren(...DECOY_STAGES.map((d,i)=>new Option('DECOY '+(i+1),String(i))));select.dataset.mode='decoy';select.value=String(decoyIndex);
  }else{$('chapter').textContent='GRID LAB · TEST';$('stage').textContent='제작 맵 테스트';$('stage-description').textContent='공식 캠페인 및 보스 기록과 완전히 분리됩니다.'}
  $('hp').textContent=state.hp+' / '+MAX_HP;
  $('energy-bars').replaceChildren(...Array.from({length:MAX_HP},(_,i)=>{const span=document.createElement('span');if(i<state.hp)span.className='full';return span}));
@@ -93,36 +109,45 @@ function render(){
  $('keys').textContent=gates+' / '+stage.gates.length;
  $('gate-info').textContent='보유 키 '+state.keyCount+' · 회수 '+stage.keys.filter((_,i)=>state.keys&(1<<i)).length+' / '+stage.keys.length;
  $('monster-info').textContent=stage.foes.some(f=>f.pattern)?stage.foes.map(f=>bossName(f)+' · 다음 '+bossNext(f,state.turn+1)).join(' / '):'센티널 '+stage.foes.length+'기 · 다음 행동 '+stage.foes.filter(f=>monsterMoves(f,state.turn+1)).length+'기';
+ $('decoy-panel').hidden=mode!=='decoy';
+ const targets=new Set(mode==='decoy'?decoyTargets(stage,state):[]);
+ if(!targets.size)aiming=false;
+ $('decoy-aim').setAttribute('aria-pressed',String(aiming));
+ $('decoy-aim').textContent=aiming?'설치 취소':'◉ 신호 설치 · F';
+ $('decoy-aim').disabled=mode!=='decoy'||!targets.size;
+ $('decoy-supply').textContent=mode==='decoy'?'미끼 ×'+state.decoys+(state.decoy?' · 유인 '+state.decoy.remaining+'턴 남음':''):'';
+ $('decoy-help').textContent=state.decoy?'센티널이 신호를 추적합니다. 남은 턴 동안 다른 길로 이동하세요.':aiming?'강조 칸을 선택 · Esc 취소':'3칸 이내 도달 가능한 빈 칸 · 3턴 동안 유인 · 설치 턴 소모 없음';
  $('potion').textContent='포션 ×'+state.potions+' · P · 최대 +2';
  $('potion').disabled=state.outcome!=='playing'||state.potions===0||state.hp===MAX_HP;
  document.querySelectorAll('.control-grid button').forEach(b=>b.disabled=state.outcome!=='playing');
- $('next-stage').hidden=state.outcome!=='clear'||mode==='custom'||mode==='genesis'||mode==='challenge'||(mode==='campaign'?index===STAGES.length-1:bossIndex===BOSSES.length-1);
+ $('next-stage').hidden=state.outcome!=='clear'||mode==='custom'||mode==='genesis'||mode==='challenge'||(mode==='campaign'?index===STAGES.length-1:mode==='decoy'?decoyIndex===DECOY_STAGES.length-1:bossIndex===BOSSES.length-1);
  $('result').hidden=state.outcome==='playing';$('result').classList.toggle('fail',state.outcome==='failed');
  if(state.outcome!=='playing'){
- $('result-title').textContent=state.outcome==='clear'?(mode==='custom'?'LAB CLEAR · 제작 맵 검증 성공!':mode==='boss'?'BOSS CLEAR · 보스 구역 탈출!':index===STAGES.length-1?'CAMPAIGN CLEAR · 모든 구역 탈출!':'STAGE CLEAR · 탈출 성공!'):'SIGNAL LOST · 도전 실패';
+ $('result-title').textContent=state.outcome==='clear'?(mode==='custom'?'LAB CLEAR · 제작 맵 검증 성공!':mode==='boss'?'BOSS CLEAR · 보스 구역 탈출!':mode==='decoy'?'DECOY CLEAR · 신호 구역 탈출!':index===STAGES.length-1?'CAMPAIGN CLEAR · 모든 구역 탈출!':'STAGE CLEAR · 탈출 성공!'):'SIGNAL LOST · 도전 실패';
  $('result-detail').textContent=state.outcome==='clear'?state.turn+'턴 · 남은 에너지 '+state.hp+(lastRecord?' · 새 기록!':''):(state.hp===0?'에너지가 소진되었습니다.':'제한 턴을 모두 사용했습니다.')+' 재시작으로 다시 도전하세요.';
  }
- const rec=mode==='campaign'?progress.runs[index]:mode==='boss'?bossRuns[bossIndex]:null;
+ const rec=mode==='campaign'?progress.runs[index]:mode==='boss'?bossRuns[bossIndex]:mode==='decoy'?decoyRuns[decoyIndex]:null;
  $('best-steps').textContent=mode==='challenge'?'친구 도전 · 일반 기록 없음':mode==='genesis'?'연계 도전 · 일반 기록 없음':mode==='custom'?'제작 맵 · 공식 기록 없음':rec?'최고 기록 '+rec.turns+'턴 · 에너지 '+rec.hp:'기록 없음';
- const count=Object.keys(mode==='boss'?bossRuns:progress.runs).length,total=mode==='boss'?BOSSES.length:STAGES.length;$('campaign-progress').style.width=(mode==='custom'||mode==='genesis'||mode==='challenge')?'0%':count/total*100+'%';$('campaign-caption').textContent=mode==='challenge'?'친구 도전의 기록은 캠페인에 반영하지 않아요.':mode==='genesis'?'연계 도전은 캠페인 기록을 저장하지 않아요.':mode==='custom'?'테스트 플레이는 기록을 저장하지 않아요.':(mode==='boss'?'보스 챌린지':'새 캠페인 기록')+' '+count+' / '+total;
+ const count=Object.keys(mode==='decoy'?decoyRuns:mode==='boss'?bossRuns:progress.runs).length,total=mode==='decoy'?DECOY_STAGES.length:mode==='boss'?BOSSES.length:STAGES.length;$('campaign-progress').style.width=(mode==='custom'||mode==='genesis'||mode==='challenge')?'0%':count/total*100+'%';$('campaign-caption').textContent=mode==='challenge'?'친구 도전의 기록은 캠페인에 반영하지 않아요.':mode==='genesis'?'연계 도전은 캠페인 기록을 저장하지 않아요.':mode==='custom'?'테스트 플레이는 기록을 저장하지 않아요.':(mode==='boss'?'보스 챌린지':mode==='decoy'?'신호 유인 기록':'새 캠페인 기록')+' '+count+' / '+total;
  $('legacy-record').textContent=mode==='campaign'&&progress.legacy[index]?'이전 GRID 기록: '+progress.legacy[index]+'걸음 (보존, 새 캠페인과 별도)':'';
  const current=new Set(),warn=new Set(),vertical=new Set(),horizontal=new Set(),beamTrack=new Set();
  for(const l of stage.lasers){for(const i of l.cells){beamTrack.add(i);(l.orientation==='v'?vertical:horizontal).add(i);if(laserActive(l,state.turn))current.add(i);if(laserWarning(l,state.turn))warn.add(i)}}
  const px=state.pos%stage.w,py=Math.floor(state.pos/stage.w);
  for(let i=0;i<tiles.length;i++){
  const b=tiles[i],type=tileAt(stage,state,i),player=i===state.pos,foeIndex=state.foes.indexOf(i),foe=foeIndex>=0,boss=foe&&stage.foes[foeIndex].pattern,near=Math.abs(px-i%stage.w)+Math.abs(py-Math.floor(i/stage.w))===1;
- const cls=['tile',type];if(type==='exit'&&gates<stage.gates.length)cls.push('locked');if(near)cls.push('adjacent');if(player)cls.push('player');if(foe)cls.push('foe');if(boss)cls.push('boss');if(beamTrack.has(i))cls.push('laser-track');if(current.has(i))cls.push('hazard-active');if(warn.has(i))cls.push('hazard-warning');if(vertical.has(i))cls.push('laser-v');if(vertical.has(i)&&horizontal.has(i))cls.push('hazard-both');
+ const cls=['tile',type];if(type==='exit'&&gates<stage.gates.length)cls.push('locked');if(near)cls.push('adjacent');if(player)cls.push('player');if(foe)cls.push('foe');if(boss)cls.push('boss');if(beamTrack.has(i))cls.push('laser-track');if(current.has(i))cls.push('hazard-active');if(warn.has(i))cls.push('hazard-warning');if(vertical.has(i))cls.push('laser-v');if(vertical.has(i)&&horizontal.has(i))cls.push('hazard-both');if(state.decoy?.tile===i)cls.push('decoy-live');if(aiming&&targets.has(i))cls.push('decoy-target');
  b.className=cls.join(' ');const name=player?'player':foe?'foe':type;if(b.dataset.sprite!==name){b.innerHTML=svg(name);b.dataset.sprite=name}
  const info=[(Math.floor(i/stage.w)+1)+'행 '+(i%stage.w+1)+'열',player?'현재 위치':foe?bossName(stage.foes[foeIndex]):titleText[type]];if(beamTrack.has(i)&&!warn.has(i)&&!current.has(i))info.push('레이저 구간 · 대기 중');if(warn.has(i))info.push('다음 턴 레이저 발사');if(current.has(i))info.push('현재 레이저 발사');if(type==='exit'&&gates<stage.gates.length)info.push('게이트 개방 필요');
- b.setAttribute('aria-label',info.join(' · '));b.title=info.join(' · ');b.tabIndex=player?0:-1;
+ if(state.decoy?.tile===i)info.push('활성 신호 미끼 · '+state.decoy.remaining+'턴');if(aiming&&targets.has(i))info.push('신호 설치 가능');
+ b.setAttribute('aria-label',info.join(' · '));b.title=info.join(' · ');b.tabIndex=(aiming?targets.has(i):player)?0:-1;
  }
 }
 function act(action){
- if(mode==='editor'||state.outcome!=='playing')return;const prev=state;state=nextAction(stage,state,action);
+ if(mode==='editor'||state.outcome!=='playing')return;aiming=false;const prev=state;state=nextAction(stage,state,action);
  if(state.outcome==='clear'&&prev.outcome==='playing'){
- lastRecord=mode==='campaign'?record(progress,index,state,storage):mode==='boss'?recordBoss(bossRuns,bossIndex,state,storage):false;
+ lastRecord=mode==='campaign'?record(progress,index,state,storage):mode==='boss'?recordBoss(bossRuns,bossIndex,state,storage):mode==='decoy'?recordDecoy(decoyRuns,decoyIndex,state,storage):false;
  if(mode==='genesis')window.FormGenesis?.complete('grid',{metric:state.turn,clean:state.hp>=3});
- const completed=state,detail=mode==='custom'?'제작 맵 테스트':mode==='boss'?'BOSS '+(bossIndex+1):'STAGE '+(index+1);
+ const completed=state,detail=mode==='custom'?'제작 맵 테스트':mode==='boss'?'BOSS '+(bossIndex+1):mode==='decoy'?'DECOY '+(decoyIndex+1):'STAGE '+(index+1);
  const recordCard={game:'GRID',detail,stats:[['턴',state.turn+'턴'],['남은 에너지',String(state.hp)]],url:['campaign','challenge'].includes(mode)?buildStageLink('grid',{stage:index+1}):'https://semicolonxss.github.io/Formwheel/grid.html',practice:mode==='custom'||mode==='genesis'||mode==='challenge'};
  import('./form-result-card.mjs?v=1').then(m=>{if(state===completed&&state.outcome==='clear')m.mountResultCard($('result'),recordCard)}).catch(()=>{});
  }
@@ -130,17 +155,19 @@ function act(action){
  // If keyboard was focused on a tile, keep the roving focus on the player.
  if(document.activeElement?.matches('.tile'))tiles[state.pos]?.focus({preventScroll:true});
 }
-$('stage-select').addEventListener('change',e=>mode==='boss'?chooseBoss(Number(e.target.value)):chooseStage(Number(e.target.value)));
+$('stage-select').addEventListener('change',e=>mode==='boss'?chooseBoss(Number(e.target.value)):mode==='decoy'?chooseDecoy(Number(e.target.value)):chooseStage(Number(e.target.value)));
 $('reset').addEventListener('click',restart);
-$('next-stage').addEventListener('click',()=>{if(state.outcome==='clear'){if(mode==='campaign'&&index<STAGES.length-1)chooseStage(index+1);else if(mode==='boss'&&bossIndex<BOSSES.length-1)chooseBoss(bossIndex+1)}});
+$('next-stage').addEventListener('click',()=>{if(state.outcome==='clear'){if(mode==='campaign'&&index<STAGES.length-1)chooseStage(index+1);else if(mode==='boss'&&bossIndex<BOSSES.length-1)chooseBoss(bossIndex+1);else if(mode==='decoy'&&decoyIndex<DECOY_STAGES.length-1)chooseDecoy(decoyIndex+1)}});
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.action)));
 const keyboard={ArrowUp:'up',w:'up',ArrowLeft:'left',a:'left',ArrowDown:'down',s:'down',ArrowRight:'right',d:'right',q:'wait',p:'potion'};
 document.addEventListener('keydown',e=>{
  if(mode==='editor'||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;
  const key=e.key.length===1?e.key.toLowerCase():e.key;
- if(key==='r'){e.preventDefault();restart()}
+ if(key==='f'&&mode==='decoy'){e.preventDefault();toggleDecoyAim();if(aiming)tiles.find(b=>b.classList.contains('decoy-target'))?.focus({preventScroll:true})}
+ else if(key==='Escape'&&aiming){e.preventDefault();toggleDecoyAim()}
+ else if(key==='r'){e.preventDefault();restart()}
  else if(Object.hasOwn(keyboard,key)){e.preventDefault();act(keyboard[key])}
- else if(e.code==='Space'&&(!e.target.closest('button,a')||e.target.matches('.tile'))){e.preventDefault();act('potion')}
+ else if(e.code==='Space'&&(!e.target.closest('button,a')||e.target.matches('.tile')&&!aiming)){e.preventDefault();act('potion')}
 });
 $('grid-stage-share').onclick=()=>shareStageLink(['campaign','challenge'].includes(mode)?buildStageLink('grid',{stage:index+1}):null,t=>$('status').textContent=t);
-if(genesis||challenge){for(const n of ['campaign','boss','editor'])$('mode-'+n).disabled=true;if(genesis)startGenesis();else{const back=document.createElement('a');back.href='./grid.html';back.textContent='일반 캠페인으로 돌아가기';$('grid-stage-share').after(back);startChallenge()}}else chooseStage(selectedStage(progress,storage));
+if(genesis||challenge){for(const n of ['campaign','boss','decoy','editor'])$('mode-'+n).disabled=true;if(genesis)startGenesis();else{const back=document.createElement('a');back.href='./grid.html';back.textContent='일반 캠페인으로 돌아가기';$('grid-stage-share').after(back);startChallenge()}}else if(new URLSearchParams(location.search).get('mode')==='decoy')chooseDecoy(decoyIndex);else chooseStage(selectedStage(progress,storage));

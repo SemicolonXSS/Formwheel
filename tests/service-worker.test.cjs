@@ -113,4 +113,8 @@ test('offline GRID Signal Run includes both UI and the deterministic engine',()=
  assert.ok(engine,'GRID UI must import its versioned engine');
  const engineUrl=new URL(engine[1],uiUrl);
  assert.ok(assets.includes(engineUrl.pathname+engineUrl.search));
+ const decoy=fs.readFileSync(path.join(root,'assets/grid-signal-ui.mjs'),'utf8').match(/from '(\.\/grid-decoy\.mjs\?v=[^']+)'/);
+ assert.ok(decoy,'GRID UI must import its versioned signal mode');
+ const decoyUrl=new URL(decoy[1],uiUrl);assert.ok(assets.includes(decoyUrl.pathname+decoyUrl.search));
+ for(const m of fs.readFileSync(path.join(root,'assets/grid-decoy.mjs'),'utf8').matchAll(/from '(\.\/grid-[^']+)'/g)){const dependency=new URL(m[1],decoyUrl);assert.ok(assets.includes(dependency.pathname+dependency.search),dependency.href);}
 });

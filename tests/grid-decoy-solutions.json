@@ -1,0 +1,8 @@
+[
+ ["down",{"type":"decoy","tile":10},"down","down","down","right","right","down","down","right","right","right","right"],
+ [{"type":"decoy","tile":19},"potion","right","right","right","right","right","right","down","down","left","left","down","left","left","down","down","down","right","right","right","right"],
+ ["down","down","potion","up","up","down","wait","down","right","right","right","right","right","right",{"type":"decoy","tile":31},"right","right","left","left","down","down","wait","down","down","down","down","left","right","right","right"],
+ [{"type":"decoy","tile":12},"potion","right","right","right","right","right","right","down","down","right","down","down","left","down","down","down","down","left","left","left","right","right","right","right","right"],
+ ["down",{"type":"decoy","tile":36},"down","down","down","right","right","down","down","left","left","down","down","potion","right","right","right","right","up","up","right","right","up","up","up","up","right","right","up","up","left","right","down","down","down","down","wait","down","down","wait","left","left","down","down","right","right"],
+ ["right","right","right","right","right","right","right","right","right","left","left","left","left","left","potion","left",{"type":"decoy","tile":42},"down","down","left","potion","down","down","down","down","left","left","down","down","down","down","right","right","right","right","right","right","right","right","right","right"]
+]

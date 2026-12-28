@@ -137,3 +137,50 @@ test('studio and boss records never modify campaign save or selected stage',()=>
  for(const [k,v] of before)assert.equal(data.get(k),v);
  assert.equal(recordBoss(boss,0,{turn:17,hp:0,outcome:'failed'},storage),false);
 });
+
+// SIGNAL DECOY: exact engine replay of every handcrafted puzzle, with separate records.
+import {decoyTargets,DECOY_TURNS,DECOY_RANGE} from '../assets/grid-expedition.mjs';
+import {DECOY_STAGES,DECOY_SAVE_KEY,DECOY_STAGE_KEY,readDecoyRuns,recordDecoy,selectedDecoy,saveSelectedDecoy} from '../assets/grid-decoy.mjs';
+const decoyRoutes=JSON.parse(fs.readFileSync(new URL('./grid-decoy-solutions.json',import.meta.url)));
+test('placement is free, limited, local and attractive for exactly 3 advancing turns',()=>{
+ const st={...small,start:16,keys:[],gates:[],items:[],traps:[],startDecoys:2,startHp:3,foes:[{spawn:6,range:1,cadence:1,offset:0,damage:1}]};
+ const original=startGame(st);assert.equal(DECOY_TURNS,3);assert.equal(DECOY_RANGE,3);assert.ok(decoyTargets(st,original).includes(7));assert.ok(!decoyTargets(st,original).includes(6));assert.ok(!decoyTargets(st,original).includes(0));
+ let s=nextAction(st,original,{type:'decoy',tile:7});assert.equal(s.turn,0);assert.equal(s.decoys,1);assert.deepEqual(s.decoy,{tile:7,remaining:3});assert.equal(original.decoy,null);
+ assert.deepEqual(nextAction(st,s,{type:'decoy',tile:16}).decoy,s.decoy);
+ s=nextAction(st,s,'potion');assert.equal(s.turn,0);assert.equal(s.decoy.remaining,3);
+ s=nextAction(st,s,'left');assert.equal(s.turn,0);assert.equal(s.decoy.remaining,3);
+ s=nextAction(st,s,'wait');assert.equal(s.foes[0],7);assert.equal(s.decoy.remaining,2);
+ s=nextAction(st,s,'wait');assert.equal(s.foes[0],7);assert.equal(s.decoy.remaining,1);
+ s=nextAction(st,s,'wait');assert.equal(s.foes[0],7);assert.equal(s.decoy,null);assert.match(s.events.join(' '),/신호 종료/);
+ // After expiry the old detection range returns, and an adjacent collision still hurts.
+ s=nextAction(st,s,'wait');assert.equal(s.foes[0],7);
+ const nearby={...s,pos:12};const hit=nextAction(st,nearby,'wait');assert.equal(hit.hp,nearby.hp-1);
+ const empty={...s,decoys:0};assert.deepEqual(decoyTargets(st,empty),[]);assert.equal(nextAction(st,empty,{type:'decoy',tile:16}).decoys,0);
+});
+test('no placement through closed gates, on nonfloor targets, invalid stage or old campaign',()=>{
+ const corridor={...small,map:'#####'+'#...#'+'#####'+'#...#'+'#####',start:6,exit:16,keys:[],gates:[7],items:[],traps:[],startDecoys:1};
+ const st=startGame(corridor);assert.deepEqual(decoyTargets(corridor,st),[6]);assert.equal(nextAction(corridor,st,{type:'decoy',tile:8}).decoys,1);
+ const legacy=startGame(STAGES[0]);assert.deepEqual(decoyTargets(STAGES[0],legacy),[]);
+ assert.equal(nextAction(STAGES[0],legacy,{type:'decoy',tile:legacy.pos}).decoy,undefined);
+});
+for(const [i,d] of DECOY_STAGES.entries())test('SIGNAL DECOY stage '+(i+1)+' clears by exact legal replay with real foe diversion',()=>{
+ const stage=d.stage;let s=startGame(stage),control=startGame(stage),changed=false,placed=0,activeBefore=false;
+ for(const a of decoyRoutes[i]){
+  const old=s;s=nextAction(stage,s,a);
+  if(typeof a==='object'){assert.equal(s.decoys,old.decoys-1);assert.equal(s.turn,old.turn);placed++;activeBefore=true;}
+  else{control=nextAction(stage,control,a);if(activeBefore&&s.foes.join()!==control.foes.join())changed=true}
+  assert.notEqual(s.outcome,'failed');
+ }
+ assert.equal(s.outcome,'clear');assert.ok(s.hp>0&&s.turn<=stage.turnLimit);assert.ok(placed>0&&placed<=stage.startDecoys);assert.ok(changed);
+ assert.equal(s.gates,(1<<stage.gates.length)-1);
+ if(i===2){assert.equal(s.hp,5);assert.equal(control.hp,2)}
+});
+test('decoy progress and selected stage persist without editing existing records',()=>{
+ const data=new Map([[LEGACY_KEY,'{"0":12}'],[SAVE_KEY,'{"0":{"turns":21,"hp":4}}'],[STAGE_KEY,'1'],[BOSS_KEY,'{"0":{"turns":22,"hp":3}}']]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const before=[...data.entries()],runs=readDecoyRuns(storage);assert.equal(selectedDecoy(storage),0);assert.ok(saveSelectedDecoy(storage,5));assert.equal(selectedDecoy(storage),5);assert.equal(saveSelectedDecoy(storage,6),false);
+ assert.equal(recordDecoy(runs,0,{outcome:'failed',turn:10,hp:0},storage),false);
+ assert.equal(recordDecoy(runs,0,{outcome:'clear',turn:12,hp:4},storage),true);
+ assert.equal(recordDecoy(runs,0,{outcome:'clear',turn:13,hp:5},storage),false);
+ assert.deepEqual(readDecoyRuns(storage),runs);for(const[k,v]of before)assert.equal(data.get(k),v);
+ assert.ok(data.has(DECOY_SAVE_KEY)&&data.has(DECOY_STAGE_KEY));assert.equal(selectedDecoy({getItem(){throw Error('blocked')}}),0);
+});

@@ -1,5 +1,5 @@
 // GRID LAB — bounded, validated custom-map schema; all play and proof use the real engine.
-import {ACTIONS,MAX_HP,startGame,nextAction,distances} from './grid-expedition.mjs?v=20261228-grid-lab';
+import {ACTIONS,MAX_HP,startGame,nextAction,distances} from './grid-expedition.mjs?v=20261229-grid-decoy';
 export const DRAFT_KEY='fw-grid-lab-draft-v1',BOSS_KEY='fw-grid-boss-runs-v1';
 export const SYMBOLS=Object.freeze({'#':'벽','.':'바닥',S:'시작',E:'탈출구',K:'키',G:'게이트',P:'포션',T:'함정',M:'센티널',B:'순찰 보스',C:'돌진 보스',H:'수비 보스',L:'가로 레이저',V:'세로 레이저'});
 export const PALETTE=Object.freeze({'#':'■','.':'·',S:'●',E:'⇥',K:'⚿',G:'▣',P:'✚',T:'⚡',M:'◆',B:'Ⓟ',C:'ⓒ',H:'ⓦ',L:'━',V:'┃'});
