@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v27-20261228-firebase-verified-all";
+const CACHE = "formwheel-hub-v27-20261228-rapid-account-trades";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
