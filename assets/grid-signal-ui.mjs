@@ -79,7 +79,8 @@ const keyboard={ArrowUp:'up',w:'up',ArrowLeft:'left',a:'left',ArrowDown:'down',s
 document.addEventListener('keydown',e=>{
  if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;
  const key=e.key.length===1?e.key.toLowerCase():e.key;
- if(Object.hasOwn(keyboard,key)){e.preventDefault();act(keyboard[key])}
+ if(key==='r'){e.preventDefault();chooseStage(index)}
+ else if(Object.hasOwn(keyboard,key)){e.preventDefault();act(keyboard[key])}
  else if(e.code==='Space'&&(!e.target.closest('button,a')||e.target.matches('.tile'))){e.preventDefault();act('potion')}
 });
 chooseStage(0);

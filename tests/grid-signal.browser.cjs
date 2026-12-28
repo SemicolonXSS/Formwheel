@@ -34,6 +34,14 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'Spac
    await page.locator('#reset').click();
    assert.equal(await page.locator('#hp').textContent(),'5 / 5');
    assert.equal(await page.locator('#result').isHidden(),true);
+   // R restarts the current stage after progress.
+   if(width===1280){
+    await page.locator('#fw-main-content').focus();await page.keyboard.press('ArrowRight');
+    assert.notEqual(await page.locator('.tile.player').getAttribute('data-tile'),'10');
+    await page.keyboard.press('r');
+    assert.equal(await page.locator('.tile.player').getAttribute('data-tile'),'10');
+    assert.equal(await page.locator('#hp').textContent(),'5 / 5');
+   }
    // Replay a witnessed route using actual keyboard on desktop and touch controls on mobile.
    for(const c of solutions[0]){
     if(width<500)await page.locator('[data-action='+action[c]+']').tap();
@@ -43,6 +51,14 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'Spac
    assert.match(await page.locator('#best-steps').textContent(),/최고 기록/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('fw-grid-expedition-v1')),'{"0":12,"1":17}');
    assert.equal(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('fw-grid-signal-run-v2'))).length),1);
+   if(width===1280){
+    const stored=await page.evaluate(()=>localStorage.getItem('fw-grid-signal-run-v2'));
+    await page.locator('#fw-main-content').focus();await page.keyboard.press('R');
+    assert.ok(await page.locator('#result').isHidden());
+    assert.equal(await page.evaluate(()=>localStorage.getItem('fw-grid-signal-run-v2')),stored);
+    for(const c of solutions[0])await page.keyboard.press(keys[c]);
+    assert.match(await page.locator('#result-title').textContent(),/STAGE CLEAR/);
+   }
    await page.locator('#next-stage').click();
    assert.match(await page.locator('#stage').textContent(),/02 \/ 30/);
    await page.reload({waitUntil:'domcontentloaded'});await page.locator('.tile.player').waitFor();

@@ -39,13 +39,13 @@ main{max-width:1120px;margin:auto}.top{display:flex;align-items:center;justify-c
 <section id="result" hidden class="result" aria-labelledby="result-title"><h3 id="result-title"></h3><p id="result-detail"></p></section>
 </section>
 <aside class="side">
-<section class="panel console" aria-label="조작"><h2>이동 콘솔</h2><div class="control-grid"><span></span><button data-action="up" aria-label="위 이동">↑</button><span></span><button data-action="left" aria-label="왼쪽 이동">←</button><button data-action="wait" class="wait" aria-label="한 턴 대기">대기</button><button data-action="right" aria-label="오른쪽 이동">→</button><span></span><button data-action="down" aria-label="아래 이동">↓</button><span></span></div><div class="actions"><button id="potion" data-action="potion">포션 ×1</button><button id="reset">↻ 재시작</button><button id="next-stage" class="primary" hidden>다음 스테이지 →</button></div><p class="hint">WASD / 방향키: 이동 · Q: 대기 · Space: 포션. 모바일은 방향 버튼 또는 인접 칸을 탭하세요.</p></section>
+<section class="panel console" aria-label="조작"><h2>이동 콘솔</h2><div class="control-grid"><span></span><button data-action="up" aria-label="위 이동">↑</button><span></span><button data-action="left" aria-label="왼쪽 이동">←</button><button data-action="wait" class="wait" aria-label="한 턴 대기">대기</button><button data-action="right" aria-label="오른쪽 이동">→</button><span></span><button data-action="down" aria-label="아래 이동">↓</button><span></span></div><div class="actions"><button id="potion" data-action="potion">포션 ×1</button><button id="reset">↻ 재시작</button><button id="next-stage" class="primary" hidden>다음 스테이지 →</button></div><p class="hint">WASD / 방향키: 이동 · Q: 대기 · Space: 포션 · R: 재시작. 모바일은 방향 버튼 또는 인접 칸을 탭하세요.</p></section>
 <section class="panel" aria-label="위협 정보"><h2>위협 정보</h2><div class="brief"><div><span class="tag" style="color:#ff9eb6">◆</span><div><b id="monster-info">센티널</b><p>탐지 범위에 들어오면 일정 턴마다 접근합니다. 닿으면 피해를 받으니 다른 길을 이용하세요.</p></div></div><div><span class="tag" style="color:#f9d472">╍</span><div><b>레이저 · 다음 턴 예고</b><p>노란 줄은 다음 행동에 발사됩니다. 피하거나 대기해 타이밍을 맞추세요.</p></div></div><div><span class="tag">↦</span><div><b id="gate-info">액세스 키 0</b><p>키 하나로 게이트 하나를 열 수 있습니다. 게이트를 모두 열어야 출구를 이용할 수 있어요.</p></div></div><div><span class="tag" style="color:#4df2cb">+</span><div><b>포션 · 최대 +2 에너지</b><p>체력이 부족하면 획득 즉시 회복하고, 가득 차 있으면 보관합니다. 보관한 포션 사용에도 한 턴이 필요하며 적·레이저 피해는 별도로 적용됩니다.</p></div></div></div></section>
 <section class="panel" aria-label="기록"><h2>탐험 기록</h2><p id="best-steps" class="record-line">기록 없음</p><div class="progress"><i id="campaign-progress" style="width:0%"></i></div><p class="hint" id="campaign-caption">새 기록 0 / 30</p><p id="legacy-record" class="hint"></p></section>
 </aside>
 </div>
 </main>
-<script type="module" src="./assets/grid-signal-ui.mjs?v=20261228-potion"></script>
+<script type="module" src="./assets/grid-signal-ui.mjs?v=20261228-reset"></script>
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/share-card-v2.js?v=20261123"></script>
 <script type="module" src="./shared/form-rank-tracker.mjs"></script>
 </body></html>
