@@ -4582,6 +4582,141 @@
           }
         }
       }
+    },
+    "blitzCasino": {
+      ".read": false,
+      ".write": false,
+      "accounts": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && !root.child('formwheelV2/bans').child(auth.uid).exists()",
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['balance','streak','lastLoginDate','updatedAt'])",
+          "balance": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "streak": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "lastLoginDate": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991 && (!data.exists() || newData.val() === data.val())"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "email": {
+            ".validate": "data.exists() && newData.val() === data.val()"
+          },
+          "$other": {
+            ".validate": "data.exists() && newData.val() === data.val()"
+          }
+        }
+      },
+      "profiles": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && !root.child('formwheelV2/bans').child(auth.uid).exists()",
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['nickname','xp','level','totalGames','wins','losses','vault','updatedAt'])",
+          "nickname": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "level": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "totalGames": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "wins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "losses": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "totalWon": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "totalLost": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "bestBalance": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "maxStreak": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "vault": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "tickets": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+          },
+          "lastWheelDate": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+          },
+          "achievements": {
+            "$achievement": {
+              ".validate": "$achievement.matches(/^(firstGame|firstWin|rich|diamond|games100|streak5|slot100|allGames)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+            }
+          },
+          "missions": {
+            "$mission": {
+              ".validate": "$mission.matches(/^[A-Za-z0-9_-]{1,40}$/) && (newData.isBoolean() || (newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991) || (newData.isString() && newData.val().length <= 80))"
+            }
+          },
+          "$other": {
+            ".validate": "data.exists() && newData.val() === data.val()"
+          }
+        }
+      },
+      "history": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && !root.child('formwheelV2/bans').child(auth.uid).exists()",
+          ".indexOn": [
+            "createdAt"
+          ],
+          "$entry": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && !root.child('formwheelV2/bans').child(auth.uid).exists() && !data.exists() && newData.exists() && $entry.matches(/^[-_A-Za-z0-9]{20}$/)",
+            ".validate": "newData.hasChildren(['game','result','delta','bet','balanceAfter','createdAt'])",
+            "game": {
+              ".validate": "newData.isString() && newData.val().matches(/^(slot|blackjack|roulette|dice)$/)"
+            },
+            "result": {
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            },
+            "delta": {
+              ".validate": "newData.isNumber() && newData.val() >= -9007199254740991 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+            },
+            "bet": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+            },
+            "balanceAfter": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() <= 9007199254740991"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        }
+      },
+      "leaderboard": {
+        ".read": false,
+        ".write": false
+      },
+      "$other": {
+        ".read": false,
+        ".write": false
+      }
     }
   }
 }
