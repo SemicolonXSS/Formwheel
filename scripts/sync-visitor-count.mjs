@@ -99,6 +99,11 @@ async function publishUniqueTotal() {
   // Small country segments remain suppressed; no individual records are exposed.
   if (actual >= 5) {
     const aggregate = coarseAnalytics(entries, checkedAt);
+    // Existing visitor records only; no new tracking fields or identifiers published.
+    try {
+      const [{gameCatalogIds},{gameEntryAggregate}]=await Promise.all([import('./pick-book.mjs'),import('../shared/hub-experience-core.mjs')]);
+      aggregate.gameEntry=gameEntryAggregate(entries,gameCatalogIds());
+    } catch { console.warn('A21 game-entry aggregate unavailable; other public metrics unaffected'); }
     const analyticsTx = await db.ref(root + "/publicVisitorCounts/analytics").transaction(current => {
       if (Number(current?.updatedAt) >= checkedAt) return;
       return aggregate;

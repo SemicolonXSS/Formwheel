@@ -1,5 +1,7 @@
-const CACHE = "formwheel-hub-v27-20261228-hub-discovery-1b";
+const CACHE = "formwheel-hub-v27-20261228-hub-experience";
 const APP_SHELL = [
+  "/Formwheel/assets/hub-experience.mjs?v=1",
+  "/Formwheel/shared/hub-experience-core.mjs",
   "/Formwheel/",
   "/Formwheel/index.html",
   "/Formwheel/offline.html",
