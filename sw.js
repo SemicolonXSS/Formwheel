@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v17-20261228";
+const CACHE = "formwheel-hub-v18-20261228-blocks";
 const APP_SHELL = [
   "/Formwheel/",
   "/Formwheel/index.html",
@@ -18,6 +18,10 @@ const APP_SHELL = [
 ];
 // Local game dependencies: cache exact versioned URLs so a first offline visit works.
 const OFFLINE_ASSETS = [
+  "/Formwheel/code-blocks.html",
+  "/Formwheel/assets/code-blocks.css?v=1",
+  "/Formwheel/assets/code-blocks-ui.mjs?v=1",
+  "/Formwheel/assets/code-blocks-core.mjs",
   "/Formwheel/assets/grid-signal-ui.mjs?v=20261228-reset",
   "/Formwheel/assets/grid-expedition.mjs?v=20261228-potion",
   "/Formwheel/assets/spectrum-split.mjs?v=20261227",

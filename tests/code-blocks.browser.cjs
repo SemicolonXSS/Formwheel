@@ -1,0 +1,48 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+const server=http.createServer((req,res)=>{try{const pathname=new URL(req.url,'http://localhost').pathname;if(!pathname.startsWith('/Formwheel/'))throw Error();const f=path.resolve(root,decodeURIComponent(pathname.slice(11)));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('content-type',types[path.extname(f)]||'application/octet-stream');res.end(fs.readFileSync(f))}catch{res.writeHead(404);res.end()}});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/Formwheel/';const browser=await chromium.launch({executablePath:process.env.FORMWHEEL_CHROMIUM||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});try{
+ for(const width of [320,390,1280]){
+  const context=await browser.newContext({viewport:{width,height:900},isMobile:width<700,hasTouch:width<700,acceptDownloads:true});
+  await context.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.addInitScript(()=>{Math.random=()=>.01;});
+  await page.goto(base+'code.html?utm_source=chatgpt');
+  const link=page.getByRole('link',{name:'🧩 블록 코딩'});assert.ok(await link.isVisible());await link.click();
+  await page.locator('#palette button[data-type=print]').waitFor();assert.ok(page.url().includes('code-blocks.html'));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  await page.locator('#run').click();await page.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료');assert.equal(await page.locator('#output li').count(),3);
+  await page.locator('#new').click();await page.locator('#palette button[data-type=repeat]').click();
+  const repeat=page.locator('[data-block-type=repeat]');assert.equal(await repeat.count(),1);
+  await repeat.locator('.branch .drop').first().click();
+  await page.locator('#palette button[data-type=print]').click();assert.equal(await repeat.locator('[data-block-type=print]').count(),1);
+  await repeat.locator('[data-field=value]').first().fill('2');await repeat.locator('[data-field=value]').first().press('Tab');
+  const val=repeat.locator('[data-block-type=print] [data-field=value]');await val.fill('반복 테스트');await val.press('Tab');
+  await page.locator('#run').click();await page.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료');assert.deepEqual(await page.locator('#output li').allTextContents(),['반복 테스트','반복 테스트']);
+  // Desktop drag and drop to root; touch users can select the target and tap.
+  const bottom=page.locator('#workspace > .stack > .drop').last();
+  if(width>=700)await page.locator('#palette button[data-type=say]').dragTo(bottom);else{await bottom.click();await page.locator('#palette button[data-type=say]').click();}
+  assert.equal(await page.locator('#workspace > .stack > [data-block-type=say]').count(),1);
+  await page.locator('#undo').click();assert.equal(await page.locator('[data-block-type=say]').count(),0);
+  await page.reload();assert.equal(await page.locator('[data-block-type=repeat] [data-block-type=print]').count(),1);assert.equal(await page.locator('[data-block-type=print] [data-field=value]').inputValue(),'반복 테스트');
+  // Durable export and safe import, preserving current program on bad data.
+  const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();const dl=await downloadPromise;assert.match(dl.suggestedFilename(),/\.fwblocks$/);const file=await dl.path();const saved=JSON.parse(fs.readFileSync(file,'utf8'));assert.equal(saved.start[0].body[0].fields.value,'반복 테스트');
+  await page.locator('#import-file').setInputFiles({name:'bad.fwblocks',mimeType:'application/json',buffer:Buffer.from('{"version":1,"start":[{"type":"eval"}],"click":[]}')});await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('불러오기 실패'));assert.equal(await page.locator('[data-block-type=repeat]').count(),1);
+  await page.locator('#new').click();await page.locator('#import-file').setInputFiles({name:'good.fwblocks',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});await page.locator('[data-block-type=repeat]').waitFor();
+  // Real five reaction rounds, actual clock must never return zero at delayed click.
+  await page.locator('#examples').selectOption('reflex');await page.locator('#load-example').click();await page.locator('#run').click();
+  for(let i=0;i<5;i++){
+   await page.locator('#sprite').waitFor({state:'visible',timeout:6000});await page.waitForTimeout(95);await page.locator('#sprite').click();await page.locator('#sprite').waitFor({state:'hidden'});
+  }
+  await page.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료',{timeout:6000});
+  const out=await page.locator('#output li').allTextContents();assert.equal(out.length,9);for(const value of [...out.slice(0,5),out[6],out[8]])assert.ok(Number(value)>0,'timer should not be zero: '+JSON.stringify(out));
+  assert.ok(Number(out[8])<=Number(out[6]));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);assert.deepEqual(errors,[]);
+  console.log('PASS '+width+'px: CODE navigation, nested edits, repeat, add/drag, undo, import/export, reload, 5 actual reaction rounds '+out.slice(0,5).join(', ')+' ms');
+  // Storage conflict: a second tab writes a newer project; original must not overwrite.
+  const page2=await context.newPage();page2.on('dialog',d=>d.accept());await page2.goto(base+'code-blocks.html?utm_source=chatgpt');await page2.locator('#new').click();await page2.locator('#palette button[data-type=print]').click();
+  const newer=await page2.evaluate(()=>localStorage.getItem('fw-code-blocks-v1'));await page.locator('#palette button[data-type=print]').click();assert.equal(await page2.evaluate(()=>localStorage.getItem('fw-code-blocks-v1')),newer);assert.match(await page.locator('#save-state').innerText(),/다른 탭/);
+  await context.close();
+ }
+ const ctx=await browser.newContext({viewport:{width:390,height:844}});await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());const pg=await ctx.newPage();await pg.addInitScript(()=>{Storage.prototype.getItem=()=>{throw Error('blocked')};Storage.prototype.setItem=()=>{throw Error('blocked')}});await pg.goto(base+'code-blocks.html?utm_source=chatgpt');await pg.locator('#palette button[data-type=print]').click();assert.match(await pg.locator('#save-state').innerText(),/저장 실패/);await pg.locator('#run').click();await pg.waitForFunction(()=>document.querySelector('#runtime-state').textContent==='실행 완료');assert.equal(await pg.locator('#output li').count(),4);await ctx.close();console.log('PASS blocked storage and blocked external network keep block coding usable');
+ }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

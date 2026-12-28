@@ -27,6 +27,7 @@ export const ROUTES=Object.freeze({
   "/formwheel/alarm.html": "alarm",
   "/formwheel/random-lab.html": "random-lab",
   "/formwheel/code.html": "code",
+  "/formwheel/code-blocks.html": "code",
   "/formwheel/daily-challenge.html": "daily-challenge",
   "/formwheel/beta-lab.html": "beta-lab",
   "/formwheel/festival.html": "festival",
