@@ -3,22 +3,22 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>블록코딩 | Formwheel CODE</title><meta name="description" content="코드 대신 블록을 조립해 반복, 조건, 변수, 무대 오브젝트와 반응속도 게임을 만들어 보세요. 무료 Formwheel CODE 블록코딩 모드.">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/code-blocks.html"><link rel="icon" href="./assets/formwheel-favicon.svg">
-<link rel="stylesheet" href="./assets/code-blocks.css?v=1">
+<link rel="stylesheet" href="./assets/code-blocks.css?v=2">
 </head><body>
 <a class="skip" href="#main">본문으로 바로가기</a>
-<header class="top"><div class="brand"><a href="./code.html" class="back" aria-label="CODE 돌아가기">←</a><div><h1>CODE <span>BLOCK STUDIO</span></h1><p>블록으로 만드는 나만의 프로그램</p></div></div><nav aria-label="코딩 모드"><a href="./code.html">텍스트 코딩</a><a href="./code-blocks.html" aria-current="page">블록 코딩</a><a href="./">허브</a></nav></header>
+<header class="top"><div class="brand"><a href="./code.html" class="back" aria-label="CODE 돌아가기">←</a><div><h1>CODE <span>BLOCK STUDIO 2.0</span></h1><p>분류별 블록 · 변수 · 리스트 · 나만의 프로그램</p></div></div><nav aria-label="코딩 모드"><a href="./code.html">텍스트 코딩</a><a href="./code-blocks.html" aria-current="page">블록 코딩</a><a href="./">허브</a></nav></header>
 <main id="main">
 <section class="toolbar" aria-label="프로젝트 제어">
 <div class="action-group"><button id="run" class="primary" type="button">▶ 실행</button><button id="stop" type="button" disabled>■ 정지</button><button id="undo" type="button" disabled>↶ 실행 취소</button></div>
-<div class="action-group"><label for="examples">예제</label><select id="examples"><option value="">예제 선택</option><option value="hello">Hello, Formwheel!</option><option value="move">사각형 이동</option><option value="count">클릭 카운터</option><option value="reflex">반응속도 5라운드</option></select><button id="load-example" type="button">불러오기</button><button id="new" type="button">새 프로젝트</button></div>
+<div class="action-group"><label for="examples">예제</label><select id="examples"><option value="">예제 선택</option><option value="hello">Hello, Formwheel!</option><option value="move">사각형 이동</option><option value="count">클릭 카운터</option><option value="reflex">반응속도 5라운드</option><option value="shopping">장바구니 리스트</option><option value="keyboard">키보드 움직임</option><option value="ask">질문하고 답하기</option></select><button id="load-example" type="button">불러오기</button><button id="new" type="button">새 프로젝트</button></div>
 <div class="action-group"><button id="save" type="button">저장</button><button id="download" type="button">내보내기</button><button id="import" type="button">가져오기</button><input type="file" id="import-file" accept=".json,.fwblocks,application/json" hidden></div>
 </section>
 <p class="save-state" id="save-state" role="status"></p>
 <nav class="mobile-jump" aria-label="작업 영역 바로가기"><a href="#stage-panel">무대</a><a href="#work-panel">작업 공간</a><a href="#palette-panel">블록 목록</a></nav>
 <div class="studio">
-<section id="palette-panel" class="panel palette-panel" aria-labelledby="palette-title"><div class="panel-heading"><div><span class="eyebrow">01 · BLOCKS</span><h2 id="palette-title">블록 목록</h2></div></div><p class="hint">끌어다 놓거나, 추가할 위치를 선택한 뒤 블록을 누르세요.</p><div id="palette" class="palette"></div></section>
+<section id="palette-panel" class="panel palette-panel" aria-labelledby="palette-title"><div class="panel-heading"><div><span class="eyebrow">01 · BLOCKS</span><h2 id="palette-title">블록 목록</h2></div></div><p class="hint">끌어다 놓거나, 추가할 위치를 선택한 뒤 블록을 누르세요.</p><div class="category-tabs" id="categories" role="group" aria-label="블록 분류"></div><div id="data-editor" class="data-editor" hidden></div><div id="palette" class="palette"></div><datalist id="variable-names"></datalist><datalist id="list-names"></datalist><datalist id="value-refs"></datalist></section>
 <section id="work-panel" class="panel workspace-panel" aria-labelledby="workspace-title"><div class="panel-heading"><div><span class="eyebrow">02 · SCRIPTS</span><h2 id="workspace-title">작업 공간</h2></div><span id="count" class="pill">0개</span></div>
-<div class="script-tabs" role="group" aria-label="스크립트"><button type="button" data-stack="start" aria-pressed="true">🟢 실행할 때</button><button type="button" data-stack="click" aria-pressed="false">👆 오브젝트 클릭할 때</button></div>
+<div class="script-tabs" role="group" aria-label="스크립트"><button type="button" data-stack="start" aria-pressed="true">🟢 실행할 때</button><button type="button" data-stack="click" aria-pressed="false">👆 오브젝트 클릭할 때</button><button type="button" data-stack="key" aria-pressed="false">⌨ 키를 눌렀을 때</button></div><label id="key-config" class="key-config" hidden>실행할 키 <select id="event-key"></select></label>
 <p id="target-status" class="hint" aria-live="polite">추가할 위치: 맨 아래</p>
 <div id="workspace" class="workspace" aria-label="조립한 블록"></div>
 <p class="hint">값에 <code>@변수이름</code>을 입력하면 변수의 현재 값을 사용해요. 숫자는 그대로 입력하세요. <code>\@</code>로 시작하면 @를 문자로 출력해요.</p>
@@ -26,14 +26,14 @@
 <section id="stage-panel" class="panel preview-panel" aria-labelledby="preview-title"><div class="panel-heading"><div><span class="eyebrow">03 · STAGE</span><h2 id="preview-title">무대</h2></div><span class="pill" id="runtime-state" role="status">실행 대기</span></div>
 <div id="stage" class="stage" aria-label="실행 무대"><div class="stage-grid"></div><button type="button" id="sprite" class="sprite" aria-label="무대 오브젝트"><span aria-hidden="true">➤</span></button><div id="speech" class="speech" hidden></div><span class="axis">X / Y</span></div>
 <div class="preview-tools"><button type="button" id="show-stage" class="secondary">작업 공간 보기</button><span id="position">X 0 · Y 0</span></div>
-<h3>변수</h3><dl id="variables" class="variables"><div><dt>아직 없음</dt><dd>블록 실행 후 표시</dd></div></dl>
-<div class="panel-heading compact"><h3>실행 결과</h3><button type="button" id="clear-log">지우기</button></div><ol id="output" class="console" aria-live="polite" aria-label="실행 결과"></ol>
+<form id="answer-form" class="answer-form" hidden><label for="answer" id="question">입력</label><div><input id="answer" maxlength="240" autocomplete="off"><button type="submit" class="primary">확인</button></div></form><h3>변수</h3><dl id="variables" class="variables"><div><dt>아직 없음</dt><dd>블록 실행 후 표시</dd></div></dl>
+<h3>리스트</h3><div id="runtime-lists" class="runtime-lists"><p class="hint">리스트 항목이 여기에 표시됩니다.</p></div><div class="panel-heading compact"><h3>실행 결과</h3><button type="button" id="clear-log">지우기</button></div><ol id="output" class="console" aria-live="polite" aria-label="실행 결과"></ol>
 </section>
 </div>
 <details class="panel code-panel"><summary>💻 JavaScript로 표현하기</summary><p>블록을 텍스트 코드로 읽는 학습용 표현이에요. stage, wait, randomInt 같은 보조 기능이 필요한 예시이며 무대에서 직접 실행되는 방식과는 별개예요.</p><button type="button" id="copy-code">코드 복사</button><pre id="generated" tabindex="0"></pre></details>
-<p class="footer">프로젝트는 이 브라우저에 자동 저장됩니다. 파일로 내보내 다른 기기에서 불러올 수 있어요. 실행 한도: 블록 250개, 중첩 8단계, 한 번에 최대 3분.</p>
+<p class="footer">프로젝트는 이 브라우저에 자동 저장됩니다. 파일로 내보내 다른 기기에서 불러올 수 있어요. 실행 한도: 블록 250개, 중첩 8단계, 변수·리스트 각각 64개, 한 번에 최대 3분.</p>
 </main>
 <noscript>블록코딩 모드는 JavaScript가 필요합니다.</noscript>
-<script type="module" src="./assets/code-blocks-ui.mjs?v=1"></script>
+<script type="module" src="./assets/code-blocks-ui.mjs?v=2"></script>
 <script type="module" src="./shared/form-rank-tracker.mjs"></script>
 </body></html>

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BLOCKS,LIMITS,newBlock,blank,example,validateProject,insertBlock,deleteBlock,patchBlock,findBlock,createRuntime,javaScriptView} from '../assets/code-blocks-core.mjs';
+import {BLOCKS,LIMITS,newBlock,blank,example,validateProject,insertBlock,deleteBlock,patchBlock,findBlock,createRuntime,javaScriptView,editData,references,updateKey} from '../assets/code-blocks-core.mjs';
 import {projectId} from '../shared/form-rank-core.mjs';
 const b=newBlock;
 test('all block types validate and all built-in examples round-trip',()=>{
  for(const name of Object.keys(BLOCKS)){const p=blank();p.start.push(b(name));assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);}
- for(const name of ['hello','move','count','reflex']){const p=example(name);assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);}
+ for(const name of ['hello','move','count','reflex','shopping','keyboard','ask']){const p=example(name);assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);}
 });
 test('insert/reorder/nest/cross-stack/delete without mutating project, reject self nesting',()=>{
  const p=blank(),r=b('repeat'),a=b('print',{value:'A'}),c=b('print',{value:'B'});
@@ -47,4 +47,53 @@ test('stop cancels waiting program, old run cannot mutate a new run',async()=>{
 test('JS learning preview escapes user literals and submode uses existing Code rank',()=>{
  const p=blank();p.start=[b('print',{value:'"\n<script>'}),b('if',{left:'@x',op:'<',right:'3'},{body:[b('say',{value:'yes'})],otherwise:[]})];const src=javaScriptView(p);
  assert.match(src,/vars\["x"\] < 3/);assert.ok(src.includes(JSON.stringify('"\n<script>')));assert.equal(projectId('/Formwheel/code-blocks.html'),'code');
+});
+test('legacy project migration retains all blocks and supports explicit data',()=>{
+ const old={version:1,start:[b('set',{name:'점수',value:'2'})],click:[]};
+ let p=validateProject(old);assert.deepEqual(p.start,old.start);assert.deepEqual(p.key,[]);assert.equal(p.keyCode,'Space');
+ p=editData(p,'variables',null,{name:'점수',initial:'10'});p=editData(p,'lists',null,{name:'목록',items:['1','사과']});
+ assert.deepEqual(p.variables,[{name:'점수',initial:'10'}]);assert.deepEqual(p.lists,[{name:'목록',items:['1','사과']}]);assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);
+ assert.throws(()=>editData(p,'variables',null,{name:'점수',initial:'5'}));assert.throws(()=>editData(p,'lists',null,{name:'목록',items:[]}));
+});
+test('rename updates variable and list references, refuses deletion while used',()=>{
+ let p=blank();p.start=[b('set',{name:'점수',value:'1'}),b('print',{value:'@점수'}),b('listAdd',{list:'목록',value:'@점수'})];
+ p=editData(p,'variables',null,{name:'점수',initial:'0'});p=editData(p,'lists',null,{name:'목록',items:[]});
+ let n=editData(p,'variables','점수',{name:'점수2',initial:'5'});n=editData(n,'lists','목록',{name:'새 목록',items:['1']});
+ assert.equal(n.start[0].fields.name,'점수2');assert.equal(n.start[1].fields.value,'@점수2');assert.equal(n.start[2].fields.value,'@점수2');assert.equal(n.start[2].fields.list,'새 목록');
+ assert.equal(p.start[0].fields.name,'점수');assert.throws(()=>editData(n,'variables','점수2',null),/사용 중/);assert.throws(()=>editData(n,'lists','새 목록',null),/사용 중/);
+ assert.deepEqual(references(n),{variables:['점수2'],lists:['새 목록']});
+ n.start=[];assert.equal(editData(n,'lists','새 목록',null).lists.length,0);
+});
+test('list operations, order, one-based indexing, length, contains and join',async()=>{
+ const p=blank();p.lists=[{name:'목록',items:['3','1']}];
+ p.start=[b('listAdd',{value:'4'}),b('listInsert',{index:'2',value:'2'}),b('listReplace',{index:'1',value:'5'}),b('listDelete',{index:'3'}),b('listSort'),b('listReverse'),b('listGet',{index:'2',name:'항목'}),b('listLength',{name:'길이'}),b('listContains',{value:'2',name:'포함'}),b('listJoin',{separator:',',name:'문장'})];
+ const rt=createRuntime();await rt.start(p);assert.deepEqual(rt.state().lists['목록'],[5,4,2]);assert.deepEqual(rt.state().variables,{'항목':4,'길이':3,'포함':1,'문장':'5,4,2'});
+ p.start=[b('listClear')];await rt.start(p);assert.deepEqual(rt.state().lists['목록'],[]);assert.deepEqual(p.lists[0].items,['3','1']);
+});
+test('declared initial values and list items are reset each run; invalid list use fails closed',async()=>{
+ const status=[];const rt=createRuntime({onStatus:s=>status.push(s)});const p=blank();p.variables=[{name:'점수',initial:'10'}];p.start=[b('change',{name:'점수',value:'2'})];
+ await rt.start(p);assert.equal(rt.state().variables['점수'],12);await rt.start(p);assert.equal(rt.state().variables['점수'],12);
+ p.start=[b('change'),b('resetVar')];await rt.start(p);assert.equal(rt.state().variables['점수'],10);
+ p.start=[b('listGet')];await rt.start(p);assert.match(status.at(-1),/리스트를 만들어/);
+ p.lists=[{name:'목록',items:['1']}];p.start=[b('listGet',{index:'0'})];await rt.start(p);assert.match(status.at(-1),/1부터/);
+});
+test('math, logic, text and new motion blocks',async()=>{
+ const rt=createRuntime();const p=blank();p.start=[b('calculate',{name:'계산',left:'2',op:'^',right:'3'}),b('math',{name:'반올림',op:'반올림',value:'3.5'}),b('compare',{name:'비교',left:'@계산',op:'>',right:'7'}),b('logic',{name:'논리',left:'@비교',op:'그리고',right:'1'}),b('not',{name:'반대',value:'@논리'}),b('textJoin',{name:'문자',left:'세',right:'닷'}),b('textLength',{name:'길이',value:'@문자'}),b('textGet',{name:'글자',value:'@문자',index:'2'}),b('textContains',{name:'포함',value:'@문자',search:'닷'}),b('point',{value:'90'}),b('shift',{x:'4',y:'5'}),b('positionGet',{name:'좌표',axis:'y'}),b('size',{value:'200'})];await rt.start(p);
+ assert.deepEqual(rt.state().variables,{'계산':8,'반올림':4,'비교':1,'논리':1,'반대':0,'문자':'세닷','길이':2,'글자':'닷','포함':1,'좌표':5});assert.equal(rt.state().stage.size,200);assert.equal(rt.state().stage.angle,90);
+});
+test('keyboard event starts only for selected key, survives export, moves block across scripts',async()=>{
+ let p=updateKey(blank(),'ArrowRight');p.key=[b('move',{value:'20'})];p.start=[b('position')];const rt=createRuntime();await rt.start(p);assert.equal(await rt.keyPress('Space'),false);assert.equal(await rt.keyPress('ArrowRight'),true);assert.equal(rt.state().stage.x,20);rt.stop();assert.equal(await rt.keyPress('ArrowRight'),false);
+ p=insertBlock(p,{stack:'click',index:0},null,p.key[0].id);assert.equal(p.key.length,0);assert.equal(p.click.length,1);assert.throws(()=>updateKey(p,'invalid'));
+});
+test('ask block stores real supplied string, stop cancels pending input',async()=>{
+ let requested='';const rt=createRuntime({requestInput:async(q)=>{requested=q;return '파란색';}});await rt.start(example('ask'));assert.equal(requested,'좋아하는 색은?');assert.equal(rt.state().variables['답'],'파란색');
+ const controller=createRuntime({requestInput:(q,s)=>new Promise((resolve,reject)=>s.addEventListener('abort',()=>reject(Error('STOP')),{once:true}))});const run=controller.start(example('ask'));controller.stop();await run;assert.equal(controller.state().active,false);
+});
+test('while completes and stop-all terminates forever loop without later writes',async()=>{
+ const rt=createRuntime({delay:async()=>{}});const p=blank();p.start=[b('set',{name:'x',value:'0'}),b('while',{left:'@x',op:'<',right:'3'},{body:[b('change',{name:'x',value:'1'})]}),b('forever',{}, {body:[b('stopAll')]}),b('set',{name:'bad',value:'1'})];
+ await rt.start(p);assert.equal(rt.state().variables.x,3);assert.equal(Object.hasOwn(rt.state().variables,'bad'),false);
+});
+test('all added blocks produce visible learning JS; data definitions reject malformed/excess values',()=>{
+ for(const type of Object.keys(BLOCKS)){const p=blank();p.start=[b(type)];const js=javaScriptView(p);assert.ok(js.split('\n').some(line=>line.startsWith('  ')&&line.trim()!==''),type);}
+ const p=blank();p.lists=[{name:'bad',items:Array(501).fill('x')}];assert.throws(()=>validateProject(p));p.lists=[];p.variables=[{name:' bad ',initial:'0'}];assert.throws(()=>validateProject(p));
 });
