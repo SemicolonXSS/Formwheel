@@ -147,7 +147,7 @@ const server=http.createServer((req,res)=>{
    if(mobile)await page.locator('#mobileMenu').tap();
    await page.locator('#parkingEditorLink').click();
    await page.waitForFunction(()=>document.getElementById('mapInfo').textContent.includes('벽 4'));
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'editor overflow '+width);
+   const editorLayout=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,overflow:[...document.querySelectorAll('main *')].map(e=>({id:e.id,tag:e.tagName,right:e.getBoundingClientRect().right})).filter(r=>r.right>document.documentElement.clientWidth+1).slice(0,12)}));assert.ok(editorLayout.scroll<=editorLayout.viewport+1,'editor overflow '+width+' '+JSON.stringify(editorLayout));
    await page.locator('#export').click();
    const exported=await page.locator('#json').inputValue();assert.equal(JSON.parse(exported).walls.length,4);
    await page.locator('#validate').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('실제 주행 검증 통과'),{},{timeout:20000});
