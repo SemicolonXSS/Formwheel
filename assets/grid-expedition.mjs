@@ -81,7 +81,7 @@ export function nextAction(stage,state,action){
  if(tile==='exit'&&state.gates!==allMask(stage.gates))return {...state,events:['모든 잠긴 게이트를 열어야 탈출할 수 있습니다.']};
  }else if(action==='potion'){
  if(!state.potions||state.hp>=MAX_HP)return {...state,events:['지금은 포션을 사용할 수 없습니다.']};
- result.potions--;const gained=Math.min(2,MAX_HP-result.hp);result.hp+=gained;result.events.push('포션으로 에너지 +'+gained+'.');
+ result.potions--;const gained=Math.min(2,MAX_HP-result.hp);result.hp+=gained;result.events.push('포션으로 에너지 +'+gained+' · 턴 소모 없음.');return result;
  }else if(action!=='wait')return state;
  result.pos=destination;result.turn++;
  if(tile==='key'){result.keys|=bit(stage.keys.indexOf(destination));result.keyCount++;result.events.push('액세스 키 획득!')}

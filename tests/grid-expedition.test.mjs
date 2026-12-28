@@ -38,11 +38,11 @@ test('sensor monster chases, attacks at cadence and failure blocks more actions'
  s=nextAction(stage,s,'wait');assert.equal(s.hp,2);assert.equal(s.foes[0],8);
  s=nextAction(stage,s,'wait');s=nextAction(stage,s,'wait');assert.equal(s.hp,0);assert.equal(s.outcome,'failed');assert.equal(nextAction(stage,s,'right'),s);
 });
-test('potions heal only 2 energy and consume a turn; traps consume energy; turn deadline causes failure',()=>{
+test('potions heal only 2 energy without consuming a turn; traps consume energy; turn deadline causes failure',()=>{
  const stage={...small,turnLimit:4};let s=nextAction(stage,startGame(stage),'down');assert.equal(s.potions,2);
  s=nextAction(stage,s,'down');assert.equal(s.hp,4);
- s=nextAction(stage,s,'potion');assert.equal(s.hp,5);assert.equal(s.potions,1);assert.equal(s.turn,3);
- s=nextAction(stage,s,'wait');assert.equal(s.outcome,'failed');
+ s=nextAction(stage,s,'potion');assert.equal(s.hp,5);assert.equal(s.potions,1);assert.equal(s.turn,2);
+ s=nextAction(stage,s,'wait');assert.equal(s.turn,3);assert.equal(s.outcome,'playing');s=nextAction(stage,s,'wait');assert.equal(s.outcome,'failed');
 });
 test('potion pickup always stocks one without healing, including damaged and full-health players',()=>{
  const initial=startGame(small),hurt={...initial,hp:2};
@@ -53,14 +53,25 @@ test('potion pickup always stocks one without healing, including damaged and ful
  const returned=nextAction(small,nextAction(small,stored,'up'),'down');
  assert.equal(returned.hp,2);assert.equal(returned.potions,2);
  const manual=nextAction(small,stored,'potion');
- assert.equal(manual.hp,4);assert.equal(manual.potions,1);assert.equal(manual.turn,2);
+ assert.equal(manual.hp,4);assert.equal(manual.potions,1);assert.equal(manual.turn,stored.turn);
  const capped=nextAction(small,manual,'potion');
- assert.equal(capped.hp,5);assert.equal(capped.potions,0);assert.match(capped.events.join(' '),/에너지 \+1/);
+ assert.equal(capped.hp,5);assert.equal(capped.potions,0);assert.equal(capped.turn,stored.turn);assert.match(capped.events.join(' '),/에너지 \+1/);
  const noNeed=nextAction(small,full,'potion');
  assert.equal(noNeed.hp,5);assert.equal(noNeed.turn,full.turn);assert.equal(noNeed.potions,2);
  const empty=nextAction(small,{...stored,potions:0},'potion');assert.equal(empty.turn,stored.turn);assert.equal(empty.hp,2);
  const dangerous={...small,lasers:[{cells:[11],orientation:'h',period:4,offset:2}]};
  const hit=nextAction(dangerous,{...initial,hp:4},'down');assert.equal(hit.hp,2);assert.equal(hit.potions,2);assert.match(hit.events.join(' '),/보관.*레이저 피격/);
+});
+test('manual potion never advances a hazard or enemy cycle even on the last turn',()=>{
+ const stage={...small,turnLimit:2,lasers:[{cells:[6,7],orientation:'h',period:4,offset:1}],foes:[{spawn:7,cadence:1,range:4,offset:0,damage:2}]};
+ const prior={...startGame(stage),hp:3,turn:1};
+ assert.equal(laserWarning(stage.lasers[0],prior.turn),true);
+ const healed=nextAction(stage,prior,'potion');
+ assert.equal(healed.hp,5);assert.equal(healed.potions,0);assert.equal(healed.turn,prior.turn);
+ assert.equal(healed.pos,prior.pos);assert.deepEqual(healed.foes,prior.foes);
+ assert.equal(healed.outcome,'playing');assert.equal(laserWarning(stage.lasers[0],healed.turn),true);
+ const waited=nextAction(stage,healed,'wait');assert.equal(waited.turn,2);assert.ok(waited.hp<5);assert.equal(waited.outcome,'failed');
+ const failed={...prior,outcome:'failed',hp:0};assert.equal(nextAction(stage,failed,'potion'),failed);
 });
 test('legacy records preserved; campaign scores unlock and persist separately; failed attempts never save',()=>{
  const data=new Map([[LEGACY_KEY,'{"0":12,"1":20}']]),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
