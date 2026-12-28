@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: formwheel-visitor-counter
+  group: formwheel-rapid-isolated-qa
   cancel-in-progress: false
 jobs:
   qa:

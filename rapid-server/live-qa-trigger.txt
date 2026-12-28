@@ -1,1 +1,1 @@
-2026-12-28: retry isolated QA after correcting verified-account check and trusted server clock tolerance. First test account and records removed.
+2026-12-28: retry QA after explicit queue transaction cache priming and separate workflow concurrency. Previous queued run was cancelled before starting.

@@ -9,8 +9,9 @@ export function parseQueued(req){
 export async function processRapidRequest(db,auth,uid,req,now=Date.now()){
  const ref=db.ref(QUEUE_PATH).child(uid);
  const settle=async(status,message)=>{
-  const result=await ref.transaction(cur=>cur?.status==='pending'&&cur.id===req.id&&cur.action===req.action&&cur.value===req.value?{...cur,status,message,completedAt:now}:undefined,undefined,false);
-  return result.committed;
+  await ref.get();
+  const result=await ref.transaction(cur=>cur===null?null:cur.status==='pending'&&cur.id===req.id&&cur.action===req.action&&cur.value===req.value?{...cur,status,message,completedAt:Math.max(now,req.createdAt)}:undefined,undefined,false);
+  return result.committed&&result.snapshot.val()?.id===req.id&&result.snapshot.val()?.status===status;
  };
  try{
   const op=parseQueued(req);
