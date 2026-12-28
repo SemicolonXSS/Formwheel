@@ -150,6 +150,19 @@ const server=http.createServer((req,res)=>{
    const editorLayout=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,overflow:[...document.querySelectorAll('main *')].map(e=>({id:e.id,tag:e.tagName,right:e.getBoundingClientRect().right})).filter(r=>r.right>document.documentElement.clientWidth+1).slice(0,12)}));assert.ok(editorLayout.scroll<=editorLayout.viewport+1,'editor overflow '+width+' '+JSON.stringify(editorLayout));
    await page.locator('#export').click();
    const exported=await page.locator('#json').inputValue();assert.equal(JSON.parse(exported).walls.length,4);
+   // Limit the actual worker to one new node per slice to exercise the pause-and-resume path deterministically.
+   const workerRoute='**/assets/parking-solver-worker.mjs?v=20261228-retry';
+   const workerSource=fs.readFileSync(path.join(root,'assets/parking-solver-worker.mjs'),'utf8').replace('maxNodes:24000','maxNodes:1');
+   await context.route(workerRoute,route=>route.fulfill({contentType:'text/javascript',body:workerSource}));
+   await page.locator('#validate').click();
+   await page.waitForFunction(()=>document.getElementById('status').textContent.includes('1차 · 누적 1개 상태.')&&!document.getElementById('validate').disabled);
+   assert.match(await page.locator('#validate').textContent(),/이어/);
+   await page.locator('#validate').click();
+   await page.waitForFunction(()=>document.getElementById('status').textContent.includes('2차 · 누적 2개 상태.')&&!document.getElementById('validate').disabled);
+   assert.match(await page.locator('#validate').textContent(),/이어/);
+   await context.unroute(workerRoute);
+   await page.locator('#json').fill(exported);await page.locator('#import').click(); // cancel old frontier when a map is replaced
+   assert.equal(await page.locator('#validate').textContent(),'AI 클리어 검증');
    await page.locator('#validate').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('실제 주행 검증 통과'),{},{timeout:20000});
    await page.locator('#demo').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('주차 성공'),{},{timeout:20000});
    assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{broken');

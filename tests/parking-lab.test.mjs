@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {VEHICLES,STAGES,MECHANISM_START,makeStage,movingWallStates,initialState,step,rect,blocked,overlaps} from "../shared/parking-core.mjs";
-import {solveParking,verifyPath,demoInputs} from "../shared/parking-solver.mjs";
+import {solveParking,verifyPath,demoInputs,createParkingSearch} from "../shared/parking-solver.mjs";
 import {SHIFT_STAGES,createShift,currentCar,activeStage,tickShift,switchShift,parkedCount,lockedAccessWays} from "../shared/parking-shift.mjs";
 import {defaultParkingMap,buildParkingMap,exportParkingMap,importParkingMap,sanitizeParkingMap,encodeParkingMap,decodeParkingMap,parkingMapLink,parseParkingMapLink,MAP_LINK_LIMIT} from "../shared/parking-editor-core.mjs";
 test("append-only stage numbering; rotating wall genuinely swings around a fixed hinge",()=>{
@@ -73,4 +73,21 @@ test("shared maps reject hostile URLs, malformed codes, injection and invalid ge
  assert.throws(()=>encodeParkingMap({...raw,start:[270,280,0]}));
  assert.throws(()=>encodeParkingMap({...raw,score:1000}));
  const test=decodeParkingMap(encodeParkingMap({...raw,name:"<img src=x onerror=alert(1)>"}));assert.equal(test.name,"<img src=x onerror=alert(1)>");
+});
+
+test("custom AI resumes the same frontier across bounded attempts and verifies physics",()=>{
+ const {stage,vehicle}=buildParkingMap(defaultParkingMap());const solver=createParkingSearch(stage,vehicle);
+ const first=solver.advance({maxNodes:1,maxMs:12000});assert.equal(first.path,null);assert.equal(first.visited,1);assert.equal(first.canContinue,true);
+ const second=solver.advance({maxNodes:1,maxMs:12000});assert.equal(second.visited,2);assert.equal(second.canContinue,true);
+ let result=second;for(let i=0;i<100&&result.canContinue;i++)result=solver.advance({maxNodes:1,maxMs:12000});
+ assert.ok(result.path);assert.equal(result.canContinue,false);assert.ok(result.visited>2);assert.ok(verifyPath(stage,vehicle,result.path)?.clear);
+ assert.deepEqual(solver.advance({maxNodes:1}),result);
+ const reset=createParkingSearch(stage,vehicle).advance({maxNodes:1,maxMs:12000});assert.equal(reset.visited,1);
+});
+test("custom topology leads around alternating barriers instead of ignoring walls",()=>{
+ const map={version:1,name:"Serpentine test",vehicle:0,start:[710,470,180],target:[90,90,180],walls:[[470,365,644,12,0],[330,180,644,12,0]]};
+ const {stage,vehicle}=buildParkingMap(map),solver=createParkingSearch(stage,vehicle);
+ let result=solver.advance({maxNodes:1,maxMs:12000});
+ for(let i=0;i<20&&result.canContinue;i++)result=solver.advance({maxNodes:100,maxMs:12000});
+ assert.ok(result.path,"real path around barriers");assert.ok(verifyPath(stage,vehicle,result.path)?.clear);
 });

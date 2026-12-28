@@ -1,11 +1,13 @@
 import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score} from "../shared/parking-core.mjs?v=20261228-parking-lab";
-import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261228-parking-lab";
+import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261228-retry";
 import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,MAX_WALLS,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261228-community";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
+let validationRunning=false,validationAttempt=0,validationVisited=0,validationBase=0,validationStrategy=0,validationTerminal=false;
 const status=text=>{$("status").textContent=text};
 const safeError=error=>error instanceof Error?error.message:"지도 작업을 완료하지 못했어요.";
-function cancelValidation(){generation++;if(worker)worker.terminate();worker=null;clearTimeout(timeout);$("validate").disabled=mode!=="edit"}
+function updateValidationButton(){const b=$("validate");b.disabled=mode!=="edit"||validationRunning||validationTerminal;b.textContent=validationRunning?"AI 탐색 중…":validationTerminal?"탐색 종료":worker?"AI 탐색 이어서":validationAttempt?"다른 방법으로 재시도":"AI 클리어 검증"}
+function cancelValidation(){generation++;if(worker)worker.terminate();worker=null;clearTimeout(timeout);validationRunning=false;validationAttempt=validationVisited=validationBase=validationStrategy=0;validationTerminal=false;updateValidationButton()}
 function sync(){ $("shareUrl").value="";$("shareStatus").textContent="";$("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"/"+MAX_WALLS+" · 초록색 목표에 정차";draw()}
 function commit(next){next=sanitizeParkingMap(next);undo.push(map);if(undo.length>40)undo.shift();map=next;cancelValidation();verified=null;status("지도 변경됨 · AI 클리어 검증을 다시 실행하세요.");sync()}
 function replace(next){try{commit(next)}catch(e){status(safeError(e))}}
@@ -35,26 +37,49 @@ $("car").onchange=()=>replace({...map,vehicle:Number($("car").value)});
 $("reset").onclick=()=>replace(defaultParkingMap());$("empty").onclick=()=>replace({...map,walls:[]});$("undo").onclick=()=>{if(!undo.length)return;map=undo.pop();cancelValidation();verified=null;status("되돌림 · AI 검증을 다시 실행하세요.");sync()};
 for(let i=0;i<VEHICLES.length;i++){const opt=document.createElement("option");opt.value=i;opt.textContent=VEHICLES[i].name;$("car").append(opt)}
 function validation(){
- cancelValidation();verified=null;sync();let result;
+ if(mode!=="edit"||validationRunning||validationTerminal)return;
+ verified=null;sync();let result;
  try{result=buildParkingMap(map)}catch(e){status(safeError(e));return}
- const token=generation;const {vehicle,stage}=result;
- $("validate").disabled=true;status("실제 주행 경로를 탐색 중…");
+ const {vehicle,stage}=result,token=generation,continuing=!!worker;
+ validationRunning=true;validationAttempt++;updateValidationButton();
+ const progress=()=>status("실제 물리 경로 탐색 중 · "+validationAttempt+"차 · 누적 "+validationVisited+"개 상태");
+ progress();
+ function reject(message){if(token!==generation)return;cancelValidation();status(message);sync()}
  try{
-  worker=new Worker("./assets/parking-solver-worker.mjs?v=20261228-parking-lab",{type:"module"});
-  const done=text=>{if(token!==generation)return;cancelValidation();status(text);sync()};
-  worker.onmessage=({data})=>{if(token!==generation)return;if(data.progress){status("실제 물리 경로 탐색 중 · "+data.visited+"개 상태");return}
-   if(data.path&&verifyPath(stage,vehicle,data.path)){verified=data.path;done("✅ 실제 주행 검증 통과! AI 답안을 재생할 수 있어요.")}
-   else done("제한 시간 내 검증된 답을 찾지 못했어요. 불가능 판정은 아닙니다.");};
-  worker.onerror=()=>done("AI 검증 오류 · 직접 플레이는 가능해요.");
-  timeout=setTimeout(()=>done("탐색 시간 제한 · 불가능 판정은 아닙니다."),18000);
-  worker.postMessage({stage,vehicle});
- }catch{cancelValidation();status("이 브라우저에서는 AI 검증을 실행할 수 없어요.")}
+  if(!worker){
+   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261228-retry",{type:"module"});
+   const activeWorker=worker;
+   worker.onmessage=({data})=>{
+    if(worker!==activeWorker||token!==generation||!validationRunning)return;
+    validationVisited=validationBase+Number(data.visited||0);
+    if(data.progress){progress();return}
+    validationRunning=false;clearTimeout(timeout);
+    if(data.path&&verifyPath(stage,vehicle,data.path)){
+     const visited=validationVisited,attempt=validationAttempt;verified=data.path;cancelValidation();status("✅ 실제 주행 검증 통과! "+attempt+"차 · 누적 "+visited+"개 상태 · AI 답안 재생 가능");sync();return
+    }
+    if(data.error){reject("AI 검증 오류 · 다시 검증하거나 직접 플레이해 보세요.");return}
+    if(data.canContinue){updateValidationButton();status("아직 답을 못 찾았어요 · "+validationAttempt+"차 · 누적 "+validationVisited+"개 상태. AI 탐색 이어서 버튼을 누르면 다음 상태부터 계속 탐색해요.");sync();return}
+    worker.terminate();worker=null;
+    if(validationStrategy===0){
+     validationBase=validationVisited;validationStrategy=1;updateValidationButton();
+     status("첫 탐색 방식 종료 · 누적 "+validationVisited+"개 상태. 다른 방법으로 재시도하면 더 세밀한 탐색을 시작해요. 불가능 판정은 아니에요.");
+    }else{
+     validationTerminal=true;updateValidationButton();
+     status("안전한 탐색 한도에 도달했어요 · 누적 "+validationVisited+"개 상태. 불가능 판정은 아니며 직접 플레이는 가능해요.");
+    }
+    sync();
+   };
+   worker.onerror=()=>{if(worker===activeWorker)reject("AI 검증 오류 · 다시 검증하거나 직접 플레이해 보세요.")};
+  }
+  timeout=setTimeout(()=>reject("AI 탐색 응답 시간 초과 · 탐색을 새로 시작하거나 직접 플레이해 보세요."),18500);
+  worker.postMessage(continuing?{mode:"editor",action:"continue"}:{mode:"editor",action:"start",stage,vehicle,strategy:validationStrategy});
+ }catch{reject("이 브라우저에서는 AI 검증을 실행할 수 없어요.")}
 }
 $("validate").onclick=validation;
 function setMode(next){
  mode=next;input.clear();gear=1;last=acc=0;
  $("editorControls").hidden=$("transfer").hidden=$("community").hidden=next!=="edit";
- $("validate").disabled=next!=="edit";$("demo").hidden=$("play").hidden=next!=="edit";
+ updateValidationButton();$("demo").hidden=$("play").hidden=next!=="edit";
  $("edit").hidden=$("retry").hidden=next==="edit";$("playControls").hidden=next!=="play";
  $("gear").textContent="전진 D";$("playStats").textContent="";sync();
 }

@@ -192,46 +192,101 @@ function solveElevator(stage,vehicle){
  const lift=stage.elevator,path=[move(stage.start.y-lift.source.y),[1,0,0,Math.ceil((lift.duration+1.1)/TICK)],move(lift.destination.y-stage.target.y)];
  return {path:verifyPath(stage,vehicle,path)?path:null,visited:path.length};
 }
+
+/* Approximate map topology for the custom editor. This is a search hint only;
+   every actual pose and the final answer still use rectangular collision physics. */
+function customDistanceField(stage,vehicle){
+ const cell=10,cols=Math.floor((WIDTH-16)/cell)+1,rows=Math.floor((HEIGHT-16)/cell)+1;
+ const size=cols*rows,pass=new Uint8Array(size),dist=new Float64Array(size);dist.fill(Infinity);
+ const r=Math.max(0,vehicle.width/2-3);
+ const obs=stage.obstacles.map(o=>({...o,c:Math.cos(o.a),s:Math.sin(o.a)}));
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const x=8+i*cell,y=8+j*cell;
+  pass[j*cols+i]=x-r>=8&&x+r<=WIDTH-8&&y-r>=8&&y+r<=HEIGHT-8&&!obs.some(o=>{
+   const dx=x-o.x,dy=y-o.y,u=Math.abs(dx*o.c+dy*o.s)-o.length/2,v=Math.abs(-dx*o.s+dy*o.c)-o.width/2;
+   return Math.hypot(Math.max(0,u),Math.max(0,v))<=r;
+  })?1:0;
+ }
+ let root=-1,best=Infinity;
+ for(let k=0;k<size;k++)if(pass[k]){
+  const d=Math.hypot(8+(k%cols)*cell-stage.target.x,8+Math.floor(k/cols)*cell-stage.target.y);
+  if(d<best){best=d;root=k}
+ }
+ if(root<0||best>2*cell)return ()=>Infinity;
+ const heap=new Heap();dist[root]=best;heap.push({k:root,f:best});
+ const moves=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+ while(heap.a.length){
+  const {k,f}=heap.pop();if(dist[k]!==f)continue;const i=k%cols,j=Math.floor(k/cols);
+  for(const [di,dj] of moves){const x=i+di,y=j+dj;if(x<0||y<0||x>=cols||y>=rows)continue;
+   const n=y*cols+x;if(!pass[n]||(di&&dj&&(!pass[j*cols+x]||!pass[y*cols+i])))continue;
+   const cost=f+cell*Math.hypot(di,dj);if(cost<dist[n]){dist[n]=cost;heap.push({k:n,f:cost})}
+  }
+ }
+ return (x,y)=>{
+  const i=Math.round((x-8)/cell),j=Math.round((y-8)/cell);if(i<0||i>=cols||j<0||j>=rows)return Infinity;
+  let best=Infinity;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const ni=i+dx,nj=j+dy;if(ni<0||nj<0||ni>=cols||nj>=rows)continue;
+   best=Math.min(best,dist[nj*cols+ni]+Math.hypot(x-8-ni*cell,y-8-nj*cell));
+  }
+  return best;
+ };
+}
+// Static search as a resumable state machine. The frontier, deduplicated states
+// and cumulative node count survive each bounded slice until the map changes.
+export function createParkingSearch(stage,vehicle,{topology=!!stage.custom,positionStep=4,angleStep=.075}={}){
+ const t=stage.target,coll=collisionTest(stage,vehicle),moves=primitives(vehicle);
+ const heap=new Heap(),seen=new Map(),queued=new Map();
+ const field=topology?customDistanceField(stage,vehicle):null;
+ const h=(x,y,a)=>{
+  const direct=Math.hypot(x-t.x,y-t.y),rough=field?.(x,y);
+  if(Number.isFinite(rough))return Math.max(direct,rough)+Math.min(85,Math.max(4,1200/(direct+10)))*Math.abs(wrap(a-t.a));
+  return direct+85*Math.abs(wrap(a-t.a))+Math.max(0,Math.abs(y-t.y)-10)*.15;
+ };
+ const key=(x,y,a)=>Math.round(x/positionStep)+","+Math.round(y/positionStep)+","+Math.round(wrap(a)/angleStep);
+ let visited=0,answer=null,exhausted=coll(stage.start.x,stage.start.y,stage.start.a)||coll(t.x,t.y,t.a),limited=false;
+ if(!exhausted)heap.push({...stage.start,g:0,f:0,parent:null});
+ const result=()=>({path:answer,visited,exhausted,limited,canContinue:!answer&&!exhausted&&!limited});
+ function advance({maxNodes=24000,maxMs=12000,onProgress=()=>{}}={}){
+  if(answer||exhausted||limited)return result();
+  const startTime=Date.now(),end=visited+Math.max(1,maxNodes);
+  while(heap.a.length&&visited<end&&heap.a.length<250000&&seen.size<250000&&queued.size<500000&&Date.now()-startTime<maxMs){
+   const cur=heap.pop(),k=key(cur.x,cur.y,cur.a);
+   if((seen.get(k)??Infinity)<=cur.g||(queued.get(k)??Infinity)<cur.g)continue;
+   seen.set(k,cur.g);visited++;
+   if(visited%1000===0)onProgress(visited);
+   if(parked(cur,stage,0)){
+    const path=[];for(let r=cur;r.parent;r=r.parent)path.unshift(r.control);
+    if(verifyPath(stage,vehicle,path)){answer=path;return result()}
+   }
+   const c=Math.cos(cur.a),s=Math.sin(cur.a);
+   for(const p of moves){
+    let x,y,a,valid=true;
+    for(let i=0;i<p.trajectory.length;i+=3){
+     const [dx,dy,da]=p.trajectory[i];x=cur.x+c*dx-s*dy;y=cur.y+s*dx+c*dy;a=wrap(cur.a+da);
+     if(coll(x,y,a)){valid=false;break}
+    }
+    if(!valid)continue;
+    const [dx,dy,da]=p.trajectory.at(-1);x=cur.x+c*dx-s*dy;y=cur.y+s*dx+c*dy;a=wrap(cur.a+da);
+    if(coll(x,y,a))continue;
+    const g=cur.g+(SETTLE+p.control[2]+p.control[3])*TICK*25;
+    const nextKey=key(x,y,a);
+    if(Math.min(seen.get(nextKey)??Infinity,queued.get(nextKey)??Infinity)<=g)continue;
+    queued.set(nextKey,g);
+    heap.push({x,y,a,length:vehicle.length,width:vehicle.width,g,f:g+2.5*h(x,y,a),parent:cur,control:p.control});
+   }
+  }
+  exhausted=!heap.a.length;limited=heap.a.length>=250000||seen.size>=250000||queued.size>=500000;
+  return result();
+ }
+ return {advance};
+}
 export function solveParking(stage,vehicle,{maxNodes=24000,maxMs=12000,onProgress=()=>{}}={}){
  if(stage.elevator)return solveElevator(stage,vehicle);
  if(stage.hardTiming)return solveHardTiming(stage,vehicle);
  if(stage.timing)return solveTiming(stage,vehicle);
  const example=stage.index===6&&EXTREME_EXAMPLES.get(vehicle.name);
  if(example&&verifyPath(stage,vehicle,example))return {path:example,visited:0};
- const t=stage.target,coll=collisionTest(stage,vehicle);
- if(coll(stage.start.x,stage.start.y,stage.start.a)||coll(t.x,t.y,t.a))return {path:null,visited:0};
- const startTime=Date.now(),moves=primitives(vehicle),heap=new Heap(),seen=new Map(),queued=new Map();
- const h=(x,y,a)=>Math.hypot(x-t.x,y-t.y)+85*Math.abs(wrap(a-t.a))+Math.max(0,Math.abs(y-t.y)-10)*.15;
- const key=(x,y,a)=>Math.round(x/4)+","+Math.round(y/4)+","+Math.round(wrap(a)/.075);
- heap.push({...stage.start,g:0,f:0,parent:null});let visited=0;
- while(heap.a.length&&visited<maxNodes&&heap.a.length<250000&&Date.now()-startTime<maxMs){
-  const cur=heap.pop(),k=key(cur.x,cur.y,cur.a);
-  if((seen.get(k)??Infinity)<=cur.g||(queued.get(k)??Infinity)<cur.g)continue;
-  seen.set(k,cur.g);visited++;
-  if(visited%1000===0)onProgress(visited);
-  if(parked(cur,stage,0)){
-   const path=[];for(let r=cur;r.parent;r=r.parent)path.unshift(r.control);
-   if(verifyPath(stage,vehicle,path))return {path,visited};
-  }
-  const c=Math.cos(cur.a),s=Math.sin(cur.a);
-  for(const p of moves){
-   let x,y,a,valid=true;
-   // Check every third physics sample and the endpoint during search;
-   // verifyPath checks every single tick before showing an answer.
-   for(let i=0;i<p.trajectory.length;i+=3){
-    const [dx,dy,da]=p.trajectory[i];x=cur.x+c*dx-s*dy;y=cur.y+s*dx+c*dy;a=wrap(cur.a+da);
-    if(coll(x,y,a)){valid=false;break}
-   }
-   if(!valid)continue;
-   const [dx,dy,da]=p.trajectory.at(-1);x=cur.x+c*dx-s*dy;y=cur.y+s*dx+c*dy;a=wrap(cur.a+da);
-   if(coll(x,y,a))continue;
-   const g=cur.g+(SETTLE+p.control[2]+p.control[3])*TICK*25;
-   const nextKey=key(x,y,a);
-   if(Math.min(seen.get(nextKey)??Infinity,queued.get(nextKey)??Infinity)<=g)continue;
-   queued.set(nextKey,g);
-   heap.push({x,y,a,length:vehicle.length,width:vehicle.width,g,f:g+2.5*h(x,y,a),parent:cur,control:p.control});
-  }
- }
- return {path:null,visited};
+ const {path,visited}=createParkingSearch(stage,vehicle).advance({maxNodes,maxMs,onProgress});
+ return {path,visited};
 }
-
