@@ -35,6 +35,8 @@ const server=http.createServer((req,res)=>{
       const read=p=>p.split('/').reduce((o,k)=>o?.[k],data)??null;
       export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+'/new',set=async()=>{},query=(p)=>p,orderByChild=x=>x,limitToLast=x=>x;
       export const get=async p=>({val:()=>read(p)});
+      const listeners=new Set();export const onValue=(p,cb)=>{const listener=()=>cb({val:()=>read(p)});listeners.add(listener);queueMicrotask(listener);return ()=>listeners.delete(listener)};window.emitPublished=()=>{for(const cb of listeners)cb()};
+      window.addPublic=(key,item)=>{data.workshopGallery.published[key]=item;window.emitPublished()};
       export const runTransaction=async(p,fn)=>{const old=read(p),next=fn(old);if(next===undefined)return {committed:false};data.workshopGallery.published[p.split('/').at(-1)]=next;sessionStorage.setItem('database',JSON.stringify(data));window.writes.push({p,next});return {committed:true}};`;
     else return route.abort();
     return route.fulfill({contentType:'text/javascript',body:source});

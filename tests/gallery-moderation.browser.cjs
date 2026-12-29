@@ -31,6 +31,8 @@ const server=http.createServer((req,res)=>{
       const read=p=>p.split('/').reduce((o,k)=>o?.[k],data)??null;
       export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+'/new',set=async(p,v)=>{const parts=p.split('/');let parent=data;for(const k of parts.slice(0,-1))parent=parent[k]??={};parent[parts.at(-1)]=v},query=(p)=>p,orderByChild=x=>x,limitToLast=x=>x;
       export const get=async p=>{window.reads.push(p);return {val:()=>read(p)}};
+      const listeners=new Set();export const onValue=(p,cb)=>{const listener=()=>cb({val:()=>read(p)});listeners.add(listener);queueMicrotask(listener);return ()=>listeners.delete(listener)};window.emitPublished=()=>{for(const cb of listeners)cb()};
+      window.addPublic=(key,item)=>{data.workshopGallery.published[key]=item;window.emitPublished()};
       export const runTransaction=async(p,fn)=>{const old=read(p),next=fn(old);if(next===undefined)return {committed:false};data.workshopGallery.published[p.split('/').at(-1)]=next;window.writes.push({p,next});return {committed:true}};`;
     else return route.abort();
     return route.fulfill({contentType:'text/javascript',body:source});
@@ -69,6 +71,11 @@ const server=http.createServer((req,res)=>{
    await page.locator('#send').click();await page.locator('#pendingWorks article').waitFor();
    assert.match(await page.locator('#pendingWorks article').textContent(),/새 작품/);assert.match(await page.locator('#moderationJump').textContent(),/1/);
    assert.equal(await page.locator('#works article').count(),1,"new entry remains private pending approval");
+   await page.evaluate(()=>window.addPublic('other',{title:'실시간 공개 맵',description:'업데이트',author:'작성자',type:'Maze',url:'https://example.com/live',createdAt:2,approved:true}));
+   await page.getByRole('heading',{name:'실시간 공개 맵'}).waitFor();assert.equal(await page.locator('#works article').count(),2);
+   await page.evaluate(()=>window.switchRole(null));assert.ok(await page.locator('#moderation').isHidden());
+   await page.evaluate(()=>window.addPublic('another',{title:'로그아웃 공개 맵',description:'업데이트',author:'작성자',type:'Maze',url:'https://example.com/guest',createdAt:3,approved:true}));
+   await page.getByRole('heading',{name:'로그아웃 공개 맵'}).waitFor();
    await page.evaluate(()=>window.switchRole(null));
    assert.ok(await page.locator('#moderation').isHidden());assert.equal(await page.locator('#pendingWorks article').count(),0);
    assert.deepEqual(errors,[]);

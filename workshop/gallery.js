@@ -1,7 +1,7 @@
 import {decodeParkingMap,parkingMapLink,parseParkingMapLink} from "../shared/parking-editor-core.mjs?v=20261229-wave-settings";
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import {getDatabase,ref,push,set,get,query,orderByChild,limitToLast,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+import {getDatabase,ref,push,set,get,query,orderByChild,limitToLast,runTransaction,onValue} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",storageBucket:"formwheel.firebasestorage.app",messagingSenderId:"431583088241",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
 const app=getApps()[0]||initializeApp(config),auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
 const officialOnly=new URLSearchParams(location.search).get("official")==="1";
@@ -15,7 +15,21 @@ function render(){const q=$("search").value.trim().toLocaleLowerCase(),type=$("c
   button.onclick=()=>selectOfficial(x,u,epoch,button);card.append(button);
  }
  container.append(card)})}
-async function load(){const epoch=++loadEpoch;try{const snap=await get((officialOnly||moderator)?ref(db,"workshopGallery/published"):query(ref(db,"workshopGallery/published"),orderByChild("createdAt"),limitToLast(100)));if(epoch!==loadEpoch)return;const values=snap.val()||{};published=Object.entries(values).filter(([key,x])=>x&&x.approved===true&&typeof x.title==="string"&&typeof x.description==="string"&&typeof x.author==="string"&&allowed.has(x.type)&&validWorkUrl(x.type,x.url)).map(([key,x])=>({...x,key,url:validWorkUrl(x.type,x.url),title:x.title.slice(0,60),description:x.description.slice(0,280),author:x.author.slice(0,32)}));render()}catch(e){if(epoch!==loadEpoch)return;$("status").textContent="작품을 불러올 수 없어요. Firebase 읽기 규칙과 네트워크를 확인해 줘.";console.error(e)}}
+let stopPublished=null,watchEpoch=0;
+const publishedRef=()=>officialOnly||moderator?ref(db,"workshopGallery/published"):query(ref(db,"workshopGallery/published"),orderByChild("createdAt"),limitToLast(100));
+function applyPublished(snap){
+ const values=snap.val()||{};
+ published=Object.entries(values).filter(([key,x])=>x&&x.approved===true&&typeof x.title==="string"&&typeof x.description==="string"&&typeof x.author==="string"&&allowed.has(x.type)&&validWorkUrl(x.type,x.url)).map(([key,x])=>({...x,key,url:validWorkUrl(x.type,x.url),title:x.title.slice(0,60),description:x.description.slice(0,280),author:x.author.slice(0,32)}));
+ render();
+}
+function showLoadError(e){$("status").textContent="작품 갱신 실패 · 목록 새로고침을 눌러 다시 시도하세요.";console.error(e)}
+async function load(){const epoch=++loadEpoch;try{const snap=await get(publishedRef());if(epoch!==loadEpoch)return;applyPublished(snap)}catch(e){if(epoch===loadEpoch)showLoadError(e)}}
+function watchPublished(){
+ const epoch=++watchEpoch;++loadEpoch;
+ stopPublished?.();
+ // Subscribe only to the already public, existing authorized collection.
+ stopPublished=onValue(publishedRef(),snap=>{if(epoch!==watchEpoch)return;++loadEpoch;applyPublished(snap)},e=>{if(epoch===watchEpoch)showLoadError(e)});
+}
 // Match the existing server-side Rules. UI gating is not an authorization boundary.
 const isModerator=claims=>claims?.producer===true||claims?.admin===true||
  (claims?.email==="not404spam@gmail.com"&&claims?.email_verified===true);
@@ -37,14 +51,14 @@ async function publicationKey(uid,id){
 }
 async function resetModeration(u){
  const epoch=++moderationEpoch;moderator=null;approving=false;selectingOfficial=false;
- $("moderation").hidden=true;$("moderationJump").hidden=true;$("moderationLogin").hidden=true;$("moderationAccess").textContent="관리자 권한 확인 중…";$("pendingWorks").replaceChildren();$("moderationStatus").textContent="";$("officialAdminStatus").hidden=true;$("officialAdminStatus").textContent="";render();
+ $("moderation").hidden=true;$("moderationJump").hidden=true;$("moderationLogin").hidden=true;$("moderationAccess").textContent="관리자 권한 확인 중…";$("pendingWorks").replaceChildren();$("moderationStatus").textContent="";$("officialAdminStatus").hidden=true;$("officialAdminStatus").textContent="";render();watchPublished();
  if(!u){$("moderationLogin").hidden=false;$("moderationAccess").textContent="작품 승인 목록은 관리자 Google 로그인 후 표시됩니다.";return;}
  if(u.isAnonymous){$("moderationLogin").hidden=false;$("moderationAccess").textContent="게스트 접속 중 · 작품을 승인하려면 관리자 Google 계정으로 전환하세요.";return;}
  try{
   const token=await u.getIdTokenResult();
   if(auth.currentUser!==u||epoch!==moderationEpoch)return;
   if(!isModerator(token.claims)){$("moderationLogin").hidden=false;$("moderationAccess").textContent="일반 회원 접속 중 · 작품을 승인하려면 관리자 계정으로 전환하세요.";return;}
-  moderator=u;$("moderationJump").hidden=false;$("moderationAccess").textContent="관리자 계정 확인 완료 · 작품 승인 버튼에서 검토 목록을 열 수 있어요.";$("authStatus").textContent="관리자 로그인됨 · 작품 제출 및 승인 가능";$("moderation").hidden=false;$("officialAdminStatus").hidden=false;$("officialAdminStatus").textContent="관리자: 공개된 Parking 맵에서 최고의 맵을 선정하거나 해제할 수 있습니다.";await Promise.all([loadModeration(),load()]);if(activeModerator(u,epoch)&&location.hash==="#moderation")$("moderation").scrollIntoView({block:"start"});
+  moderator=u;watchPublished();$("moderationJump").hidden=false;$("moderationAccess").textContent="관리자 계정 확인 완료 · 작품 승인 버튼에서 검토 목록을 열 수 있어요.";$("authStatus").textContent="관리자 로그인됨 · 작품 제출 및 승인 가능";$("moderation").hidden=false;$("officialAdminStatus").hidden=false;$("officialAdminStatus").textContent="관리자: 공개된 Parking 맵에서 최고의 맵을 선정하거나 해제할 수 있습니다.";await Promise.all([loadModeration(),load()]);if(activeModerator(u,epoch)&&location.hash==="#moderation")$("moderation").scrollIntoView({block:"start"});
  }catch(e){if(auth.currentUser===u&&epoch===moderationEpoch&&!moderator){$("moderationLogin").hidden=false;$("moderationAccess").textContent="관리자 권한을 확인하지 못했어요. 다시 Google 로그인해 주세요.";}console.warn("Gallery moderation unavailable",e.code||e.message)}
 }
 async function loadModeration(){
@@ -134,10 +148,11 @@ async function approveEntry(entry,u,epoch,button){
   const saved=(await get(target)).val();
   if(saved?.approved!==true||!sameReview(data,saved))throw new Error("publication verification");
   await load();await loadModeration();
-  if(activeModerator(u,epoch))$("moderationStatus").textContent=result.committed?"공개 승인 완료! "+data.title:"이미 승인된 작품입니다.";
+  if(activeModerator(u,epoch))$("moderationStatus").textContent=result.committed?"공개 승인 완료! "+data.title+(officialOnly?" · 전체 Parking 목록에서 확인하세요. 공식 맵 선정은 별도입니다.":""):"이미 승인된 작품입니다.";
  }catch(e){if(activeModerator(u,epoch))$("moderationStatus").textContent="승인 실패: 권한 또는 연결을 확인하고 다시 시도하세요.";console.error(e)}
  finally{if(activeModerator(u,epoch)){approving=false;button.disabled=false;$("refreshModeration").disabled=false}}
 }
+$("refreshPublished").onclick=()=>{watchPublished();load()};
 $("refreshModeration").onclick=()=>{if(!approving)loadModeration()};
 ["search","category","sort"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
 onAuthStateChanged(auth,u=>{$("send").disabled=!u;$("login").hidden=!!u&&!u.isAnonymous;$("logout").hidden=!u;$("authStatus").textContent=u?.isAnonymous?"게스트 로그인됨 · Google 계정으로 전환 가능":u?"회원 로그인됨 · 작품 제출 가능":"작품을 제출하려면 Google 로그인이 필요해.";resetModeration(u);});
@@ -151,4 +166,5 @@ if(location.hash.startsWith("#parking=")){
  try{const map=decodeParkingMap(location.hash.slice(9)),form=$("submission");form.elements.title.value=map.name.slice(0,60);form.elements.type.value="Parking";form.elements.url.value=parkingMapLink(map);form.elements.description.value="커스텀 주차 맵 · 벽 "+map.walls.length+"개";$("category").value="Parking";$("submitStatus").textContent="맵 연결 완료 · 닉네임을 입력해 검토 요청하세요."}
  catch{$("submitStatus").textContent="커스텀 맵 링크를 읽을 수 없어요."}
 }
-load();
+
+if(!stopPublished)watchPublished();
