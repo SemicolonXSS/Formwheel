@@ -50,7 +50,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.locator('.fw-command-search').fill('FORM WORLD');
   assert.equal(await page.locator('.fw-command-result').filter({hasText:'FORM WORLD'}).count(),1);
   await page.locator('.fw-command-search').fill('Maker Studio');
-  assert.equal(await page.locator('.fw-command-result').filter({hasText:'Maker Studio'}).count(),1);
+  assert.equal(await page.locator('.fw-command-result strong').filter({hasText:/^Maker Studio$/}).count(),1);
   await page.keyboard.press('Escape');
   console.log('PASS restored catalog search, categories, links, quick launcher',width);
   console.log('PASS status badges and filters',width);assert.deepEqual(errors,[]);await context.close();
