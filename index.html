@@ -433,7 +433,8 @@ body:not([data-fw-global-theme]) footer a[href="./secol-lab.html"]{color:#68528d
 <style id="fw-hub-simplify-20261228">
 .fw-hub-catalog-jump{display:inline-flex;align-items:center;min-height:44px;max-width:100%;box-sizing:border-box;margin-top:8px;padding:6px 12px;border:1px solid currentColor;border-radius:10px;color:inherit;text-decoration:none;font-weight:700;overflow-wrap:anywhere}
 #fw-home-event-fold{grid-column:1/-1;margin:0;min-width:0}#fw-home-event-fold>summary{cursor:pointer;min-height:44px;box-sizing:border-box}#fw-home-event-fold>:is(#fw-a21,#fw-project-rush-entry,#fw-horizon-home-banners){min-width:0;max-width:100%!important;box-sizing:border-box}
-body[data-horizon-view="home"][data-fw-hub-searching="true"] #fw-home-event-fold{display:none!important}
+body[data-horizon-view="home"][data-fw-hub-searching="true"] :is(#fw-home-event-fold,#fw-rediscover,#fw-notice-response,.fw-theme-bulk){display:none!important}
+body[data-horizon-view="home"][data-fw-hub-searching="true"] #projects .subToolbar{margin-bottom:8px}
 </style>
 <style id="fw-hub-action-consistency">
 /* Rewind is seasonal content, not a global navigation banner. Guard first paint too. */
@@ -511,10 +512,10 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 
 
 <nav aria-label="메인 메뉴">
-<a href="#" id="fw-nav-quick">⚔️ 빠른 대전</a>
+<a href="#" id="fw-nav-quick" title="모르는 상대와 자동으로 매칭">⚔️ 빠른 대전 · 자동 매칭</a>
 <a href="https://semicolonxss.github.io/Formwheel_Clicker/rapid-shop.html" id="fw-nav-rapid" title="Rapid 상점 · 계정 거래 서버 처리" aria-label="Rapid 상점 열기">🪙 Rapid</a>
-<a href="#" id="fw-nav-friend">🎲 랜덤 플레이</a>
-<a href="#" id="fw-nav-solo" title="혼자 할 수 있는 게임을 랜덤으로 선택">🌀 랜덤 혼자 플레이</a>
+<a href="#" id="fw-nav-friend" title="친구와 코드를 공유하고 랜덤 게임을 함께 선택">🎲 친구와 랜덤 플레이</a>
+<a href="#" id="fw-nav-solo" title="혼자 할 수 있는 게임을 랜덤으로 추천받기">🌀 혼자 랜덤 게임</a>
 <a href="#projects" id="fw48-search-link">🔎 찾기</a>
 <a href="./threads-code.html" id="fw-nav-threads" title="Threads 프로필 교류">🧵 Threads 교류</a>
 
@@ -1014,7 +1015,7 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
 });
 </script>
 <script>
-/* Hub: 랜덤 혼자 플레이 — 스킵 가능한 두구두구 연출 */
+/* Hub: 랜덤 혼자 플레이 — 추천 확정 후 직접 이동 */
 (() => {
   const button = document.getElementById("fw-nav-solo");
   if (!button) return;
@@ -1028,8 +1029,8 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
     .fw-solo-choice{min-height:96px;display:grid;place-items:center;font-size:30px;font-weight:850;color:#ffdf83;overflow-wrap:anywhere}
     .fw-solo-hint{font-size:13px;opacity:.8;margin:8px 0 24px}
     .fw-solo-skip{width:100%;padding:13px 18px;border:0;border-radius:14px;background:#ffcf6b;color:#211a32;font-size:16px;font-weight:800;cursor:pointer}
-    .fw-solo-cancel{margin-top:8px;width:100%;min-height:44px;border:1px solid #fff7;border-radius:14px;background:transparent;color:#fff;font-weight:700;cursor:pointer}
-    .fw-solo-skip:focus-visible,.fw-solo-cancel:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .fw-solo-reroll[hidden]{display:none!important}.fw-solo-reroll,.fw-solo-cancel{margin-top:8px;width:100%;min-height:44px;border:1px solid #fff7;border-radius:14px;background:transparent;color:#fff;font-weight:700;cursor:pointer}
+    .fw-solo-skip:focus-visible,.fw-solo-reroll:focus-visible,.fw-solo-cancel:focus-visible{outline:3px solid #fff;outline-offset:3px}
     @keyframes fw-solo-bounce{to{transform:scale(1.14) rotate(7deg)}}
     @media(prefers-reduced-motion:reduce){.fw-solo-drum{animation:none}}
   `;
@@ -1042,21 +1043,24 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
     <div class="fw-solo-drum" aria-hidden="true">🥁</div>
     <h2 class="fw-solo-title" id="fw-solo-heading">두구두구... 오늘의 게임은?</h2>
     <div class="fw-solo-choice" id="fw-solo-choice" aria-live="off">🎲</div>
-    <p class="fw-solo-hint">잠시 후 랜덤 게임으로 텔레포트!</p>
-    <button type="button" class="fw-solo-skip">⏩ 스킵하고 바로 이동</button>
+    <p class="fw-solo-hint" aria-live="polite">무작위 게임을 고르는 중이에요.</p>
+    <button type="button" class="fw-solo-skip">⏩ 결과 바로 보기</button>
+    <button type="button" class="fw-solo-reroll" hidden>🎲 다시 뽑기</button>
     <button type="button" class="fw-solo-cancel">닫기</button>
   </div>`;
   document.body.appendChild(overlay);
   const choice = overlay.querySelector("#fw-solo-choice");
   const skip = overlay.querySelector(".fw-solo-skip");
   const cancel = overlay.querySelector(".fw-solo-cancel");
+  const reroll = overlay.querySelector(".fw-solo-reroll");
+  const hint = overlay.querySelector(".fw-solo-hint");
   const triggers = [button,document.getElementById("fw-playfirst-random"),document.getElementById("fw-hero-solo")].filter(Boolean);
   for (const trigger of triggers) { trigger.setAttribute("aria-haspopup","dialog"); trigger.setAttribute("aria-expanded","false"); trigger.setAttribute("aria-controls",overlay.id); }
   const title = overlay.querySelector("#fw-solo-heading");
-  let ticker = null, revealTimer = null, goTimer = null, target = null, previousFocus = null, previousOverflow = "";
+  let ticker = null, revealTimer = null, target = null, revealed = false, candidates = [], previousFocus = null, previousOverflow = "";
   function clearTimers() {
-    clearInterval(ticker); clearTimeout(revealTimer); clearTimeout(goTimer);
-    ticker = revealTimer = goTimer = null;
+    clearInterval(ticker); clearTimeout(revealTimer);
+    ticker = revealTimer = null;
   }
   function navigate() {
     if (!target) return;
@@ -1071,11 +1075,22 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
     target = null;
     if (previousFocus && previousFocus.isConnected) previousFocus.focus({preventScroll:true});
   }
-  skip.addEventListener("click", navigate);
+  function reveal() {
+    if (!target || revealed) return;
+    clearTimers(); revealed = true;
+    title.textContent = "🎉 오늘의 추천 게임";
+    choice.textContent = (target.icon || "🎮") + " " + target.name;
+    hint.textContent = target.description || "게임을 시작하거나 다시 뽑을 수 있어요.";
+    skip.textContent = "▶ 플레이하기";
+    reroll.hidden = false;
+  }
+  skip.addEventListener("click", () => revealed ? navigate() : reveal());
+  reroll.addEventListener("click", () => { draw(true); });
+
   cancel.addEventListener("click", close);
   overlay.addEventListener("keydown", event => {
     if (event.key === "Escape") { event.preventDefault(); close(); }
-    if (event.key === "Tab") { event.preventDefault(); (document.activeElement === skip ? cancel : skip).focus({preventScroll:true}); }
+    if (event.key === "Tab") { event.preventDefault(); const controls=[skip,reroll,cancel].filter(el=>!el.hidden);const current=controls.indexOf(document.activeElement);controls[(current+(event.shiftKey?-1:1)+controls.length)%controls.length].focus({preventScroll:true}); }
   });
   overlay.addEventListener("click", event => {
     if (event.target === overlay) close();
@@ -1083,7 +1098,7 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
   function open(event) {
     event.preventDefault();
     if (!overlay.hidden) return;
-    const candidates = (typeof projects !== "undefined" ? projects : [])
+    candidates = (typeof projects !== "undefined" ? projects : [])
       .filter(project => project.category === "game"
         && (project.mode === "solo" || project.mode === "both")
         && !project.retired && !project.mergedInto
@@ -1095,30 +1110,33 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
       alert("지금은 이동할 수 있는 혼자 플레이 게임이 없어요.");
       return;
     }
-    const random = new Uint32Array(1);
-    const index = (window.crypto && crypto.getRandomValues)
-      ? (crypto.getRandomValues(random), random[0] % candidates.length)
-      : Math.floor(Math.random() * candidates.length);
-    target = candidates[index];
     previousFocus = event.currentTarget;
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow="hidden";
     for (const trigger of triggers) trigger.setAttribute("aria-expanded","true");
     overlay.hidden = false;
+    draw(false);
+  }
+  function draw(avoidPrevious) {
+    clearTimers();
+    const choices = avoidPrevious && candidates.length > 1 ? candidates.filter(p=>p!==target) : candidates;
+    const random = new Uint32Array(1);
+    const index = (window.crypto && crypto.getRandomValues)
+      ? (crypto.getRandomValues(random), random[0] % choices.length)
+      : Math.floor(Math.random() * choices.length);
+    target = choices[index]; revealed = false;
     title.textContent = "두구두구... 오늘의 게임은?";
+    hint.textContent = "무작위 게임을 고르는 중이에요.";
     choice.textContent = "🎲";
+    skip.textContent = "⏩ 결과 바로 보기";
+    reroll.hidden = true;
     skip.focus({preventScroll:true});
+    if (window.matchMedia("(prefers-reduced-motion:reduce)").matches) { reveal(); return; }
     ticker = setInterval(() => {
       const display = candidates[Math.floor(Math.random() * candidates.length)];
       choice.textContent = (display.icon || "🎮") + " " + display.name;
     }, 110);
-    revealTimer = setTimeout(() => {
-      clearInterval(ticker);
-      ticker = null;
-      title.textContent = "🎉 당첨!";
-      choice.textContent = (target.icon || "🎮") + " " + target.name;
-      goTimer = setTimeout(navigate, 850);
-    }, 2700);
+    revealTimer = setTimeout(reveal, 1800);
   }
   for (const trigger of triggers) trigger.addEventListener("click",open);
 })();
