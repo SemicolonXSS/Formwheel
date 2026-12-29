@@ -196,7 +196,7 @@ const server=http.createServer((req,res)=>{
     let source;const target=new URL(route.request().url()).pathname;
     if(target.endsWith('firebase-app.js'))source='export const initializeApp=()=>({}),getApps=()=>[];';
     else if(target.endsWith('firebase-auth.js'))source='const auth={currentUser:{uid:"test-user"}};export const getAuth=()=>auth,onAuthStateChanged=(a,cb)=>cb(auth.currentUser),GoogleAuthProvider=class{},signInWithPopup=async()=>{},signInWithRedirect=async()=>{},signOut=async()=>{};';
-    else source='export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+"/mock-id",set=async(p,data)=>{window.__mockSubmission={p,data}},query=(...a)=>a,orderByChild=x=>x,limitToLast=x=>x,runTransaction=async()=>({committed:false}),get=async()=>({val:()=>('+JSON.stringify(fixtures)+')});';
+    else source='export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+"/mock-id",set=async(p,data)=>{window.__mockSubmission={p,data}},query=(...a)=>a,orderByChild=x=>x,limitToLast=x=>x,runTransaction=async()=>({committed:false}),get=async()=>({val:()=>('+JSON.stringify(fixtures)+')});export const onValue=(p,cb)=>{let active=true;get(p).then(s=>{if(active)cb(s)});return ()=>{active=false}};';
     return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:source});
    });
    await page.locator('#publishMap').click();
