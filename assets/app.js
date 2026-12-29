@@ -1332,7 +1332,7 @@ function hubDuration(project){
 }
 function hubNormalize(value){return String(value??"").normalize("NFKC").toLocaleLowerCase("ko-KR").trim()}
 function hubTokens(query){return [...new Set(hubNormalize(query).split(/\s+/).filter(Boolean))].slice(0,20)}
-function hubSearchText(project){return hubNormalize([project.name,project.description,project.keywords,categoryLabel[project.category],modeLabel[project.mode],connectionLabel[project.connection],project.difficulty,...(hubControlHints[project.name]||[])].filter(Boolean).join(" "))}
+function hubSearchText(project){return hubNormalize([project.name,typeof window!=="undefined"?window.FormwheelI18n?.koreanName(project.name):"",project.description,project.keywords,categoryLabel[project.category],modeLabel[project.mode],connectionLabel[project.connection],project.difficulty,...(hubControlHints[project.name]||[])].filter(Boolean).join(" "))}
 function hubSearchMatches(project,tokens){const haystack=hubSearchText(project);return tokens.every(token=>haystack.includes(token))}
 const durationFilter=document.createElement("select");
 durationFilter.id="durationFilter";durationFilter.setAttribute("aria-label","첫 체험 예상 시간");

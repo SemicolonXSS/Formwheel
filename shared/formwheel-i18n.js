@@ -3,6 +3,29 @@
 "use strict";
 const KEY="formwheel.language";
 const supported=["ko","en","es","fr","de","pt"];
+const KOREAN_MODE_KEY="formwheel.fullKorean";
+const koreanNames=Object.freeze({
+ "FORM ECHO":"시간 되감기 퍼즐","PREDICT":"순위 예측 게임","FORM GENESIS":"연계 게임 도전","FORM PARKING":"주차 퍼즐","FORM NEXUS":"나만의 세계 성장","FORMWHEEL CTF":"정보 보안 도전","억까 맞추기.io":"억까 맞추기","Escape":"이상현상 탈출","PROMPT":"명령문 만들기","TWO":"두 글자 대화","DUAL ORBIT":"두 행성 리듬 게임","LOOP":"반복 음악 제작","Polyrhythm":"다중 리듬 게임","Pulse":"리듬 장애물 달리기","TIME CAPSULE":"타임캡슐","FORK LAB":"비교 실험실","IMPACT MAP":"영향 관계 지도","PROJECT RUSH":"프로젝트 탐험","UNITE FINALE":"통합 마무리 행사","SECOL LAB":"세콜 실험실","PLAY PASSPORT":"플레이 여권","명예의 전당":"명예의 전당","AFTERBEAT":"박자 건반 게임","Workshop":"창작 작업실","Typing Lab":"타자 연습","CITY TYCOON":"도시 경영","RULETORY":"공장 자동화","Grid":"격자 전략 미로","PIXEL WAR":"픽셀 전쟁","Atom":"원소 실험실","Optical Chaos":"빛 반사 퍼즐","ALARM":"알람 시계","Random Lab":"무작위 게임 실험실","CODE":"코딩 학습","DAILY CHALLENGE":"오늘의 도전","Formwheel SNS":"폼휠 소셜 게시판","BETA LAB":"시험 기능 실험실","Rapid 2.0":"가상 경제 상점","Game Festival":"게임 축제","Party":"친구 모임","Sudoku":"숫자 퍼즐","Calendar":"일정 달력","EDU":"학습 교실","Sports":"스포츠 대전","Board":"보드게임 모음","SYNC":"텔레파시 게임","Scribble":"그림 전달 릴레이","Whiteboard":"공동 그림판","Paint":"그림판","Animation":"움직이는 그림 제작","Mix":"연속 게임 도전","Glitch":"오류 장애물 생존","Maze":"미로 탈출","Form":"설문 제작","Wheel":"돌림판 추첨","Quiz":"퀴즈 만들기","Decode":"암호 변환","Edit":"콘텐츠 편집","Tool":"생활 도구","Vote":"실시간 투표","Check":"개선 점검표","Note":"일기와 메모","Chat":"실시간 채팅","AI":"인공지능 대화","Wiki":"공식 백과사전","AQS":"업적 도전","Spotlight":"오늘의 추천","Story":"이야기 게임","PVP":"플레이어 대전","Territory":"영토 쟁탈전","Cook":"요리 체험","Battle":"퀴즈 대결","Bomb":"폭탄 돌리기","Wheel Battle":"돌림판 대결","Reflex":"반응속도 테스트","Spy":"스파이 찾기","Clicker":"클릭 성장 게임","Dice Duel":"주사위 대결","Marble":"구슬 경주","GCrown":"왕관 쟁탈전","Fate":"운명 선택","Time":"시간 생존 게임","Music":"음악 제작","Piano":"음계 카드 게임","Balance":"균형 선택 게임","Vault":"보물 금고 탐험","Risk":"위험 선택 게임","CHAOS HOLD'EM":"홀덤 카드 연습"
+});
+let volatileKorean=null;
+function fullKorean(){if(!document.getElementById("fw-settings-language"))return false;if(volatileKorean!==null)return volatileKorean;try{return localStorage.getItem(KOREAN_MODE_KEY)==="1"}catch{return false}}
+function koreanName(name){return koreanNames[name]||name}
+const koUI={"NEW":"신규","Games":"게임","Tools":"도구","Create":"창작","Home":"홈","Events":"이벤트","All":"전체","Solo":"1인","Multiplayer":"다인","Solo & multiplayer":"1인·다인","Online":"온라인","Offline":"오프라인","All players":"전체 인원","Any connection":"전체 연결","All difficulties":"전체 난이도","Any estimated duration":"전체 예상 시간","Reset filters":"필터 초기화","Recently added":"최근 추가","FORM RANK · SCORE LEAGUE":"폼휠 순위 · 점수 리그","☰ 더보기":"☰ 더보기","⚔️ Quick Match":"⚔️ 빠른 대전","🎲 Random Play":"🎲 무작위 플레이","⚙️ Settings":"⚙️ 설정"};
+function localizedHubText(text,node){
+ if(!fullKorean())return text;
+ if(Object.hasOwn(koUI,text))return koUI[text];
+ const parent=node.parentElement;
+ if(!parent)return text;
+ // Only project labels, not arbitrary user input or internal IDs.
+ if(parent.closest(".cardTitle h3,#fw4-featured,#fw-first-trials,#fw-rediscover,#fw-daily-pick,#fw-horizon-library,#fw-command-open,#fw-command-dialog,#fw-spotlight,#fw-discovery")){
+  if(Object.hasOwn(koreanNames,text))return koreanName(text);
+  for(const name of Object.keys(koreanNames).sort((a,b)=>b.length-a.length)){
+   if(text.endsWith(" "+name)||text.startsWith(name+" ")||text.includes(" · "+name+" ("))return text.replace(name,koreanName(name));
+  }
+ }
+ return text;
+}
+
 const lex={
  "⚔️ 빠른 대전":"⚔️ Quick Match","🎲 랜덤 플레이":"🎲 Random Play","공식 용어집":"Official Glossary",
  "오늘은 뭘 플레이할까?":"What will you play today?","편집":"Edit","순서 저장":"Save order","취소":"Cancel",
@@ -173,14 +196,14 @@ function translateDynamic(lang,root=document.body){
   const source=previous&&previous.output===current?previous.source:current;
   const trimmed=source.trim();
   if(!trimmed)continue;
-  const output=source.replace(trimmed,translate(trimmed,lang));
+  const output=source.replace(trimmed,localizedHubText(translate(trimmed,lang),node));
   dynamicOriginals.set(node,{source,output});
   if(current!==output)node.textContent=output;
  }
 }
 function preference(){if(volatilePreference!==null)return volatilePreference;let value;try{value=localStorage.getItem(KEY)}catch{}return supported.includes(value)?value:"auto"}
 function detectLanguage(languages){for(const tag of languages){const base=String(tag).toLowerCase().split(/[-_]/)[0];if(supported.includes(base))return base}return "en"}
-function language(){const value=preference();return value==="auto"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):value}
+function language(){if(fullKorean())return "ko";const value=preference();return value==="auto"?detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]):value}
 function translateRoot(root,lang){
  if(!root?.isConnected)return;
  const select=selector=>[...(root.nodeType===1&&root.matches(selector)?[root]:[]),...(root.querySelectorAll?.(selector)||[])];
@@ -190,6 +213,13 @@ function translateRoot(root,lang){
  select("input[placeholder]").forEach(el=>{
   const original=el.dataset.fwOriginalPlaceholder||(el.dataset.fwOriginalPlaceholder=el.placeholder);
   el.placeholder=lang==="en"?(placeholders[original]||original):original;
+ });
+ select("a[data-fw-project][aria-label],button[data-fw-pin][aria-label]").forEach(el=>{
+  const name=el.dataset.fwProject||el.dataset.fwPin;
+  if(!Object.hasOwn(koreanNames,name))return;
+  const suffix=el.dataset.fwPin?" 즐겨찾기":" 열기";
+  const value=(fullKorean()?koreanName(name):name)+suffix;
+  if(el.getAttribute("aria-label")!==value)el.setAttribute("aria-label",value);
  });
  translateDynamic(lang,root);
 }
@@ -203,12 +233,12 @@ function withoutObservation(action){
 function apply(lang){
  document.documentElement.lang=lang;
  withoutObservation(()=>translateRoot(document.body,lang));
- const picker=document.getElementById("fw-language");if(picker)picker.value=preference();
+ const picker=document.getElementById("fw-language");if(picker){picker.value=preference();picker.disabled=fullKorean();}const mode=document.getElementById("fw-full-korean-mode");if(mode)mode.checked=fullKorean();
  window.dispatchEvent(new CustomEvent("formwheel:languagechange",{detail:{language:lang}}));
 }
 function setLanguage(lang){if(lang!=="auto"&&!supported.includes(lang))return;try{localStorage.setItem(KEY,lang);volatilePreference=null}catch{volatilePreference=lang}apply(language())}
 function auditDictionary(){const keys=[...new Set([...Object.keys(lex),...Object.keys(extra)])];return supported.filter(l=>l!=="ko").map(lang=>{const missing=keys.filter(k=>!(extra[k]?.[supported.indexOf(lang)-1]||(lang==="en"?lex[k]:null)));return {language:lang,total:keys.length,translated:keys.length-missing.length,missing}})}
-window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>translate(k,language()),auditDictionary};
+window.FormwheelI18n={getLanguage:language,setLanguage,t:(k)=>translate(k,language()),auditDictionary,koreanName,fullKorean};
 function mount(){
  if(!document.getElementById("fw-language")){
   const slot=document.getElementById("fw-settings-language");
@@ -216,7 +246,7 @@ function mount(){
   if(target){
    const wrap=document.createElement("label");wrap.className="fw-language-control";
    wrap.innerHTML='<span aria-hidden="true">🌐</span><span class="fw-language-sr">Language / 언어</span><select id="fw-language" aria-label="Language / 언어"><option value="auto">Auto / 자동</option><option value="ko">한국어</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option></select>';
-   if(slot)slot.replaceChildren(wrap);else target.before(wrap);
+   if(slot){slot.replaceChildren(wrap);const mode=document.createElement("label");mode.style.cssText="display:flex;align-items:center;gap:7px;margin-top:8px;white-space:normal";mode.innerHTML='<input type="checkbox" id="fw-full-korean-mode"><span>완전 한국어 모드</span>';const input=mode.querySelector("input");input.checked=fullKorean();input.addEventListener("change",()=>{try{localStorage.setItem(KOREAN_MODE_KEY,input.checked?"1":"0");volatileKorean=null}catch{volatileKorean=input.checked}apply(language())});slot.append(mode);const note=document.createElement("small");note.textContent="켜면 프로젝트 이름도 한국어로 표시합니다. 끄면 기존 언어 설정으로 돌아갑니다.";slot.append(note);}else target.before(wrap);
    wrap.querySelector("select").addEventListener("change",e=>setLanguage(e.target.value));
   }
  }
@@ -240,6 +270,6 @@ function mount(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 window.addEventListener("languagechange",()=>{if(preference()==="auto")apply(language())});
-window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null){volatilePreference=null;apply(language())}});
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===KOREAN_MODE_KEY||e.key===null){volatilePreference=null;volatileKorean=null;apply(language())}});
 })();
 
