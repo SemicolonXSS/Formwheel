@@ -37,20 +37,22 @@ async function publicationKey(uid,id){
 }
 async function resetModeration(u){
  const epoch=++moderationEpoch;moderator=null;approving=false;selectingOfficial=false;
- $("moderation").hidden=true;$("pendingWorks").replaceChildren();$("moderationStatus").textContent="";$("officialAdminStatus").hidden=true;$("officialAdminStatus").textContent="";render();
- if(!u)return;
+ $("moderation").hidden=true;$("moderationJump").hidden=true;$("moderationLogin").hidden=true;$("moderationAccess").textContent="관리자 권한 확인 중…";$("pendingWorks").replaceChildren();$("moderationStatus").textContent="";$("officialAdminStatus").hidden=true;$("officialAdminStatus").textContent="";render();
+ if(!u){$("moderationLogin").hidden=false;$("moderationAccess").textContent="작품 승인 목록은 관리자 Google 로그인 후 표시됩니다.";return;}
+ if(u.isAnonymous){$("moderationLogin").hidden=false;$("moderationAccess").textContent="게스트 접속 중 · 작품을 승인하려면 관리자 Google 계정으로 전환하세요.";return;}
  try{
   const token=await u.getIdTokenResult();
-  if(auth.currentUser!==u||epoch!==moderationEpoch||!isModerator(token.claims))return;
-  moderator=u;$("moderation").hidden=false;$("officialAdminStatus").hidden=false;$("officialAdminStatus").textContent="관리자: 공개된 Parking 맵에서 최고의 맵을 선정하거나 해제할 수 있습니다.";await Promise.all([loadModeration(),load()]);
- }catch(e){console.warn("Gallery moderation unavailable",e.code||e.message)}
+  if(auth.currentUser!==u||epoch!==moderationEpoch)return;
+  if(!isModerator(token.claims)){$("moderationLogin").hidden=false;$("moderationAccess").textContent="일반 회원 접속 중 · 작품을 승인하려면 관리자 계정으로 전환하세요.";return;}
+  moderator=u;$("moderationJump").hidden=false;$("moderationAccess").textContent="관리자 계정 확인 완료 · 작품 승인 버튼에서 검토 목록을 열 수 있어요.";$("authStatus").textContent="관리자 로그인됨 · 작품 제출 및 승인 가능";$("moderation").hidden=false;$("officialAdminStatus").hidden=false;$("officialAdminStatus").textContent="관리자: 공개된 Parking 맵에서 최고의 맵을 선정하거나 해제할 수 있습니다.";await Promise.all([loadModeration(),load()]);if(activeModerator(u,epoch)&&location.hash==="#moderation")$("moderation").scrollIntoView({block:"start"});
+ }catch(e){if(auth.currentUser===u&&epoch===moderationEpoch&&!moderator){$("moderationLogin").hidden=false;$("moderationAccess").textContent="관리자 권한을 확인하지 못했어요. 다시 Google 로그인해 주세요.";}console.warn("Gallery moderation unavailable",e.code||e.message)}
 }
 async function loadModeration(){
  const u=moderator,epoch=moderationEpoch,request=++reviewEpoch;
  if(!u||!activeModerator(u,epoch))return;
  const current=()=>activeModerator(u,epoch)&&request===reviewEpoch;
  $("refreshModeration").disabled=true;$("pendingWorks").replaceChildren();
- $("moderationStatus").textContent="검토 목록을 불러오는 중…";
+ $("moderationStatus").textContent="검토 목록을 불러오는 중…";$("moderationJump").textContent="🛡️ 작품 승인";
  try{
   const [sub,pub]=await Promise.all([get(ref(db,"workshopGallery/submissions")),get(ref(db,"workshopGallery/published"))]);
   if(!current())return;
@@ -68,7 +70,7 @@ async function loadModeration(){
   }
   entries.sort((a,b)=>b.data.createdAt-a.data.createdAt);
   if(!current())return;
-  $("moderationStatus").textContent=entries.length?entries.length+"개 승인 대기 중":"승인할 작품이 없어요.";
+  $("moderationStatus").textContent=entries.length?entries.length+"개 승인 대기 중":"승인할 작품이 없어요.";$("moderationJump").textContent="🛡️ 작품 승인 ("+entries.length+")";
   for(const entry of entries){
    const x=entry.data,card=document.createElement("article");card.className="work";
    const tag=document.createElement("span");tag.className="tag";tag.textContent=x.type;
@@ -138,10 +140,11 @@ async function approveEntry(entry,u,epoch,button){
 }
 $("refreshModeration").onclick=()=>{if(!approving)loadModeration()};
 ["search","category","sort"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
-onAuthStateChanged(auth,u=>{resetModeration(u);$("send").disabled=!u;$("login").hidden=!!u;$("logout").hidden=!u;$("authStatus").textContent=u?"로그인됨 · 작품 제출 가능":"작품을 제출하려면 Google 로그인이 필요해.";});
-$("login").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code==="auth/popup-blocked")await signInWithRedirect(auth,new GoogleAuthProvider());else $("submitStatus").textContent="로그인 실패: "+e.code}};
+onAuthStateChanged(auth,u=>{$("send").disabled=!u;$("login").hidden=!!u&&!u.isAnonymous;$("logout").hidden=!u;$("authStatus").textContent=u?.isAnonymous?"게스트 로그인됨 · Google 계정으로 전환 가능":u?"회원 로그인됨 · 작품 제출 가능":"작품을 제출하려면 Google 로그인이 필요해.";resetModeration(u);});
+async function googleLogin(selectAccount=false){const provider=new GoogleAuthProvider();if(selectAccount)provider.setCustomParameters({prompt:"select_account"});try{await signInWithPopup(auth,provider)}catch(e){if(e.code==="auth/popup-blocked")await signInWithRedirect(auth,provider);else{const message="로그인 실패: "+e.code;$("submitStatus").textContent=message;if(selectAccount)$("moderationAccess").textContent=message;}}}
+$("login").onclick=()=>googleLogin();$("moderationLogin").onclick=()=>googleLogin(true);
 $("logout").onclick=()=>signOut(auth);
-$("submission").addEventListener("submit",async e=>{e.preventDefault();const u=auth.currentUser;if(!u){$("submitStatus").textContent="먼저 로그인해 줘.";return}const f=new FormData(e.currentTarget);const title=String(f.get("title")||"").trim(),description=String(f.get("description")||"").trim(),author=String(f.get("author")||"").trim(),type=String(f.get("type")||""),url=validWorkUrl(type,String(f.get("url")||"").trim());if(!title||title.length>60||!description||description.length>280||!author||author.length>32||!allowed.has(type)||!url){$("submitStatus").textContent="입력값을 확인해 줘. HTTPS 링크만 등록할 수 있어.";return}const data={title,description,author,type,url,createdAt:Date.now()};$("send").disabled=true;$("submitStatus").textContent="제출하는 중…";try{const item=push(ref(db,"workshopGallery/submissions/"+u.uid));await set(item,data);$("submitStatus").textContent="검토 요청 완료! 승인되면 공개 갤러리에 나타나.";e.target.reset()}catch(err){console.error(err);$("submitStatus").textContent="제출 실패: Firebase 규칙 또는 인증을 확인해 줘. ("+err.code+")"}finally{$("send").disabled=!auth.currentUser}});
+$("submission").addEventListener("submit",async e=>{e.preventDefault();const u=auth.currentUser;if(!u){$("submitStatus").textContent="먼저 로그인해 줘.";return}const f=new FormData(e.currentTarget);const title=String(f.get("title")||"").trim(),description=String(f.get("description")||"").trim(),author=String(f.get("author")||"").trim(),type=String(f.get("type")||""),url=validWorkUrl(type,String(f.get("url")||"").trim());if(!title||title.length>60||!description||description.length>280||!author||author.length>32||!allowed.has(type)||!url){$("submitStatus").textContent="입력값을 확인해 줘. HTTPS 링크만 등록할 수 있어.";return}const data={title,description,author,type,url,createdAt:Date.now()};$("send").disabled=true;$("submitStatus").textContent="제출하는 중…";try{const item=push(ref(db,"workshopGallery/submissions/"+u.uid));await set(item,data);$("submitStatus").textContent="검토 요청 완료! 승인되면 공개 갤러리에 나타나.";e.target.reset();if(moderator&&activeModerator(u,moderationEpoch))await loadModeration()}catch(err){console.error(err);$("submitStatus").textContent="제출 실패: Firebase 규칙 또는 인증을 확인해 줘. ("+err.code+")"}finally{$("send").disabled=!auth.currentUser}});
 const selected=new URLSearchParams(location.search).get("category");if(allowed.has(selected))$("category").value=selected;
 if(officialOnly){$("galleryHeading").textContent="🏆 FORM PARKING · 공식 커뮤니티 스테이지";$("category").value="Parking";$("category").disabled=true;$("officialGalleryLink").hidden=true;$("allGalleryLink").hidden=false;}
 if(location.hash.startsWith("#parking=")){
