@@ -89,6 +89,7 @@ body[data-parking-mode="shift"] button[aria-label="체크포인트"]{display:non
 <label>모드<select id="mode"><option value="stage">스테이지 (55)</option><option value="random">무한 랜덤</option><option value="daily">일일 챌린지</option><option value="shift">PARKING SHIFT (38)</option></select></label>
 <label id="stageSetting">스테이지<select id="stage"></select></label><button type="button" id="parking-stage-share">🔗 스테이지 도전 링크</button>
 <label id="shiftSetting" hidden>스테이지<select id="shiftStage"></select></label><label>차량<select id="vehicle"></select></label>
+<label>키보드 조작<select id="keyboardLayout"><option value="arrows">방향키 + D/R</option><option value="wasd">WASD + Q</option></select></label>
 <button id="restart">다시 시작</button>
 <a href="./parking-multiplayer.html" id="parkingMultiplayerLink" class="editor-link">🏁 실시간 멀티플레이</a><a href="./parking-editor.html" id="parkingEditorLink" class="editor-link">🛠 커스텀 맵 제작·플레이</a><a href="./workshop/gallery.html?category=Parking" id="parkingCommunityLink" class="editor-link">🌍 다른 사람의 맵</a><a href="./workshop/gallery.html?category=Parking&amp;official=1" id="parkingOfficialLink" class="editor-link">🏆 공식 커뮤니티 스테이지</a>
 <button id="mobileOpen" type="button">게임 화면 열기</button>
@@ -108,4 +109,4 @@ body[data-parking-mode="shift"] button[aria-label="체크포인트"]{display:non
 <div id="result" class="result" hidden><h2 id="resultTitle">주차 성공!</h2><strong id="stars"></strong><p id="summary"></p><p id="advanceInfo"></p><button id="next">다음 스테이지</button><button id="retry">다시 도전</button></div>
 </section>
 <section class="panel"><h2>내 기록</h2><div id="parking-result-card"></div><div class="records" id="records"></div><p class="helper" id="dailyInfo"></p><p class="helper" id="shiftRecord" hidden></p><p class="helper" id="storageInfo">기록은 이 브라우저에 저장됩니다.</p></section>
-</main><script type="module" src="./assets/parking-official.mjs?v=2"></script><script src="./shared/form-genesis.js?v=20261228-chain"></script><script type="module" src="./assets/parking.mjs?v=20261229-special-cars"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>
+</main><script type="module" src="./assets/parking-official.mjs?v=2"></script><script src="./shared/form-genesis.js?v=20261228-chain"></script><script type="module" src="./assets/parking.mjs?v=20261229-keyboard"></script><script type="module" src="./shared/form-rank-tracker.mjs"></script><script defer src="./shared/form-world.js"></script></body></html>

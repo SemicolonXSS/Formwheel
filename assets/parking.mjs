@@ -1,13 +1,13 @@
 import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=1';
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates,trafficCrossingState,hasParkingSpecial,activateParkingSpecial} from "../shared/parking-core.mjs?v=20261229-special-cars";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates,trafficCrossingState,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp} from "../shared/parking-core.mjs?v=20261229-keyboard";
 import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261229-special-cars";
 import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
 import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord,targetLocked,shiftGateHint} from "../shared/parking-shift.mjs?v=20261228-parking-access";
 const genesisParking=window.FormGenesis?.current("parking");
 let shift=null,shiftNote="",shiftCollisionText="";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
-const input=new Map(),keyMap={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
+const input=new Map();const keyboardStore=()=>{try{return localStorage}catch{return null}};let keyboardMode=readParkingKeyboard(keyboardStore());const keyboardAction=code=>parkingKeyboardAction(keyboardMode,code);
 let vehicle,stage,state,gear=1,runKey="",daily="",round=null,vehiclePreference="0",last=0,acc=0,previousStatus="",recordData={},nextAt=0,collisionUntil=0,collisionRetries=0;
 let demo=null,demoWorker=null,demoNotice="";
 let pendingRecords={},saveQueue=Promise.resolve();
@@ -126,9 +126,12 @@ function reset(newRandom=false,fromCollision=false){
  $("stageTitle").textContent=stage.name;$("stageSub").textContent=(mode==="stage"?`${index+1} / ${STAGES.length}`:mode==="daily"?"일일 챌린지":"무한 랜덤")+" · "+vehicle.name;
  syncVehicleControls();$("restart").textContent="다시 시작";if(!fromCollision)renderRecords();updateHud();draw();
 }
+function updateKeyboardHelp(){$("keyboardLayout").value=keyboardMode;$("modeHelp").textContent="PC: "+parkingKeyboardHelp(keyboardMode)+(shift?" · V 차량 교대 · X 재시작. 충돌하면 처음부터, 모든 차량 주차 성공 시 다음 코스로 이동합니다.":" · F 특수 능력 · X 재시작. 충돌하면 즉시 재시작하고, 주차에 성공하면 다음 코스로 자동 이동합니다.")}
+$("keyboardLayout").value=keyboardMode;
+$("keyboardLayout").onchange=()=>{keyboardMode=saveParkingKeyboard(keyboardStore(),$("keyboardLayout").value);clearInput();updateKeyboardHelp();$("keyboardLayout").blur()};
 function syncShiftUI(){
  document.body.dataset.parkingMode=shift?"shift":$("mode").value;$("stageSetting").hidden=!!shift;$("shiftSetting").hidden=!shift;$("shiftSwitch").hidden=!shift;$("aiDemo").hidden=!!shift||!!genesisParking;
- $("shiftRecord").hidden=!shift;$("modeHelp").textContent=shift?"PC: ← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진 · V 차량 교대 · X 재시작. 충돌하면 처음부터, 모든 차량 주차 성공 시 다음 코스로 이동합니다.":"PC: ← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진 · X 재시작. 충돌하면 즉시 재시작하고, 주차에 성공하면 다음 코스로 자동 이동합니다.";
+ $("shiftRecord").hidden=!shift;updateKeyboardHelp();
  if(shift){let time="",old="";try{const r=JSON.parse(localStorage.getItem(SHIFT_RECORD_KEY)||"{}")[shift.index];if(Number.isFinite(r?.time))time=" · 최고 "+r.time+"초";const classic=JSON.parse(localStorage.getItem(LEGACY_SHIFT_RECORD_KEY)||"{}")[shift.index];if(Number.isFinite(classic?.time))old=" · 이전 버전 최고 "+classic.time+"초 (별도 보존)"}catch{}$("shiftRecord").textContent="SHIFT V2 별도 기록"+time+old}
 }
 function syncShiftCar(){
@@ -507,7 +510,7 @@ function releasePointerSelect(e){
  if(e.target!==pointerSelect)return false;
  // A native menu can close without a change when the same option is selected.
  // On browsers with :open, resume gameplay on the next driving key.
- if((keyMap[e.code]||e.code==="KeyD"||e.code==="KeyR"||e.code==="KeyX"||e.code==="KeyF")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ if((keyboardAction(e.code)||e.code==="KeyX"||e.code==="KeyF")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   try{if(!pointerSelect.matches(":open")){
    pointerSelect=null;e.target.blur();return true;
   }}catch{} // Older browsers retain native selection behavior.
@@ -516,7 +519,7 @@ function releasePointerSelect(e){
  return false;
 }
 function acceptKey(e){if(demo||menuPaused())return false;const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
-window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyV"&&shift){e.preventDefault();if(!e.repeat)swapShift()}else if(e.code==="KeyD"||e.code==="KeyR"){e.preventDefault();if(!e.repeat)gearTo(e.code==="KeyD"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(e.code==="KeyF"){e.preventDefault();if(!e.repeat)useParkingSpecial()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
+window.addEventListener("keydown",e=>{if(!acceptKey(e))return;const action=keyboardAction(e.code);if(e.code==="KeyV"&&shift){e.preventDefault();if(!e.repeat)swapShift()}else if(action==="gearForward"||action==="gearReverse"||action==="gearToggle"){e.preventDefault();if(!e.repeat)gearTo(action==="gearToggle"?-gear:action==="gearForward"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(e.code==="KeyF"){e.preventDefault();if(!e.repeat)useParkingSpecial()}else if(action){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,action)}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
 // iOS Safari can treat rapid taps or two-finger driving as browser zoom.
  // Handle real touches explicitly on the driving controls, before Safari's default gesture.

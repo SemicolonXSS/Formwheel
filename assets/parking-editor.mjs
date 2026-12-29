@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT,hasParkingSpecial,activateParkingSpecial} from "../shared/parking-core.mjs?v=20261229-special-cars";
+import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp} from "../shared/parking-core.mjs?v=20261229-keyboard";
 import {createPlayerProof,recordPlayerGear,recordPlayerSpecial,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-special-cars";
 import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-special-cars";
 import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-special-cars";
@@ -173,14 +173,18 @@ function start(next){
 }
 $("autoRetry").onchange=()=>{if(!$("autoRetry").checked){cancelRetry();if(mode==="play"&&run?.state.hits)status("충돌 · 주행 재시작을 눌러 다시 도전하세요.")}};
 $("play").onclick=()=>start("play");$("demo").onclick=()=>start("demo");$("retry").onclick=()=>start(mode);$("edit").onclick=()=>{run=null;setMode("edit");status(verified?.source==="player"?"✅ 직접 플레이 검증 통과 · 재생 또는 갤러리 제출 가능":verified?"✅ 실제 주행 검증 통과":"편집 모드 · AI 또는 직접 플레이 검증 가능")};
-const keys={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
+const keyboardStore=()=>{try{return localStorage}catch{return null}};let keyboardMode=readParkingKeyboard(keyboardStore());
+function updateKeyboardHelp(){$("keyboardLayout").value=keyboardMode;$("keyboardHelp").textContent="PC: "+parkingKeyboardHelp(keyboardMode)+" · F 특수 능력"}
+updateKeyboardHelp();
+$("keyboardLayout").onchange=()=>{keyboardMode=saveParkingKeyboard(keyboardStore(),$("keyboardLayout").value);release();updateKeyboardHelp();$("keyboardLayout").blur()};
+const directional=action=>["left","right","gas","brake"].includes(action);
 function syncSpecial(){const b=$("special");b.hidden=mode!=="play"||!hasParkingSpecial(run?.vehicle);b.disabled=!!run?.state.specialUsed||!!run?.state.clear||!!run?.state.hits;b.textContent=run?.state.specialUsed?"사용 완료":run?.vehicle.trait==="wall-break"?"💥 미사일 (F)":"⚡ 펄스 (F)"}
 function useSpecial(){if(mode!=="play"||!run)return;const next=activateParkingSpecial(run.state,run.stage,run.vehicle);if(next===run.state){status("제거할 수 있는 벽이 없어요.");return}run.state=next;recordPlayerSpecial(run.proof);syncSpecial();draw();status("특수 능력 사용 · 벽 1개 제거!")}
 $("special").onclick=useSpecial;
 function setGear(g){if(run&&mode==="play"&&run.proof){recordPlayerGear(run.proof,g);run.state=applyPlayerGear(run.state,g)}gear=g;$("gear").textContent=g===1?"전진 D":"후진 R"}
 window.addEventListener("keydown",e=>{if(mode!=="play"||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,select,textarea"))return;
- if(keys[e.code]){e.preventDefault();input.add(keys[e.code])}else if(e.code==="KeyD")setGear(1);else if(e.code==="KeyR")setGear(-1);else if(e.code==="KeyF"&&!e.repeat){e.preventDefault();useSpecial()}});
-window.addEventListener("keyup",e=>{if(keys[e.code])input.delete(keys[e.code])});
+ const action=parkingKeyboardAction(keyboardMode,e.code);if(directional(action)){e.preventDefault();if(!e.repeat||input.has(action))input.add(action)}else if(action==="gearForward"||action==="gearReverse"||action==="gearToggle"){e.preventDefault();if(!e.repeat)setGear(action==="gearToggle"?-gear:action==="gearForward"?1:-1)}else if(e.code==="KeyF"&&!e.repeat){e.preventDefault();useSpecial()}});
+window.addEventListener("keyup",e=>{const action=parkingKeyboardAction(keyboardMode,e.code);if(directional(action))input.delete(action)});
 function release(){input.clear();document.querySelectorAll("[data-input]").forEach(b=>delete b.dataset.down);last=acc=0}
 window.addEventListener("blur",release);document.addEventListener("visibilitychange",release);
 for(const b of document.querySelectorAll("[data-input]")){

@@ -1,7 +1,7 @@
 import {initializeApp,getApps} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getDatabase,ref,get,onValue,set,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
-import {WIDTH,HEIGHT,VEHICLES,initialState,step} from '../shared/parking-core.mjs?v=20261229-special-cars';
+import {WIDTH,HEIGHT,VEHICLES,initialState,step,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp} from '../shared/parking-core.mjs?v=20261229-keyboard';
 import {ROOM_ROOT,CODE_RE,RACE_MAPS,DUEL_VEHICLES,COUNTDOWN_MS,codeOf,makeCode,course,restoreCar,poseOf,racePhase,winner,isFinish} from '../shared/parking-multiplayer-core.mjs?v=2';
 const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",storageBucket:"formwheel.firebasestorage.app",messagingSenderId:"431583088241",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
 const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp(config),auth=getAuth(app),db=getDatabase(app);
@@ -11,7 +11,10 @@ let uid='',connected=false,offset=0,code='',room=null,unsub=null,busy=false,stag
 const inputs=new Map(); const now=()=>Date.now()+offset;
 const roomRef=(c=code,part='')=>ref(db,ROOM_ROOT+'/'+c+(part?'/'+part:''));
 const say=t=>{if($('status').textContent!==t)$('status').textContent=t};
-const keys={ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'left',ArrowRight:'right',Space:'brake'};
+const keyboardStore=()=>{try{return localStorage}catch{return null}};let keyboardMode=readParkingKeyboard(keyboardStore());
+function updateKeyboardHelp(){$('keyboardLayout').value=keyboardMode;$('keyboardHelp').textContent='PC: '+parkingKeyboardHelp(keyboardMode)+' · X 재시작. 벽 충돌 시 시작점으로 돌아가며 대결 시간은 계속 흐릅니다.'}
+updateKeyboardHelp();
+$('keyboardLayout').onchange=()=>{keyboardMode=saveParkingKeyboard(keyboardStore(),$('keyboardLayout').value);clearInput();updateKeyboardHelp();$('keyboardLayout').blur()};
 function fill(id,values){values.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v;$(id).append(o)})}
 fill('stage',RACE_MAPS.map((n,i)=>(i+1)+'. '+n));fill('vehicle',DUEL_VEHICLES.map(v=>v.name));
 function setBusy(v){busy=v;refreshButtons()}
@@ -38,7 +41,7 @@ $('leave').onclick=async()=>{if(!code||busy)return;setBusy(true);try{if(connecte
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl());say('초대 링크를 복사했어요!')}catch{say('링크 복사가 안 되면 방 코드를 직접 전달해 주세요.')}};
 for(const b of controls){const k=b.dataset.input;if(!k)continue;b.onpointerdown=e=>{if(!canDrive())return;e.preventDefault();b.setPointerCapture(e.pointerId);inputs.set('p'+e.pointerId,k);b.setAttribute('aria-pressed','true')};const stop=e=>{inputs.delete('p'+e.pointerId);b.setAttribute('aria-pressed',String(active(k)))};b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop}
 $('gear').onclick=()=>gearTo(-gear);
-window.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||!canDrive())return;const k=keys[e.code];if(k){e.preventDefault();inputs.set(e.code,k)}else if(e.code==='KeyD')gearTo(1);else if(e.code==='KeyR')gearTo(-1);else if(e.code==='KeyX'&&!e.repeat)resetCar()});
+window.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey||!canDrive())return;const action=parkingKeyboardAction(keyboardMode,e.code);if(['gas','brake','left','right'].includes(action)){e.preventDefault();if(!e.repeat||inputs.has(e.code))inputs.set(e.code,action)}else if(['gearForward','gearReverse','gearToggle'].includes(action)){e.preventDefault();if(!e.repeat)gearTo(action==='gearToggle'?-gear:action==='gearForward'?1:-1)}else if(e.code==='KeyX'&&!e.repeat)resetCar()});
 window.addEventListener('keyup',e=>inputs.delete(e.code));window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput()});
 function shape(r,fill,stroke){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.fillRect(-r.length/2,-r.width/2,r.length,r.width);ctx.strokeRect(-r.length/2,-r.width/2,r.length,r.width);ctx.restore()}
 function drawCar(r,color,label,alpha=1){ctx.save();ctx.globalAlpha=alpha;shape(r,color,'#092d32');ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle='#16383e';ctx.fillRect(-r.length*.14,-r.width*.36,r.length*.38,r.width*.72);ctx.fillStyle='#fff2b2';ctx.fillRect(r.length*.4,-r.width*.38,4,6);ctx.fillRect(r.length*.4,r.width*.38-6,4,6);ctx.restore();ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText(label,r.x,r.y-r.width/2-10);ctx.restore()}

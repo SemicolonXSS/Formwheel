@@ -38,7 +38,7 @@ jobs:
       - name: Offline cache regression tests
         run: node --test tests/*.test.cjs
       - name: New puzzle and debugging mode regression tests
-        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/parking-multiplayer.test.mjs tests/parking-special-cars.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
+        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/parking-multiplayer.test.mjs tests/parking-keyboard.test.mjs tests/parking-special-cars.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
       - name: Security core regression tests
         run: node firebase-security/tests/core.test.cjs
       - name: FormRank visitor collection and score regression

@@ -1,5 +1,14 @@
 // FORM PARKING: fictional arcade vehicle physics in canvas world units.
 export const WIDTH=800, HEIGHT=560;
+export const PARKING_CONTROL_KEY="fw:parking:keyboard:v1";
+export function parkingKeyboardMode(value){return value==="wasd"?"wasd":"arrows"}
+export function readParkingKeyboard(storage){try{return parkingKeyboardMode((storage??globalThis.localStorage).getItem(PARKING_CONTROL_KEY))}catch{return "arrows"}}
+export function saveParkingKeyboard(storage,value){const mode=parkingKeyboardMode(value);try{(storage??globalThis.localStorage).setItem(PARKING_CONTROL_KEY,mode)}catch{}return mode}
+const arrowKeys=Object.freeze({ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake",KeyD:"gearForward",KeyR:"gearReverse"});
+const wasdKeys=Object.freeze({KeyA:"left",KeyD:"right",KeyW:"gas",KeyS:"brake",Space:"brake",KeyQ:"gearToggle"});
+export function parkingKeyboardAction(mode,code){const keys=parkingKeyboardMode(mode)==="wasd"?wasdKeys:arrowKeys;return Object.hasOwn(keys,code)?keys[code]:null}
+export function parkingKeyboardHelp(mode){return parkingKeyboardMode(mode)==="wasd"?"A / D 조향 · W 가속 · S / Space 브레이크 · Q 전진·후진 전환":"← → 조향 · ↑ 가속 · ↓ / Space 브레이크 · D 전진 · R 후진"}
+
 export const WAVE_DELAY_DEFAULT=5, WAVE_SPEED_DEFAULT=12;
 export const VEHICLES=Object.freeze([
  {name:"경차",length:56,width:29,base:36,max:124,color:"#47dbc1"},
