@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v27-20261228-blocks-js";
+const CACHE = "formwheel-hub-v28-20261229-a21-share";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -29,7 +29,9 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/code-blocks-core.mjs?v=4",
   "/Formwheel/assets/code-blocks-world.mjs?v=4",
   "/Formwheel/assets/code-blocks-account.mjs?v=3",
-  "/Formwheel/assets/grid-signal-ui.mjs?v=20261229-grid-free-layout",
+  "/Formwheel/assets/grid-signal-ui.mjs?v=20261229-a21-share",
+  "/Formwheel/assets/stage-challenge.mjs?v=2",
+  "/Formwheel/assets/form-result-card.mjs?v=2",
   "/Formwheel/assets/grid-expedition.mjs?v=20261229-grid-free-layout",
   "/Formwheel/assets/grid-lab.mjs?v=20261229-grid-free-layout",
   "/Formwheel/assets/grid-lab-worker.mjs?v=20261229-grid-free-layout",
@@ -50,9 +52,11 @@ const OFFLINE_ASSETS = [
   "/Formwheel/shared/form-world.js",
   "/Formwheel/shared/direct-visitor.js?v=20261218-country",
   "/Formwheel/shared/form-rank-tracker.mjs",
+  "/Formwheel/shared/form-rank-tracker.mjs?v=20261229-a21",
   "/Formwheel/shared/form-rank-core.mjs",
   "/Formwheel/shared/visitor-time.js",
-  "/Formwheel/shared/project-stay.mjs"
+  "/Formwheel/shared/project-stay.mjs",
+  "/Formwheel/shared/project-stay.mjs?v=20261229-a21"
 ];
 // Fully local, single-file game pages. Optional online features may remain unavailable.
 const OFFLINE_GAMES = [

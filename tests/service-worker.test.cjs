@@ -118,3 +118,5 @@ test('offline GRID Signal Run includes both UI and the deterministic engine',()=
  const decoyUrl=new URL(decoy[1],uiUrl);assert.ok(assets.includes(decoyUrl.pathname+decoyUrl.search));
  for(const m of fs.readFileSync(path.join(root,'assets/grid-decoy.mjs'),'utf8').matchAll(/from '(\.\/grid-[^']+)'/g)){const dependency=new URL(m[1],decoyUrl);assert.ok(assets.includes(dependency.pathname+dependency.search),dependency.href);}
 });
+
+test('A21 offline sharing precaches both shared link and result-image modules',()=>{const root=path.join(__dirname,'..'),source=fs.readFileSync(path.join(root,'sw.js'),'utf8');const context={self:{addEventListener(){}},URL,Promise};vm.createContext(context);vm.runInContext(source,context);const assets=vm.runInContext('OFFLINE_ASSETS',context);for(const dep of ['stage-challenge.mjs?v=2','form-result-card.mjs?v=2'])assert.ok(assets.includes('/Formwheel/assets/'+dep));assert.ok(assets.includes('/Formwheel/shared/project-stay.mjs?v=20261229-a21'))});

@@ -20,9 +20,9 @@ try{for(const width of [320,390,1280]){
  for(const a of solutions[0]){if(width<500)await p.locator('[data-action='+acts[a]+']').tap();else{await p.locator('#fw-main-content').focus();await p.keyboard.press(keys[a]);}}
  await p.locator('[data-genesis-next]').waitFor();assert.equal(await p.evaluate(()=>FormGenesis.read().stage),'orbit');
  assert.equal(await p.evaluate(()=>localStorage.getItem('fw-grid-signal-run-v2')),null);
- await p.locator('[data-fw-result-card] button').waitFor();
+ await p.locator('[data-fw-result-card]').getByRole('button',{name:'🖼️ 기록 이미지 저장/공유',exact:true}).waitFor();
  // Record card is rendered from the actual GRID clear and is an actual PNG.
- const download=p.waitForEvent('download');await p.locator('[data-fw-result-card] button').click();const d=await download,fp=await d.path();assert.equal(fs.readFileSync(fp).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ const download=p.waitForEvent('download');await p.locator('[data-fw-result-card]').getByRole('button',{name:'🖼️ 기록 이미지 저장/공유',exact:true}).click();const d=await download,fp=await d.path();assert.equal(fs.readFileSync(fp).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  await p.locator('[data-genesis-next]').click();await p.waitForURL(base+'dual-orbit.html?genesis=1');await p.waitForFunction(()=>window.FormGenesis?.current('orbit'));assert.ok(await p.locator('#level').isDisabled());assert.ok(await p.locator('#racePanel').isHidden());
  // Exercise the same completion API that a real orbit finish invokes.
  await p.evaluate(()=>FormGenesis.complete('orbit',{metric:3000,clean:true}));await p.locator('[data-genesis-next]').click();await p.waitForURL(base+'parking.html?genesis=1');await p.waitForFunction(()=>!!window.FormGenesis?.current('parking'));assert.equal(await p.locator('#mode').inputValue(),'stage');assert.ok(await p.locator('#mode').isDisabled());assert.equal(await p.locator('#stage').inputValue(),'0');
