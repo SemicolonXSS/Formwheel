@@ -180,7 +180,7 @@ assert.equal(evalIn(`(()=>{
  formRankSnapshot={updatedAt:historyAt,picks:dayOne,league:{day:kstDay(historyAt),model:2,projects:signals}};
  const prior=formRankBuildView(historyAt);
  formRankSnapshot={updatedAt:nextAt,picks:dayTwo,league:{day:kstDay(nextAt),model:2,projects:signals,previous:{day:kstDay(historyAt),model:2,snapshotAt:historyAt,projects:signals}}};
- return [...formRankBuildView(nextAt)].every(([url,r])=>r.rankDelta===prior.get(url).rank-r.rank);
+ return [...formRankBuildView(nextAt)].every(([url,r])=>Date.parse(r.project.addedAt)>=kstDay(nextAt)*86400000-9*3600000 ? r.rankDelta===null : r.rankDelta===prior.get(url).rank-r.rank);
 })()`),true);
 console.log("FormRank tie criteria, competition ranks, Rank Lab and prior-day reconstruction passed");
 
@@ -241,6 +241,7 @@ const catalogEntries=rankCatalogEntries();
 assert.equal(catalogEntries.length,evalIn("projects.filter(p=>!p.mergedInto).length"));
 assert.equal(new Set(catalogEntries.map(p=>p.id)).size,catalogEntries.length);
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/holdem.html"));
+assert.ok(catalogEntries.some(p=>p.route==="/formwheel/echo.html"&&p.id==="echo"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/nexus.html"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel_form"));
 assert.ok(!catalogEntries.some(p=>p.id==="button"||p.id==="prompt"));

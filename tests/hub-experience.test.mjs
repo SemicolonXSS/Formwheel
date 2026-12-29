@@ -23,5 +23,5 @@ test('all active catalog Korean descriptions have exact English dictionary trans
  const rows=vm.runInNewContext(source.match(/const projects\s*=\s*(\[[\s\S]*?\n\]);/)[1]).filter(p=>!p.mergedInto&&!p.retired);
  const source2=fs.readFileSync(new URL('../shared/formwheel-i18n.js',import.meta.url),'utf8');
  const lex=vm.runInNewContext(source2.slice(source2.indexOf('const lex'),source2.indexOf('const extra'))+'\nlex');
- assert.equal(rows.length,74);assert.equal(rows.filter(p=>typeof lex[p.description]!=='string'||!/[A-Za-z]/.test(lex[p.description])).length,0);
+ assert.equal(rows.length,75);assert.equal(rows.filter(p=>typeof lex[p.description]!=='string'||!/[A-Za-z]/.test(lex[p.description])).length,0);
 });

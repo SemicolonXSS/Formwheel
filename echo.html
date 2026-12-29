@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORM ECHO | 시간을 되감아 푸는 퍼즐 · Formwheel</title>
+<meta name="description" content="8초의 기억을 되감고 과거의 자신과 협력하는 무료 시간 퍼즐. 12개 스테이지에서 문, 레이저, 발판을 해결하세요.">
+<link rel="canonical" href="https://semicolonxss.github.io/Formwheel/echo.html"><meta property="og:title" content="FORM ECHO · Formwheel"><meta property="og:description" content="8초의 시간, 최대 네 개의 메아리. 과거의 자신과 함께 탈출하세요."><meta property="og:url" content="https://semicolonxss.github.io/Formwheel/echo.html"><meta name="theme-color" content="#100d23"><link rel="stylesheet" href="./assets/echo.css">
+</head><body>
+<a href="#game" class="skip">게임으로 이동</a>
+<header class="top"><a href="./index.html" class="home">← <span>FORMWHEEL</span></a><span class="tag">TIME PUZZLE / 01</span></header>
+<main id="game">
+<section class="hero"><div class="logo"><span class="symbol" aria-hidden="true">◉</span><div><div class="eyebrow">8 SECONDS · INFINITE MEMORY</div><h1>FORM <em>ECHO</em></h1></div></div><p>과거의 나를 남기고, 미래의 나를 구하세요.</p></section>
+<div class="layout">
+<section class="arena" aria-labelledby="stage-name"><div class="stage-head"><div><p class="eyebrow" id="stage-number"></p><h2 id="stage-name"></h2></div><div class="clock"><strong id="clock">8.0</strong><span>SEC LEFT</span></div></div>
+<div id="timeline" class="timeline" aria-label="16박 타임라인"></div>
+<div id="board" class="board" role="group" aria-label="퍼즐 게임판"></div>
+<div class="legend"><span><i class="dot player"></i>나</span><span><i class="dot echo"></i>메아리</span><span><i class="dot plate"></i>스위치</span><span><i class="dot gate"></i>문</span><span><i class="dot danger"></i>위험</span></div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<div class="keys"><button data-move="up" class="up" aria-label="위">↑</button><button data-move="left" aria-label="왼쪽">←</button><button data-move="wait" aria-label="대기">·</button><button data-move="right" aria-label="오른쪽">→</button><button data-move="down" class="down" aria-label="아래">↓</button></div>
+<div class="actions"><button id="rewind" class="primary">↶ 되감기 <kbd>R</kbd></button><button id="retry">↻ 이번 기록 재시작</button><button id="undo">마지막 메아리 삭제</button><button id="reset">전체 재시작</button><button id="next" hidden>다음 스테이지 →</button></div>
+</section>
+<aside><section class="panel"><p class="eyebrow">MEMORY BANK</p><h2>기억 보관함 <span id="echo-count"></span></h2><div id="echo-list" class="echo-list"></div><div class="line"></div><h3>열린 문 <span id="gate-status"></span></h3><div id="plates" class="plates"></div></section>
+<section class="panel"><p class="eyebrow">MISSION BRIEF</p><h2>작전 안내</h2><p id="hint"></p><ol><li>스위치 위에서 되감기 하면 과거 동선이 기록됩니다.</li><li>메아리는 기록을 재생하고 마지막 위치에 머뭅니다.</li><li>스위치를 동시에 눌러 문을 열어 출구로 이동하세요.</li></ol><p class="muted">방향키/WASD · 스페이스 대기 · R 되감기. 이동/대기 한 번 = 0.5초. 실제 시간이 아니라 박으로 진행되므로 생각할 시간은 충분합니다.</p></section>
+<section class="panel"><p class="eyebrow">EXPEDITION</p><h2>스테이지 <span id="progress"></span></h2><div id="levels" class="levels"></div></section></aside></div>
+</main><footer>FORM ECHO · Formwheel <span>LOCAL PROGRESS / OFFLINE PUZZLE</span></footer>
+<script type="module" src="./assets/echo-ui.mjs"></script>
+</body></html>

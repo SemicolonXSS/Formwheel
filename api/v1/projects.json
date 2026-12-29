@@ -5,6 +5,11 @@
   "source": "assets/app.js projects array",
   "projects": [
     {
+      "name": "FORM ECHO",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/echo.html"
+    },
+    {
       "name": "PREDICT",
       "category": "game",
       "url": "https://semicolonxss.github.io/Formwheel/predict.html"

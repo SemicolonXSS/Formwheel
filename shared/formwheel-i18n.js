@@ -110,6 +110,7 @@ Object.assign(lex,{
   "한국어·영어 타자연습과 URL·Python·HTML·Java 코드 반복 입력! 직접 쓴 문장, 타수·정확도·최고 기록도 지원.": "Practice Korean, English, URLs and Python, HTML or Java code. Enter your own text and track speed, accuracy and records.",
   "노점에서 시작해 카페·공장·스카이 타워까지 키우는 도시 경영 게임! 자동 수익·광고·오프라인 수익·자동 저장 지원.": "Grow from a stall to cafés, factories and a city tower, with automatic income, ads, offline income and autosaving.",
   "규칙을 바꾸며 공장을 건설하고 컨베이어로 물품을 저장고까지 운반하는 자동화 샌드박스.": "Build factories and change rules to transport goods by conveyor in an automation sandbox.",
+  "8초의 기억을 되감아 최대 네 개의 메아리와 스위치를 동시에 누르고 탈출하는 12스테이지 시간 퍼즐.": "Rewind eight seconds and cooperate with up to four echoes to solve 12 time puzzles.",
   "턴 기반 몬스터 추격과 예고 레이저를 피해 열쇠를 모아 탈출하는 30스테이지 전략 미로.": "A 30-stage turn-based tactical maze with chasing monsters, timed lasers, keys and exits.",
   "30초마다 픽셀 한 칸! 모두가 함께 그리는 확장형 실시간 캔버스.": "Place one pixel every 30 seconds on a shared real-time canvas.",
   "Optical Chaos Chapter 4부터 거울과 광학 장치를 사용해 빛의 경로를 만드는 퍼즐에 도전하세요.": "Starting with Optical Chaos Chapter 4, use mirrors and optical devices to solve light-path puzzles.",
