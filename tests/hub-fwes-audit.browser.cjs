@@ -1,7 +1,23 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),vm=require('node:vm'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 const evidence=JSON.parse(fs.readFileSync(path.join(root,'docs/FWES-SOURCE-AUDIT-2026-12-27.json'),'utf8')).filter(x=>!x.error);
+const source=fs.readFileSync(path.join(root,'assets/app.js'),'utf8');
+const catalog=vm.runInNewContext(source.match(/\bconst projects\s*=\s*(\[[\s\S]*?\n\]);/)[1]);
+const legacy=vm.runInNewContext('('+source.match(/const projectFwesLegacyReview = Object.freeze\((\{[\s\S]*?\n\})\);/)[1]+')');
+const hidden=['DAILY CHALLENGE','Game Festival','PLAY PASSPORT','TIME CAPSULE'];
+const merged=['ALARM','Animation','Atom','Battle','Decode','FORK LAB','IMPACT MAP','LOOP','PROJECT RUSH','PROMPT','Spotlight','Vote','Whiteboard'];
+const visible=Array.from(catalog.filter(p=>!p.mergedInto&&!p.retired&&!p.hubHidden),p=>p.name).sort();
+assert.equal(catalog.length,88);
+assert.deepEqual(Array.from(catalog.filter(p=>p.hubHidden),p=>p.name).sort(),hidden);
+assert.deepEqual(Array.from(catalog.filter(p=>p.mergedInto),p=>p.name).sort(),merged);
+assert.equal(visible.length,71);
+const expectedScores=new Map(evidence.map(e=>[e.name,{score:e.scoreHundredths,date:e.reviewDate||'2026-12-27'}]));
+for(const [name,score] of Object.entries(legacy)){assert.ok(!expectedScores.has(name),name);expectedScores.set(name,{score,date:'2026-12-23'});}
+assert.equal(expectedScores.size,76);
+for(const name of hidden)assert.ok(expectedScores.has(name),'Hidden project evidence must be preserved: '+name);
+assert.equal(visible.filter(n=>expectedScores.has(n)).length,70);
+
 function localFile(url){const pathname=new URL(url).pathname;if(!pathname.startsWith('/Formwheel/'))return null;let file=path.resolve(root,decodeURIComponent(pathname.slice('/Formwheel/'.length)));if(!file.startsWith(root+path.sep)&&file!==root)return null;if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return fs.existsSync(file)&&fs.statSync(file).isFile()?file:null;}
 const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,'http://localhost'));if(!file){res.writeHead(404);return res.end()}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));});
 (async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -16,19 +32,21 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
   const rows=await page.locator('#cards>.card').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
   assert.equal(rows.length,71);
-  for(const e of evidence){
-   const row=rows.find(r=>r.name===e.name);
-   assert.ok(row,e.name);
-   assert.ok(row.caption.includes((e.scoreHundredths/100).toFixed(2)+'/10'),e.name);
-   assert.ok(row.detail.includes('정적 부분평가 14% · 실행 미검증'),e.name);
-   assert.equal(Number(row.value),e.scoreHundredths/10);
-   assert.ok(row.title.includes(e.reviewDate||'2026-12-27'));
+  assert.deepEqual(rows.map(r=>r.name).sort(),visible);
+  for(const name of hidden.concat(merged))assert.ok(!rows.some(r=>r.name===name),'Integrated card must be hidden: '+name);
+  for(const row of rows){
+   const e=expectedScores.get(row.name);
+   if(!e){assert.equal(row.name,'FORM ECHO');assert.equal(row.value,null);continue;}
+   assert.ok(row.caption.includes((e.score/100).toFixed(2)+'/10'),row.name);
+   assert.ok(row.detail.includes('정적 부분평가 14% · 실행 미검증'),row.name);
+   assert.equal(Number(row.value),e.score/10,row.name);
+   assert.ok(row.title.includes(e.date),row.name);
   }
   assert.deepEqual(rows.filter(r=>r.detail.includes('점수 없음')).map(r=>r.name),['FORM ECHO']);
   assert.ok(rows.find(r=>r.name==='Grid').detail.includes('정적 부분평가 14%'));
   assert.match(rows.find(r=>r.name==='Reflex').title,/2026-12-23/);
   assert.deepEqual(errors,[]);
-  console.log('PASS actual Hub 74 existing provisional scores + one pending ECHO',width);
+  console.log('PASS actual Hub 70 provisional scores + one pending ECHO; 17 integrated cards absent',width);
   await context.close();
  }
  }finally{await browser.close();}
