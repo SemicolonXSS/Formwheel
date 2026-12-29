@@ -184,6 +184,11 @@ botToggle.addEventListener("click",()=>{
   botEnabled=true;botToggle.textContent="✕ 봇 대전 종료";botToggle.setAttribute("aria-pressed","true");
   reset(game);
   botStatus.textContent="봇과 대전 시작! 당신이 선공이에요.";
+  // Return the player to the game after starting from the opponent panel.
+  // Programmatic heading focus also puts keyboard and screen-reader users back at the board.
+  title.tabIndex=-1;
+  title.focus({preventScroll:true});
+  title.closest(".play-area").scrollIntoView({block:"start",behavior:"instant"});
 });
 
 const online=()=>window.FormwheelBoardOnline;
