@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {buildParkingMap,defaultParkingMap,parkingMapLink,parseParkingMapLink,encodeParkingMap,decodeParkingMap} from "../shared/parking-editor-core.mjs";
-import {initialState,step,customHazardStates} from "../shared/parking-core.mjs";
+import {initialState,step,customHazardStates,CHASE_SPEED_RATIO,CHASE_HEAD_START,blocked} from "../shared/parking-core.mjs";
 import {solveParking,verifyPath,demoInputs} from "../shared/parking-solver.mjs";
 const base={version:2,name:"새 도전",vehicle:0,start:[400,420,-90],target:[400,100,-90],walls:[],kinds:[],mode:"normal",direction:"bottom",route:[]};
 test("v1 and v2 maps roundtrip without dropping custom hazard kinds",()=>{
@@ -24,10 +24,10 @@ test("wave advances without player input and cannot be driven through; wave and 
  let s=initialState(stage);for(let i=0;i<120*31&&!s.hits;i++)s=step(s,stage,vehicle,{},1/120);assert.equal(s.hits,1);
 });
 test("validated AI route can be shared, slow chaser kills stationary driver, and valid run wins",()=>{
- let map={...base,mode:"chase"};let {stage,vehicle}=buildParkingMap(map);assert.throws(()=>parkingMapLink(map));const solution=solveParking(stage,vehicle);assert.ok(solution.path);
+ let map={...base,mode:"chase"};let {stage,vehicle}=buildParkingMap(map);assert.deepEqual(parseParkingMapLink(parkingMapLink(map)),map);const solution=solveParking(stage,vehicle);assert.ok(solution.path);
  map={...map,route:solution.path};const copy=parseParkingMapLink(parkingMapLink(map));assert.deepEqual(copy,map);({stage,vehicle}=buildParkingMap(copy));
  assert.ok(stage.chaserTrace.length>1);assert.ok(verifyPath(stage,vehicle,solution.path)?.clear);
- let s=initialState(stage);for(let i=0;i<500&&!s.hits;i++)s=step(s,stage,vehicle,{},1/120);assert.equal(s.hits,1);
+ let s=initialState(stage);for(let i=0;i<900&&!s.hits;i++)s=step(s,stage,vehicle,{},1/120);assert.equal(s.hits,1);
  assert.throws(()=>buildParkingMap({...map,route:[[1,0,1,0]]}));
 });
 test("timing gate, sliding and rotating walls are collision hazards for special vehicles too",()=>{
@@ -57,4 +57,45 @@ test("very large map uses JSON file not oversized public link; oversized input s
  const raw=exportParkingMap(huge);assert.ok(raw.length<=24000);assert.deepEqual(importParkingMap(raw),huge);assert.equal(buildParkingMap(huge).stage.obstacles.length,1000);
  assert.throws(()=>parkingMapLink(huge),/JSON 파일/);
  assert.throws(()=>sanitizeParkingMap({...huge,walls:Array(3000).fill(walls[0])}),/너무 커/);
+});
+
+test("active chaser tracks the driver, not the old parking route, and never exceeds quarter max speed",()=>{
+ const {stage,vehicle}=buildParkingMap({...base,mode:"chase"});
+ let s=initialState(stage);
+ // Driver travels part-way, then stops far from the original starting pose.
+ for(let i=0;i<170;i++)s=step(s,stage,vehicle,{gear:1,gas:true},1/120);
+ for(let i=0;i<80;i++)s=step(s,stage,vehicle,{gear:1,brake:true},1/120);
+ const point={x:s.x,y:s.y};
+ assert.ok(point.y<base.start[1]-50);
+ let advanced=false;
+ for(let i=0;i<120*30&&!s.hits;i++){
+  const prev=s.chaser;
+  s=step(s,stage,vehicle,{},1/120);
+  const moved=Math.hypot(s.chaser.x-prev.x,s.chaser.y-prev.y);
+  assert.ok(moved<=vehicle.max*CHASE_SPEED_RATIO/120+1e-7);
+  if(s.elapsed<CHASE_HEAD_START)assert.equal(moved,0);
+  if(moved>.001)advanced=true;
+  assert.ok(!blocked(s.chaser,stage));
+ }
+ assert.ok(advanced);assert.equal(s.hits,1);assert.equal(s.clear,false);
+ assert.ok(Math.hypot(s.chaser.x-point.x,s.chaser.y-point.y)<vehicle.length+1);
+});
+test("NOT YET II existing public map retains an actual zero-hit solution under active pursuit",()=>{
+ const map=decodeParkingMap("v2.ACIEFQEAKU5PVCBZRVQgSUkgwrcg64-M7JWE7IScIOq4sOuLpOugpCEBFVgAs7AARlABCaAAJxAAAAAAALmMAG1gAPeoAAZAAAAAAAA9uAB7DAAbWAAEsAAjKAEA1tgAhNAAE4gAE4gAAAACALuAAFP8ABtYAAu4AAAAAgBSCAB9AAAbWAANSAAAAAIAjKAAiLgAG1gADUgAAAACAKvgAJxAABtYAA1IAAAAAgCgKADHOAAbWAANSAAAAAIAOpgAv2gAG1gADUgAAAACAC7gAKf4ABtYAA1IAAAAAgATiACMoAAbWAANSAAAAAIAF3AAVfAAG1gADUgAAAACAEZQADqYABtYAA1IAAAAAgCMoAAfQAAbWAANSAAAAAIBHSgAPoAAG1gADUgAAAACAPYYAF3AABtYAA1IAAAAAgDLIAAfQAAbWAANSAAAAAIAhNAAWdgAG1gADUgAAAAGAHFIAD6AACMoAAlgAAAABgBtYACn-AAjKAAJYAAAAAYA5ngAs7AAIygACWAAAAABAmQiAQBkIgEBjCwBAUQYAQJkIgEAZCIBAkQYAQFEGAEARBgBAYwsAQBkIgAAGAkBAmQiAQFkIgEARBgBAowsAQBEGAECRBgBAWQiAQJkIgACKA4BAGQiAAIoDgEBjCwBAmQiAQBkIgAAKA4BAmQiAQGMLAEBRBgBAEQYAQJEGAEARBgBAkQYAQGMLAECRBgBAUQYAQBEGAEBGAkBAhgJAQAoDg");
+ const {stage,vehicle}=buildParkingMap(map);
+ const clear=verifyPath(stage,vehicle,map.route);
+ assert.ok(clear?.clear);assert.equal(clear.hits,0);assert.ok(clear.elapsed>50);assert.ok(Math.hypot(clear.chaser.x-clear.x,clear.chaser.y-clear.y)<150,"chaser navigates the full maze rather than getting stuck");
+});
+
+test("player handling and top speed match normal mode before the chaser arrives",()=>{
+ for(const id of [0,4,6,18]){
+  const normal=buildParkingMap({...base,vehicle:id}),chase=buildParkingMap({...base,vehicle:id,mode:"chase"});
+  let a=initialState(normal.stage),b=initialState(chase.stage);
+  for(let i=0;i<190;i++){
+   const input={gear:1,gas:true,steer:0};
+   a=step(a,normal.stage,normal.vehicle,input,1/120);b=step(b,chase.stage,chase.vehicle,input,1/120);
+   for(const key of ["x","y","a","speed","steer","hits"])assert.equal(a[key],b[key],key);
+  }
+  assert.equal(b.speed,chase.vehicle.max);
+ }
 });

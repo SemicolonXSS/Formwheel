@@ -1,4 +1,4 @@
-import {solveParking,createParkingSearch} from "../shared/parking-solver.mjs?v=20261229-custom-hazards";
+import {solveParking,createParkingSearch} from "../shared/parking-solver.mjs?v=20261229-active-pursuit";
 let editorSearch=null;
 const onProgress=visited=>self.postMessage({visited,progress:true});
 self.onmessage=({data})=>{

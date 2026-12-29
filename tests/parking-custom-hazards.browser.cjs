@@ -13,11 +13,12 @@ for(const [i,type] of ['pillar','parked','barrier','gate','slider','rotor'].entr
 }
 await p.locator('#export').click();const draft=JSON.parse(await p.locator('#json').inputValue());assert.equal(draft.version,2);assert.deepEqual(draft.kinds,['pillar','parked','barrier','gate','slider','rotor']);assert.equal(draft.walls.length,6);await p.locator('#empty').click();
 const raw={version:1,name:'Chase',vehicle:0,start:[400,420,-90],target:[400,340,-90],walls:[]};await p.locator('#json').fill(JSON.stringify(raw));await p.locator('#import').click();await p.locator('#challenge').selectOption('chase');
-await p.locator('#play').click();assert.match(await p.locator('#status').textContent(),/먼저 AI/);
+await p.locator('#play').click();assert.match(await p.locator('#status').textContent(),/직접 주행/);await p.locator('#edit').click();
 await p.locator('#validate').click();await p.waitForFunction(()=>document.querySelector('#proofInfo').textContent.includes('AI 경로 검증 완료'),{},{timeout:20000});
 await p.locator('#export').click();const chase=JSON.parse(await p.locator('#json').inputValue());assert.ok(chase.route.length);assert.equal(chase.mode,'chase');
 await p.locator('#shareMap').click();assert.match(await p.locator('#shareUrl').inputValue(),/#map=v2\./);
 await p.clock.install({time:new Date('2026-12-29T00:00:00Z')});await p.locator('#demo').click();await p.clock.runFor(5000);assert.match(await p.locator('#status').textContent(),/주차 성공/);await p.locator('#edit').click();
+assert.match(await p.locator('#challengeHelp').textContent(),/1\/4/);await p.locator('#play').click();await p.clock.runFor(5000);assert.match(await p.locator('#status').textContent(),/충돌/);await p.locator('#edit').click();
 await p.locator('#challenge').selectOption('wave');await p.locator('#waveDirection').selectOption('bottom');await p.locator('#export').click();const wave=JSON.parse(await p.locator('#json').inputValue());assert.equal(wave.direction,'bottom');assert.equal(wave.route.length,0);assert.ok(await p.locator('#demo').isDisabled());
 await p.locator('#play').click();await p.clock.runFor(18000);assert.match(await p.locator('#status').textContent(),/충돌/);assert.ok(await p.locator('#publishClear').isHidden());
 await p.locator('#edit').click();

@@ -1,6 +1,6 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser} from "./parking-core.mjs?v=20261229-custom-hazards";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser} from "./parking-core.mjs?v=20261229-active-pursuit";
 export const EDITOR_VERSION=1,MAX_BYTES=24000;
 export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
@@ -88,7 +88,6 @@ export function encodeParkingMap(raw){
  const code="v1."+base64url(bytes);return code.length+SHARE_BASE.length+5<=MAP_LINK_LIMIT?code:encodeV3(map,name);
 }
 function encodeV2(map,name){
- if(map.mode==="chase"&&!map.route.length)throw Error("추격 모드를 공유하려면 먼저 AI 경로를 검증해 주세요.");
  const n=map.walls.length,bytes=new Uint8Array(7+name.length+18+n*16+map.route.length*4),view=new DataView(bytes.buffer);
  view.setUint16(0,name.length);bytes[2]=map.vehicle;bytes[3]=n;bytes[4]=MAP_MODES.indexOf(map.mode);bytes[5]=WAVE_DIRECTIONS.indexOf(map.direction);bytes[6]=map.route.length;bytes.set(name,7);
  let p=7+name.length;
@@ -113,7 +112,6 @@ function decodeV2(token,bytes){
 // Large maps keep full precision with field-wise delta/zigzag varints.
  // Fixed per-object cap removed; link size and JSON budget remain independently bounded.
 function encodeV3(map,name){
- if(map.mode==="chase"&&!map.route.length)throw Error("추격 모드를 공유하려면 먼저 AI 경로를 검증해 주세요.");
  const modern=map.version===2,n=map.walls.length,route=map.route||[];
  const bytes=[map.version,name.length>>8,name.length&255,map.vehicle,n>>8,n&255,modern?MAP_MODES.indexOf(map.mode):0,modern?WAVE_DIRECTIONS.indexOf(map.direction):0,route.length,...name];
  function num(value){let z=value<0?-value*2-1:value*2;while(z>=128){bytes.push(z%128|128);z=Math.floor(z/128)}bytes.push(z)}

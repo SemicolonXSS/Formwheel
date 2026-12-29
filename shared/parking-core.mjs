@@ -387,7 +387,11 @@ export function makeStage(index,vehicle,seed=0){
 export function parked(car,stage,speed){
  return Math.abs(speed)<4&&Math.abs(angleDiff(car.a,stage.target.a))<Math.PI/12&&corners(car).every(p=>inside(p,stage.target));
 }
-export function initialState(stage){return {...stage.start,speed:0,steer:0,hits:0,contact:false,elapsed:0,hold:0,clear:false,started:false,bounces:0,wallShieldUsed:false}}
+export function initialState(stage){
+ const start={...stage.start,speed:0,steer:0,hits:0,contact:false,elapsed:0,hold:0,clear:false,started:false,bounces:0,wallShieldUsed:false};
+ if(stage.customMode==="chase")Object.assign(start,{chaser:{...stage.start},chaseTrail:[{...stage.start}],chasePlanAt:0,chaseGoal:null,chaseSpeed:0});
+ return start;
+}
 // Distinguish parked-car obstacles from solid arcade walls. The first two
 // non-maze obstacles are parked cars; maze obstacles are all walls.
 function wallNormal(next,stage){
@@ -403,7 +407,7 @@ function wallNormal(next,stage){
  return wall.a+(dx<dy?0:Math.PI/2);
 }
 // Custom editor hazards, in game-world coordinates only. Clock starts at entry.
-export function customHazardStates(stage,elapsed=0){
+export function customHazardStates(stage,elapsed=0,state){
  const result=[];
  for(const h of stage.customFeatures||[]){
   const phase=((elapsed%8)+8)%8;
@@ -416,14 +420,11 @@ export function customHazardStates(stage,elapsed=0){
   const vertical=dir==="left"||dir==="right";
   result.push({...rect(vertical?(dir==="left"?depth/2:WIDTH-depth/2):WIDTH/2,vertical?HEIGHT/2:(dir==="top"?depth/2:HEIGHT-depth/2),vertical?depth:WIDTH,vertical?HEIGHT:depth),kind:"wave"});
  }
- if(stage.customMode==="chase"&&stage.chaserTrace?.length&&elapsed>=3){
-  const i=Math.min(stage.chaserTrace.length-1,Math.floor((elapsed-3)*30/4));
-  result.push({...stage.chaserTrace[i],kind:"chaser"});
- }
+ if(stage.customMode==="chase"&&state?.chaser&&elapsed>=CHASE_HEAD_START)result.push({...state.chaser,kind:"chaser"});
  return result;
 }
-// Re-create the verified AI's actual controller path. Sample every four 120Hz
-// ticks; the chaser moves at quarter speed with an initial three-second lead.
+// Validate legacy embedded solution paths with the original normal physics.
+// Pursuit now tracks the actual player, never the pre-recorded solution.
 export function traceCustomChaser(stage,vehicle,path){
  if(!Array.isArray(path)||!path.length||path.length>80)return null;
  const base={...stage,customMode:"normal",chaserTrace:undefined};
@@ -440,6 +441,59 @@ export function traceCustomChaser(stage,vehicle,path){
  }
  for(let i=0;i<120;i++){if(!feed({gear:1,steer:0}))return null;if(state.clear){poses.push(rect(state.x,state.y,state.length,state.width,state.a));return poses}}
  return null;
+}
+// Arcade pursuit: follow the moving player's actual trail, taking safe direct
+// shortcuts when possible. The search and player use identical fixed-tick state.
+export const CHASE_SPEED_RATIO=.25, CHASE_HEAD_START=3;
+const pursuitDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const pursuePose=(from,to,t)=>rect(from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t,from.length,from.width,angleDiff(from.a+angleDiff(to.a,from.a)*t,0));
+function clearPursuitLine(from,to,stage){
+ const count=Math.max(1,Math.ceil(pursuitDistance(from,to)/2),Math.ceil(Math.abs(angleDiff(to.a,from.a))/.045));
+ for(let i=1;i<=count;i++){const pose=pursuePose(from,to,i/count);if(blocked({...pose,length:pose.length+.5,width:pose.width+.5},stage))return false;}
+ return true;
+}
+function advancePursuit(s,stage,vehicle,next,dt,moving){
+ const player=rect(next.x,next.y,next.length,next.width,next.a),past=s.chaseTrail||[stage.start];
+ const last=past.at(-1);
+ if(pursuitDistance(last,player)>=6||Math.abs(angleDiff(player.a,last.a))>=.18){
+  // Immutable tick state: solver candidates must not share mutable history.
+  s.chaseTrail=past.length<4096?[...past,player]:[...past.slice(0,-1),player];
+ }else s.chaseTrail=past;
+ if(s.elapsed<CHASE_HEAD_START)return;
+ const obstacleStage={...stage,obstacles:[...stage.obstacles,...moving]};
+ let car=s.chaser||stage.start,goal=s.chaseGoal;
+ if(!goal&&s.elapsed>=s.chasePlanAt){
+  s.chasePlanAt=s.elapsed+.15;
+  // Player is the target; trail is a navigable fallback for corners/obstacles.
+  const trail=s.chaseTrail;
+  if(pursuitDistance(car,player)<180&&clearPursuitLine(car,player,obstacleStage))goal={pose:player,index:trail.length-1,direct:true};
+  else {
+   goal=null;
+   const offset=Math.min(trail.length-1,12);
+   for(let i=offset;i>=0;i--){
+    const p=trail[i];
+    if(pursuitDistance(car,p)<.2&&Math.abs(angleDiff(p.a,car.a))<.03)continue;
+    if(clearPursuitLine(car,p,obstacleStage)){goal={pose:p,index:i,direct:false};break}
+   }
+   // Do not push blindly into a wall. Wait for moving barriers to open,
+   // then re-evaluate the player's actually travelled route.
+  }
+ }
+ if(!goal){s.chaseSpeed=0;return}
+ const target=goal.pose,dist=pursuitDistance(car,target),max=vehicle.max*CHASE_SPEED_RATIO;
+ // Accelerate and slow for the next tight turn; never exceed one quarter of top speed.
+ const turn=Math.abs(angleDiff(target.a,car.a)),desired=turn>1?max*.45:turn>.45?max*.7:max;
+ s.chaseSpeed=Math.min(desired,(s.chaseSpeed||0)+105*dt);
+ const fraction=Math.min(1,dist>0?s.chaseSpeed*dt/dist:1,turn>0?2.6*dt/turn:1);
+ const candidate=pursuePose(car,target,fraction);
+ if(!blocked(candidate,obstacleStage)){
+  car=candidate;
+  if(fraction>=1-1e-9){
+   if(goal.index>=0)s.chaseTrail=s.chaseTrail.slice(Math.min(goal.index+1,s.chaseTrail.length-1));
+   goal=null;
+  }
+ }else{s.chaseSpeed=0;goal=null;s.chasePlanAt=s.elapsed+.15}
+ s.chaser=car;s.chaseGoal=goal;
 }
 export function step(state,stage,vehicle,input,dt){
  if(state.clear)return state;
@@ -470,9 +524,13 @@ export function step(state,stage,vehicle,input,dt){
  const da=s.speed/vehicle.base*Math.tan(s.steer)*dt,mid=s.a+da/2;
  const next={...s,x:s.x+Math.cos(mid)*s.speed*dt,y:s.y+Math.sin(mid)*s.speed*dt,a:angleDiff(s.a+da,0)};
  const moving=[...(stage.timing?movingWallStates(stage,s.elapsed):[]),...(stage.custom?customHazardStates(stage,s.elapsed):[])];
+ if(stage.customMode==="chase"){
+  advancePursuit(s,stage,vehicle,blocked(next,{...stage,obstacles:[...stage.obstacles,...moving]})?state:next,dt,moving);
+  if(s.elapsed>=CHASE_HEAD_START)moving.push({...s.chaser,kind:"chaser"});
+ }
  const collisionStage=moving.length?{...stage,obstacles:[...stage.obstacles,...moving]}:stage;
- if(blocked(next,collisionStage)){
-  const movingHit=moving.some(o=>overlaps(next,o));
+ if(blocked(next,collisionStage)||moving.some(o=>o.kind==="chaser"&&overlaps(state,o))){
+  const movingHit=moving.some(o=>overlaps(next,o)||(o.kind==="chaser"&&overlaps(state,o)));
   const carHit=(!stage.maze&&stage.obstacles.slice(0,2).some(o=>overlaps(next,o)))||stage.obstacles.some(o=>o.customParked&&overlaps(next,o));
   // Mobile barriers are real timing hazards, even for bouncing/shield vehicles.
   const normal=!carHit&&!movingHit?wallNormal(next,collisionStage):null;

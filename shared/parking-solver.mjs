@@ -1,6 +1,6 @@
 // Arcade game only: search stopped keyboard-input sequences, then replay the
 // original 120 Hz physics to reject every candidate with a collision.
-import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates,overlaps,traceCustomChaser} from "./parking-core.mjs?v=20261229-custom-hazards";
+import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates,overlaps} from "./parking-core.mjs?v=20261229-active-pursuit";
 export const TICK=1/120, SETTLE=60;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const SUV_EXAMPLE=[[1,0,100,34],[1,-1,68,24],[1,0,140,42],[1,0,140,42],[1,1,24,9],[-1,-1,140,31],[-1,0,100,31],[-1,1,40,14],[1,-1,24,9],[1,-1,40,14],[-1,1,40,14],[1,-1,40,14],[-1,1,40,14],[-1,1,24,9],[1,-1,40,14]];
@@ -16,7 +16,6 @@ export function* demoInputs(path,vehicle){
  for(let i=0;i<120;i++)yield {gear:1,steer:0};
 }
 export function verifyPath(stage,vehicle,path){
- if(stage.customMode==="chase"&&!stage.chaserTrace){const chaserTrace=traceCustomChaser(stage,vehicle,path);if(!chaserTrace)return null;stage={...stage,chaserTrace}}
  let s=initialState(stage);
  for(const input of demoInputs(path,vehicle)){
   s=step(s,stage,vehicle,input,TICK);
