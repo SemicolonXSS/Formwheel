@@ -28,10 +28,10 @@ test('Official Parking promotion is restricted to privileged accounts and retain
  const owner=db('owner',{email:'not404spam@gmail.com',email_verified:true}),member=db('member'),guest=db(),fake=db('fake',{email:'not404spam@gmail.com',email_verified:false});
  await assertSucceeds(set(ref(owner,pub),data));
  for(const d of [member,guest,fake])await assertFails(set(ref(d,pub+'/official'),true));
- await assertSucceeds(runTransaction(ref(owner,pub),old=>old?.approved===true?{...old,official:true,officialAt:3}:undefined,{applyLocally:false}));
+ await assertSucceeds(runTransaction(ref(owner,pub),old=>old===null?null:old.approved===true?{...old,official:true,officialAt:3}:undefined,{applyLocally:false}));
  const published=(await assertSucceeds(get(ref(guest,pub)))).val();
  if(published.official!==true||published.title!==data.title||published.approved!==true)throw Error('publication not retained');
- await assertSucceeds(runTransaction(ref(owner,pub),old=>({...old,official:false,officialAt:null}),{applyLocally:false}));
+ await assertSucceeds(runTransaction(ref(owner,pub),old=>old===null?null:({...old,official:false,officialAt:null}),{applyLocally:false}));
  const retained=(await assertSucceeds(get(ref(guest,pub)))).val();
  if(retained.official!==false||retained.title!==data.title||retained.approved!==true)throw Error('publication removed');
 });

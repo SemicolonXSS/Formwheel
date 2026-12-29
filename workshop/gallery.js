@@ -98,6 +98,10 @@ async function selectOfficial(entry,u,epoch,button){
   if(!activeModerator(u,epoch)||!isModerator(token.claims))throw Error("permission");
   const target=ref(db,"workshopGallery/published/"+entry.key);
   await runTransaction(target,old=>{
+   // Firebase can initially supply null from an empty local cache. Returning
+   // null causes a compare-and-swap retry if the server has the record.
+   // It cannot delete an existing record because the expected state is null.
+   if(old===null)return null;
    const record=reviewRecord(old);
    if(!record||old.approved!==true||record.type!=="Parking"||!sameReview(expected,record)||(old.official===true)===selecting)return undefined;
    return {...old,official:selecting,officialAt:selecting?Date.now():null};
