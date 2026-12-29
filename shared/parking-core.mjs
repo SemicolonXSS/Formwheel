@@ -420,7 +420,7 @@ export function customHazardStates(stage,elapsed=0,state){
   const vertical=dir==="left"||dir==="right";
   result.push({...rect(vertical?(dir==="left"?depth/2:WIDTH-depth/2):WIDTH/2,vertical?HEIGHT/2:(dir==="top"?depth/2:HEIGHT-depth/2),vertical?depth:WIDTH,vertical?HEIGHT:depth),kind:"wave"});
  }
- if(stage.customMode==="chase"&&state?.chaser&&elapsed>=CHASE_HEAD_START)result.push({...state.chaser,kind:"chaser"});
+ if(stage.customMode==="chase"&&state?.chaser&&elapsed>=(stage.chaseHeadStart??CHASE_HEAD_START))result.push({...state.chaser,kind:"chaser"});
  return result;
 }
 // Validate legacy embedded solution paths with the original normal physics.
@@ -444,7 +444,7 @@ export function traceCustomChaser(stage,vehicle,path){
 }
 // Arcade pursuit: follow the moving player's actual trail, taking safe direct
 // shortcuts when possible. The search and player use identical fixed-tick state.
-export const CHASE_SPEED_RATIO=.25, CHASE_HEAD_START=3;
+export const CHASE_SPEED_RATIO=1, CHASE_HEAD_START=6;
 const pursuitDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const pursuePose=(from,to,t)=>rect(from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t,from.length,from.width,angleDiff(from.a+angleDiff(to.a,from.a)*t,0));
 function clearPursuitLine(from,to,stage){
@@ -459,7 +459,7 @@ function advancePursuit(s,stage,vehicle,next,dt,moving){
   // Immutable tick state: solver candidates must not share mutable history.
   s.chaseTrail=past.length<4096?[...past,player]:[...past.slice(0,-1),player];
  }else s.chaseTrail=past;
- if(s.elapsed<CHASE_HEAD_START)return;
+ if(s.elapsed<(stage.chaseHeadStart??CHASE_HEAD_START))return;
  const obstacleStage={...stage,obstacles:[...stage.obstacles,...moving]};
  let car=s.chaser||stage.start,goal=s.chaseGoal;
  if(!goal&&s.elapsed>=s.chasePlanAt){
@@ -481,7 +481,7 @@ function advancePursuit(s,stage,vehicle,next,dt,moving){
  }
  if(!goal){s.chaseSpeed=0;return}
  const target=goal.pose,dist=pursuitDistance(car,target),max=vehicle.max*CHASE_SPEED_RATIO;
- // Accelerate and slow for the next tight turn; never exceed one quarter of top speed.
+ // Accelerate and slow for the next tight turn; never exceed player top speed.
  const turn=Math.abs(angleDiff(target.a,car.a)),desired=turn>1?max*.45:turn>.45?max*.7:max;
  s.chaseSpeed=Math.min(desired,(s.chaseSpeed||0)+105*dt);
  const fraction=Math.min(1,dist>0?s.chaseSpeed*dt/dist:1,turn>0?2.6*dt/turn:1);
@@ -526,7 +526,7 @@ export function step(state,stage,vehicle,input,dt){
  const moving=[...(stage.timing?movingWallStates(stage,s.elapsed):[]),...(stage.custom?customHazardStates(stage,s.elapsed):[])];
  if(stage.customMode==="chase"){
   advancePursuit(s,stage,vehicle,blocked(next,{...stage,obstacles:[...stage.obstacles,...moving]})?state:next,dt,moving);
-  if(s.elapsed>=CHASE_HEAD_START)moving.push({...s.chaser,kind:"chaser"});
+  if(s.elapsed>=(stage.chaseHeadStart??CHASE_HEAD_START))moving.push({...s.chaser,kind:"chaser"});
  }
  const collisionStage=moving.length?{...stage,obstacles:[...stage.obstacles,...moving]}:stage;
  if(blocked(next,collisionStage)||moving.some(o=>o.kind==="chaser"&&overlaps(state,o))){

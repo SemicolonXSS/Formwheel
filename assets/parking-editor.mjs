@@ -1,7 +1,7 @@
-import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates} from "../shared/parking-core.mjs?v=20261229-active-pursuit";
-import {createPlayerProof,recordPlayerGear,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-active-pursuit";
-import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-active-pursuit";
-import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-active-pursuit";
+import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates} from "../shared/parking-core.mjs?v=20261229-equal-pursuit";
+import {createPlayerProof,recordPlayerGear,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-equal-pursuit";
+import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-equal-pursuit";
+import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-equal-pursuit";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
 let validationRunning=false,validationAttempt=0,validationVisited=0,validationBase=0,validationStrategy=0,validationTerminal=false;
@@ -11,7 +11,7 @@ function updateValidationButton(){const b=$("validate");b.disabled=mode!=="edit"
 function cancelValidation(){generation++;if(worker)worker.terminate();worker=null;clearTimeout(timeout);validationRunning=false;validationAttempt=validationVisited=validationBase=validationStrategy=0;validationTerminal=false;updateValidationButton()}
 function proofStatus(){ $("publishClear").hidden=mode==="edit"||!verified||!run?.state.clear; const label=verified?.source==="player"?"직접 플레이 검증 완료 · 실제 120Hz 재생 확인":verified?.source==="ai"?"AI 경로 검증 완료":"AI 또는 직접 플레이로 클리어를 검증할 수 있어요."; $("proofInfo").textContent=label;$("demo").textContent=verified?.source==="player"?"직접 주행 답안 재생":"검증 답안 재생"}
 const expanded=m=>m.version===2?structuredClone(m):{...structuredClone(m),version:2,kinds:m.walls.map(()=>"wall"),mode:"normal",direction:"left",route:[]};
-function sync(){ proofStatus();$("challenge").value=map.mode||"normal";$("waveDirection").value=map.direction||"left";$("waveDirectionLabel").hidden=map.mode!=="wave";$("challengeHelp").textContent=map.mode==="chase"?("3초 후 추격 시작 · 내 차량 최대 속도의 1/4 · 실제 위치를 쫓아오며 닿으면 실패"):map.mode==="wave"?"5초 후 선택한 방향에서 파도가 밀려옵니다. 닿기 전에 주차하세요.":map.mode==="time"?"30초 안에 주차하세요.":"일반 모드 · 타이밍 셔터는 8초마다 3초 개방, 이동·회전 벽은 왕복합니다.";$("shareUrl").value="";$("shareStatus").textContent="";$("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"개"+" · 초록색 목표에 정차";draw()}
+function sync(){ proofStatus();$("challenge").value=map.mode||"normal";$("waveDirection").value=map.direction||"left";$("waveDirectionLabel").hidden=map.mode!=="wave";$("challengeHelp").textContent=map.mode==="chase"?((run?.stage.chaseHeadStart??Math.min(45,6+2*map.walls.length))+"초 후 추격 시작 · 플레이어와 같은 최고 속도(1배) · 닿으면 실패"):map.mode==="wave"?"5초 후 선택한 방향에서 파도가 밀려옵니다. 닿기 전에 주차하세요.":map.mode==="time"?"30초 안에 주차하세요.":"일반 모드 · 타이밍 셔터는 8초마다 3초 개방, 이동·회전 벽은 왕복합니다.";$("shareUrl").value="";$("shareStatus").textContent="";$("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"개"+" · 초록색 목표에 정차";draw()}
 function commit(next){next=sanitizeParkingMap(next);undo.push(map);if(undo.length>40)undo.shift();map=next;cancelValidation();verified=null;status("지도 변경됨 · AI 또는 직접 플레이로 다시 검증하세요.");sync()}
 function replace(next){try{if(next.version===2)next={...next,route:[]};commit(next)}catch(e){status(safeError(e))}}
 function shape(r,fill,stroke){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.fillRect(-r.length/2,-r.width/2,r.length,r.width);ctx.strokeRect(-r.length/2,-r.width/2,r.length,r.width);ctx.restore()}
@@ -119,7 +119,7 @@ function validation(){
  function reject(message){if(token!==generation)return;cancelValidation();status(message);sync()}
  try{
   if(!worker){
-   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-active-pursuit",{type:"module"});
+   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-equal-pursuit",{type:"module"});
    const activeWorker=worker;
    worker.onmessage=({data})=>{
     if(worker!==activeWorker||token!==generation||!validationRunning)return;
@@ -194,7 +194,7 @@ function frame(now){
    break
   }
  }
- const info=score(run.state,run.stage),label=info.time.toFixed(1)+"초 · 속도 "+Math.round(Math.abs(run.state.speed))+" · "+info.hits+"회 충돌"+(map.mode==="time"?" · 남은 "+Math.max(0,Math.ceil(30-run.state.elapsed))+"초":"");
+ const info=score(run.state,run.stage),label=info.time.toFixed(1)+"초 · 속도 "+Math.round(Math.abs(run.state.speed))+" · "+info.hits+"회 충돌"+(map.mode==="time"?" · 남은 "+Math.max(0,Math.ceil(30-run.state.elapsed))+"초":map.mode==="chase"?(run.state.elapsed<run.stage.chaseHeadStart?" · 추격 시작까지 "+Math.ceil(run.stage.chaseHeadStart-run.state.elapsed)+"초":" · 추격 중!"):"");
  if($("playStats").textContent!==label)$("playStats").textContent=label;draw();
  }
  requestAnimationFrame(frame);

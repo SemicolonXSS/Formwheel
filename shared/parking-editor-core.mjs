@@ -1,6 +1,6 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser} from "./parking-core.mjs?v=20261229-active-pursuit";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser} from "./parking-core.mjs?v=20261229-equal-pursuit";
 export const EDITOR_VERSION=1,MAX_BYTES=24000;
 export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
@@ -57,7 +57,11 @@ export function buildParkingMap(raw){
    (stage.customFeatures??=[]).push({...r,kind,travel});
   }else stage.obstacles.push(kind==="parked"?{...r,customParked:true}:r);
  }
- if(map.version===2){stage.customMode=map.mode;stage.waveDirection=map.direction;}
+ if(map.version===2){stage.customMode=map.mode;stage.waveDirection=map.direction;
+  // Equal-speed chase needs a longer initial lead in complex mazes.
+  // Geometry determines the delay, not the user's imported or verified route.
+  if(map.mode==="chase")stage.chaseHeadStart=Math.min(45,6+2*map.walls.length);
+ }
 
  if(blocked(stage.start,stage))throw Error("출발 차량이 벽 또는 경계와 겹칩니다.");
  if(blocked({...stage.target,length:vehicle.length,width:vehicle.width},stage)||corners(stage.target).some(p=>p.x<8||p.x>WIDTH-8||p.y<8||p.y>HEIGHT-8))throw Error("목표 주차 칸이 벽 또는 경계와 겹칩니다.");

@@ -18,7 +18,7 @@ await p.locator('#validate').click();await p.waitForFunction(()=>document.queryS
 await p.locator('#export').click();const chase=JSON.parse(await p.locator('#json').inputValue());assert.ok(chase.route.length);assert.equal(chase.mode,'chase');
 await p.locator('#shareMap').click();assert.match(await p.locator('#shareUrl').inputValue(),/#map=v2\./);
 await p.clock.install({time:new Date('2026-12-29T00:00:00Z')});await p.locator('#demo').click();await p.clock.runFor(5000);assert.match(await p.locator('#status').textContent(),/주차 성공/);await p.locator('#edit').click();
-assert.match(await p.locator('#challengeHelp').textContent(),/1\/4/);await p.locator('#play').click();await p.clock.runFor(5000);assert.match(await p.locator('#status').textContent(),/충돌/);await p.locator('#edit').click();
+assert.match(await p.locator('#challengeHelp').textContent(),/1배/);await p.locator('#play').click();await p.clock.runFor(1000);assert.match(await p.locator('#playStats').textContent(),/추격 시작까지/);await p.clock.runFor(7000);assert.match(await p.locator('#status').textContent(),/충돌/);await p.locator('#edit').click();
 await p.locator('#challenge').selectOption('wave');await p.locator('#waveDirection').selectOption('bottom');await p.locator('#export').click();const wave=JSON.parse(await p.locator('#json').inputValue());assert.equal(wave.direction,'bottom');assert.equal(wave.route.length,0);assert.ok(await p.locator('#demo').isDisabled());
 await p.locator('#play').click();await p.clock.runFor(18000);assert.match(await p.locator('#status').textContent(),/충돌/);assert.ok(await p.locator('#publishClear').isHidden());
 await p.locator('#edit').click();

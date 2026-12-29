@@ -59,7 +59,7 @@ test("very large map uses JSON file not oversized public link; oversized input s
  assert.throws(()=>sanitizeParkingMap({...huge,walls:Array(3000).fill(walls[0])}),/너무 커/);
 });
 
-test("active chaser tracks the driver, not the old parking route, and never exceeds quarter max speed",()=>{
+test("active chaser tracks the driver, not the old parking route, and never exceeds player max speed",()=>{
  const {stage,vehicle}=buildParkingMap({...base,mode:"chase"});
  let s=initialState(stage);
  // Driver travels part-way, then stops far from the original starting pose.
@@ -84,7 +84,7 @@ test("NOT YET II existing public map retains an actual zero-hit solution under a
  const map=decodeParkingMap("v2.ACIEFQEAKU5PVCBZRVQgSUkgwrcg64-M7JWE7IScIOq4sOuLpOugpCEBFVgAs7AARlABCaAAJxAAAAAAALmMAG1gAPeoAAZAAAAAAAA9uAB7DAAbWAAEsAAjKAEA1tgAhNAAE4gAE4gAAAACALuAAFP8ABtYAAu4AAAAAgBSCAB9AAAbWAANSAAAAAIAjKAAiLgAG1gADUgAAAACAKvgAJxAABtYAA1IAAAAAgCgKADHOAAbWAANSAAAAAIAOpgAv2gAG1gADUgAAAACAC7gAKf4ABtYAA1IAAAAAgATiACMoAAbWAANSAAAAAIAF3AAVfAAG1gADUgAAAACAEZQADqYABtYAA1IAAAAAgCMoAAfQAAbWAANSAAAAAIBHSgAPoAAG1gADUgAAAACAPYYAF3AABtYAA1IAAAAAgDLIAAfQAAbWAANSAAAAAIAhNAAWdgAG1gADUgAAAAGAHFIAD6AACMoAAlgAAAABgBtYACn-AAjKAAJYAAAAAYA5ngAs7AAIygACWAAAAABAmQiAQBkIgEBjCwBAUQYAQJkIgEAZCIBAkQYAQFEGAEARBgBAYwsAQBkIgAAGAkBAmQiAQFkIgEARBgBAowsAQBEGAECRBgBAWQiAQJkIgACKA4BAGQiAAIoDgEBjCwBAmQiAQBkIgAAKA4BAmQiAQGMLAEBRBgBAEQYAQJEGAEARBgBAkQYAQGMLAECRBgBAUQYAQBEGAEBGAkBAhgJAQAoDg");
  const {stage,vehicle}=buildParkingMap(map);
  const clear=verifyPath(stage,vehicle,map.route);
- assert.ok(clear?.clear);assert.equal(clear.hits,0);assert.ok(clear.elapsed>50);assert.ok(Math.hypot(clear.chaser.x-clear.x,clear.chaser.y-clear.y)<150,"chaser navigates the full maze rather than getting stuck");
+ assert.ok(clear?.clear);assert.equal(clear.hits,0);assert.ok(clear.elapsed>50);assert.ok(Math.hypot(clear.chaser.x-map.start[0],clear.chaser.y-map.start[1])>300,"chaser pursues through the maze");
 });
 
 test("player handling and top speed match normal mode before the chaser arrives",()=>{
