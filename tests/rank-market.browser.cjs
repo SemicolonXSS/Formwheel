@@ -73,7 +73,7 @@ const server=http.createServer((req,res)=>{
    await dialog.getByRole('spinbutton',{name:'투자할 칩'}).fill('50');
    await dialog.getByRole('button',{name:'매수',exact:true}).click();
    await dialog.getByText('매수 완료!',{exact:false}).waitFor();
-   assert.equal(await dialog.getByRole('button',{name:'매수',exact:true}).isDisabled(),true);
+   assert.equal(await dialog.getByRole('button',{name:'추가 매수',exact:true}).isDisabled(),false);
    const position=await page.evaluate(()=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2'))[0]);
    assert.equal(position.stake,5000);assert.equal(position.status,'open');
    assert.equal(await parkingCard.getAttribute("data-owned"),"true");assert.match(await parkingCard.locator(".rm-owned").textContent(),/보유 중 · 50 칩/);
@@ -119,6 +119,10 @@ const server=http.createServer((req,res)=>{
    await dialog.getByText('매수 완료!',{exact:false}).waitFor();
    assert.equal(await selfCard.getAttribute('data-owned'),'true');
    assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2')).find(p=>p.id===id&&p.status==='open').stake,self.id),300);
+   await dialog.getByRole('button',{name:'추가 매수',exact:true}).click();
+   await dialog.getByText('매수 완료!',{exact:false}).waitFor();
+   await page.waitForFunction(id=>JSON.parse(localStorage.getItem('fw:predict:portfolio:v2')).filter(p=>p.id===id&&p.status==='open').length===2,self.id);
+   assert.match(await selfCard.locator('.rm-owned').textContent(),/6 칩/);
    // Sell through the selected project; the other existing positions remain untouched.
    await dialog.locator('.rm-actions').getByRole('button',{name:'매도',exact:true}).click();
    await dialog.getByText('매도 완료!',{exact:false}).waitFor();

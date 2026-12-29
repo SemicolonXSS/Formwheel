@@ -8,7 +8,7 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
  window.__rankedIntents=[];
  window.__officialAck=(kind)=>{const old=a?.ledger;let ledger=old;
  if(kind==='join')ledger={alias:'${alias}',active:true,cash:10000,claimDay:${day},positions:[]};
- if(kind==='buy')ledger={...old,cash:old.cash-a.request.stake,positions:[{id:a.request.projectId,name:'Grid',stake:a.request.stake}]};
+ if(kind==='buy')ledger={...old,cash:old.cash-a.request.stake,positions:[...(old.positions||[]),{id:a.request.projectId,name:'Grid',stake:a.request.stake,status:'open'}]};
  if(kind==='rename'){ledger={...old};if(a.request.nickname)ledger.nickname=a.request.nickname;else delete ledger.nickname;}
  if(kind==='sell')ledger={...old,cash:11000,positions:[]};
  if(kind==='leave')ledger={...old,active:false};
@@ -53,19 +53,23 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    await ranked.getByRole('button',{name:'공식 매수',exact:true}).click();assert.equal(await ranked.getByRole('button',{name:'공식 매수',exact:true}).isDisabled(),true);
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/100 칩/); // no optimistic balance
    await page.evaluate(()=>window.__officialAck('buy'));assert.match(await ranked.locator('.pl-confirmed').innerText(),/50 칩/);
+   await ranked.getByRole('spinbutton',{name:'공식 매수 칩'}).fill('10');
+   await ranked.getByRole('button',{name:'공식 추가 매수',exact:true}).click();
+   await page.evaluate(()=>window.__officialAck('buy'));assert.match(await ranked.locator('.pl-confirmed').innerText(),/40 칩/);
+   assert.match(await ranked.locator('.pl-confirmed').innerText()+await ranked.innerText(),/Grid 60 칩/);
    await ranked.getByRole('textbox',{name:'공개 닉네임'}).fill('Sem;Colon');
    await ranked.getByRole('button',{name:'닉네임 변경',exact:true}).click();
    assert.equal(await ranked.getByRole('button',{name:'닉네임 변경',exact:true}).isDisabled(),true);
-   assert.match(await ranked.locator('.pl-confirmed').innerText(),/50 칩/);
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/40 칩/);
    await page.evaluate(()=>window.__officialAck('rename'));
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/Sem;Colon/);
-   assert.match(await ranked.locator('.pl-confirmed').innerText(),/50 칩/);
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/40 칩/);
    await ranked.getByRole('button',{name:'공식 매도',exact:true}).click();
    await page.evaluate(()=>window.__officialAck('sell'));assert.match(await ranked.locator('.pl-confirmed').innerText(),/110 칩/);
    board={...board,activeCount:2,rankedCount:2,rows:[...board.rows,{alias,nickname:'Sem;Colon',netCents:11000,rank:2}]};
    await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();await ranked.locator('.pl-me').waitFor();assert.match(await ranked.locator('.pl-me').innerText(),/2위/);assert.match(await ranked.locator('.pl-me').innerText(),/Sem;Colon/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('fw:predict:portfolio:v2')),'[]');
-   const intents=await page.evaluate(()=>window.__rankedIntents);assert.deepEqual(intents.map(x=>Object.keys(x).sort()),[['kind','projectId','seq','stake'],['kind','projectId','seq','stake'],['kind','nickname','projectId','seq','stake'],['kind','projectId','seq','stake']]);assert.equal(intents[2].nickname,'Sem;Colon');
+   const intents=await page.evaluate(()=>window.__rankedIntents);assert.deepEqual(intents.map(x=>Object.keys(x).sort()),[['kind','projectId','seq','stake'],['kind','projectId','seq','stake'],['kind','projectId','seq','stake'],['kind','nickname','projectId','seq','stake'],['kind','projectId','seq','stake']]);assert.equal(intents[3].nickname,'Sem;Colon');
    await ranked.getByRole('button',{name:'기본 별칭으로'}).click();await page.evaluate(()=>window.__officialAck('rename'));
    assert.doesNotMatch(await ranked.locator('.pl-confirmed').innerText(),/Sem;Colon/);
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/110 칩/);

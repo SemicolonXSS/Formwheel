@@ -1,5 +1,5 @@
 // The data adapter submits immutable intents only. Never submit local chip totals.
-import {RANKED_PATH} from '../shared/predict-ranked-core.mjs?v=3';
+import {RANKED_PATH} from '../shared/predict-ranked-core.mjs?v=4';
 const config={apiKey:'AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE',authDomain:'formwheel.firebaseapp.com',databaseURL:'https://formwheel-default-rtdb.firebaseio.com',projectId:'formwheel',appId:'1:431583088241:web:74e0e34ea1e3e1170c55d0'};
 export async function createRankedClient({onIdentity,onAccount,onError}){
  const [{initializeApp,getApps},{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup},{getDatabase,ref,set,onValue,serverTimestamp}]=await Promise.all([

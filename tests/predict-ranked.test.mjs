@@ -101,3 +101,11 @@ test('public nickname can change and reset after join, preserving stable alias, 
 });
 
 test('official minimum is 3 chips, rejects tiny request without changing existing ledger',()=>{let a=join();let previous=structuredClone(a.ledger);a=apply(a,req(2,'buy','grid',299));assert.equal(a.receipt.code,'minimum-buy');assert.deepEqual(a.ledger,previous);a=apply(a,req(3,'buy','grid',300));assert.equal(a.receipt.code,'bought');assert.equal(a.ledger.positions[0].stake,300);assert.equal(a.ledger.cash,9700);});
+
+test('official additional buys retain separate rank bases and settle together without changing other positions',()=>{
+ let a=join();a=apply(a,req(2,'buy','grid',3000));a=apply(a,req(3,'buy','grid',2000,now+1),market(now+1,8),now+1);
+ assert.equal(a.receipt.code,'bought');assert.equal(a.ledger.cash,5000);assert.deepEqual(a.ledger.positions.map(p=>p.entryRank),[10,8]);assert.equal(a.ledger.tradeCount,2);
+ assert.equal(valuation(a.ledger,market(now+2,6),now+2),10800);
+ a=apply(a,req(4,'sell','grid',0,now+2),market(now+2,6),now+2);assert.equal(a.receipt.code,'sold');assert.equal(a.ledger.cash,10800);assert.equal(a.ledger.positions.length,0);
+ assert.equal(processAccount(a,{market:market(now+2,6),now:now+2,alias}),undefined);
+});

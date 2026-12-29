@@ -1,6 +1,6 @@
 // PREDICT official season — trusted server computation, never localStorage balances.
 // Virtual chips only: no currency, purchase, withdrawal, prizes or Rapid.
-import {STARTING_BALANCE,DAILY_VISIT_POINTS,MIN_BUY_CENTS,dayKey,portfolioBalance,portfolioSummary,buyPosition,sellPosition,settleLifecycle} from './rank-market-core.mjs?v=8';
+import {STARTING_BALANCE,DAILY_VISIT_POINTS,MIN_BUY_CENTS,dayKey,portfolioBalance,portfolioSummary,buyPosition,sellPosition,settleLifecycle,validateOpenLots} from './rank-market-core.mjs?v=9';
 export const RANKED_PATH='formwheelV2/predictRankedV1';
 export const SEASON='2026-27-v1', TRADE_LIMIT=20, REQUEST_TTL=24*60*60*1000, MAX_STAKE=10000000000, TOP_LIMIT=100;
 export const KINDS=['join','claim','buy','sell','leave','rename'];
@@ -29,7 +29,8 @@ export function validRequest(r,seq,now){
 function ledgerFrom(raw){
  if(!isObject(raw)||raw.season!==SEASON||!validAlias(raw.alias)||typeof raw.active!=='boolean'||!integer(raw.cash)||!integer(raw.claimDay)||!integer(raw.tradeDay)||!integer(raw.tradeCount,0,TRADE_LIMIT)||!integer(raw.createdAt)||!integer(raw.updatedAt))return null;
  const positions=raw.positions??[];
- if(!Array.isArray(positions)||positions.length>72||positions.some(p=>!isObject(p)||p.status!=='open'||!validId(p.id)||!integer(p.stake,1,100000000000)||!integer(p.entryRank,1,100000)||!integer(p.boughtAt)||!integer(p.quoteAt)||![2,3,4].includes(p.model)||typeof p.name!=='string'||!p.name||p.name.length>120)||new Set(positions.map(p=>p.id)).size!==positions.length)return null;
+ if(!Array.isArray(positions))return null;
+ try{validateOpenLots(positions);}catch{return null;}
  const {nickname,...rest}=raw;
  return {...rest,positions,...(validNickname(nickname)&&nickname?{nickname}:{})};
 }
@@ -85,7 +86,6 @@ export function processAccount(raw,{market=null,now,alias,banned=false}){
   if(r.kind==='buy'){
    if(r.stake<MIN_BUY_CENTS)return finish('rejected','minimum-buy');
    if(r.stake>ledger.cash)return finish('rejected','insufficient-balance');
-   if(ledger.positions.some(p=>p.id===r.projectId))return finish('rejected','already-owned');
    const amount=(r.stake/100).toFixed(2);
    next=buyPosition(ledger.positions,market,r.projectId,amount,base(ledger),now);
   }else{

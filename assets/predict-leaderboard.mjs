@@ -1,4 +1,4 @@
-import {buyChipCents,MIN_BUY_CENTS,dayKey} from '../shared/rank-market-core.mjs?v=8';
+import {buyChipCents,MIN_BUY_CENTS,dayKey,groupPositions} from '../shared/rank-market-core.mjs?v=9';
 import {validNickname} from '../shared/predict-ranked-core.mjs?v=3';
 const BOARD_URL='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/predictRankedV1/publicLeaderboard.json';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -38,7 +38,7 @@ const css=`
 export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);
  try{const res=await fetch(BOARD_URL,{signal:c.signal,cache:'no-store',credentials:'omit'});if(!res.ok)throw Error('leaderboard unavailable');return await res.json()}finally{clearTimeout(timer)}
-},makeClient=async callbacks=>(await import('./predict-ranked-client.mjs?v=3')).createRankedClient(callbacks)}){
+},makeClient=async callbacks=>(await import('./predict-ranked-client.mjs?v=4')).createRankedClient(callbacks)}){
  if(!root||document.getElementById('predict-leaderboard'))return;
  const panel=el('section',null,'rm-panel');panel.id='predict-leaderboard';panel.setAttribute('aria-label','공식 PREDICT 리더보드');
  const header=el('div',null,'pl-header'),heading=el('div'),title=el('h2','🏆 PREDICT 공식 리더보드','pl-title');
@@ -65,7 +65,7 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  const sell=button('공식 매도',()=>void submit('sell',select.value));
  const actions=el('div',null,'pl-actions');actions.append(buy,sell);
  const memberControls=el('div',null,'pl-actions');memberControls.append(claim,leave);
- profile.append(el('h3','내 공식 계정'),login,join,accountStatus,ownBalance,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,el('p','최소 매수 3칩 · 요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산뿐입니다.','rm-caption'));
+ profile.append(el('h3','내 공식 계정'),login,join,accountStatus,ownBalance,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,el('p','최소 매수 3칩 · 추가 매수는 거래별 가격 유지, 매도는 프로젝트 전체 정산 · 요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산뿐입니다.','rm-caption'));
  grid.append(leader,profile);panel.append(el('style',css),header,boardStatus,explanation,grid);const featured=root.querySelector('.rm-featured');if(featured)featured.after(panel);else root.prepend(panel);
  let board=null,identity=false,account=null,accountLoaded=false,transport=null,loadingClient=null,sending=false,refreshing=false,showAll=false,fetchFailed=false,notice='',nameKey=null;
  function render(){
@@ -97,11 +97,11 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
   if(candidates.some(r=>r.id===selected))select.value=selected;
   selection.hidden=amountLabel.hidden=actions.hidden=!active;select.disabled=!usable||pending||sending||!readyMarket||board?.status!=='ready';
   const owned=(l?.positions||[]).some(p=>p.id===select.value);
-  buy.disabled=select.disabled||owned||!select.value||(l?.cash??0)<MIN_BUY_CENTS;sell.disabled=select.disabled||!owned;
-  amount.disabled=select.disabled||owned;
+  buy.textContent=owned?"공식 추가 매수":"공식 매수";buy.disabled=select.disabled||!select.value||(l?.cash??0)<MIN_BUY_CENTS;sell.disabled=select.disabled||!owned;
+  amount.disabled=buy.disabled;
   ownBalance.textContent=l?'공식 보유 칩 '+chips(l.cash)+' · '+(l.nickname?l.nickname+' ('+l.alias+')':l.alias):'공식 잔액 —';
-  const myRank=board?.rows?.find(r=>r.alias===l?.alias),holdings=l?.positions||[];
-  ownHoldings.textContent=l?(myRank?'공식 '+myRank.rank+'위 · 순자산 '+chips(myRank.netCents)+' · ':'')+'보유 '+holdings.length+'개'+(holdings.length?' · '+holdings.map(p=>p.name+' '+chips(p.stake)).join(' / '):''):'';
+  const myRank=board?.rows?.find(r=>r.alias===l?.alias),holdings=groupPositions(l?.positions||[]);
+  ownHoldings.textContent=l?(myRank?'공식 '+myRank.rank+'위 · 순자산 '+chips(myRank.netCents)+' · ':'')+'보유 '+holdings.length+'개'+(holdings.length?' · '+holdings.map(p=>p.name+' '+chips(p.stake)+(p.lots.length>1?' ('+p.lots.length+'회 매수)':'')).join(' / '):''):'';
   if(notice)accountStatus.textContent=notice;
   else if(pending)accountStatus.textContent='요청 #'+account.request.seq+' 처리 대기 · 서버 확인 전에는 실제 잔액으로 반영되지 않습니다.';
   else if(account?.receipt)accountStatus.textContent=(messages[account.receipt.code]||'서버 처리 결과 확인')+' · '+date(account.receipt.processedAt)+' KST';

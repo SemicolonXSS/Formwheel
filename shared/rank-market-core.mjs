@@ -100,7 +100,7 @@ export function summary(rows,profile=null){
 // a gain. Each rank position changes value by 5% of the ORIGINAL principal.
 // Values use integer hundredths of a chip, never real currency.
 export const PORTFOLIO_KEY="fw:predict:portfolio:v2";
-export const RANK_PERCENT=5, MAX_POSITIONS=72, MIN_BUY_CENTS=300;
+export const RANK_PERCENT=5, MAX_POSITIONS=72, MAX_OPEN_LOTS=1000, MIN_BUY_CENTS=300;
 export function chipCents(input){
  const x=String(input).trim();if(!/^(?:\d{1,9})(?:\.\d{1,2})?$/.test(x))throw Error("칩은 소수점 둘째 자리까지 입력해 주세요.");
  const [whole,fraction=""]=x.split(".");const n=Number(whole)*100+Number(fraction.padEnd(2,"0"));
@@ -129,7 +129,7 @@ export function rankMarketReturn(stake,entryRank,rank,heldMs=0){
 }
 const validPosition=p=>{
  if(!p||!validId(p.id)||typeof p.name!=="string"||p.name.length<1||p.name.length>120||!validRank(p.entryRank)||
-  !Number.isSafeInteger(p.stake)||p.stake<=0||p.stake>100000000000||![2,3,4].includes(p.model)||
+  (p.lot!==undefined&&(!Number.isSafeInteger(p.lot)||p.lot<1||p.lot>1000000000))||!Number.isSafeInteger(p.stake)||p.stake<=0||p.stake>100000000000||![2,3,4].includes(p.model)||
   !validTimestamp(p.quoteAt)||!validTimestamp(p.boughtAt)||p.quoteAt>p.boughtAt+60000||
   !["open","sold","refunded","retired","merged"].includes(p.status))return false;
  if(p.status==="open")return p.soldAt===undefined&&p.proceeds===undefined&&p.returnRule===undefined;
@@ -146,9 +146,41 @@ export function readPortfolio(storage){
  const raw=storage.getItem(PORTFOLIO_KEY);if(raw===null)return [];
  const p=JSON.parse(raw);
  if(!Array.isArray(p)||p.length>10000||!p.every(validPosition))throw Error("투자 기록을 읽을 수 없어요.");
- const active=new Set();for(const item of p)if(item.status==="open"){if(active.has(item.id))throw Error("중복 투자 기록");active.add(item.id)}
- if(active.size>MAX_POSITIONS)throw Error("보유 한도 초과");
+ validateOpenLots(p.filter(item=>item.status==="open"));
  return p;
+}
+// Legacy positions without a lot number retain slot zero. New buys are
+// separate cost bases, not averaged ranks or reset holding periods.
+export function validateOpenLots(open){
+ if(open.length>MAX_OPEN_LOTS)throw Error("매수 기록 한도 초과");
+ const ids=new Set(),keys=new Set();
+ for(const p of open){
+  if(!validPosition(p)||p.status!=="open")throw Error("투자 기록을 읽을 수 없어요.");
+  const key=p.id+":"+(p.lot??0);if(keys.has(key))throw Error("중복 투자 기록");
+  keys.add(key);ids.add(p.id);
+ }
+ if(ids.size>MAX_POSITIONS)throw Error("보유 한도 초과");
+ return true;
+}
+function nextLot(positions,id){
+ const latest=positions.reduce((n,p)=>p.id===id?Math.max(n,p.lot??0):n,0);
+ if(latest>=1000000000)throw Error("매수 기록 한도 초과");
+ return latest+1;
+}
+export function groupPositions(positions){
+ const groups=new Map();
+ for(const p of positions)if(p.status==="open"){
+  if(!groups.has(p.id))groups.set(p.id,{id:p.id,name:p.name,stake:0,lots:[]});
+  const g=groups.get(p.id);g.stake+=p.stake;g.lots.push(p);
+ }
+ return [...groups.values()];
+}
+export function groupQuote(group,market,now=Date.now()){
+ if(!group?.lots?.length)return null;
+ const quotes=group.lots.map(p=>investmentQuote(p,market,now));
+ if(quotes.some(q=>!q))return null;
+ const value=quotes.reduce((n,q)=>n+q.value,0),profit=value-group.stake;
+ return {value,profit,percent:profit*100/group.stake,refund:quotes.every(q=>q.refund),partialRefund:quotes.some(q=>q.refund)&&!quotes.every(q=>q.refund),quotes};
 }
 export function writePortfolio(storage,positions){storage.setItem(PORTFOLIO_KEY,JSON.stringify(positions))}
 export function portfolioBalance(positions,earnedPoints,loan=emptyLoan()){
@@ -168,59 +200,66 @@ export function buyPosition(positions,market,id,amount,earnedPoints,now=Date.now
  if(loanStatus(loan,now).blocked)throw Error("연체로 인한 신규 투자 제한 기간이에요. 기존 투자는 매도하고 빚을 상환할 수 있어요.");
  if(!fresh(market,now))throw Error("최신 공식 집계를 기다려 주세요.");
  if(positions.length>=10000)throw Error("이 브라우저의 투자 기록 한도에 도달했어요.");
- if(positions.some(p=>p.status==="open"&&p.id===id))throw Error("이 프로젝트는 이미 보유 중이에요. 매도한 후 다시 투자할 수 있어요.");
- if(positions.filter(p=>p.status==="open").length>=MAX_POSITIONS)throw Error("보유 한도에 도달했어요.");
+ const open=positions.filter(p=>p.status==="open");validateOpenLots(open);
+ if(open.length>=MAX_OPEN_LOTS)throw Error("매수 기록 한도에 도달했어요.");
+ if(!open.some(p=>p.id===id)&&new Set(open.map(p=>p.id)).size>=MAX_POSITIONS)throw Error("보유 한도에 도달했어요.");
  const stake=buyChipCents(amount);
  if(stake>portfolioBalance(positions,earnedPoints,loan))throw Error("보유 칩이 부족해요.");
  const row=market.rows.find(r=>r.id===id&&r.serverKnown&&validRank(r.rank));
  if(!row)throw Error("현재 순위를 확인할 수 없어요.");
- const item={id:row.id,name:row.name,entryRank:row.rank,stake,model:market.model,quoteAt:market.at,boughtAt:now,status:"open"};
+ const item={id:row.id,name:row.name,entryRank:row.rank,stake,model:market.model,quoteAt:market.at,boughtAt:now,status:"open",lot:nextLot(positions,id)};
  if(!validPosition(item))throw Error("공식 순위를 확인할 수 없어요.");
  return [...positions,item];
 }
 export function sellPosition(positions,market,id,now=Date.now()){
- const i=positions.findIndex(p=>p.status==="open"&&p.id===id);
- if(i<0)throw Error("보유 중인 프로젝트가 아니에요.");
- const p=positions[i],q=investmentQuote(p,market,now);
- if(!q)throw Error("최신 순위를 확인할 수 없어 매도할 수 없어요.");
- const sold={...p,status:q.refund?"refunded":"sold",soldAt:now,exitQuoteAt:market.at,proceeds:q.value,...(q.refund?{}:{exitRank:q.rank,returnRule:2})};
- if(!validPosition(sold))throw Error("매도 정보를 확인할 수 없어요.");
- return positions.map((x,j)=>j===i?sold:x);
+ const active=positions.filter(p=>p.status==="open"&&p.id===id);
+ if(!active.length)throw Error("보유 중인 프로젝트가 아니에요.");
+ // All lots sell atomically at their own verified basis; a missing quote
+ // aborts the entire transaction, never credits only a subset.
+ const sold=new Map();
+ for(const p of active){
+  const q=investmentQuote(p,market,now);if(!q)throw Error("최신 순위를 확인할 수 없어 매도할 수 없어요.");
+  const item={...p,status:q.refund?"refunded":"sold",soldAt:now,exitQuoteAt:market.at,proceeds:q.value,...(q.refund?{}:{exitRank:q.rank,returnRule:2})};
+  if(!validPosition(item))throw Error("매도 정보를 확인할 수 없어요.");
+  sold.set(p,item);
+ }
+ return positions.map(p=>sold.get(p)||p);
 }
 // Explicit lifecycle events only. Missing or stale quotes never trigger
 // a refund. Merged principal moves to the destination at its current rank.
 export function settleLifecycle(positions,market,now=Date.now()){
  if(!fresh(market,now)||!market.lifecycle)return positions;
  let next=positions;
- for(const source of positions.filter(p=>p.status==="open")){
-  const i=next.indexOf(source);if(i<0||next[i].status!=="open"||market.at<source.quoteAt||now<source.boughtAt)continue;
-  if(market.rows.some(r=>r.id===source.id))continue;
-  let id=source.id,event=market.lifecycle[id];const seen=new Set();
+ for(const sourceGroup of groupPositions(positions)){
+  const sources=next.filter(p=>p.status==="open"&&p.id===sourceGroup.id);
+  if(!sources.length||sources.some(p=>market.at<p.quoteAt||now<p.boughtAt))continue;
+  if(market.rows.some(r=>r.id===sourceGroup.id))continue;
+  let id=sourceGroup.id,event=market.lifecycle[id];const seen=new Set();
   while(event?.kind==="merged"&&validId(event.targetId)&&!seen.has(id)){
    seen.add(id);id=event.targetId;event=market.lifecycle[id];
   }
   if(seen.has(id))continue;
-  const common={...source,soldAt:now,exitQuoteAt:market.at};
+  const close=(p,status,other)=>({...p,soldAt:now,exitQuoteAt:market.at,status,...other});
   if(event?.kind==="retired"){
-   const retired={...common,status:"retired",proceeds:Math.round(source.stake*0.95)};
-   if(validPosition(retired))next=next.map((p,j)=>j===i?retired:p);
+   const retired=new Map(sources.map(p=>[p,close(p,"retired",{proceeds:Math.round(p.stake*0.95)})]));
+   if([...retired.values()].every(validPosition))next=next.map(p=>retired.get(p)||p);
    continue;
   }
-  if(id===source.id||event)continue;
+  if(id===sourceGroup.id||event)continue;
   const target=market.rows.find(r=>r.id===id&&r.serverKnown&&validRank(r.rank));
   if(!target||next.length>=10000)continue;
-  const existing=next.find(p=>p.status==="open"&&p.id===id);
-  if(existing&&now<existing.boughtAt)continue;
-  const merged={...common,status:"merged",proceeds:source.stake,mergedInto:id};
-  let candidate=next.map((p,j)=>j===i?merged:p),stake=source.stake;
-  // If destination already held, realize its verified value and combine with
-  // the incoming original principal. No synthetic gain from rank re-numbering.
-  if(existing){
-   const q=investmentQuote(existing,market,now);if(!q)continue;
-   candidate=sellPosition(candidate,market,id,now);stake+=q.value;
+  const existing=next.filter(p=>p.status==="open"&&p.id===id);
+  if(existing.some(p=>now<p.boughtAt))continue;
+  const merged=new Map(sources.map(p=>[p,close(p,"merged",{proceeds:p.stake,mergedInto:id})]));
+  let candidate=next.map(p=>merged.get(p)||p),stake=sources.reduce((sum,p)=>sum+p.stake,0);
+  // Preserve existing merger semantics: transfer source original principal;
+  // realize each destination lot at its own verified price before combining.
+  if(existing.length){
+   const quotes=existing.map(p=>investmentQuote(p,market,now));if(quotes.some(q=>!q))continue;
+   candidate=sellPosition(candidate,market,id,now);stake+=quotes.reduce((sum,q)=>sum+q.value,0);
   }
-  const position={id:target.id,name:target.name,entryRank:target.rank,stake,model:market.model,quoteAt:market.at,boughtAt:now,status:"open"};
-  if(validPosition(merged)&&validPosition(position))next=[...candidate,position];
+  const position={id:target.id,name:target.name,entryRank:target.rank,stake,model:market.model,quoteAt:market.at,boughtAt:now,status:"open",lot:nextLot(candidate,id)};
+  if([...merged.values()].every(validPosition)&&validPosition(position))next=[...candidate,position];
  }
  return next;
 }
@@ -230,7 +269,7 @@ export function portfolioSummary(positions,earnedPoints,market,now=Date.now(),lo
  for(const p of open){principal+=p.stake;const q=investmentQuote(p,market,now);if(q)value+=q.value;else missing++}
  const realized=positions.filter(p=>p.status!=="open").reduce((n,p)=>n+p.proceeds-p.stake,0);
  const debt=loanDebt(loan,now);
- return {cash,open:open.length,principal,value:missing?null:value,total:missing?null:cash+value,net:missing?null:cash+value-debt,debt,missing,realized};
+ return {cash,open:new Set(open.map(p=>p.id)).size,principal,value:missing?null:value,total:missing?null:cash+value,net:missing?null:cash+value-debt,debt,missing,realized};
 }
 
 // PREDICT fictional-chip credit. New loans: fixed 5% charge, 1% of

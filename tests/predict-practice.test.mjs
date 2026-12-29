@@ -17,3 +17,11 @@ test('version guard prevents stale device overwrites, duplicate imports, and mal
  assert.throws(()=>validatePracticeRecord({rev:1,payload:'bad',updatedAt:t}));
  assert.throws(()=>validatePracticeRecord({rev:1,payload:'{}',updatedAt:'invalid'}));
 });
+
+import {buyPosition,readPortfolio,writePortfolio,dayKey} from '../shared/rank-market-core.mjs';
+test('multi-lot account snapshot round trip retains each cost basis',()=>{
+ const s=practiceStorage(),market={at:t,day:dayKey(t),model:4,rows:[{id:"grid",name:"Grid",serverKnown:true,rank:10}]};
+ let p=buyPosition([],market,"grid","20",100,t);p=buyPosition(p,{...market,at:t+1,rows:[{...market.rows[0],rank:8}]},"grid","30",100,t+1);
+ writePortfolio(s,p);const record=nextPracticeRecord(null,0,s.serialize(),t+1);
+ assert.deepEqual(readPortfolio(practiceStorage(validatePracticeRecord(record).payload)),p);
+});

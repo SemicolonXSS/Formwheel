@@ -1,4 +1,4 @@
-import {PRACTICE_PATH,nextPracticeRecord,validatePracticeRecord} from '../shared/predict-practice-sync.mjs';
+import {PRACTICE_PATH,nextPracticeRecord,validatePracticeRecord} from '../shared/predict-practice-sync.mjs?v=2';
 const cfg={apiKey:'AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE',authDomain:'formwheel.firebaseapp.com',databaseURL:'https://formwheel-default-rtdb.firebaseio.com',projectId:'formwheel',appId:'1:431583088241:web:74e0e34ea1e3e1170c55d0'};
 export async function createPracticeClient({onIdentity,onRecord,onError}){
  const [{getApps,initializeApp},{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup},{getDatabase,ref,onValue,get,runTransaction,serverTimestamp}]=await Promise.all([

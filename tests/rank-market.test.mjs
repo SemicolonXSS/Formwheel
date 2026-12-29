@@ -89,7 +89,7 @@ test("deposit debits available chips; sell at current official rank returns appr
  const p=buyPosition([],portfolioFixture(10),rows[0].id,"100",100,now);
  assert.equal(portfolioBalance(p,100),0);assert.equal(portfolioSummary(p,100,portfolioFixture(8),now).total,11000);
  assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[1].id,"3",100,now),/부족/);
- assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[0].id,"3",100,now),/이미/);
+ assert.throws(()=>buyPosition(p,portfolioFixture(10),rows[0].id,"3",100,now),/부족/);
  const gained=sellPosition(p,portfolioFixture(8,now+1),rows[0].id,now+1);
  assert.equal(portfolioBalance(gained,100),11000);
  assert.equal(gained[0].proceeds,11000);
@@ -329,3 +329,36 @@ test("standalone trusted published data matches canonical catalog, descriptions,
 
 
 test("minimum buy 3 chips inclusive, earlier small holdings remain sellable",()=>{const market=portfolioFixture(10);assert.throws(()=>buyPosition([],market,rows[0].id,"2.99",100,now),/최소 매수/);const p=buyPosition([],market,rows[0].id,"3",100,now);assert.equal(p[0].stake,300);const legacy=[{...p[0],stake:1}];assert.equal(sellPosition(legacy,market,rows[0].id,now)[0].status,"sold");assert.equal(chipCents("0.01"),1);});
+
+import {groupPositions,groupQuote} from "../shared/rank-market-core.mjs";
+test("additional buy preserves each basis, age, cash, aggregate sale, and legacy record",()=>{
+ const id=rows[0].id,old=buyPosition([],portfolioFixture(10),id,"30",100,now)[0];delete old.lot;
+ const p=buyPosition([old],portfolioFixture(8,now+1),id,"20",100,now+1);
+ assert.deepEqual(p[0],old);assert.equal(p[1].entryRank,8);assert.equal(portfolioBalance(p,100),5000);
+ const g=groupPositions(p)[0];assert.equal(g.lots.length,2);assert.equal(g.stake,5000);
+ const q=groupQuote(g,portfolioFixture(6,now+2),now+2);assert.equal(q.value,5800);assert.equal(q.profit,800);assert.equal(q.percent,16);
+ assert.equal(portfolioSummary(p,100,portfolioFixture(6,now+2),now+2).open,1);
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};writePortfolio(storage,p);assert.deepEqual(readPortfolio(storage),p);
+ const sold=sellPosition(p,portfolioFixture(6,now+2),id,now+2);assert.deepEqual(sold.map(x=>x.proceeds),[3600,2200]);assert.equal(portfolioBalance(sold,100),10800);
+ writePortfolio(storage,sold);assert.deepEqual(readPortfolio(storage),sold);
+ assert.throws(()=>sellPosition(p,portfolioFixture(6,now),id,now+2),/최신/);
+});
+test("additional top-three chips never inherit the first purchase holding bonus",()=>{
+ const id=rows[0].id;
+ let p=buyPosition([],portfolioFixture(1),id,"20",100,now);
+ p=buyPosition(p,portfolioFixture(1,now+DAY_MS),id,"30",100,now+DAY_MS);
+ assert.equal(groupQuote(groupPositions(p)[0],portfolioFixture(1,now+DAY_MS),now+DAY_MS).value,5300);
+ const again=buyPosition(p,portfolioFixture(1,now+DAY_MS),id,"3",100,now+DAY_MS);
+ assert.equal(new Set(again.map(q=>q.lot)).size,3);
+ assert.equal(groupQuote(groupPositions(again)[0],portfolioFixture(1,now+DAY_MS),now+DAY_MS).value,5600);
+});
+test("all lots retire or merge exactly once, destination independently priced",()=>{
+ let p=buyPosition([],portfolioFixture(10),rows[0].id,"20",100,now);
+ p=buyPosition(p,portfolioFixture(8,now+1),rows[0].id,"10",100,now+1);
+ p=buyPosition(p,portfolioFixture(8,now+1),rows[1].id,"20",100,now+1);
+ p=buyPosition(p,{...portfolioFixture(8,now+2),rows:[{...rows[0],rank:8},{...rows[1],rank:19}]},rows[1].id,"10",100,now+2);
+ const retire={...portfolioFixture(8,now+3),rows:[],lifecycle:{[rows[0].id]:{kind:"retired"},[rows[1].id]:{kind:"retired"}}};
+ const closed=settleLifecycle(p,retire,now+3);assert.equal(closed.filter(x=>x.status==="retired").length,4);assert.equal(portfolioBalance(closed,100),9700);assert.equal(settleLifecycle(closed,retire,now+3),closed);
+ const m={...portfolioFixture(8,now+3),rows:[{...rows[1],rank:18}],lifecycle:{[rows[0].id]:{kind:"merged",targetId:rows[1].id}}};
+ const merged=settleLifecycle(p,m,now+3);assert.equal(groupPositions(merged)[0].stake,6250);assert.equal(portfolioBalance(merged,100),4000);assert.equal(settleLifecycle(merged,m,now+3),merged);
+});

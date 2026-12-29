@@ -34,9 +34,12 @@ const adapter=`export async function createPracticeClient({onIdentity,onRecord,o
   await a.getByRole('button',{name:'매수',exact:true}).click();
   await a.getByText(/매수 완료!/).waitFor();await a.getByText('계정 연동 완료 · 모든 기기에서 같은 연습 기록').waitFor();
   const first=JSON.parse(db.get('alpha').payload);assert.ok(JSON.parse(first['fw:predict:portfolio:v2']).some(p=>p.id==='grid'&&p.status==='open'));
+  await a.getByRole('button',{name:'추가 매수',exact:true}).click();
+  await a.getByText(/매수 완료!/).waitFor();await a.getByText('계정 연동 완료 · 모든 기기에서 같은 연습 기록').waitFor();
+  assert.equal(JSON.parse(JSON.parse(db.get('alpha').payload)['fw:predict:portfolio:v2']).filter(p=>p.id==='grid'&&p.status==='open').length,2);
   await a.getByRole('button',{name:'대출 받기'}).click();await a.getByText('계정 연동 완료 · 모든 기기에서 같은 연습 기록').waitFor();
   const b=await open('alpha');await b.getByText('계정 연동 완료 · 모든 기기에서 같은 연습 기록').waitFor();
-  assert.ok(await b.getByText(/✓ 보유 중/).count()>0);assert.match(await b.locator('.rm-metric').filter({hasText:'남은 빚'}).innerText(),/52.5/);
+  assert.ok(await b.getByText(/✓ 보유 중 · 20 칩/).count()>0);assert.match(await b.locator('.rm-metric').filter({hasText:'남은 빚'}).innerText(),/52.5/);
   await b.reload();await b.getByText('계정 연동 완료 · 모든 기기에서 같은 연습 기록').waitFor();
   assert.ok(await b.getByText(/✓ 보유 중/).count()>0);
   await b.evaluate(()=>window.__switch('beta'));await b.getByRole('button',{name:'이 계정에 기기 기록 연결'}).waitFor();

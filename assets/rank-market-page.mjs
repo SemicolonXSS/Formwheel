@@ -1,6 +1,6 @@
-import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights,settleLifecycle,MIN_BUY_CENTS} from "../shared/rank-market-core.mjs?v=8";
+import {STORAGE_KEY,VISIT_KEY,readVisits,writeVisits,visitCredit,dayLabel,readForecasts,writeForecasts,settleForecasts,summary,PORTFOLIO_KEY,readPortfolio,writePortfolio,buyPosition,sellPosition,portfolioSummary,investmentQuote,rankReturn,LOAN_KEY,MAX_LOAN,LOAN_FEE_PERCENT,emptyLoan,readLoan,writeLoan,borrowChips,repayChips,chipCents,loanFee,loanInterest,loanStatus,accrueLoan,LOAN_TERM_DAYS,marketHighlights,settleLifecycle,MIN_BUY_CENTS,groupPositions,groupQuote} from "../shared/rank-market-core.mjs?v=9";
 
-import {practiceStorage,exportPractice,validatePracticeRecord} from "../shared/predict-practice-sync.mjs?v=1";
+import {practiceStorage,exportPractice,validatePracticeRecord} from "../shared/predict-practice-sync.mjs?v=2";
 
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(className)node.className=className;return node;};
 const button=(label,action,cls)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",action);return b;};
@@ -86,7 +86,7 @@ const css=`
 @media(max-width:680px){#fw-rank-market{width:100%;min-height:100dvh}.rm-body{grid-template-columns:1fr!important}#fw-rank-market .rm-main{padding:10px;gap:10px}#fw-rank-market .rm-head{padding:14px}#fw-rank-market .rm-panel{padding:10px}#fw-rank-market .rm-list{max-height:220px}#fw-rank-market .rm-metric{padding:8px}#fw-rank-market .rm-feature-list{display:grid;grid-template-columns:none;grid-auto-columns:minmax(190px,78%);grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}#fw-rank-market .rm-feature-card{scroll-snap-align:start}}
 `;
 
-export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClient=async callbacks=>(await import("./predict-practice-client.mjs?v=1")).createPracticeClient(callbacks)}){
+export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClient=async callbacks=>(await import("./predict-practice-client.mjs?v=2")).createPracticeClient(callbacks)}){
  if(document.getElementById("fw-rank-market"))return;
  const dialog=el("div");dialog.id="fw-rank-market";dialog.setAttribute("aria-labelledby","fw-rank-market-title");
  const style=el("style",css),head=el("div",null,"rm-head"),heading=el("div"),title=el("h1","PREDICT");
@@ -138,7 +138,7 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
  const message=el("p","","rm-contact");message.setAttribute("aria-live","polite");
  const holdings=el("div",null,"rm-history"),history=el("div",null,"rm-history"),legacy=el("details",null,"rm-parts"),oldHistory=el("div",null,"rm-history");
  legacy.append(el("summary","기존 예측 기록 (이전 버전)"),oldHistory);
- personal.append(el("h3","투자 / 매도"),picked,inputWrap,actions,el("p","예: 10위에서 100칩 투자 → 8위 110칩 · 12위 90칩. 원하는 때 최신 공식 순위로 매도하여 확정합니다.","rm-caption"),message,loanPanel,el("h3","보유 프로젝트"),holdings,el("h3","거래 기록"),history,legacy);
+ personal.append(el("h3","투자 / 매도"),picked,inputWrap,actions,el("p","예: 10위에서 100칩 투자 → 8위 110칩 · 12위 90칩. 추가 매수는 매수 당시 순위와 시간이 따로 기록됩니다. 매도 시 해당 프로젝트의 모든 매수분을 정산합니다.","rm-caption"),message,loanPanel,el("h3","보유 프로젝트"),holdings,el("h3","거래 기록"),history,legacy);
  body.append(board,personal);main.append(accountPanel,featured,notice,topBonus,metrics,info,body);dialog.append(style,head,main);root.append(dialog);
  let saved=[],positions=[],loan=emptyLoan(),visits=null,persistence=true,storageBroken=false,market=null,selected=null;
  let storage=localStorage,accountUid=null,accountRecord=null,accountMode="guest",accountBusy=false,accountClient=null,accountConnecting=false,accountGeneration=0;
@@ -237,8 +237,9 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
      const next=buyPosition(positions,market,id,value,earned(),Date.now(),loan);commit(next);
      message.textContent="매수 완료! "+next.at(-1).name+" · "+chips(next.at(-1).stake);
     }else{
-     const next=sellPosition(positions,market,id),closed=next.find((p,i)=>p!==positions[i]);
-     commit(next);message.textContent=closed.status==="refunded"?"순위 산정 방식 변경으로 투자 칩을 반환했어요.":"매도 완료! "+chips(closed.proceeds)+" (손익 "+change(closed.proceeds-closed.stake)+")";
+     const next=sellPosition(positions,market,id),closed=next.filter((p,i)=>p!==positions[i]);
+     const proceeds=closed.reduce((n,p)=>n+p.proceeds,0),stake=closed.reduce((n,p)=>n+p.stake,0);
+     commit(next);message.textContent=closed.every(p=>p.status==="refunded")?"순위 산정 방식 변경으로 투자 칩을 반환했어요.":"매도 완료! "+chips(proceeds)+" (손익 "+change(proceeds-stake)+")";
     }
    }catch(e){message.textContent=e.message}
    draw();
@@ -278,7 +279,7 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
   else list.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
  }
  function markOwned(container,projectId){
-  const held=positions.find(p=>p.id===projectId&&p.status==="open");
+  const held=groupPositions(positions).find(p=>p.id===projectId);
   if(!held)return false;
   container.append(el("span","✓ 보유 중 · "+chips(held.stake),"rm-owned"));
   return true;
@@ -320,8 +321,8 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
 
  function drawSelected(){
   picked.replaceChildren();
-  const row=(market?.rows||catalog).find(r=>r.id===selected),position=positions.find(p=>p.id===selected&&p.status==="open"),quote=position&&investmentQuote(position,market);
-  buy.disabled=accountLocked()||!row?.serverKnown||!!position||stats().cash<MIN_BUY_CENTS||loanStatus(loan).blocked;amount.disabled=buy.disabled;max.disabled=buy.disabled;
+  const row=(market?.rows||catalog).find(r=>r.id===selected),position=groupPositions(positions).find(p=>p.id===selected),quote=position&&groupQuote(position,market);
+  buy.disabled=accountLocked()||!row?.serverKnown||stats().cash<MIN_BUY_CENTS||loanStatus(loan).blocked;amount.disabled=buy.disabled;max.disabled=buy.disabled;buy.textContent=position?"추가 매수":"매수";
   amount.max=String(stats().cash/100);
   sell.disabled=accountLocked()||!position||!quote;sell.textContent=quote?.refund?"원금 반환":"매도";
   if(!row){picked.append(el("p","왼쪽 또는 위 마켓에서 프로젝트를 선택하세요."));return}
@@ -331,9 +332,10 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
    el("p","전일 대비 "+(row.delta==null?"자료 없음":signed(row.delta)+"점")+" · "+(row.rankDelta==null?"순위 자료 없음":signed(row.rankDelta)+"위"),"rm-delta "+direction(row.rankDelta)),
    el("p",row.activityKnown?"공개 활동 지표 반영":"활동 지표 부족/미수집 · 공개된 기타 점수 항목만 반영","rm-muted"));
   if(position){
-   picked.append(el("p","매수 "+position.entryRank+"위 · 원금 "+chips(position.stake),"rm-caption"));
-   if(quote){picked.append(el("strong",chips(quote.value)+" ("+signed(quote.percent)+"%)",direction(quote.profit)));if(quote.bonusKind)picked.append(el("p",quote.bonusKind==="hold"?"TOP 3 · 24시간 유지 보너스":"TOP 3 · 순위 상승 보너스","rm-caption"));}
+   picked.append(el("p",position.lots.length===1?"매수 "+position.lots[0].entryRank+"위 · 원금 "+chips(position.stake):position.lots.length+"회 매수 · 합계 원금 "+chips(position.stake),"rm-caption"));
+   if(quote){picked.append(el("strong",chips(quote.value)+" ("+signed(quote.percent)+"%)",direction(quote.profit)));if(quote.quotes.some(q=>q.bonusKind))picked.append(el("p",quote.quotes.length===1?(quote.quotes[0].bonusKind==="hold"?"TOP 3 · 24시간 유지 보너스":"TOP 3 · 순위 상승 보너스"):"TOP 3 · 매수별 보너스 적용","rm-caption"));}
    else picked.append(el("p","최신 평가 대기 · 실제 순위를 확인할 수 없어요.","rm-muted"));
+   if(position.lots.length>1){const details=el("details",null,"rm-parts");details.append(el("summary","매수별 원금·수익률 보기"));const ul=el("ul");position.lots.forEach((p,i)=>{const q=quote?.quotes[i];ul.append(el("li",p.entryRank+"위 · "+chips(p.stake)+(q?" → "+chips(q.value)+" ("+signed(q.percent)+"%)":"")));});details.append(ul);picked.append(details);}
   }
   const explanation=el("details",null,"rm-parts");explanation.append(el("summary","점수 구성 보기"));const ul=el("ul");
   ul.append(el("li","기본 점수 100"));for(const p of row.parts||[])ul.append(el("li",p.label+" "+signed(p.points)));explanation.append(ul);picked.append(explanation);
@@ -344,13 +346,13 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
    (s.missing?" · "+s.missing+"개 보유 평가 대기":"")+(storageBroken?" · 기기 저장 불가: 이번 화면에만 기록":accountMode==="ready"?" · Google 계정 저장":" · 이 브라우저에만 저장");
   const available=market?.rows||catalog;if(!available.some(r=>r.id===selected))selected=available.find(r=>r.serverKnown)?.id??available[0]?.id??null;
   drawFeatured();drawBoard();drawSelected();holdings.replaceChildren();history.replaceChildren();oldHistory.replaceChildren();
-  const active=positions.filter(p=>p.status==="open");
+  const active=groupPositions(positions);
   if(!active.length)holdings.append(el("p","아직 보유한 프로젝트가 없어요.","rm-muted"));
   for(const p of active){
-   const q=investmentQuote(p,market),record=el("div",null,"rm-record"),row=el("div",null,"rm-row");
-   record.append(el("strong",p.name),el("span","매수 "+p.entryRank+"위 · 원금 "+chips(p.stake)));
+   const q=groupQuote(p,market),record=el("div",null,"rm-record"),row=el("div",null,"rm-row");
+   record.append(el("strong",p.name),el("span",p.lots.length===1?"매수 "+p.lots[0].entryRank+"위 · 원금 "+chips(p.stake):p.lots.length+"회 매수 · 합계 원금 "+chips(p.stake)));
    const current=el("p",q?(q.refund?"산정 변경 · 원금 반환":chips(q.value)+" · "+signed(q.percent)+"% · "+change(q.profit)):"현재 평가 대기",q?direction(q.profit):"rm-muted");
-   const btn=button(q?.refund?"원금 반환":"매도",()=>void trade("sell",p.id));btn.disabled=accountLocked()||!q;row.append(current,btn);record.append(row);holdings.append(record);
+   const btn=button(q?.refund?"원금 반환":"매도",()=>void trade("sell",p.id));btn.disabled=accountLocked()||!q;const add=button("추가 매수 선택",()=>selectProject(p.id,true));add.disabled=accountLocked()||stats().cash<MIN_BUY_CENTS||loanStatus(loan).blocked||!market?.rows.some(r=>r.id===p.id&&r.serverKnown);row.append(current,add,btn);record.append(row);holdings.append(record);
   }
   const closed=positions.filter(p=>p.status!=="open").sort((a,b)=>b.soldAt-a.soldAt);
   if(!closed.length)history.append(el("p","아직 확정된 거래가 없어요.","rm-muted"));

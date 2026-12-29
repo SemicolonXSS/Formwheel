@@ -1,5 +1,5 @@
 // PRIVATE, client-owned practice only. Never consumed by ranked worker.
-import {STORAGE_KEY,VISIT_KEY,PORTFOLIO_KEY,LOAN_KEY,readForecasts,readVisits,readPortfolio,readLoan,summary,portfolioSummary} from './rank-market-core.mjs';
+import {STORAGE_KEY,VISIT_KEY,PORTFOLIO_KEY,LOAN_KEY,readForecasts,readVisits,readPortfolio,readLoan,summary,portfolioSummary} from './rank-market-core.mjs?v=9';
 export const PRACTICE_PATH='formwheelV2/predictPracticeV1';
 export const PRACTICE_KEYS=[STORAGE_KEY,VISIT_KEY,PORTFOLIO_KEY,LOAN_KEY];
 export const MAX_PRACTICE_PAYLOAD=600000;
