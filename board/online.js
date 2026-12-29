@@ -87,7 +87,7 @@ function readRoom(r){
  if(!r||!member(r)){resetToLocal();say("이 방의 참가자가 아니에요.");return;}
  try{
   const actions=actionsOf(r);
-  if(!bridge.load(r.game,r.size,actions,r.hostUid,r.guestUid)){
+  if(!bridge.load(r.game,r.size,actions,r.hostUid,r.guestUid,r.version)){
    corrupt=true;say("⚠️ 방의 수순에 오류가 있어 새 수를 둘 수 없습니다.");toggleUI();return;
   }
   corrupt=false;latestMoveCount=actions.length;
@@ -136,7 +136,7 @@ async function createRoom(){
    const now=Date.now();
    const result=await runTransaction(roomRef(candidate),old=>{
     if(old!==null)return;
-    return {version:1,game:g.game,size:g.size,hostUid:uid,guestUid:"",status:"waiting",createdAt:now,updatedAt:now};
+    return {version:g.game==="territory"?2:1,game:g.game,size:g.size,hostUid:uid,guestUid:"",status:"waiting",createdAt:now,updatedAt:now};
    },{applyLocally:false});
    if(result.committed)code=candidate;
   }
@@ -190,13 +190,13 @@ const validAction=action=>{
 };
 async function submit(action){
  if(!canMove()||!validAction(action)){say("내 차례가 아니거나 허용되지 않은 행동이에요.");return;}
- const code=roomCode,expected=latestMoveCount,who=uid;
+ const code=roomCode,expected=latestMoveCount,who=uid,territoryV2=room?.game==="territory"&&room.version===2;
  setBusy(true);say("수를 전송하고 있어요…");
  try{
   const target=ref(database,"boardRooms/"+code+"/actions/"+expected);
   const tx=await runTransaction(target,existing=>{
    if(existing!==null||roomCode!==code||uid!==who||!connection||corrupt||latestMoveCount!==expected)return;
-   return {...action,uid:who,sequence:expected};
+   return {...action,uid:who,sequence:expected,...(territoryV2?{ruleVersion:2}:{})};
   },{applyLocally:false});
   if(!tx.committed){
    say("수순이 먼저 바뀌었어요. 최신 판을 확인하고 다시 둬 주세요.");
