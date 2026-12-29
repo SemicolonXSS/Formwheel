@@ -9,7 +9,7 @@ const status=text=>{$("status").textContent=text};
 const safeError=error=>error instanceof Error?error.message:"지도 작업을 완료하지 못했어요.";
 function updateValidationButton(){const b=$("validate");b.disabled=mode!=="edit"||validationRunning||validationTerminal;b.textContent=validationRunning?"AI 탐색 중…":validationTerminal?"탐색 종료":worker?"AI 탐색 이어서":validationAttempt?"다른 방법으로 재시도":"AI 클리어 검증"}
 function cancelValidation(){generation++;if(worker)worker.terminate();worker=null;clearTimeout(timeout);validationRunning=false;validationAttempt=validationVisited=validationBase=validationStrategy=0;validationTerminal=false;updateValidationButton()}
-function proofStatus(){const label=verified?.source==="player"?"직접 플레이 검증 완료 · 실제 120Hz 재생 확인":verified?.source==="ai"?"AI 경로 검증 완료":"AI 또는 직접 플레이로 클리어를 검증할 수 있어요."; $("proofInfo").textContent=label;$("demo").textContent=verified?.source==="player"?"직접 주행 답안 재생":"검증 답안 재생"}
+function proofStatus(){ $("publishClear").hidden=mode==="edit"||!verified||!run?.state.clear; const label=verified?.source==="player"?"직접 플레이 검증 완료 · 실제 120Hz 재생 확인":verified?.source==="ai"?"AI 경로 검증 완료":"AI 또는 직접 플레이로 클리어를 검증할 수 있어요."; $("proofInfo").textContent=label;$("demo").textContent=verified?.source==="player"?"직접 주행 답안 재생":"검증 답안 재생"}
 function sync(){ proofStatus();$("shareUrl").value="";$("shareStatus").textContent="";$("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"/"+MAX_WALLS+" · 초록색 목표에 정차";draw()}
 function commit(next){next=sanitizeParkingMap(next);undo.push(map);if(undo.length>40)undo.shift();map=next;cancelValidation();verified=null;status("지도 변경됨 · AI 또는 직접 플레이로 다시 검증하세요.");sync()}
 function replace(next){try{commit(next)}catch(e){status(safeError(e))}}
@@ -118,9 +118,9 @@ function frame(now){
    release();
    if(run.state.clear&&mode==="play"){
     const replay=run.proof&&!run.proof.overflow?verifyPlayerProof(run.stage,run.vehicle,run.proof.events):null;
-    if(replay){verified={source:"player",events:structuredClone(run.proof.events)};proofStatus();status("✅ 주차 성공 · 직접 플레이 검증 통과! 실제 조작 경로 재생 확인 · 공식 기록 미반영")}
+    if(replay){verified={source:"player",events:structuredClone(run.proof.events)};proofStatus();status("✅ 주차 성공 · 직접 플레이 검증 통과! 실제 조작 경로 재생 확인 · 바로 공개 갤러리에 제출할 수 있어요. 공식 랭킹 미반영")}
     else status("✅ 주차 성공 · 검증용 경로를 저장하지 못했어요. 더 짧은 직접 주행으로 재검증해 주세요. 공식 기록 미반영");
-   }else status(run.state.clear?"✅ 주차 성공 · 공식 기록 미반영":"충돌 · 주행 재시작을 눌러 다시 도전하세요.");
+   }else {proofStatus();status(run.state.clear?"✅ 주차 성공 · 공식 기록 미반영":"충돌 · 주행 재시작을 눌러 다시 도전하세요.")}
    break
   }
  }
@@ -142,10 +142,10 @@ $("shareMap").onclick=async()=>{
   try{await navigator.clipboard.writeText(url);$("shareStatus").textContent="공유 링크를 복사했어요!"}catch{$("shareStatus").textContent="링크가 준비됐어요. 위 주소를 복사해서 친구에게 보내세요."}
  }catch(e){$("shareStatus").textContent=safeError(e)}
 };
-$("publishMap").onclick=e=>{
+$("publishMap").onclick=$("publishClear").onclick=e=>{
  e.preventDefault();
  try{if(!verified)throw Error("공개 갤러리 제출 전 AI 또는 직접 플레이 클리어 검증을 통과해 주세요.");const token=encodeParkingMap(map);const url=new URL("./workshop/gallery.html",location.href);url.searchParams.set("category","Parking");url.hash="parking="+token;location.assign(url.href)}
- catch(err){$("shareStatus").textContent=safeError(err)}
+ catch(err){if(mode==="edit")$("shareStatus").textContent=safeError(err);else status(safeError(err))}
 };
 $("openMap").onclick=()=>{
  try{commit(parseParkingMapLink($("openMapUrl").value.trim()));start("play")}
