@@ -239,6 +239,7 @@ function render(){
  undoBtn.disabled=history.length===0||!!online()?.isOnline();
  passBtn.disabled=game!=="go"||state.done||!!onlineBlocked();
  claimBtn.hidden=true;
+ $("opening-panel").hidden=game!=="chess";
  $("dots16-controls").hidden=game!=="dots16";
  boardEl.className=game==="go"?"go-board":game==="omok"?"omok-board":"";
  const chessCoordinates=game==="chess";
@@ -830,7 +831,112 @@ function renderChess(){
   btn.disabled=isDone||!!onlineBlocked();btn.addEventListener("click",()=>clickChess(i));frag.append(btn);
  }
  boardEl.append(frag);
+ renderChessOpening(st);
 }
+/* CHESS OPENING ANALYSIS BEGIN */
+function openingKey(s){
+ const rows=[];for(let r=0;r<8;r++)rows.push(s.b.slice(r*16,r*16+8).join("").replace(/\.+/g,m=>String(m.length)));
+ const ep=s.ep>=0&&chessLegal(s).some(m=>m[3]==="ep")?square(s.ep):"-";
+ return rows.join("/")+" "+(s.t===1?"w":"b")+" "+s.c+" "+ep;
+}
+function openingUci(before,after){
+ if(!after.last||!before.b)return null;
+ const [from,to]=after.last,p=before.b[from],v=after.b[to];
+ // A draw claim may create a history snapshot without a move.
+ if(after.t===before.t||!p||p===".")return null;
+ return square(from)+square(to)+(p.toLowerCase()==="p"&&v.toLowerCase()!=="p"?v.toLowerCase():"");
+}
+function openingIndex(rows){
+ const positions=new Map(),entries=rows.map(([eco,name,key,uci,san])=>({eco,name,key,uci:uci.split(" "),san:san.split(" ")}));
+ for(const e of entries){if(!positions.has(e.key))positions.set(e.key,[]);positions.get(e.key).push(e);}
+ return {entries,positions};
+}
+function openingAnalysis(index,snapshots){
+ let moves=[],last=null,current=null;
+ for(let i=1;i<snapshots.length;i++){
+  const before=snapshots[i-1],s=snapshots[i],uci=openingUci(before,s);if(!uci)continue;
+  moves.push(uci);
+  if(moves.length>48){current=null;continue;}
+  const hits=index.positions.get(openingKey(s))||[];
+  const exact=hits.find(h=>h.uci.length===moves.length&&h.uci.every((v,j)=>v===moves[j]));
+  const best=exact||hits.slice().sort((a,b)=>a.uci.length-b.uci.length||a.eco.localeCompare(b.eco)||a.name.localeCompare(b.name))[0];
+  current=best?{entry:best,ply:moves.length,transposed:!exact}:null;
+  if(current)last=current;
+ }
+ const currentState=snapshots.at(-1),prefixes=[moves];
+ if(current?.transposed)prefixes.push(current.entry.uci);
+ const next=new Map();
+ if(moves.length<=48){
+  const legal=new Set(chessLegal(currentState).map(m=>square(m[0])+square(m[1])+m[2]));
+  for(const e of index.entries)for(const prefix of prefixes){
+   if(e.uci.length<=prefix.length||!prefix.every((v,j)=>v===e.uci[j]))continue;
+   const move=e.uci[prefix.length];if(!legal.has(move))continue;
+   const candidate={uci:move,san:e.san[prefix.length],name:e.name,eco:e.eco,depth:e.uci.length-prefix.length};
+   const prior=next.get(move);if(!prior||candidate.depth<prior.depth)next.set(move,candidate);
+  }
+ }
+ const firstOrder=["e2e4","d2d4","g1f3","c2c4"];const priority=m=>moves.length?0:(firstOrder.includes(m.uci)?firstOrder.indexOf(m.uci):4);
+ return {moves,last,current,next:[...next.values()].sort((a,b)=>priority(a)-priority(b)||a.depth-b.depth||a.san.localeCompare(b.san)).slice(0,8)};
+}
+const openingNames=[
+ ["Italian Game","이탈리안 게임","f7 약점과 중앙을 압박하고 킹사이드 캐슬링을 준비합니다."],
+ ["Ruy Lopez","루이 로페츠 (스페인 게임)","c6 나이트를 압박해 e5 폰을 간접적으로 겨냥합니다. 중앙과 기물 전개가 중요합니다."],
+ ["Sicilian Defense","시실리안 디펜스","흑이 c폰으로 비대칭 중앙 싸움을 만듭니다. 백은 전개와 중앙, 흑은 퀸사이드 반격을 노립니다."],
+ ["French Defense","프렌치 디펜스","흑은 e6·d5로 중앙을 공격합니다. c5 돌파와 밝은색 비숍의 전개를 살펴보세요."],
+ ["Caro-Kann Defense","카로칸 디펜스","흑이 c6·d5로 중앙을 견고하게 받치고 비숍 전개를 준비합니다."],
+ ["Queen's Gambit","퀸스 갬빗","백이 c4로 d5 중앙 폰에 도전합니다. 중앙 통제와 기물 전개가 핵심입니다."],
+ ["King's Indian Defense","킹스 인디언 디펜스","흑은 피앙케토와 캐슬링 후 중앙을 압박하며 반격을 준비합니다."],
+ ["English Opening","잉글리시 오프닝","백의 c4로 d5를 견제하며 유연한 기물 전개를 노립니다."],
+ ["Scandinavian Defense","스칸디나비안 디펜스","흑이 d5로 e4에 즉시 도전합니다. 퀸 전개로 생기는 템포를 주의하세요."],
+ ["Vienna Game","비엔나 게임","백이 Nc3로 중앙을 지키고 f4 전개를 유연하게 준비할 수 있습니다."],
+ ["London System","런던 시스템","백이 Bf4·e3 등으로 안정적인 전개와 중앙 통제를 노립니다."],
+ ["Scotch Game","스카치 게임","백이 d4로 중앙을 빠르게 열어 기물 활동을 노립니다."],
+ ["Petrov's Defense","페트로프 디펜스","흑이 Nf6로 e4 폰을 즉시 공격하며 중앙을 대칭적으로 다룹니다."],
+ ["Four Knights Game","포 나이츠 게임","양쪽 나이트가 중앙으로 전개되는 균형 잡힌 오프닝입니다."],
+ ["Pirc Defense","피르츠 디펜스","흑은 중앙을 직접 점령하기보다 기물로 백의 중앙을 견제합니다."],
+ ["King's Gambit","킹스 갬빗","백이 f폰을 제시해 중앙과 공격 기회를 만들지만 킹 안전에 주의해야 합니다."],
+ ["Czech Defense","체코 디펜스","중앙의 유연성과 기물 전개를 살펴보세요."]];
+function openingLabel(name){
+ const family=openingNames.find(([english])=>name.startsWith(english));
+ return family?{name:family[1]+" · "+name,tip:family[2]}:{name,tip:"중앙 장악, 기물 전개, 킹 안전을 확인하세요. 변화수는 실제 승률이나 엔진 평가가 아니라 이름이 붙은 오프닝 수순입니다."};
+}
+/* CHESS OPENING ANALYSIS END */
+const openingPanel=$("opening-panel");
+let chessOpeningIndex=null,openingLoading=false,openingFailed=false;
+async function loadChessOpenings(){
+ if(chessOpeningIndex||openingLoading)return;
+ openingLoading=true;openingFailed=false;renderOpeningStatus();
+ try{
+  const files=await fetch("./openings-manifest.json?v=20261230",{cache:"force-cache"}).then(r=>{if(!r.ok)throw Error("manifest");return r.json()});
+  if(!Array.isArray(files.files)||!files.files.every(f=>/^opening-[a-e][1-9]\.json$/.test(f.file)))throw Error("manifest");
+  const batches=await Promise.all(files.files.map(async f=>{const r=await fetch("./"+f.file+"?v=20261230",{cache:"force-cache"});if(!r.ok)throw Error("opening data");const x=await r.json();if(!Array.isArray(x)||x.length!==f.count)throw Error("opening count");return x;}));
+  chessOpeningIndex=openingIndex(batches.flat());
+ }catch{openingFailed=true;}finally{openingLoading=false;renderOpeningStatus();}
+}
+function renderOpeningStatus(){if(game==="chess"&&state?.b&&openingPanel.open)renderChessOpening(chessStatus());}
+openingPanel.addEventListener("toggle",()=>{if(openingPanel.open&&game==="chess"){void loadChessOpenings();renderOpeningStatus();}});
+function renderChessOpening(st){
+ if(!openingPanel.open)return;
+ const status=$("opening-status"),moves=$("opening-moves"),next=$("opening-next"),name=$("opening-name"),tip=$("opening-tip");
+ name.textContent="";moves.textContent="";next.replaceChildren();tip.textContent="";
+ $("opening-retry").hidden=!openingFailed;
+ if(!chessOpeningIndex){if(!openingLoading&&!openingFailed){void loadChessOpenings();}status.textContent=openingFailed?"오프닝 자료를 불러오지 못했습니다. 다시 시도하세요.":openingLoading?"오프닝 자료 불러오는 중…":"분석을 시작하려면 패널을 다시 열어 주세요.";return;}
+ const result=openingAnalysis(chessOpeningIndex,[...history,state]);
+ const duringOnline=!!online()?.isOnline()&&!st.done&&!state.draw;
+ status.textContent=chessOpeningIndex.entries.length.toLocaleString("ko-KR")+"개 오프닝 수순 · "+result.moves.length+"반수";
+ if(result.last){
+  const {entry,ply,transposed}=result.last,info=openingLabel(entry.name);
+  name.textContent=entry.eco+" · "+info.name;
+  status.textContent+=(result.current?" · 현재 위치 일치":" · 마지막 일치 "+ply+"반수")+(transposed?" · 수순 전환":"");
+  if(!duringOnline)tip.textContent=info.tip;
+ }else{name.textContent=result.moves.length?"등록된 오프닝 없음":"시작 위치 · 첫 수를 두세요.";}
+ moves.textContent=result.moves.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+". ":"")+m).join(" ");
+ if(duringOnline){tip.textContent="온라인 대국 중에는 오프닝 이름만 표시합니다. 변화수와 전략은 대국 종료 후 확인할 수 있어요.";return;}
+ if(st.done||state.draw){next.append(node("li","","대국 종료 · 마지막으로 확인된 오프닝을 복기할 수 있습니다."));return;}
+ if(!result.next.length){next.append(node("li","","현재 위치와 이어지는 등록 변화수가 없습니다."));return;}
+ for(const c of result.next)next.append(node("li","",c.san+" ("+c.uci+") · "+c.eco+" "+c.name));
+}
+$("opening-retry").onclick=()=>void loadChessOpenings();
 boardEl.addEventListener("keydown",e=>{
  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1};
  if(!Object.hasOwn(delta,e.key)||e.altKey||e.ctrlKey||e.metaKey)return;

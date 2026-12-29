@@ -1,0 +1,5 @@
+# Board opening catalog
+
+Opening names and move sequences: [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), revision `468fab651fdf9d85683f1536b60a90c069b45c32`, CC0 public-domain dedication. The generated catalog includes all 3,865 source rows. No network request containing the player's moves is sent to Lichess or any other service.
+
+Run `node scripts/build-board-openings.cjs /path/to/chess-openings <revision>` to regenerate the 12 chunk files and manifest. The generator parses every PGN through Board's existing legal chess engine. The position key uses piece placement, turn, castling rights, and legally capturable en passant. JSON entries are ECO, opening name, canonical position key, UCI sequence, and SAN sequence. Only the user's latest recognized position is labeled; known legal continuation moves are catalog examples, not an engine evaluation or win-rate data. Suggestions and explanatory tips are hidden during ongoing online games, while opening identification remains available. Data is loaded only when the opening panel is expanded.

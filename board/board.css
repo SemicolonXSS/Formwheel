@@ -146,3 +146,11 @@ body:not([data-fw-global-theme]) #board button:focus-visible{outline:3px solid #
 #tactical-board .used{opacity:.45}
 .tactical-controls{justify-content:center;flex-wrap:wrap;gap:.4rem}
 #tactical-feedback{min-height:2rem;font-weight:600;overflow-wrap:anywhere}
+
+/* Lazy, local chess opening recognition and book continuations. */
+.opening-panel{margin-top:12px;padding:12px;border:1px solid #dec8a5;border-radius:14px;background:#fffaf0;color:#503923}
+.opening-panel summary{cursor:pointer;font-weight:850;min-height:36px;display:list-item}
+.opening-panel h3,.opening-panel h4{margin:9px 0;overflow-wrap:anywhere}
+.opening-panel h4 small{font-weight:400}.opening-panel ul{padding-left:21px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.opening-moves{font-family:ui-monospace,monospace;font-size:12px;line-height:1.5;overflow-wrap:anywhere;max-height:90px;overflow:auto}
+.opening-panel .note{font-size:12px;line-height:1.5}
