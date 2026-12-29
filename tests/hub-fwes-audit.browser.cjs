@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
   const rows=await page.locator('#cards>.card').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
-  assert.equal(rows.length,75);
+  assert.equal(rows.length,71);
   for(const e of evidence){
    const row=rows.find(r=>r.name===e.name);
    assert.ok(row,e.name);
