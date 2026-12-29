@@ -25,11 +25,27 @@ export function advanceLoop(progress,previous,next){
  if(crossing<gate.min||crossing>gate.max)return progress;
  return {nextGate:(progress.nextGate+1)%LOOP_GATES.length,laps:progress.laps+(progress.nextGate===LOOP_GATES.length-1?1:0)};
 }
-export function createRun(mode,vehicle){const stage=createFreeStage(mode,vehicle);return {mode,stage,vehicle,state:initialState(stage),progress:{nextGate:0,laps:0},parks:0,parkingHold:0,parkedBox:-1,activeBox:-1}}
+export const TRACK_SETTINGS_KEY="fw:parking:track-settings:v1";
+export function normalizeTrackSettings(value){return {restartOnCollision:value?.restartOnCollision!==false,noStop:value?.noStop===true}}
+export function readTrackSettings(storage){try{return normalizeTrackSettings(JSON.parse(storage?.getItem(TRACK_SETTINGS_KEY)||"null"))}catch{return normalizeTrackSettings(null)}}
+export function saveTrackSettings(storage,value){const settings=normalizeTrackSettings(value);try{storage?.setItem(TRACK_SETTINGS_KEY,JSON.stringify(settings))}catch{}return settings}
+export function createRun(mode,vehicle,settings){const stage=createFreeStage(mode,vehicle);return {mode,stage,vehicle,state:initialState(stage),progress:{nextGate:0,laps:0},parks:0,parkingHold:0,parkedBox:-1,activeBox:-1,trackSettings:normalizeTrackSettings(settings),moving:false,failed:false}}
 export function advanceFreeRun(run,input,dt){
- const old=run.state,next=step(old,run.stage,run.vehicle,input,dt);
+ if(run.mode==="track"&&run.failed)return;
+ const old=run.state;
+ // An instantaneous direction change also comes to a stop; do not let it bypass the challenge.
+ if(run.mode==="track"&&run.trackSettings.noStop&&run.moving&&Math.abs(old.speed)<=.01){run.failed=true;return "stopped"}
+ const next=step(old,run.stage,run.vehicle,input,dt);
  run.state=next;
- if(run.mode==="track"){run.progress=advanceLoop(run.progress,old,next);return;}
+ if(run.mode==="track"){
+  if(next.hits>old.hits&&run.trackSettings.restartOnCollision){
+   Object.assign(run,createRun("track",run.vehicle,run.trackSettings));return "collision";
+  }
+  // The initial stationary vehicle is exempt; arm only after real movement.
+  if(Math.abs(next.speed)>.01&&Math.hypot(next.x-old.x,next.y-old.y)>.001)run.moving=true;
+  if(run.trackSettings.noStop&&run.moving&&Math.abs(next.speed)<=.01){run.failed=true;return "stopped"}
+  run.progress=advanceLoop(run.progress,old,next);return;
+ }
  const i=!input.gas?run.stage.boxes.findIndex(target=>parked(next,{target},next.speed)):-1;
  if(i!==run.activeBox){run.activeBox=i;run.parkingHold=0;}
  if(i===-1){run.parkedBox=-1;return;}

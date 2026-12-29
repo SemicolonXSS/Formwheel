@@ -39,3 +39,37 @@ test("loop does not award out-of-order, wrong-direction or off-track crossings",
  s=advanceLoop(s,{x:399,y:80},{x:401,y:80});
  assert.deepEqual(s,{nextGate:0,laps:1});
 });
+
+test("track collision restarts the same vehicle and resets lap progress by default",()=>{
+ const car=VEHICLES[0],run=createRun("track",car);
+ run.progress={nextGate:2,laps:7};
+ let event;
+ for(let i=0;i<120*12&&!event;i++)event=advanceFreeRun(run,{gear:1,gas:true,brake:false,steer:0},1/120);
+ assert.equal(event,"collision");assert.equal(run.vehicle,car);assert.deepEqual(run.progress,{nextGate:0,laps:0});assert.equal(run.state.x,run.stage.start.x);assert.equal(run.state.elapsed,0);assert.equal(run.state.hits,0);
+});
+test("track collision setting can preserve free drive, no-stop fails only after movement",()=>{
+ const car=VEHICLES[0],free=createRun("track",car,{restartOnCollision:false,noStop:false});
+ free.progress.laps=5;
+ for(let i=0;i<120*12&&!free.state.hits;i++)advanceFreeRun(free,{gear:1,gas:true,brake:false,steer:0},1/120);
+ assert.equal(free.state.hits,1);assert.equal(free.progress.laps,5);assert.equal(free.failed,false);
+ const run=createRun("track",car,{noStop:true});
+ const tick=(input)=>advanceFreeRun(run,{gear:1,gas:false,brake:false,steer:0,...input},1/120);
+ for(let i=0;i<120;i++)assert.equal(tick({}),undefined);
+ assert.equal(run.failed,false);assert.equal(run.moving,false);
+ for(let i=0;i<60;i++)tick({gas:true});
+ assert.ok(run.moving&&run.state.speed>0);
+ let event;for(let i=0;i<120&&!event;i++)event=tick({brake:true});
+ assert.equal(event,"stopped");assert.equal(run.failed,true);const elapsed=run.state.elapsed;
+ tick({gas:true});assert.equal(run.state.elapsed,elapsed);
+});
+test("track options survive reload, blocked and malformed storage falls back safely",async()=>{
+ const {readTrackSettings,saveTrackSettings,TRACK_SETTINGS_KEY}=await import("../assets/parking-free.mjs");
+ const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ assert.deepEqual(readTrackSettings(store),{restartOnCollision:true,noStop:false});
+ saveTrackSettings(store,{restartOnCollision:false,noStop:true});
+ assert.deepEqual(readTrackSettings(store),{restartOnCollision:false,noStop:true});
+ m.set(TRACK_SETTINGS_KEY,"not json");assert.deepEqual(readTrackSettings(store),{restartOnCollision:true,noStop:false});
+ const blocked={getItem(){throw Error("blocked")},setItem(){throw Error("blocked")}};
+ assert.deepEqual(readTrackSettings(blocked),{restartOnCollision:true,noStop:false});
+ assert.deepEqual(saveTrackSettings(blocked,{noStop:true}),{restartOnCollision:true,noStop:true});
+});
