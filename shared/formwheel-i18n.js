@@ -224,7 +224,7 @@ Object.assign(lex, {
   "일정과 기념일을 달력에 기록하고 공유 코드로 전달하며 폼휠 이벤트를 확인하세요.": "Record dates and anniversaries in a calendar, share them by code and browse Formwheel events.",
   "초·중·고 수학·과학·코딩·보안을 학습하고 Atom의 118개 원소 학습실을 탐색하세요.": "Study school-level math, science, coding and security, and explore Atom's 118-element lab.",
   "축구와 농구에서 슛·킥·점프를 조작해 CPU 또는 같은 기기의 친구와 대결하세요.": "Shoot, kick and jump in soccer and basketball against a CPU or a friend on the same device.",
-  "체스·바둑·오목·오델로 등 8종을 로컬 대전 또는 AI 봇으로 즐기세요. 기존 4종은 온라인 방도 지원합니다.": "Play eight board games including chess, Go, Gomoku and Othello locally or against AI. The original four also support online rooms.",
+  "체스·바둑·오목·오델로 등 8종을 로컬 대전 또는 AI 봇으로 즐기세요. 8종 모두 온라인 방도 지원합니다.": "Play eight board games including chess, Go, Gomoku and Othello locally or against AI. All eight also support online rooms.",
   "친구와 같은 답을 고르는 6라운드 텔레파시 파티 게임. 한 기기 또는 온라인 방 코드로 참여하세요.": "Choose matching answers with friends in a six-round telepathy party game, locally or via an online room code.",
   "문장과 그림을 번갈아 전달하고 완성된 앨범을 확인하는 낙서 릴레이. 2~8인 방 코드를 지원합니다.": "Pass drawings and sentences in a relay and reveal the finished album. Supports room codes for two to eight players.",
   "친구와 공동 캔버스에 그림을 그리는 협업 도구입니다. 방 코드·초대 링크 및 그림 저장을 제공합니다.": "Draw together on a shared canvas using room codes and invite links, with saving support.",

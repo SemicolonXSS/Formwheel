@@ -1,0 +1,69 @@
+{
+  "boardRooms": {
+    ".read": false,
+    ".write": false,
+    "$code": {
+      ".read": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
+      ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/) && ((!newData.exists() && data.child('status').val() === 'waiting' && data.child('hostUid').val() === auth.uid) || (newData.exists() && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('guestUid').val() === '' && newData.child('status').val() === 'waiting' && !newData.child('actions').hasChildren() && newData.child('createdAt').val() >= now - 300000 && newData.child('createdAt').val() <= now + 300000) || (data.exists() && newData.child('version').val() === data.child('version').val() && newData.child('game').val() === data.child('game').val() && newData.child('size').val() === data.child('size').val() && newData.child('hostUid').val() === data.child('hostUid').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() >= data.child('updatedAt').val() && data.child('status').val() === 'waiting' && data.child('guestUid').val() === '' && auth.uid !== data.child('hostUid').val() && newData.child('guestUid').val() === auth.uid && newData.child('status').val() === 'playing' && !data.child('actions').hasChildren() && !newData.child('actions').hasChildren()))))",
+      ".validate": "newData.hasChildren(['version','game','size','hostUid','guestUid','status','createdAt','updatedAt']) && newData.child('version').val() === 1 && (newData.child('game').val() === 'chess' || newData.child('game').val() === 'go' || newData.child('game').val() === 'omok' || newData.child('game').val() === 'othello' || newData.child('game').val() === 'checkers' || newData.child('game').val() === 'ttt' || newData.child('game').val() === 'connect4' || newData.child('game').val() === 'territory') && ((newData.child('game').val() === 'go' && (newData.child('size').val() === 9 || newData.child('size').val() === 13 || newData.child('size').val() === 19)) || ((newData.child('game').val() === 'chess' || newData.child('game').val() === 'othello' || newData.child('game').val() === 'checkers') && newData.child('size').val() === 8) || (newData.child('game').val() === 'ttt' && newData.child('size').val() === 3) || (newData.child('game').val() === 'connect4' && newData.child('size').val() === 7) || (newData.child('game').val() === 'territory' && newData.child('size').val() === 5) || (newData.child('game').val() === 'omok' && newData.child('size').val() === 15)) && newData.child('hostUid').isString() && newData.child('guestUid').isString() && (newData.child('status').val() === 'waiting' || newData.child('status').val() === 'playing')",
+      "version": {
+        ".validate": "newData.val() === 1"
+      },
+      "game": {
+        ".validate": "newData.isString()"
+      },
+      "size": {
+        ".validate": "newData.isNumber()"
+      },
+      "hostUid": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+      },
+      "guestUid": {
+        ".validate": "newData.isString() && newData.val().length <= 128"
+      },
+      "status": {
+        ".validate": "newData.val() === 'waiting' || newData.val() === 'playing'"
+      },
+      "createdAt": {
+        ".validate": "newData.isNumber() && newData.val() > 0"
+      },
+      "updatedAt": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 300000"
+      },
+      "actions": {
+        ".validate": "newData.hasChildren()",
+        "$index": {
+          ".validate": "(data.exists() && newData.exists() && newData.child('uid').val() === data.child('uid').val() && newData.child('kind').val() === data.child('kind').val() && newData.child('index').val() === data.child('index').val() && newData.child('from').val() === data.child('from').val() && newData.child('to').val() === data.child('to').val() && newData.child('promotion').val() === data.child('promotion').val()) || (!data.exists() && newData.exists() && $index.matches(/^(0|[1-9][0-9]{0,2}|1[01][0-9]{2})$/) && newData.hasChildren(['uid','kind']) && newData.child('uid').val() === auth.uid && ( (newData.child('kind').val() === 'place' && newData.child('index').isNumber() && newData.child('index').val() >= 0 && newData.child('index').val() <= 360) || (newData.child('kind').val() === 'chess' && newData.child('from').isNumber() && newData.child('from').val() >= 0 && newData.child('from').val() <= 127 && newData.child('to').isNumber() && newData.child('to').val() >= 0 && newData.child('to').val() <= 127 && (newData.child('promotion').val() === '' || newData.child('promotion').val() === 'q' || newData.child('promotion').val() === 'r' || newData.child('promotion').val() === 'b' || newData.child('promotion').val() === 'n')) || (newData.child('kind').val() === 'checkers' && newData.child('from').isNumber() && newData.child('to').isNumber() && newData.child('from').val() % 1 === 0 && newData.child('to').val() % 1 === 0 && newData.child('from').val() >= 0 && newData.child('from').val() < 64 && newData.child('to').val() >= 0 && newData.child('to').val() < 64 && (((newData.child('from').val() - newData.child('from').val() % 8) / 8 + newData.child('from').val() % 8) % 2 === 1) && (((newData.child('to').val() - newData.child('to').val() % 8) / 8 + newData.child('to').val() % 8) % 2 === 1) && ((((newData.child('to').val() % 8 - newData.child('from').val() % 8) === 1 || (newData.child('to').val() % 8 - newData.child('from').val() % 8) === -1) && ((newData.child('to').val() - newData.child('from').val()) === 7 || (newData.child('to').val() - newData.child('from').val()) === -7 || (newData.child('to').val() - newData.child('from').val()) === 9 || (newData.child('to').val() - newData.child('from').val()) === -9)) || (((newData.child('to').val() % 8 - newData.child('from').val() % 8) === 2 || (newData.child('to').val() % 8 - newData.child('from').val() % 8) === -2) && ((newData.child('to').val() - newData.child('from').val()) === 14 || (newData.child('to').val() - newData.child('from').val()) === -14 || (newData.child('to').val() - newData.child('from').val()) === 18 || (newData.child('to').val() - newData.child('from').val()) === -18))) && !newData.child('index').exists() && !newData.child('promotion').exists()) || (newData.child('kind').val() === 'ttt' && newData.child('index').isNumber() && newData.child('index').val() % 1 === 0 && newData.child('index').val() >= 0 && newData.child('index').val() < 9 && !newData.child('from').exists() && !newData.child('to').exists() && !newData.child('promotion').exists()) || (newData.child('kind').val() === 'connect4' && newData.child('index').isNumber() && newData.child('index').val() % 1 === 0 && newData.child('index').val() >= 0 && newData.child('index').val() < 7 && !newData.child('from').exists() && !newData.child('to').exists() && !newData.child('promotion').exists()) || (newData.child('kind').val() === 'territory' && newData.child('index').isNumber() && newData.child('index').val() % 1 === 0 && newData.child('index').val() >= 0 && newData.child('index').val() < 25 && !newData.child('from').exists() && !newData.child('to').exists() && !newData.child('promotion').exists()) || newData.child('kind').val() === 'pass' || newData.child('kind').val() === 'claim'))",
+          "uid": {
+            ".validate": "newData.isString()"
+          },
+          "kind": {
+            ".validate": "newData.isString()"
+          },
+          "index": {
+            ".validate": "newData.isNumber()"
+          },
+          "from": {
+            ".validate": "newData.isNumber()"
+          },
+          "to": {
+            ".validate": "newData.isNumber()"
+          },
+          "promotion": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          },
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/) && $index.matches(/^(0|[1-9][0-9]{0,2}|1[01][0-9]{2})$/) && !data.exists() && newData.exists() && root.child('boardRooms/'+$code+'/status').val() === 'playing' && (auth.uid === root.child('boardRooms/'+$code+'/hostUid').val() || auth.uid === root.child('boardRooms/'+$code+'/guestUid').val()) && newData.child('uid').val() === auth.uid && newData.child('sequence').isNumber() && (newData.child('sequence').val() + '') === $index && ($index === '0' || data.parent().child((newData.child('sequence').val() - 1) + '').exists()) && (((root.child('boardRooms/'+$code+'/game').val() === 'checkers' || root.child('boardRooms/'+$code+'/game').val() === 'ttt' || root.child('boardRooms/'+$code+'/game').val() === 'connect4' || root.child('boardRooms/'+$code+'/game').val() === 'territory') && newData.child('kind').val() === root.child('boardRooms/'+$code+'/game').val()) || (!(root.child('boardRooms/'+$code+'/game').val() === 'checkers' || root.child('boardRooms/'+$code+'/game').val() === 'ttt' || root.child('boardRooms/'+$code+'/game').val() === 'connect4' || root.child('boardRooms/'+$code+'/game').val() === 'territory') && !(newData.child('kind').val() === 'checkers' || newData.child('kind').val() === 'ttt' || newData.child('kind').val() === 'connect4' || newData.child('kind').val() === 'territory')))",
+          "sequence": {
+            ".validate": "newData.isNumber() && (newData.val() + '') === $index"
+          }
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    }
+  }
+}

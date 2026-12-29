@@ -419,7 +419,7 @@ function renderOthello(){
 function c4Target(b,c){if(!Number.isInteger(c)||c<0||c>=7)return -1;for(let r=5;r>=0;r--)if(b[r*7+c]===0)return r*7+c;return -1;}
 function c4Legal(b){return Array.from({length:7},(_,i)=>i).filter(c=>c4Target(b,c)>=0);}
 function c4Win(b,i,who){const r=Math.floor(i/7),c=i%7;for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){let n=1;for(const sign of [-1,1]){let rr=r+dr*sign,cc=c+dc*sign;while(rr>=0&&rr<6&&cc>=0&&cc<7&&b[rr*7+cc]===who){n++;rr+=dr*sign;cc+=dc*sign;}}if(n>=4)return true;}return false;}
-function c4Move(c){if(botBlocked()||state.done)return;const i=c4Target(state.board,c);if(i<0)return;save();const t=state.t;state.board[i]=t;state.last=i;if(c4Win(state.board,i,t)){state.done=true;state.winner=t;}else if(state.board.every(Boolean))state.done=true;else state.t=-t;render();}
+function c4Move(c){if(onlineBlocked()||state.done)return;const i=c4Target(state.board,c);if(i<0)return;if(requestOnline({kind:"connect4",index:c}))return;save();const t=state.t;state.board[i]=t;state.last=i;if(c4Win(state.board,i,t)){state.done=true;state.winner=t;}else if(state.board.every(Boolean))state.done=true;else state.t=-t;render();}
 function renderConnect4(){
  const b=state.board;turnText.textContent=state.done?(state.winner?(state.winner===1?"빨강":"노랑")+" 승리!":"무승부"):(state.t===1?"빨강":"노랑")+" 차례";
  pushScore(["빨강 "+b.filter(x=>x===1).length,"노랑 "+b.filter(x=>x===-1).length,"4개 연결 승리"]);tip.textContent="원하는 열을 눌러 말을 떨어뜨리세요.";
@@ -428,14 +428,14 @@ function renderConnect4(){
 }
 function territoryNeighbors(i){const r=Math.floor(i/5),c=i%5,out=[];for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const rr=r+dr,cc=c+dc;if(inBounds(rr,cc,5))out.push(rr*5+cc);}return out;}
 function territoryLegal(b,who){const out=[];for(let i=0;i<25;i++)if(!b[i]&&territoryNeighbors(i).some(q=>b[q]===who))out.push(i);return out;}
-function territoryMove(i){if(state.done||botBlocked()||!territoryLegal(state.board,state.t).includes(i))return;save();state.board[i]=state.t;state.last=i;state.t=-state.t;const a=territoryLegal(state.board,1),b=territoryLegal(state.board,-1);if(!a.length&&!b.length){state.done=true;const p=state.board.filter(v=>v===1).length,q=state.board.filter(v=>v===-1).length;state.winner=p===q?0:p>q?1:-1;}else if(!territoryLegal(state.board,state.t).length){state.t=-state.t;notice="상대가 둘 곳이 없어 차례를 넘겼어요.";}render();}
+function territoryMove(i){if(state.done||onlineBlocked()||!territoryLegal(state.board,state.t).includes(i))return;if(requestOnline({kind:"territory",index:i}))return;save();state.board[i]=state.t;state.last=i;state.t=-state.t;const a=territoryLegal(state.board,1),b=territoryLegal(state.board,-1);if(!a.length&&!b.length){state.done=true;const p=state.board.filter(v=>v===1).length,q=state.board.filter(v=>v===-1).length;state.winner=p===q?0:p>q?1:-1;}else if(!territoryLegal(state.board,state.t).length){state.t=-state.t;notice="상대가 둘 곳이 없어 차례를 넘겼어요.";}render();}
 function renderTerritory(){
  const b=state.board,legal=territoryLegal(b,state.t);turnText.textContent=state.done?(state.winner?(state.winner===1?"파랑":"주황")+" 승리!":"무승부"):(state.t===1?"파랑":"주황")+" 차례";
  pushScore(["파랑 "+b.filter(v=>v===1).length+"칸","주황 "+b.filter(v=>v===-1).length+"칸"]);tip.textContent=notice||"내 영토의 상하좌우에 붙은 빈 칸을 점령하세요.";
  appendGrid(5,i=>{const v=b[i],btn=node("button","square",i===0?"🏰":i===24?"🏯":v?"■":"·");btn.type="button";btn.style.cssText="font-size:clamp(19px,5vw,48px);font-weight:900;background:"+(v===1?"#5da5fa":v===-1?"#ffac63":legal.includes(i)?"#eaf3ed":"#d5ddd8")+";color:#18344f;border:1px solid #ffffff90";btn.disabled=state.done||!legal.includes(i)||!!onlineBlocked();btn.setAttribute("aria-label",(Math.floor(i/5)+1)+"행 "+(i%5+1)+"열");btn.onclick=()=>territoryMove(i);return btn;});
 }
 
-/* Local-only American-style checkers: forced captures and chained jumps. */
+/* American-style checkers: forced captures and chained jumps (same local and online engine). */
 function checkerLegal(s){
  const b=s.board,out=[],captures=[];
  for(let i=0;i<64;i++){
@@ -452,9 +452,10 @@ function checkerLegal(s){
  return captures.length?captures:(s.forced>=0?[]:out);
 }
 function checkerMove(m){
- if(botBlocked()||state.done)return;
+ if(onlineBlocked()||state.done)return;
  const valid=checkerLegal(state).find(q=>q.from===m.from&&q.to===m.to&&q.capture===m.capture);
  if(!valid)return;
+ if(requestOnline({kind:"checkers",from:valid.from,to:valid.to}))return;
  save();
  const b=state.board,p=b[m.from];b[m.from]=0;b[m.to]=p;
  if(m.capture>=0)b[m.capture]=0;
@@ -496,7 +497,8 @@ function tttWinner(b){
  }return 0;
 }
 function tttMove(i){
- if(botBlocked()||state.done||!Number.isInteger(i)||i<0||i>=9||state.board[i]!==0)return;
+ if(onlineBlocked()||state.done||!Number.isInteger(i)||i<0||i>=9||state.board[i]!==0)return;
+ if(requestOnline({kind:"ttt",index:i}))return;
  save();state.board[i]=state.t;state.last=i;
  state.winner=tttWinner(state.board);
  state.done=!!state.winner||state.board.every(Boolean);
@@ -681,16 +683,18 @@ modal.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();can
 /* Adapter: replay only validated actions, in strict order, through the existing rules. */
 window.FormwheelBoardBridge=Object.freeze({
   load(type,size,actions,hostUid,guestUid){
-    if(!["chess","go","omok","othello"].includes(type)||!Array.isArray(actions)||actions.length>1200)return false;
+    if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(type)||!Array.isArray(actions)||actions.length>1200)return false;
     replaying=true;
     try{
       if(type==="go"){
         if(![9,13,19].includes(Number(size)))throw Error("invalid board size");
         sizeInput.value=String(size);
       }
+      const expectedSize={checkers:8,ttt:3,connect4:7,territory:5}[type];
+      if(expectedSize&&Number(size)!==expectedSize)throw Error("invalid board size");
       reset(type);
       for(const a of actions){
-        if(!a||typeof a!=="object"||!["place","chess","pass","claim"].includes(a.kind))throw Error("invalid action");
+        if(!a||typeof a!=="object"||!["place","chess","pass","claim","checkers","ttt","connect4","territory"].includes(a.kind))throw Error("invalid action");
         if(a.kind==="place"&&(!Number.isInteger(a.index)||a.index<0||a.index>=state.board.length))throw Error("place outside board");
         if((state.done||state.draw)||(game==="chess"&&chessStatus().done))throw Error("action after game ended");
         const expected=state.t===1?hostUid:guestUid;
@@ -703,6 +707,13 @@ window.FormwheelBoardBridge=Object.freeze({
         }else if(a.kind==="place"&&Number.isInteger(a.index)&&game==="go")goMove(a.index);
         else if(a.kind==="place"&&Number.isInteger(a.index)&&game==="omok")omokMove(a.index);
         else if(a.kind==="place"&&Number.isInteger(a.index)&&game==="othello")othelloMove(a.index);
+        else if(a.kind==="checkers"&&game==="checkers"){
+          const move=checkerLegal(state).find(m=>m.from===a.from&&m.to===a.to);
+          if(!move)throw Error("illegal checkers move");
+          checkerMove(move);
+        }else if(a.kind==="ttt"&&game==="ttt")tttMove(a.index);
+        else if(a.kind==="connect4"&&game==="connect4")c4Move(a.index);
+        else if(a.kind==="territory"&&game==="territory")territoryMove(a.index);
         else if(a.kind==="pass"&&game==="go")goPass();
         else if(a.kind==="claim"&&game==="chess"&&chessStatus().claim){save();state.draw="무승부 · "+chessStatus().claim;}
         else throw Error("wrong action type");
@@ -715,11 +726,11 @@ window.FormwheelBoardBridge=Object.freeze({
       notice="잘못된 온라인 수순이 감지되었습니다.";
       return false;
     }finally{
-      replaying=false;selected=-1;promotionMoves=null;modal.hidden=true;render();
+      replaying=false;selected=game==="checkers"&&state?.forced>=0?state.forced:-1;promotionMoves=null;modal.hidden=true;render();
     }
   },
   getTurn:()=>state?.t||1,
-  getStatus:()=>({done:!!state?.done||!!state?.draw||(game==="chess"&&chessStatus().done),game,size:game==="go"?state.n:game==="omok"?15:8}),
+  getStatus:()=>({done:!!state?.done||!!state?.draw||(game==="chess"&&chessStatus().done),game,size:game==="chess"?8:state.n}),
   render:()=>render(),
   resetLocal:()=>{botModeOff();reset(game)}
 });

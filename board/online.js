@@ -92,7 +92,8 @@ function readRoom(r){
   }
   corrupt=false;latestMoveCount=actions.length;
   const result=bridge.getStatus();
-  const side=r.hostUid===uid?"선공 (백/흑)":"후공 (흑/백)";
+  const colors={chess:["백","흑"],go:["흑","백"],omok:["흑","백"],othello:["흑","백"],checkers:["빨강","검정"],ttt:["X","O"],connect4:["빨강","노랑"],territory:["파랑","주황"]}[r.game];
+  const side=r.hostUid===uid?"선공 ("+colors[0]+")":"후공 ("+colors[1]+")";
   roomInfo.textContent="방 코드 "+roomCode+" · "+side+" · "+(r.status==="waiting"?"상대방 대기 중":"2명 참가");
   if(r.status==="waiting")say("방을 만들었어요! 코드를 공유해 친구가 참가하면 시작됩니다.");
   else if(result.done)say("대국이 끝났어요. 상대방과 함께 결과를 확인하세요.");
@@ -124,7 +125,7 @@ function setBusy(flag){
 }
 async function createRoom(){
  if(busy||roomCode)return;
- if(!["chess","go","omok","othello"].includes(bridge.getStatus().game)){say("이 게임은 로컬·봇 대전 전용입니다. 기존 4종에서 온라인 방을 이용해 주세요.");return;}
+ if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(bridge.getStatus().game)){say("지원하지 않는 온라인 게임입니다.");return;}
  setBusy(true);say("방을 만드는 중…");
  try{
   await signIn();
@@ -152,7 +153,7 @@ async function joinRoom(){
   await signIn();
   let existing=(await get(roomRef(code))).val();
   if(!existing){say("존재하지 않는 방 코드예요.");return;}
-  if(!["chess","go","omok","othello"].includes(existing.game)){say("지원하지 않는 온라인 게임입니다.");return;}
+  if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(existing.game)){say("지원하지 않는 온라인 게임입니다.");return;}
   if(existing.hostUid!==uid&&existing.guestUid!==uid){
    if(existing.guestUid){say("이미 2명이 참가한 방이에요.");return;}
    if(existing.status!=="waiting"){say("이미 시작했거나 종료된 방이에요.");return;}
@@ -180,8 +181,11 @@ function canMove(){
 const validAction=action=>{
  if(!action||typeof action!=="object")return false;
  const g=room?.game;
- if(action.kind==="place")return g!=="chess"&&Number.isInteger(action.index)&&action.index>=0&&action.index<(g==="go"?room.size*room.size:g==="omok"?225:64);
+ if(action.kind==="place")return ["go","omok","othello"].includes(g)&&Number.isInteger(action.index)&&action.index>=0&&action.index<(g==="go"?room.size*room.size:g==="omok"?225:64);
  if(action.kind==="chess")return g==="chess"&&Number.isInteger(action.from)&&Number.isInteger(action.to)&&action.from>=0&&action.from<128&&action.to>=0&&action.to<128&&/^(|q|r|b|n)$/.test(action.promotion||"");
+ if(action.kind==="checkers")return g==="checkers"&&Number.isInteger(action.from)&&Number.isInteger(action.to)&&action.from>=0&&action.from<64&&action.to>=0&&action.to<64;
+ const bound={ttt:9,connect4:7,territory:25}[action.kind];
+ if(bound)return g===action.kind&&Number.isInteger(action.index)&&action.index>=0&&action.index<bound;
  return action.kind==="pass"&&g==="go"||action.kind==="claim"&&g==="chess";
 };
 async function submit(action){
