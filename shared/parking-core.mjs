@@ -638,7 +638,7 @@ export function readParkingRecords(storage){
 export function mergeParkingRecords(records,updates){
  let data=records,changed=false;
  for(const [key,result] of Object.entries(updates)){
-  if(!/^(stage:\d+:\d+|daily:\d{4}-\d{2}-\d{2})$/.test(key)||!validRecord(result))continue;
+  if(!/^(stage:\d+:\d+|drift:[0-9]|daily:\d{4}-\d{2}-\d{2})$/.test(key)||!validRecord(result))continue;
   const old=data[key];
   if(validRecord(old)&&(old.stars>result.stars||old.stars===result.stars&&old.time<=result.time))continue;
   if(!changed){data={...records};changed=true}

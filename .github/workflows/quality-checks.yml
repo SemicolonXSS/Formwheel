@@ -99,6 +99,7 @@ jobs:
           node tests/parking-swap.browser.cjs
           node tests/parking-drift-maps.browser.cjs
           node tests/parking-free.browser.cjs
+          node tests/parking-main-modes.browser.cjs
           node tests/parking-player-proof.browser.cjs
           node tests/parking-custom-hazards.browser.cjs
       - name: Exercise GRID Signal Run failure, campaign and mobile controls
