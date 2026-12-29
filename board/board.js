@@ -34,7 +34,7 @@ const descriptions={
  "판이 가득 차도록 승자가 없으면 무승부입니다."
  ]},
  connect4:{title:"🔵 커넥트 포",note:"7열 6행 판에 말을 아래부터 놓는 4목 게임입니다.",rules:["빨강과 노랑이 번갈아 열을 누르면 말이 가장 아래 빈 칸에 놓입니다.","가로·세로·대각선으로 4개를 먼저 연결하면 승리합니다.","모든 칸이 차면 무승부입니다."]},
- territory:{title:"🏰 영토 쟁탈전",note:"Formwheel 창작 전략 게임. 5×5 판에서 서로 자신의 요새로부터 영토를 넓힙니다.",rules:["파랑과 주황은 대각선 반대편 요새에서 시작합니다.","자신의 땅에 상하좌우로 붙은 빈 칸을 하나씩 점령합니다.","둘 수 없는 플레이어는 차례를 건너뜁니다.","양쪽 모두 확장할 수 없으면 더 많은 땅을 점령한 쪽이 승리합니다."]},
+ territory:{title:"🏰 영토 쟁탈전 · 전략전",note:"두 전투 합산 점수로 승패를 정합니다. 같은 판에서 각자 한 번씩 선공을 맡아 선공 보너스 없이 경쟁합니다.",rules:["1전은 파랑, 2전은 주황 선공. 각 전투에서 양측 10수씩 둡니다.","요새와 상하좌우로 연결된 영토에서만 빈 칸을 점령할 수 있습니다.","연결된 내 땅 2칸이 적 땅에 인접하면 공격해서 점령합니다. 방어 강화된 땅은 3칸이 필요합니다.","연결된 가로·세로 내 영토를 누르면 방어 강화(한 수 사용). 자기 요새를 누르면 패스합니다. 요새는 점령 불가.","보급이 끊긴 땅은 공격·확장과 점수에서 제외됩니다. 다시 연결하면 회복됩니다.","보급된 일반 칸 1점, ◆ 거점 2점, ★ 중앙 3점. 2전 합산 점수가 높은 쪽 승리, 동점은 무승부."]},
  checkers:{title:"🔴 체커",note:"미국식 체커: 일반 말은 전진, 킹은 양방향 이동합니다. 잡을 수 있으면 반드시 잡아야 하며 연속 잡기도 적용됩니다.",
  rules:["빨강이 먼저 둡니다. 어두운 칸의 말을 대각선 앞으로 한 칸 옮깁니다.","상대 말을 뛰어넘어 잡을 수 있으면 반드시 잡아야 합니다.","잡은 뒤 다시 잡을 수 있으면 같은 말로 연속 잡아야 합니다.","상대 끝줄에 도착하면 킹으로 승격해 앞뒤로 이동합니다. 승격한 턴에는 연속 잡기가 종료됩니다.","상대의 말이 없어지거나 상대가 둘 수 없으면 승리합니다."]},
  ttt:{title:"❎ 틱택토",note:"3×3 격자에서 가로·세로·대각선 3개를 먼저 연결하면 이깁니다.",
@@ -136,8 +136,8 @@ function botPlay(){
     });
     if(move!==null)c4Move(move);
   }else if(game==="territory"){
-    const moves=territoryLegal(state.board,-1);
-    const move=botChoice(moves,i=>territoryNeighbors(i).filter(q=>state.board[q]===1).length*3+2-Math.abs(Math.floor(i/5)-2));
+    const moves=state.strategy?territoryOptions(state):territoryLegal(state.board,-1);
+    const move=state.strategy?territoryBot(state,botDifficulty.value):botChoice(moves,i=>territoryNeighbors(i).filter(q=>state.board[q]===1).length*3+2-Math.abs(Math.floor(i/5)-2));
     if(move!==null)territoryMove(move);
   }else if(game==="checkers"){
     const opts=checkerLegal(state),choice=botChoice(opts,m=>{
@@ -204,7 +204,7 @@ const inBounds=(r,c,n)=>r>=0&&c>=0&&r<n&&c<n;
 function initial(type) {
  if(type==="go")return {board:Array(Number(sizeInput.value)**2).fill(0),n:Number(sizeInput.value),t:1,passes:0,captures:{black:0,white:0},done:false,last:-1};
  if(type==="connect4")return {board:Array(42).fill(0),n:7,t:1,done:false,winner:0,last:-1};
- if(type==="territory"){const b=Array(25).fill(0);b[0]=1;b[24]=-1;return {board:b,n:5,t:1,done:false,winner:0,last:-1};}
+ if(type==="territory")return territoryStart();
  if(type==="checkers"){const b=Array(64).fill(0);for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1){if(r<3)b[r*8+c]=-1;if(r>4)b[r*8+c]=1;}return {board:b,n:8,t:1,done:false,winner:0,last:-1,forced:-1};}
  if(type==="ttt")return {board:Array(9).fill(0),n:3,t:1,done:false,winner:0,last:-1};
  if(type==="omok")return {board:Array(225).fill(0),n:15,t:1,done:false,winner:0,last:-1};
@@ -428,11 +428,100 @@ function renderConnect4(){
 }
 function territoryNeighbors(i){const r=Math.floor(i/5),c=i%5,out=[];for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const rr=r+dr,cc=c+dc;if(inBounds(rr,cc,5))out.push(rr*5+cc);}return out;}
 function territoryLegal(b,who){const out=[];for(let i=0;i<25;i++)if(!b[i]&&territoryNeighbors(i).some(q=>b[q]===who))out.push(i);return out;}
-function territoryMove(i){if(state.done||onlineBlocked()||!territoryLegal(state.board,state.t).includes(i))return;if(requestOnline({kind:"territory",index:i}))return;save();state.board[i]=state.t;state.last=i;state.t=-state.t;const a=territoryLegal(state.board,1),b=territoryLegal(state.board,-1);if(!a.length&&!b.length){state.done=true;const p=state.board.filter(v=>v===1).length,q=state.board.filter(v=>v===-1).length;state.winner=p===q?0:p>q?1:-1;}else if(!territoryLegal(state.board,state.t).length){state.t=-state.t;notice="상대가 둘 곳이 없어 차례를 넘겼어요.";}render();}
-function renderTerritory(){
+function territoryClassicMove(i){if(state.done||onlineBlocked()||!territoryLegal(state.board,state.t).includes(i))return;if(requestOnline({kind:"territory",index:i}))return;save();state.board[i]=state.t;state.last=i;state.t=-state.t;const a=territoryLegal(state.board,1),b=territoryLegal(state.board,-1);if(!a.length&&!b.length){state.done=true;const p=state.board.filter(v=>v===1).length,q=state.board.filter(v=>v===-1).length;state.winner=p===q?0:p>q?1:-1;}else if(!territoryLegal(state.board,state.t).length){state.t=-state.t;notice="상대가 둘 곳이 없어 차례를 넘겼어요.";}render();}
+function renderTerritoryClassic(){
  const b=state.board,legal=territoryLegal(b,state.t);turnText.textContent=state.done?(state.winner?(state.winner===1?"파랑":"주황")+" 승리!":"무승부"):(state.t===1?"파랑":"주황")+" 차례";
  pushScore(["파랑 "+b.filter(v=>v===1).length+"칸","주황 "+b.filter(v=>v===-1).length+"칸"]);tip.textContent=notice||"내 영토의 상하좌우에 붙은 빈 칸을 점령하세요.";
- appendGrid(5,i=>{const v=b[i],btn=node("button","square",i===0?"🏰":i===24?"🏯":v?"■":"·");btn.type="button";btn.style.cssText="font-size:clamp(19px,5vw,48px);font-weight:900;background:"+(v===1?"#5da5fa":v===-1?"#ffac63":legal.includes(i)?"#eaf3ed":"#d5ddd8")+";color:#18344f;border:1px solid #ffffff90";btn.disabled=state.done||!legal.includes(i)||!!onlineBlocked();btn.setAttribute("aria-label",(Math.floor(i/5)+1)+"행 "+(i%5+1)+"열");btn.onclick=()=>territoryMove(i);return btn;});
+ appendGrid(5,i=>{const v=b[i],btn=node("button","square",i===0?"🏰":i===24?"🏯":v?"■":"·");btn.type="button";btn.style.cssText="font-size:clamp(19px,5vw,48px);font-weight:900;background:"+(v===1?"#5da5fa":v===-1?"#ffac63":legal.includes(i)?"#eaf3ed":"#d5ddd8")+";color:#18344f;border:1px solid #ffffff90";btn.disabled=state.done||!legal.includes(i)||!!onlineBlocked();btn.setAttribute("aria-label",(Math.floor(i/5)+1)+"행 "+(i%5+1)+"열");btn.onclick=()=>territoryClassicMove(i);return btn;});
+}
+
+/* TERRITORY STRATEGY ENGINE BEGIN
+ * Both legs have identical starting positions and exactly 10 turns per side.
+ * The starting player is reversed in leg 2. A reserved first action (home
+ * fortress index 0, illegal in classic) explicitly identifies the new replay.
+ */
+function territoryStart(leg=1,total=[0,0]){
+ const b=Array(25).fill(0);b[0]=1;b[24]=-1;
+ return {strategy:true,board:b,fortified:Array(25).fill(false),n:5,t:leg===1?1:-1,leg,ply:0,total:total.slice(),done:false,winner:0,last:-1};
+}
+function territorySupply(b,who){
+ const home=who===1?0:24,seen=new Set([home]),queue=[home];
+ for(let k=0;k<queue.length;k++)for(const q of territoryNeighbors(queue[k]))if(b[q]===who&&!seen.has(q)){seen.add(q);queue.push(q);}
+ return seen;
+}
+function territoryValue(i){return i===12?3:i===6||i===18?2:1;}
+function territoryScore(s){return [1,-1].map(w=>[...territorySupply(s.board,w)].reduce((a,i)=>a+territoryValue(i),0));}
+function territoryAction(s,i,supply=territorySupply(s.board,s.t)){
+ if(s.done||!Number.isInteger(i)||i<0||i>=25)return "";
+ const home=s.t===1?0:24;
+ if(i===home)return "pass";
+ if(i===0||i===24)return "";
+ const v=s.board[i],adj=territoryNeighbors(i).filter(q=>supply.has(q)).length;
+ if(!v&&adj)return "expand";
+ if(v===s.t&&supply.has(i)&&!s.fortified[i])return "fortify";
+ if(v===-s.t&&adj>=(s.fortified[i]?3:2))return "capture";
+ return "";
+}
+function territoryOptions(s){const supply=territorySupply(s.board,s.t);return s.board.map((_,i)=>i).filter(i=>territoryAction(s,i,supply));}
+function territoryStep(s,i){
+ const action=territoryAction(s,i);if(!action)return null;
+ const n={...s,board:s.board.slice(),fortified:s.fortified.slice(),total:s.total.slice(),last:i,ply:s.ply+1,t:-s.t};
+ if(action==="fortify")n.fortified[i]=true;
+ if(action==="expand"||action==="capture"){n.board[i]=s.t;n.fortified[i]=false;}
+ if(n.ply===20){
+  const sc=territoryScore(n);n.total=n.total.map((v,j)=>v+sc[j]);
+  if(n.leg===1)return territoryStart(2,n.total);
+  n.done=true;n.winner=Math.sign(n.total[0]-n.total[1]);
+ }
+ return n;
+}
+function territoryBot(s,level){
+ const opts=territoryOptions(s);if(!opts.length)return null;
+ const evalState=(n,w)=>{
+  const score=n.done?n.total:territoryScore(n).map((v,j)=>v+n.total[j]);
+  return w*(score[0]-score[1])+(n.done?100*n.winner*w:0);
+ };
+ const rank=opts.map(i=>{
+  const n=territoryStep(s,i),action=territoryAction(s,i);
+  let v=evalState(n,s.t)+(action==="pass"?-1:action==="capture"?.8:action==="expand"?.4:0);
+  if(level==="hard"&&!n.done&&n.leg===s.leg){
+   const replies=territoryOptions(n);v=Math.min(...replies.map(j=>evalState(territoryStep(n,j),s.t)))+.15*v;
+  }
+  return {i,v};
+ }).sort((a,b)=>b.v-a.v);
+ if(level==="easy")return opts[Math.floor(Math.random()*opts.length)];
+ const top=level==="normal"?rank.slice(0,3):rank.filter(x=>x.v===rank[0].v);
+ return top[Math.floor(Math.random()*top.length)].i;
+}
+/* TERRITORY STRATEGY ENGINE END */
+function territoryMove(i){
+ if(!state.strategy)return territoryClassicMove(i);
+ if(state.done||onlineBlocked())return;
+ if(state.pendingStart){
+  if(i!==0)return;
+  if(requestOnline({kind:"territory",index:0}))return;
+  save();state.pendingStart=false;render();return;
+ }
+ const next=territoryStep(state,i);if(!next)return;
+ if(requestOnline({kind:"territory",index:i}))return;
+ const leg=state.leg;save();state=next;
+ if(state.leg!==leg)notice="2전 시작! 주황이 선공입니다. 1전 점수는 합산됩니다.";
+ render();
+}
+function renderTerritory(){
+ if(!state.strategy)return renderTerritoryClassic();
+ const b=state.board,legal=state.pendingStart?[0]:territoryOptions(state),sc=territoryScore(state);
+ const blue=territorySupply(b,1),orange=territorySupply(b,-1);
+ turnText.textContent=state.done?(state.winner?(state.winner===1?"파랑":"주황")+" 승리!":"무승부"):state.pendingStart?"파랑 요새를 눌러 전략전 시작":(state.leg+"전 · "+(state.t===1?"파랑":"주황")+" 차례 · "+(state.ply+1)+"/20수");
+ pushScore(["이번 전투 "+sc[0]+" : "+sc[1],"합산 "+state.total[0]+" : "+state.total[1],state.done?"종료":"각자 10수"]);
+ tip.textContent=notice||(state.pendingStart?"파랑이 자기 요새를 눌러 새 규칙으로 시작합니다.":"＋ 점령 · ⚔ 공격 · ⛨ 강화 · 요새 패스 · ◆ 2점 / ★ 3점 · 어두운 땅은 보급 끊김");
+ appendGrid(5,i=>{
+  const v=b[i],can=legal.includes(i),a=state.pendingStart?(i===0?"start":""):territoryAction(state,i),supplied=v===1?blue.has(i):v===-1?orange.has(i):true;
+  const sym=i===0?"🏰":i===24?"🏯":state.fortified[i]?"⛨":i===12?"★":i===6||i===18?"◆":v?"■":"·";
+  const btn=node("button","square",sym+(can&&a==="capture"?"⚔":""));btn.type="button";
+  btn.style.cssText="font-size:clamp(17px,4vw,38px);font-weight:900;background:"+(v===1?"#5da5fa":v===-1?"#ffac63":can?"#eaf3ed":"#d5ddd8")+";color:#18344f;border:2px solid "+(can?"#147b57":"#ffffff90")+";opacity:"+(supplied?1:.43);
+  btn.disabled=state.done||!can||!!onlineBlocked();btn.setAttribute("aria-label",(Math.floor(i/5)+1)+"행 "+(i%5+1)+"열 · "+({start:"전략전 시작",expand:"점령",capture:"공격",fortify:"강화",pass:"패스"}[a]||"선택 불가")+(supplied?"":" · 보급 끊김"));btn.onclick=()=>territoryMove(i);return btn;
+ });
 }
 
 /* American-style checkers: forced captures and chained jumps (same local and online engine). */
@@ -682,7 +771,7 @@ $("cancel-promotion").addEventListener("click",cancelPromotion);
 modal.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();cancelPromotion();}else if(e.key==="Tab"){const buttons=[...modal.querySelectorAll("button")];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 /* Adapter: replay only validated actions, in strict order, through the existing rules. */
 window.FormwheelBoardBridge=Object.freeze({
-  load(type,size,actions,hostUid,guestUid){
+  load(type,size,actions,hostUid,guestUid,live=false){
     if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(type)||!Array.isArray(actions)||actions.length>1200)return false;
     replaying=true;
     try{
@@ -693,6 +782,11 @@ window.FormwheelBoardBridge=Object.freeze({
       const expectedSize={checkers:8,ttt:3,connect4:7,territory:5}[type];
       if(expectedSize&&Number(size)!==expectedSize)throw Error("invalid board size");
       reset(type);
+      if(type==="territory"){
+        const marker=actions[0]?.kind==="territory"&&actions[0]?.index===0;
+        if(marker||(!actions.length&&live))state.pendingStart=true;
+        else {const b=Array(25).fill(0);b[0]=1;b[24]=-1;state={board:b,n:5,t:1,done:false,winner:0,last:-1};title.textContent="🏰 영토 쟁탈전 · 기존 방";$("rule-title").textContent="영토 쟁탈전 · 기존 규칙";$("rule-note").textContent="기존 방: 이전 영토 규칙을 유지합니다.";$("rule-list").replaceChildren(...["내 땅에 인접한 빈 칸을 점령합니다.","둘 곳이 없으면 차례를 넘기고, 양측 모두 둘 곳이 없으면 땅이 많은 쪽이 승리합니다."].map(t=>node("li","",t)));}
+      }
       for(const a of actions){
         if(!a||typeof a!=="object"||!["place","chess","pass","claim","checkers","ttt","connect4","territory"].includes(a.kind))throw Error("invalid action");
         if(a.kind==="place"&&(!Number.isInteger(a.index)||a.index<0||a.index>=state.board.length))throw Error("place outside board");

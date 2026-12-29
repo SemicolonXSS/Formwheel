@@ -87,13 +87,13 @@ function readRoom(r){
  if(!r||!member(r)){resetToLocal();say("이 방의 참가자가 아니에요.");return;}
  try{
   const actions=actionsOf(r);
-  if(!bridge.load(r.game,r.size,actions,r.hostUid,r.guestUid)){
+  if(!bridge.load(r.game,r.size,actions,r.hostUid,r.guestUid,true)){
    corrupt=true;say("⚠️ 방의 수순에 오류가 있어 새 수를 둘 수 없습니다.");toggleUI();return;
   }
   corrupt=false;latestMoveCount=actions.length;
   const result=bridge.getStatus();
   const colors={chess:["백","흑"],go:["흑","백"],omok:["흑","백"],othello:["흑","백"],checkers:["빨강","검정"],ttt:["X","O"],connect4:["빨강","노랑"],territory:["파랑","주황"]}[r.game];
-  const side=r.hostUid===uid?"선공 ("+colors[0]+")":"후공 ("+colors[1]+")";
+  const side=r.game==="territory"?(r.hostUid===uid?"파랑 (1전 선공)":"주황 (2전 선공)"):(r.hostUid===uid?"선공 ("+colors[0]+")":"후공 ("+colors[1]+")");
   roomInfo.textContent="방 코드 "+roomCode+" · "+side+" · "+(r.status==="waiting"?"상대방 대기 중":"2명 참가");
   if(r.status==="waiting")say("방을 만들었어요! 코드를 공유해 친구가 참가하면 시작됩니다.");
   else if(result.done)say("대국이 끝났어요. 상대방과 함께 결과를 확인하세요.");

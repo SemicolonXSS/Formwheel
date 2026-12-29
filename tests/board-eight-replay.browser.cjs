@@ -36,6 +36,31 @@ async function main(){const browser=await chromium.launch({executablePath:proces
    assert.equal(await load(mode,size,[{...moves[0],index:99}]),false);
   }
   assert.equal(await load('ttt',3,[...ttt,{kind:'ttt',index:8,uid:guest}]),false);
+  // New strategy room: explicit start action does not consume a turn.
+  const startAction={kind:'territory',index:0,uid:host,sequence:0};
+  const passMoves=[startAction];
+  for(let leg=0;leg<2;leg++)for(let i=0;i<20;i++){
+   const blue=(i%2===0)===(leg===0);
+   passMoves.push({kind:'territory',index:blue?0:24,uid:blue?host:guest,sequence:passMoves.length});
+  }
+  assert.equal(await page.evaluate(({host,guest})=>window.FormwheelBoardBridge.load('territory',5,[],host,guest,true),{host,guest}),true);
+  assert.match(await page.locator('#turn').textContent(),/전략전 시작/);
+  assert.equal(await load('territory',5,[startAction]),true);
+  assert.equal(await page.evaluate(()=>window.FormwheelBoardBridge.getTurn()),1);
+  assert.equal(await load('territory',5,passMoves.slice(0,21)),true);
+  assert.equal(await page.evaluate(()=>window.FormwheelBoardBridge.getTurn()),-1);
+  assert.match(await page.locator('#turn').textContent(),/2전.*주황/);
+  assert.equal(await load('territory',5,passMoves),true);
+  assert.match(await page.locator('#turn').textContent(),/무승부/);
+  assert.equal(await page.evaluate(()=>window.FormwheelBoardBridge.getStatus().done),true);
+  assert.equal(await load('territory',5,[{...startAction,uid:guest}]),false);
+  assert.equal(await load('territory',5,[startAction,{kind:'territory',index:12,uid:host}]),false);
+  await page.locator('[data-game="territory"]').click();
+  await page.locator('#board button').nth(1).click();await page.locator('#board button').nth(23).click();
+  await page.locator('#board button').nth(1).click();
+  assert.match(await page.locator('#board button').nth(1).textContent(),/⛨/);
+  assert.match(await page.locator('#turn').textContent(),/주황 차례/);
+
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.locator('[data-game="checkers"]').click();assert.equal(await page.locator('#board button').count(),64);
   await page.locator('#board button').nth(40).click();await page.locator('#board button').nth(33).click();assert.match(await page.locator('#turn').textContent(),/검정 차례/);

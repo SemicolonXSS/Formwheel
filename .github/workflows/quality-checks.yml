@@ -90,6 +90,8 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts playwright@1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Exercise Board legacy replays and dual-leg Territory strategy
+        run: node tests/board-eight-replay.browser.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: |
           node tests/parking.browser.cjs
