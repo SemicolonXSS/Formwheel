@@ -22,3 +22,16 @@ test('Gallery review only privileged accounts; public approval preserves submiss
  await assertSucceeds(get(at(guest,pub)));await assertSucceeds(get(at(alice,path)));
  await assertFails(set(at(alice,pub),{...data,approved:false}));
 });
+test('Official Parking promotion is restricted to privileged accounts and retains approved data',async()=>{
+ const data={title:'Official Map',description:'Test',author:'Alias',type:'Parking',url:'https://example.com/map',createdAt:2,approved:true};
+ const pub='workshopGallery/published/official_test';
+ const owner=db('owner',{email:'not404spam@gmail.com',email_verified:true}),member=db('member'),guest=db(),fake=db('fake',{email:'not404spam@gmail.com',email_verified:false});
+ await assertSucceeds(set(ref(owner,pub),data));
+ for(const d of [member,guest,fake])await assertFails(set(ref(d,pub+'/official'),true));
+ await assertSucceeds(runTransaction(ref(owner,pub),old=>old?.approved===true?{...old,official:true,officialAt:3}:undefined,{applyLocally:false}));
+ const published=(await assertSucceeds(get(ref(guest,pub)))).val();
+ if(published.official!==true||published.title!==data.title||published.approved!==true)throw Error('publication not retained');
+ await assertSucceeds(runTransaction(ref(owner,pub),old=>({...old,official:false,officialAt:null}),{applyLocally:false}));
+ const retained=(await assertSucceeds(get(ref(guest,pub)))).val();
+ if(retained.official!==false||retained.title!==data.title||retained.approved!==true)throw Error('publication removed');
+});
