@@ -22,13 +22,14 @@ const cardClick=index.match(/<script id="fw-card-click-20261025">([\s\S]*?)<\/sc
   function escapeHTML(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
   const cardsElement=document.getElementById("cards");
   formRankView=formRankBuildView();
-  const project=projects[0];
-  cardsElement.innerHTML='<article class="card"><h3>'+escapeHTML(project.name)+'</h3>'+formRankCard(project)+'<a href="https://example.invalid/game">Open game</a></article>';
+  const project=projects.find(p=>Number.isSafeInteger(projectFwesReview[p.name]));
+  const pending=projects.find(p=>p.name==="FORM ECHO");
+  cardsElement.innerHTML='<article class="card"><h3>'+escapeHTML(project.name)+'</h3>'+formRankCard(project)+'<a href="https://example.invalid/game">Open game</a></article>'+'<article class="card"><h3>'+escapeHTML(pending.name)+'</h3>'+formRankCard(pending)+'<a href="https://example.invalid/echo">Open game</a></article>';
   bindFormRankPopup(cardsElement);
   window.gameOpens=0;
-  document.querySelector(".card a").addEventListener("click",e=>{e.preventDefault();window.gameOpens++});
+  document.querySelectorAll(".card a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();window.gameOpens++}));
   `+"\n"+cardClick});
-  const trigger=page.locator("button.fw-rank-league"),dialog=page.locator("#fw-rank-dialog");
+  const trigger=page.locator("button.fw-rank-league").first(),dialog=page.locator("#fw-rank-dialog");
   assert.match(await trigger.innerText(),/^\d+점$/);
   await trigger.tap();
   await dialog.waitFor({state:"visible"});
@@ -42,8 +43,12 @@ const cardClick=index.match(/<script id="fw-card-click-20261025">([\s\S]*?)<\/sc
   await trigger.press("Enter");await dialog.waitFor({state:"visible"});
   await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
   assert.equal(await page.evaluate(()=>window.gameOpens),0);
-  await page.locator(".card h3").click();
+  await page.locator(".card h3").first().click();
   assert.equal(await page.evaluate(()=>window.gameOpens),1,"normal card navigation remains functional");
+  await page.locator("button.fw-rank-league").nth(1).tap();await dialog.waitFor({state:"visible"});
+  assert.ok((await dialog.innerText()).includes("FWES 품질 · 평가 대기"),"unreviewed new projects must remain pending");
+  await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+  assert.equal(await page.evaluate(()=>window.gameOpens),1);
   console.log("FORM RANK popup: mobile tap, keyboard, close, focus and card navigation passed");
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
