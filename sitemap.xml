@@ -4,9 +4,6 @@
     <loc>https://semicolonxss.github.io/Blitz/</loc>
   </url>
   <url>
-    <loc>https://semicolonxss.github.io/FormLab/</loc>
-  </url>
-  <url>
     <loc>https://semicolonxss.github.io/FormLab/achievement.html</loc>
   </url>
   <url>
@@ -197,6 +194,9 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel/catalogue.html</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel/code-blocks.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel/code.html</loc>
@@ -470,6 +470,9 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Edit/</loc>
+  </url>
+  <url>
+    <loc>https://semicolonxss.github.io/Formwheel_Edit/templates.html</loc>
   </url>
   <url>
     <loc>https://semicolonxss.github.io/Formwheel_Fate/</loc>
