@@ -1,7 +1,7 @@
 import {DRIFT_MAPS,DRIFT_ROUTES} from './parking-drift-maps.mjs?v=2';
 import {buildParkingMap} from '../shared/parking-editor-core.mjs?v=20261229-main-modes';
 import {createRun,advanceFreeRun,LOOP_GATES} from './parking-free.mjs?v=3';
-import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=1';
+import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=2';
 import "../shared/form-playback.js?v=20261222";
 import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates,trafficCrossingState,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp,customHazardStates} from "../shared/parking-core.mjs?v=20261229-main-modes";
 import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261229-x300";
@@ -283,8 +283,8 @@ function finish(){
  $("advanceInfo").textContent=hasNext?"잠시 후 자동으로 다음 코스로 이동합니다.":mode==="daily"?"오늘의 챌린지 완료!":"마지막 스테이지 완료!";
  $("result").hidden=false;clearInput();renderRecords();
  if(genesisParking){$("advanceInfo").textContent="GENESIS 완료 · 일반 기록 미반영";window.FormGenesis?.complete('parking',{metric:r.time,clean:r.stars===3})}
- const recordCard={game:'FORM PARKING',detail:stage.name,stats:[['시간',r.time+'초'],['정확도',r.accuracy+'%'],['별','★'.repeat(r.stars)]],url:mode==="drift"?new URL("./parking.html?mode=drift&stage="+(driftIndex+1),location.href).href:!genesisParking&&mode==='stage'?buildStageLink('parking',{mode,stage:stage.index+1,vehicle:round?.vehicleIndex}):'https://semicolonxss.github.io/Formwheel/parking.html',practice:!!genesisParking||practice};
- import('./form-result-card.mjs?v=1').then(m=>m.mountResultCard($('parking-result-card'),recordCard)).catch(()=>{});
+ const recordCard={game:'FORM PARKING',detail:stage.name,stats:[['시간',r.time+'초'],['정확도',r.accuracy+'%'],['별','★'.repeat(r.stars)]],url:mode==="drift"?buildStageLink("parking",{mode:"drift",stage:driftIndex+1}):!genesisParking&&mode==='stage'?buildStageLink('parking',{mode,stage:stage.index+1,vehicle:round?.vehicleIndex}):'https://semicolonxss.github.io/Formwheel/parking.html',practice:!!genesisParking||practice};
+ import('./form-result-card.mjs?v=2').then(m=>m.mountResultCard($('parking-result-card'),recordCard)).catch(()=>{});
 
 }
 function advance(){
@@ -659,7 +659,7 @@ $("next").onclick=advance;
 const initialQuery=new URLSearchParams(location.search);
 const challenge=readStageLink('parking',location.search,{stageCount:STAGES.length,shiftCount:SHIFT_STAGES.length,vehicleCount:VEHICLES.length});
 if(challenge?.mode==='stage'&&challenge.vehicle!==null){vehiclePreference=String(challenge.vehicle);$('vehicle').value=vehiclePreference}
-$('parking-stage-share').onclick=()=>{const mode=$('mode').value;const link=mode==='drift'?new URL('./parking.html?mode=drift&stage='+ (driftIndex+1),location.href).href:mode==='shift'?buildStageLink('parking',{mode,stage:Number($('shiftStage').value)+1}):mode==='stage'?buildStageLink('parking',{mode,stage:Number($('stage').value)+1,vehicle:round?.vehicleIndex}):null;shareStageLink(link,t=>{ $('storageInfo').textContent=t})};
+$('parking-stage-share').onclick=()=>{const mode=$('mode').value;const link=mode==='drift'?buildStageLink('parking',{mode:'drift',stage:driftIndex+1}):mode==='shift'?buildStageLink('parking',{mode,stage:Number($('shiftStage').value)+1}):mode==='stage'?buildStageLink('parking',{mode,stage:Number($('stage').value)+1,vehicle:round?.vehicleIndex}):null;shareStageLink(link,t=>{ $('storageInfo').textContent=t})};
 if(genesisParking)$('parking-stage-share').hidden=true;
 if(initialQuery.get("mode")==="stage"){
  const selected=Number(initialQuery.get("stage"));

@@ -1,3 +1,4 @@
+import {markShareUrl,shareStageLink} from "./stage-challenge.mjs?v=2";
 // Formwheel local share image: only the game's actual completion hook supplies values.
 const BASE='https://semicolonxss.github.io/Formwheel/';
 const trim=(s,n=64)=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n);
@@ -26,8 +27,9 @@ export function mountResultCard(container,raw){
  const button=document.createElement('button');button.type='button';button.textContent='🖼️ 기록 이미지 저장/공유';button.style.cssText='min-height:44px;white-space:normal';
  const status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='width:100%;margin:4px 0;text-align:center;overflow-wrap:anywhere';
  button.onclick=async()=>{button.disabled=true;try{const canvas=document.createElement('canvas');drawResultCard(canvas,data);const blob=await png(canvas);const file=new File([blob],'formwheel-record.png',{type:'image/png'});
-  if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:data.game+' · 플레이 기록',text:'나의 Formwheel 플레이 기록'});status.textContent='공유 메뉴를 열었어요.';return}catch(e){if(e?.name==='AbortError'){status.textContent='공유 취소';return}}}
+  if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:data.game+' · 플레이 기록',text:'나의 Formwheel 플레이 기록 · '+(markShareUrl(data.url)||BASE)});status.textContent='공유 메뉴를 열었어요.';return}catch(e){if(e?.name==='AbortError'){status.textContent='공유 취소';return}}}
   const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='formwheel-record.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='PNG 이미지 저장을 요청했어요.';
  }catch(e){status.textContent='기록 이미지 생성 실패: '+trim(e?.message||'다시 시도',100)}finally{button.disabled=false}};
- wrap.append(button,status);container.append(wrap);return wrap;
+ const linkButton=document.createElement("button");linkButton.type="button";linkButton.textContent="🔗 친구에게 도전 링크 보내기";linkButton.style.cssText="min-height:44px;white-space:normal";linkButton.onclick=()=>shareStageLink(data.url,t=>status.textContent=t);
+ wrap.append(button,linkButton,status);container.append(wrap);return wrap;
 }

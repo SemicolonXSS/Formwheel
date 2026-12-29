@@ -126,13 +126,27 @@ jobs:
               raise RuntimeError('Sitemap size limit exceeded')
           ET.fromstring(output)
           Path('sitemap.xml').write_bytes(output)
+          scoped = ET.Element('{'+ns+'}urlset')
+          for url in urls:
+              if not url.startswith(origin+'/Formwheel/'):
+                  continue
+              rel = urllib.parse.unquote(url[len(origin+'/Formwheel/'):])
+              local = Path(rel+'index.html' if not rel or rel.endswith('/') else rel)
+              if not local.is_file():
+                  continue
+              parser = Meta()
+              parser.feed(local.read_text(encoding='utf-8-sig'))
+              if not parser.noindex and not parser.redirect and parser.canonical and normalize(urllib.parse.urljoin(url,parser.canonical)) == url:
+                  ET.SubElement(ET.SubElement(scoped,'{'+ns+'}url'),'{'+ns+'}loc').text=url
+          ET.indent(scoped)
+          Path('sitemap-formwheel.xml').write_bytes(ET.tostring(scoped, encoding='utf-8', xml_declaration=True)+b'\n')
           print(f'Validated {len(urls)} unique URLs from {len(candidates)} candidates')
           PY
       - name: Commit sitemap changes
         run: |
-          git diff --quiet -- sitemap.xml && exit 0
+          git diff --quiet -- sitemap.xml sitemap-formwheel.xml && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sitemap.xml
+          git add sitemap.xml sitemap-formwheel.xml
           git commit -m "chore(seo): refresh validated public sitemap"
           git push

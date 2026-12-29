@@ -1,4 +1,4 @@
-import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=1';
+import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=2';
 import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage,decoyTargets} from './grid-expedition.mjs?v=20261229-grid-free-layout';
 import {BOSSES,SYMBOLS,PALETTE,blankDraft,demoDraft,buildCustom,readDraft,saveDraft,exportDraft,importDraft,bossName,bossNext,readBossRuns,recordBoss} from './grid-lab.mjs?v=20261229-grid-free-layout';
 import {DECOY_STAGES,readDecoyRuns,recordDecoy,selectedDecoy,saveSelectedDecoy} from './grid-decoy.mjs?v=20261229-grid-free-layout';
@@ -149,7 +149,7 @@ function act(action){
  if(mode==='genesis')window.FormGenesis?.complete('grid',{metric:state.turn,clean:state.hp>=3});
  const completed=state,detail=mode==='custom'?'제작 맵 테스트':mode==='boss'?'BOSS '+(bossIndex+1):mode==='decoy'?'DECOY '+(decoyIndex+1):'STAGE '+(index+1);
  const recordCard={game:'GRID',detail,stats:[['턴',state.turn+'턴'],['남은 에너지',String(state.hp)]],url:['campaign','challenge'].includes(mode)?buildStageLink('grid',{stage:index+1}):'https://semicolonxss.github.io/Formwheel/grid.html',practice:mode==='custom'||mode==='genesis'||mode==='challenge'};
- import('./form-result-card.mjs?v=1').then(m=>{if(state===completed&&state.outcome==='clear')m.mountResultCard($('result'),recordCard)}).catch(()=>{});
+ import('./form-result-card.mjs?v=2').then(m=>{if(state===completed&&state.outcome==='clear')m.mountResultCard($('result'),recordCard)}).catch(()=>{});
  }
  render();$('status').textContent=state.events.join(' · ')||'이동';$('status').classList.toggle('bad',state.hp<prev.hp||state.outcome==='failed');
  // If keyboard was focused on a tile, keep the roving focus on the player.

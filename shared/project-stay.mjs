@@ -7,9 +7,24 @@ export function createVisibleClock(now,visible,maxGap=45000){
   return delta;
  };
 }
-export function addProjectTime(old,user,id,ms,at){
+const CAMPAIGNS=new Set(["threads","youtube","instagram","naver","google","bing","search","blogger","blog","namu","namuwiki","game_share","share","a21","rewind","formwheel_daily","formwheel_recommendation","chatgpt","chatgptcom"]);
+export function classifyEntryChannel(search="",referrer=""){
+ const raw=(new URLSearchParams(search).get("utm_source")||"").trim().toLowerCase(),source=raw.replace(/[^a-z0-9_-]/g,"").slice(0,32);
+ if(source)return {channel:CAMPAIGNS.has(source)?source:"other_campaign",method:"utm"};
+ let host="";try{host=new URL(referrer).hostname.toLowerCase()}catch{}
+ const at=(domain)=>host===domain||host.endsWith("."+domain);
+ if(!host||at("semicolonxss.github.io"))return {channel:"direct_or_unknown",method:"referrer"};
+ if(/(^|\.)google\.[a-z.]+$/.test(host)||at("naver.com")||at("bing.com")||at("daum.net"))return {channel:"search",method:"referrer"};
+ if(at("youtube.com")||at("youtu.be"))return {channel:"youtube",method:"referrer"};
+ if(at("threads.net")||at("threads.com"))return {channel:"threads",method:"referrer"};
+ if(at("instagram.com"))return {channel:"instagram",method:"referrer"};
+ if(at("namu.wiki"))return {channel:"namuwiki",method:"referrer"};
+ if(/(^|\.)blogspot\.[a-z.]+$/.test(host))return {channel:"blogger",method:"referrer"};
+ return {channel:"other_external",method:"referrer"};
+}
+export function addProjectTime(old,user,id,ms,at,attribution){
  if(old!==null&&(!old||typeof old!=="object"||Array.isArray(old)))return;
- const value=old||{firstSeen:at,accountType:user.isAnonymous?"guest":"account",totalMs:0,visitCount:1,lastCountedAt:at,lastVisitAt:at};
+ const value=old||{firstSeen:at,accountType:user.isAnonymous?"guest":"account",totalMs:0,visitCount:1,lastCountedAt:at,lastVisitAt:at,...(attribution?{firstAttribution:attribution}:{})};
  const projectMs={...(value.projectMs||{})};
  const last=Math.max(Number(value.lastVisitAt)||0,at);
  projectMs[id]=(Number(projectMs[id])||0)+ms;
@@ -20,7 +35,7 @@ export function addProjectTime(old,user,id,ms,at){
 /* The worker is per UID and per document. Acknowledged batches are never requeued.
  * Failed transactions are retried on the next tick, except permission denials.
  * In-flight writes are not duplicated on visibilitychange + pagehide. */
-export function createStayWriter({user,id,now,visible,claim,write,onSaved=()=>{},onError=()=>{}}){
+export function createStayWriter({user,id,now,visible,claim,write,attribution,onSaved=()=>{},onError=()=>{}}){
  const tick=createVisibleClock(now(),visible());
  let pending=0,busy=false,blocked=false,stopped=false,registered=false;
  async function sample(nextVisible=visible()){
@@ -36,7 +51,7 @@ export function createStayWriter({user,id,now,visible,claim,write,onSaved=()=>{}
   const batch=Math.floor(pending/1000)*1000;
   pending-=batch;busy=true;
   try{
-   const result=await write(old=>addProjectTime(old,user,id,batch,now()));
+   const result=await write(old=>addProjectTime(old,user,id,batch,now(),attribution));
    if(!result.committed)throw Error("duration_transaction_not_committed");
    registered=true;
    if(!stopped&&batch)onSaved(batch);

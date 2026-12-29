@@ -6,11 +6,14 @@ const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formw
 const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(config);
 const auth=getAuth(app),db=getDatabase(app);
 // Only explicitly reviewed, non-restricted Hub games use the additional country lookup.
+import {classifyEntryChannel} from "./project-stay.mjs?v=20261229-a21";
+import {projectId} from "./form-rank-core.mjs";
 const countryGames=new Map([["polyrhythm.html","Polyrhythm"],["optical-chaos.html","Optical-Chaos"],["afterbeat.html","Afterbeat"],["sudoku.html","Sudoku"],["escape.html","Escape"]]);
 const route=location.pathname.split("/").filter(Boolean);
 const countryGame=route[0]==="Formwheel"&&route.length===2?countryGames.get(route[1].toLowerCase()):null;
 const project=countryGame||(route[0]||"Formwheel").replace(/^Formwheel_?/i,"")||"Hub";
-const excluded=Boolean(countryGame)&&/^(chatgpt|chatgptcom|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
+const tracked=location.hostname==="semicolonxss.github.io"&&Boolean(projectId(location.pathname,location.hash));
+const excluded=Boolean(countryGame||tracked)&&/^(chatgpt|chatgptcom|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
 const optedOut=()=>{try{return localStorage.getItem("fw-country-optout")==="1"||navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"}catch{return true}};
 function offerCountry(user,record){
  if(!countryGame||excluded||record?.firstCountryCode||optedOut())return;
@@ -68,7 +71,7 @@ onAuthStateChanged(auth,async user=>{
    const nextVisit=!last||now-last>30*60*1000;
    const projectVisits={...(previous.projectVisits||{})};
    projectVisits[project]=(Number(projectVisits[project])||0)+(!projectVisits[project]||nextVisit?1:0);
-   return {...previous,firstSeen:previous.firstSeen||now,accountType:previous.accountType||(user.isAnonymous?"guest":"account"),totalMs:Number(previous.totalMs)||0,projectMs:previous.projectMs||{},visitCount:(Number(previous.visitCount)||0)+(nextVisit?1:0),lastCountedAt:now,lastVisitAt:now,projectVisits};
+   return {...previous,...(!old&&tracked&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=="1"?{firstAttribution:classifyEntryChannel(location.search,document.referrer)}:{}),firstSeen:previous.firstSeen||now,accountType:previous.accountType||(user.isAnonymous?"guest":"account"),totalMs:Number(previous.totalMs)||0,projectMs:previous.projectMs||{},visitCount:(Number(previous.visitCount)||0)+(nextVisit?1:0),lastCountedAt:now,lastVisitAt:now,projectVisits};
   },{applyLocally:false});
   if(result.committed){recordedUid=user.uid;offerCountry(user,result.snapshot.val())}
  }catch(e){console.warn("Direct project visit count unavailable; check Firebase Rules",e.code||e)}

@@ -1,6 +1,6 @@
 import {projectId,dayKey,advanceVisit} from "./form-rank-core.mjs";
 import {claimVisibleTime} from "./visitor-time.js";
-import {createStayWriter} from "./project-stay.mjs";
+import {createStayWriter,classifyEntryChannel} from "./project-stay.mjs?v=20261229-a21";
 const id=projectId(location.pathname,location.hash);
 const excluded=/^(chatgpt|chatgptcom|chatgpt\.com)$/i.test((new URLSearchParams(location.search).get("utm_source")||"").trim());
 const guard=Symbol.for("fw.project-stay.v1");
@@ -48,7 +48,7 @@ if(id&&location.hostname==="semicolonxss.github.io"&&!excluded&&!navigator.globa
   const uid=user.uid,target=ref(db,"formwheelV2/visitorStats/uniqueVisitors/"+uid);
   const startedAt=Date.now(),startedDay=dayKey(startedAt);
   registration={uid,day:startedDay,startedAt,retryAt:0,busy:false,done:false};
-  writer=createStayWriter({user,id,now:Date.now,visible,
+  writer=createStayWriter({user,id,now:Date.now,visible,attribution:classifyEntryChannel(location.search,document.referrer),
    claim:(...args)=>claimVisibleTime(...args,true),
    write:updater=>auth.currentUser?.uid===uid?runTransaction(target,updater,{applyLocally:false}):Promise.reject(Error("auth changed")),
    onSaved:ms=>{if(owner===uid&&dayKey(Date.now())===startedDay){active+=ms;void markEngaged();}},

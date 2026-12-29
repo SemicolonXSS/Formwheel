@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createVisibleClock,addProjectTime,createStayWriter} from "../shared/project-stay.mjs";
+import {createVisibleClock,addProjectTime,createStayWriter,classifyEntryChannel} from "../shared/project-stay.mjs";
 import {ROUTES,projectId,stayProjectKey} from "../shared/form-rank-core.mjs";
 import {readFileSync} from "node:fs";
 const clock=createVisibleClock(0,true);
@@ -57,7 +57,7 @@ console.log("FORM STAY regression tests passed");
 const {advanceVisit,dayKey}=await import("../shared/form-rank-core.mjs");
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
 const source=tracker.replace(/^import .*;\n/gm,"").replace(/import\("https:[^"]+firebase-(app|auth|database)\.js"\)/g,(_,name)=>"sdk."+name);
-const execute=new AsyncFunction("projectId","dayKey","advanceVisit","claimVisibleTime","createStayWriter","location","navigator","window","document","performance","Date","setInterval","sdk","console",source);
+const execute=new AsyncFunction("projectId","dayKey","advanceVisit","claimVisibleTime","createStayWriter","classifyEntryChannel","location","navigator","window","document","performance","Date","setInterval","sdk","console",source);
 async function rankFixture({mode="network",reload=false,previous=null,pathname="/Formwheel/edu.html",hash="",search="",expected="edu",navigator={}}={}){
  let time=Date.UTC(2026,11,22,1),value=previous,calls=0,tick,authObserver;
  const auth={currentUser:{uid:"mock"}};
@@ -77,7 +77,7 @@ async function rankFixture({mode="network",reload=false,previous=null,pathname="
  const sdk={app:{getApps:()=>[],initializeApp:()=>({})},
   auth:{getAuth:()=>auth,onAuthStateChanged:(_,cb)=>{authObserver=cb;cb(auth.currentUser)},signInAnonymously:async()=>{}},
   database:{getDatabase:()=>({}),ref:(_,path)=>path,runTransaction,get:async()=>{calls++;return snapshot()}}};
- await execute(projectId,dayKey,advanceVisit,()=>0,()=>({sample:async()=>{},stop(){}}),
+ await execute(projectId,dayKey,advanceVisit,()=>0,()=>({sample:async()=>{},stop(){}}),classifyEntryChannel,
  {pathname,hostname:"semicolonxss.github.io",search,hash}, navigator,window,document,
  {getEntriesByType:()=>[{type:reload?"reload":"navigate"}]}, {now:()=>time},cb=>{tick=cb},sdk,{debug(){},warn(){}});
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -109,3 +109,14 @@ for(const options of [
  {pathname:"/IWannaGetTheFlag/"},
 ]){const fixture=await rankFixture(options);assert.equal(fixture.calls,0);assert.equal(fixture.value,null)}
 console.log("PREDICT, dedicated landing activity and opt-out tracking mocks passed");
+
+// First visits record a coarse channel, existing records cannot be retroactively attributed.
+assert.deepEqual(classifyEntryChannel("?utm_source=game_share&utm_medium=friend","https://example.com/private?email=never"),{channel:"game_share",method:"utm"});
+assert.deepEqual(classifyEntryChannel("","https://www.google.co.kr/search?q=private"),{channel:"search",method:"referrer"});
+assert.deepEqual(classifyEntryChannel("?utm_source=some-private-string",""),{channel:"other_campaign",method:"utm"});
+assert.deepEqual(classifyEntryChannel("","https://threads.com/example"),{channel:"threads",method:"referrer"});
+const firstCampaign=addProjectTime(null,user,"grid",1000,1000,classifyEntryChannel("?utm_source=game_share"));
+assert.deepEqual(firstCampaign.firstAttribution,{channel:"game_share",method:"utm"});
+assert.deepEqual(addProjectTime(firstCampaign,user,"grid",1000,2000,classifyEntryChannel("?utm_source=threads")).firstAttribution,firstCampaign.firstAttribution);
+assert.equal(addProjectTime(old,user,"grid",1000,2000,classifyEntryChannel("?utm_source=threads")).firstAttribution,undefined);
+console.log("A21 direct project attribution: first-only, coarse, no raw referrer/unknown UTM");

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>GRID · SIGNAL RUN | Formwheel</title>
-<meta name="description" content="30개의 전략 미로에서 센티널의 추적과 레이저를 피해 액세스 키를 모으고 탈출하세요.">
+<title>GRID (그리드) | 무료 전략 미로·탈출 게임 · Formwheel</title>
+<meta name="description" content="몬스터와 예고 레이저를 피하고 열쇠를 모아 탈출하세요. 30개 캠페인, 3개 보스, 6개 신호 유인 스테이지와 커스텀 맵 제작을 설치 없이 즐길 수 있어요.">
 <link rel="icon" href="./assets/formwheel-favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/grid.html">
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/grid.html">
-<meta property="og:title" content="GRID · SIGNAL RUN | Formwheel">
-<meta property="og:description" content="턴 기반 몬스터 추격과 레이저 위험을 계산하며 탈출하는 30스테이지 전략 미로.">
+<meta property="og:title" content="GRID (그리드) | 무료 전략 미로·탈출 게임 · Formwheel">
+<meta property="og:description" content="몬스터와 예고 레이저를 피하고 열쇠를 모아 탈출하세요. 30개 캠페인, 3개 보스, 6개 신호 유인 스테이지와 커스텀 맵 제작을 설치 없이 즐길 수 있어요.">
 <style id="fw-skip-link-style">
 :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,sans-serif;color:#eaf1ff;background:#0b1020;--panel:#121b31;--line:#293752;--mint:#4df2cb;--blue:#85a7ff;--muted:#9aabc4;--danger:#ff7194}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% -15%,#243668 0,transparent 42%),radial-gradient(ellipse at 95% 5%,#163e42 0,transparent 34%),#0b1020;padding:clamp(10px,2.5vw,24px);padding-bottom:max(16px,env(safe-area-inset-bottom))}
@@ -28,6 +28,14 @@ main{max-width:1120px;margin:auto}.top{display:flex;align-items:center;justify-c
 [hidden]{display:none!important}.grid-modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.grid-modes button[aria-pressed="true"]{border-color:var(--mint);color:var(--mint);background:#173b3d}.lab-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lab-tools label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.lab-tools input[type=number]{width:68px;padding:9px;color:inherit;background:#101b30;border:1px solid var(--line);border-radius:8px;font:inherit}.lab-tools button{font-size:12px}.lab-cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:12px}.lab-cols>div{min-width:0}.lab-palette{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}.lab-palette button{font-size:12px;padding:7px 9px;min-height:40px}.lab-palette button[aria-pressed=true]{background:#245b55;border-color:var(--mint)}.lab-board{display:grid;grid-template-columns:repeat(var(--cols,9),minmax(0,1fr));gap:2px;max-width:520px;margin:auto}.lab-board button{padding:0;min-height:0;aspect-ratio:1;border:1px solid #40516d;border-radius:4px;font-size:clamp(9px,2vw,18px);background:#23334e}.lab-board button[data-symbol="#"]{background:#0d1427;color:#566984}.lab-board button[data-symbol="S"]{background:#1d6655;color:#baffeb}.lab-board button[data-symbol="E"]{background:#305d4a;color:#d3ffc5}.lab-board button[data-symbol="G"],.lab-board button[data-symbol="K"]{background:#40538c;color:#e8eeff}.lab-board button[data-symbol="M"],.lab-board button[data-symbol="B"],.lab-board button[data-symbol="C"],.lab-board button[data-symbol="H"]{color:#ffd0dd;background:#6b3857}.lab-board button[data-symbol="L"],.lab-board button[data-symbol="V"],.lab-board button[data-symbol="T"]{background:#695834;color:#ffdf9a}.lab-board button[data-symbol="P"]{background:#1c5a56;color:#afffec}.lab-exchange{display:grid;gap:8px}.lab-exchange textarea{width:100%;min-height:180px;resize:vertical;max-width:100%;background:#101b30;color:#eaf1ff;border:1px solid var(--line);border-radius:9px;padding:10px;font:12px ui-monospace,monospace}.lab-exchange input[type=file]{color:var(--muted);max-width:100%}.lab-note{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}.tile.boss{border:2px solid #fbd176;box-shadow:inset 0 0 10px #ffc86980}.tile.boss:after{content:'★';position:absolute;top:0;right:1px;font-size:clamp(7px,1.4vw,12px);color:#ffe09f;z-index:4}.lab-status{min-height:2.4em;overflow-wrap:anywhere}.lab-tools button.primary{background:var(--mint);color:#12332a;border-color:var(--mint)}@media(max-width:760px){.lab-cols{grid-template-columns:1fr}.lab-tools{gap:5px}.grid-modes button{font-size:12px;padding:8px 10px}}
 .decoy-panel{display:flex;align-items:center;gap:10px;border:1px solid #5279ad;background:#192c49;border-radius:10px;padding:9px;margin-bottom:8px}.decoy-panel button{flex-shrink:0;min-height:44px;font-size:12px;border:1px solid #91baf9;color:#ddecff;background:#286097}.decoy-panel button[aria-pressed=true]{background:#e8d8a4;color:#32290f;border-color:#f9d472}.decoy-panel strong{color:#b7d4ff;font-size:13px}.decoy-panel p{margin:3px 0 0;color:#baccdf;font-size:11px;line-height:1.4}.tile.decoy-target{outline:1px dashed #cbdfff;outline-offset:-2px;box-shadow:inset 0 0 5px #75a7ff}.tile.decoy-live{outline:2px solid #f9d472;outline-offset:-2px}.tile.decoy-live:before{content:'◉';position:absolute;top:1px;left:1px;font-size:clamp(8px,1.6vw,15px);color:#f9d472;z-index:5}.tile.decoy-target:focus-visible{outline:3px solid #fff;outline-offset:-3px}@media(max-width:470px){.decoy-panel{gap:7px;padding:6px}.decoy-panel button{padding:6px 9px}.decoy-panel p{font-size:10px}}
 </style>
+<meta property="og:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GRID (그리드) | 무료 전략 미로·탈출 게임 · Formwheel">
+<meta name="twitter:description" content="몬스터와 예고 레이저를 피하고 열쇠를 모아 탈출하세요. 30개 캠페인, 3개 보스, 6개 신호 유인 스테이지와 커스텀 맵 제작을 설치 없이 즐길 수 있어요.">
+<meta name="twitter:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
+<meta name="author" content="Sem;Colon">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"GRID (그리드) | 무료 전략 미로·탈출 게임 · Formwheel","description":"몬스터와 예고 레이저를 피하고 열쇠를 모아 탈출하세요. 30개 캠페인, 3개 보스, 6개 신호 유인 스테이지와 커스텀 맵 제작을 설치 없이 즐길 수 있어요.","url":"https://semicolonxss.github.io/Formwheel/grid.html","isPartOf":{"@type":"WebSite","name":"Formwheel","url":"https://semicolonxss.github.io/Formwheel/"}}</script>
 </head>
 <body>
 <a class="fw-skip-link" href="#fw-main-content">본문으로 바로가기</a>
@@ -58,8 +66,8 @@ main{max-width:1120px;margin:auto}.top{display:flex;align-items:center;justify-c
 </aside>
 </div>
 </div>
-</main>
-<script src="./shared/form-genesis.js?v=20261228-chain"></script><script type="module" src="./assets/grid-signal-ui.mjs?v=20261229-grid-free-layout"></script>
+<section class="panel" aria-label="GRID · SIGNAL RUN 게임 소개" style="margin:12px 0;padding:14px;border-radius:14px"><h2>GRID · SIGNAL RUN · 게임 소개</h2><p>턴 기반 미로에서 몬스터와 레이저 타이밍을 읽고 탈출하는 무료 전략 게임.</p><p>몬스터와 예고 레이저를 피하고 열쇠를 모아 탈출하세요. 30개 캠페인, 3개 보스, 6개 신호 유인 스테이지와 커스텀 맵 제작을 설치 없이 즐길 수 있어요.</p><p><a href="./catalogue.html">다른 Formwheel 무료 게임 살펴보기</a></p></section></main>
+<script src="./shared/form-genesis.js?v=20261228-chain"></script><script type="module" src="./assets/grid-signal-ui.mjs?v=20261229-a21-share"></script>
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/share-card-v2.js?v=20261123"></script>
-<script type="module" src="./shared/form-rank-tracker.mjs"></script>
+<script type="module" src="./shared/form-rank-tracker.mjs?v=20261229-a21"></script>
 </body></html>
