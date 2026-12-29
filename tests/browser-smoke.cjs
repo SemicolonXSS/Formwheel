@@ -71,6 +71,15 @@ const server=http.createServer((req,res)=>{
    assert.equal(await p.locator('#fw-rewind-banner').isVisible(),false);
    for(const view of ['home','game','create','tool','events','home']){
     await p.locator('#fw-horizon-nav [data-horizon-view="'+view+'"]').click();
+    if(view==='home'&&width<700){
+     const fold=p.locator('#fw-mobile-home-discovery');
+     assert.equal(await fold.count(),1);
+     if(!await fold.evaluate(el=>el.open)){
+      assert.equal(await p.locator('#fw-rewind-banner').isVisible(),false,'closed mobile discovery');
+      await fold.locator('summary').first().click();
+     }
+     assert.equal(await fold.evaluate(el=>el.open),true);
+    }else assert.equal(await p.locator('#fw-mobile-home-discovery').count(),0);
     assert.equal(await p.locator('#fw-rewind-banner').isVisible(),['home','events'].includes(view),view);
     assert.equal(await p.locator('#fw-edu-beta-entry').count(),0);
     if(view==='events')assert.equal(await p.locator('#fw-horizon-event-content #fw-rewind-banner').count(),1);
