@@ -151,7 +151,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#export').click();
    const exported=await page.locator('#json').inputValue();assert.equal(JSON.parse(exported).walls.length,4);
    // Limit the actual worker to one new node per slice to exercise the pause-and-resume path deterministically.
-   const workerRoute='**/assets/parking-solver-worker.mjs?v=20261228-retry';
+   const workerRoute=/\/assets\/parking-solver-worker\.mjs(?:\?.*)?$/;
    const workerSource=fs.readFileSync(path.join(root,'assets/parking-solver-worker.mjs'),'utf8').replace('maxNodes:24000','maxNodes:1');
    await context.route(workerRoute,route=>route.fulfill({contentType:'text/javascript',body:workerSource}));
    await page.locator('#validate').click();
