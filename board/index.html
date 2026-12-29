@@ -7,8 +7,8 @@
   <meta name="description" content="Formwheel Board: 체스, 바둑, 오목, 오델로를 규칙과 함께 즐기는 한 기기 2인용 보드게임 모음">
   <title>Board · Formwheel</title>
   <link rel="icon" type="image/svg+xml" href="../assets/formwheel-favicon.svg">
-  <link rel="stylesheet" href="./board.css?v=20261230-dots16">
-  <script src="./board.js?v=20261230-dots16" defer></script>
+  <link rel="stylesheet" href="./board.css?v=20261230-tactics">
+  <script src="./board.js?v=20261230-tactics" defer></script>
   <script src="./online.js?v=20261230-dots16" type="module"></script>
 <style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style>
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/board/">
@@ -38,7 +38,7 @@
     <button type="button" data-game="dots16" aria-pressed="false">✦ 16점 게임</button>
     <button type="button" data-game="territory" aria-pressed="false">🏰 영토 쟁탈전</button>
   </nav>
-  <div class="board-opponent-shortcuts"><span>PLAY TABLE</span><a href="#bot-panel">🤖 봇 대전</a><a href="#online-heading">🌐 온라인 대전</a></div>
+  <div class="board-opponent-shortcuts"><span>PLAY TABLE</span><a href="#tactical-panel">🎯 전술 훈련</a><a href="#bot-panel">🤖 봇 대전</a><a href="#online-heading">🌐 온라인 대전</a></div>
   <section class="workspace">
     <div class="play-area">
       <div class="play-top">
@@ -97,6 +97,15 @@
     <p class="online-notice">체스·바둑·오목·오델로·체커·틱택토·커넥트 포·영토 쟁탈전 모두 온라인 방을 지원합니다. 16점 게임은 현재 로컬·봇 대전입니다.</p>
     <p class="online-notice">방을 만든 사람이 선공입니다. 온라인 대전에서는 되돌리기·새 게임을 잠시 사용할 수 없습니다. 현재는 기록·보상 없는 친선 대전이며, 계정 인증 및 Firebase Database Rules가 필요합니다.</p>
   </section>
+  </section>
+  <section id="tactical-panel" class="online-panel tactical-panel" aria-labelledby="tactical-heading">
+    <h2 id="tactical-heading">🎯 BOARD · TACTICS</h2><p>실제 합법 수로 풀어 보는 전술 훈련. 로컬 전용으로 본 대국과 온라인 방에는 영향이 없습니다.</p>
+    <label>문제 선택 <select id="tactical-picker"></select></label>
+    <p id="tactical-progress"></p><h3 id="tactical-title"></h3><p id="tactical-goal"></p>
+    <div id="tactical-board" role="group" aria-label="전술 훈련 판"></div>
+    <div class="controls tactical-controls">
+      <button id="tactical-cross" type="button" hidden>선택한 점에 X</button><button id="tactical-hint" type="button">힌트</button><button id="tactical-answer" type="button">정답 예시</button><button id="tactical-reset" type="button">다시 풀기</button><button id="tactical-prev" type="button">이전 문제</button><button id="tactical-next" type="button">다음 문제</button>
+    </div><p id="tactical-feedback" role="status" aria-live="polite"></p>
   </section>
   <section class="planned" aria-labelledby="planned-title">
     <div class="planned-head"><h2 id="planned-title">🎯 창작 보드게임 — 기획 중</h2><p>이 게임들은 아직 플레이할 수 없는 <strong>규칙 초안</strong>입니다. 위의 9종을 플레이할 수 있습니다. 커넥트 포와 창작 게임 영토 쟁탈전도 추가됐어요.</p></div>

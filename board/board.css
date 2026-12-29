@@ -134,3 +134,15 @@ body:not([data-fw-global-theme]) #board button:focus-visible{outline:3px solid #
 #board .dot16-cell.selected{box-shadow:inset 0 0 0 3px #d0a838;border-radius:12px}
 #board .dot16-cell:not(:disabled):hover .dot16-mark{outline:3px solid #d0a838;outline-offset:5px}
 .dot16-controls{margin-top:10px}
+
+/* Tactics is a separate local practice surface, never the live game board. */
+.tactical-panel{margin-top:1rem;scroll-margin-top:1rem}
+#tactical-picker{max-width:100%;font:inherit;padding:.55rem}
+#tactical-board{display:grid;width:min(100%,440px);margin:.8rem auto;gap:2px}
+#tactical-board button{aspect-ratio:1;min-width:0;padding:0;font-weight:bold;font-size:clamp(15px,5vw,34px);border:1px solid #a99b84;border-radius:4px;color:#161616;background:#f1e6d3}
+#tactical-board .tac-chess.dark{background:#ad9680}#tactical-board .tac-chess.light{background:#f2e6cd}
+#tactical-board .picked{outline:3px solid #e9a900;z-index:1}
+#tactical-board .tac-c4{background:#365b91;color:white}
+#tactical-board .used{opacity:.45}
+.tactical-controls{justify-content:center;flex-wrap:wrap;gap:.4rem}
+#tactical-feedback{min-height:2rem;font-weight:600;overflow-wrap:anywhere}

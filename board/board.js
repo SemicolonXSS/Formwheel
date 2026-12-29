@@ -917,5 +917,81 @@ window.FormwheelBoardBridge=Object.freeze({
   render:()=>render(),
   resetLocal:()=>{botModeOff();reset(game)}
 });
+/* BOARD TACTICS ENGINE BEGIN — pure puzzle definitions and legal-engine checks. */
+const tacticsFixtures=[
+ {game:"chess",name:"바보 체크메이트",moves:["f2f3","e7e5","g2g4"],hint:"흑 퀸이 열린 대각선을 이용하세요.",why:"퀸 h4가 백 킹의 탈출과 방어를 모두 봉쇄합니다."},
+ {game:"chess",name:"스칼라 메이트",moves:["e2e4","e7e5","f1c4","b8c6","d1h5","g8f6"],hint:"퀸과 비숍이 함께 공격하는 약한 폰을 보세요.",why:"Qxf7#처럼 퀸을 비숍이 보호하면 흑 킹은 잡을 수도 피할 수도 없습니다."},
+ {game:"chess",name:"백랭크",fen:"6k1/5ppp/8/8/8/8/8/4R1K1",t:1,hint:"상대 킹은 자기 폰에 막혀 있어요.",why:"마지막 줄을 룩으로 공격하면 킹이 탈출할 공간이 없습니다."},
+ {game:"ttt",name:"즉시 3목",immediate:true,moves:[0,4,1,7],hint:"첫 행에 X가 두 개 있어요.",why:"즉시 승리할 수 있다면 먼저 승리하세요."},
+ {game:"ttt",name:"패배 막기",moves:[0,4,8,1],hint:"상대 O가 중앙과 위쪽을 연결하려고 해요.",why:"B3을 막아 최선의 결과인 무승부를 지킬 수 있습니다."},
+ {game:"ttt",name:"O의 반격",immediate:true,moves:[0,3,1,4,8],hint:"O가 한 수로 완성할 수 있는 줄이 있나요?",why:"승리하는 수를 선택하면 상대의 다음 위협을 막을 필요가 없습니다."},
+ {game:"connect4",name:"가로 완성",moves:[0,6,1,6,2,5],hint:"맨 아래 빨강 세 개를 보세요.",why:"바로 옆 열에 떨어뜨려 가로 4목을 완성합니다."},
+ {game:"connect4",name:"세로 완성",moves:[3,0,3,1,3,2],hint:"빨강 세 개가 같은 열에 쌓였어요.",why:"같은 열에 넣으면 세로 4목이 됩니다."},
+ {game:"connect4",name:"노랑의 기회",moves:[0,4,0,5,1,6,1],hint:"노랑의 오른쪽 전선을 확인하세요.",why:"노랑도 즉시 4목을 만드는 수로 승리할 수 있습니다."},
+ {game:"dots16",name:"한 점 남기기",free:[0,1,2],hint:"마지막 한 점을 상대에게 남기세요.",why:"이웃한 두 점을 지우면 상대가 마지막 점을 사용해야 합니다."},
+ {game:"dots16",name:"세로로 공략",free:[3,7,11],hint:"이번엔 세로줄을 이용하세요.",why:"세로 두 점을 지워 상대에게 마지막 점을 남기는 것이 필승입니다."},
+ {game:"dots16",name:"분리된 후보",free:[0,1,2,4,8],hint:"남은 점의 배치를 분석하고 상대가 필패하는 상태를 만드세요.",why:"전체 16비트 상태를 정확히 탐색해 상대가 이길 수 없는 수만 정답으로 인정합니다."}
+];
+function tacticsState(p){
+ if(p.game==="chess"){
+  let s=chessStart();
+  if(p.fen){s.b.fill(".");p.fen.split("/").forEach((row,r)=>{let c=0;for(const q of row){if(/[1-8]/.test(q))c+=Number(q);else s.b[r*16+c++]=q;}});s.c=0;s.t=p.t;}
+  else for(const q of p.moves){const m=chessLegal(s).find(m=>m[0]===idx(q.slice(0,2))&&m[1]===idx(q.slice(2,4)));if(!m)throw Error("invalid tactics chess move");s=applyChess(s,m);}
+  return s;
+ }
+ if(p.game==="dots16")return {mask:65535^p.free.reduce((m,i)=>m|1<<i,0),t:1};
+ let b=Array(p.game==="ttt"?9:42).fill(0),t=1;
+ for(const m of p.moves){const i=p.game==="ttt"?m:c4Target(b,m);if(i<0||b[i])throw Error("invalid tactics move");b[i]=t;if(p.game==="ttt"?tttWinner(b):c4Win(b,i,t))throw Error("finished tactics position");t=-t;}
+ return {b,t};
+}
+function tacticsTTT(b,t){
+ const w=tttWinner(b);if(w)return w*t;if(b.every(Boolean))return 0;
+ return Math.max(...b.flatMap((v,i)=>{if(v)return [];const n=b.slice();n[i]=t;return [-tacticsTTT(n,-t)];}));
+}
+function tacticsChoices(p,s){
+ if(p.game==="chess"){const legal=chessLegal(s);return {legal,good:legal.filter(m=>{const n=applyChess(s,m);return inCheck(n)&&!chessLegal(n).length;})};}
+ if(p.game==="dots16"){const legal=dots16Legal(s.mask).map(m=>[m.from,m.to]);return {legal,good:legal.filter(m=>!dots16Winning(s.mask|dots16Segment(...m).mask))};}
+ if(p.game==="connect4"){const legal=c4Legal(s.b);return {legal,good:legal.filter(c=>{const b=s.b.slice(),i=c4Target(b,c);b[i]=s.t;return c4Win(b,i,s.t);})};}
+ const legal=s.b.flatMap((v,i)=>v?[]:[i]),values=legal.map(i=>{const b=s.b.slice();b[i]=s.t;return -tacticsTTT(b,-s.t);}),best=Math.max(...values);
+ return {legal,good:p.immediate?legal.filter(i=>{const b=s.b.slice();b[i]=s.t;return tttWinner(b)===s.t;}):legal.filter((_,i)=>values[i]===best),best};
+}
+function tacticsEqual(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function tacticsLabel(p,m){
+ if(p.game==="chess")return square(m[0])+ " → "+square(m[1])+(m[2]?" ("+m[2]+")":"");
+ if(p.game==="connect4")return (m+1)+"열";
+ const coord=i=>String.fromCharCode(65+i%(p.game==="ttt"?3:4))+(Math.floor(i/(p.game==="ttt"?3:4))+1);
+ return p.game==="ttt"?coord(m):m[0]===m[1]?coord(m[0])+" X":coord(m[0])+"–"+coord(m[1]);
+}
+/* BOARD TACTICS ENGINE END */
+let tacticIndex=0,tacticSelected=-1,tacticFinished=false,tacticSolved=new Set();
+function renderTactics(){
+ const p=tacticsFixtures[tacticIndex],s=tacticsState(p),opts=tacticsChoices(p,s),board=$("tactical-board"),gameName={chess:"체스",ttt:"틱택토",connect4:"커넥트 포",dots16:"16점 게임"}[p.game];
+ const turn=p.game==="chess"?(s.t===1?"백":"흑"):p.game==="ttt"?(s.t===1?"X":"O"):p.game==="connect4"?(s.t===1?"빨강":"노랑"):"내 차례";
+ $("tactical-title").textContent=gameName+" · "+p.name;
+ $("tactical-progress").textContent=(tacticIndex+1)+"/"+tacticsFixtures.length+" · 해결 "+tacticSolved.size+"개";
+ $("tactical-goal").textContent=turn+" · "+(p.game==="chess"?"한 수 체크메이트":p.game==="connect4"?"지금 4목 완성":p.game==="dots16"?"필승 수 찾기 (마지막 점 사용 시 패배)":p.immediate?"지금 3목 완성":"최선의 수 찾기");
+ board.replaceChildren();board.style.gridTemplateColumns="repeat("+(p.game==="chess"?8:p.game==="ttt"?3:p.game==="connect4"?7:4)+",minmax(0,1fr))";
+ function attempt(move){if(tacticFinished)return;if(!opts.legal.some(m=>tacticsEqual(m,move))){$("tactical-feedback").textContent="합법적인 수를 선택하세요.";return;}
+  if(opts.good.some(m=>tacticsEqual(m,move))){tacticSolved.add(tacticIndex);tacticFinished=true;$("tactical-feedback").textContent="정답! "+tacticsLabel(p,move)+" · "+p.why;renderTactics();}
+  else{$("tactical-feedback").textContent="다른 수를 생각해 보세요. 판은 그대로예요.";tacticSelected=-1;renderTactics();}
+ }
+ function cell(i,label,text,cls,action,disabled){const b=node("button",cls,text);b.type="button";b.dataset.tacticCell=i;b.setAttribute("aria-label",label);b.disabled=tacticFinished||disabled;b.addEventListener("click",action);board.append(b);}
+ if(p.game==="chess")for(let j=0;j<64;j++){const i=Math.floor(j/8)*16+j%8,v=s.b[i];cell(i,square(i)+" "+(v==="."?"빈 칸":v),glyph[v],"tac-chess "+((Math.floor(j/8)+j%8)%2?"dark":"light")+(tacticSelected===i?" picked":""),()=>{if(side(v)===s.t){tacticSelected=i;renderTactics();return;}const m=opts.legal.find(m=>m[0]===tacticSelected&&m[1]===i);if(m)attempt(m);else $("tactical-feedback").textContent="합법적인 이동 칸을 선택하세요.";},false);}
+ else if(p.game==="ttt")s.b.forEach((v,i)=>cell(i,tacticsLabel(p,i),v===1?"X":v===-1?"O":"·","tac-ttt",()=>attempt(i),!!v));
+ else if(p.game==="connect4")s.b.forEach((v,i)=>cell(i,(i%7+1)+"열",v===1?"🔴":v===-1?"🟡":"○","tac-c4",()=>attempt(i%7),!opts.legal.includes(i%7)));
+ else for(let i=0;i<16;i++){const used=!!(s.mask&(1<<i));cell(i,tacticsLabel(p,[i,i]),used?"×":tacticSelected===i?"🔵":"●","tac-dots"+(used?" used":""),()=>{if(tacticSelected<0){tacticSelected=i;renderTactics();return;}const m=[Math.min(tacticSelected,i),Math.max(tacticSelected,i)];attempt(m);},used);}
+ $("tactical-cross").hidden=p.game!=="dots16";$("tactical-cross").disabled=tacticSelected<0||tacticFinished;
+ $("tactical-cross").onclick=()=>attempt([tacticSelected,tacticSelected]);
+ $("tactical-hint").onclick=()=>{$("tactical-feedback").textContent=p.hint;};
+ $("tactical-answer").onclick=()=>{$("tactical-feedback").textContent="정답 예시: "+tacticsLabel(p,opts.good[0])+" · "+p.why;};
+}
+function changeTactics(i){tacticIndex=(i+tacticsFixtures.length)%tacticsFixtures.length;tacticSelected=-1;tacticFinished=false;$("tactical-picker").value=String(tacticIndex);$("tactical-feedback").textContent="";renderTactics();}
+tacticsFixtures.forEach((p,i)=>{const e=node("option","",({chess:"체스",ttt:"틱택토",connect4:"커넥트 포",dots16:"16점 게임"}[p.game])+" · "+p.name);e.value=i;$("tactical-picker").append(e);});
+$("tactical-picker").onchange=e=>changeTactics(Number(e.target.value));
+$("tactical-next").onclick=()=>changeTactics(tacticIndex+1);
+$("tactical-prev").onclick=()=>changeTactics(tacticIndex-1);
+$("tactical-reset").onclick=()=>changeTactics(tacticIndex);
+renderTactics();
+
 reset("chess");
 })();
