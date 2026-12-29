@@ -2269,6 +2269,75 @@
       ".read": false,
       ".write": false
     },
+    "parkingDuelRoomsV1": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{12}$/) && (!data.exists() || !data.child('guestUid').exists() || data.child('meta/hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)",
+        "meta": {
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{12}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && !root.child('parkingDuelRoomsV1').child($code).exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['hostUid','stage','vehicle','createdAt','version'])",
+          "hostUid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "stage": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 35 && newData.val() % 1 === 0"
+          },
+          "vehicle": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 19 && newData.val() % 1 === 0"
+          },
+          "createdAt": {
+            ".validate": "newData.val() === now"
+          },
+          "version": {
+            ".validate": "newData.val() === 1"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        },
+        "guestUid": {
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{12}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('parkingDuelRoomsV1').child($code).child('meta').exists() && now < root.child('parkingDuelRoomsV1').child($code).child('meta').child('createdAt').val() + 7200000 && !root.child('parkingDuelRoomsV1').child($code).child('closedAt').exists() && !data.exists() && !root.child('parkingDuelRoomsV1').child($code).child('startAt').exists() && root.child('parkingDuelRoomsV1').child($code).child('meta').child('hostUid').val() !== auth.uid && newData.val() === auth.uid",
+          ".validate": "newData.isString()"
+        },
+        "startAt": {
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{12}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('parkingDuelRoomsV1').child($code).child('meta').exists() && now < root.child('parkingDuelRoomsV1').child($code).child('meta').child('createdAt').val() + 7200000 && !root.child('parkingDuelRoomsV1').child($code).child('closedAt').exists() && !data.exists() && root.child('parkingDuelRoomsV1').child($code).child('meta').child('hostUid').val() === auth.uid && root.child('parkingDuelRoomsV1').child($code).child('guestUid').exists() && newData.val() === now",
+          ".validate": "newData.isNumber()"
+        },
+        "closedAt": {
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{12}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('parkingDuelRoomsV1').child($code).child('meta').exists() && now < root.child('parkingDuelRoomsV1').child($code).child('meta').child('createdAt').val() + 7200000 && !root.child('parkingDuelRoomsV1').child($code).child('closedAt').exists() && !data.exists() && (root.child('parkingDuelRoomsV1').child($code).child('meta').child('hostUid').val() === auth.uid || root.child('parkingDuelRoomsV1').child($code).child('guestUid').val() === auth.uid) && newData.val() === now",
+          ".validate": "newData.isNumber()"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{12}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && root.child('parkingDuelRoomsV1').child($code).child('meta').exists() && now < root.child('parkingDuelRoomsV1').child($code).child('meta').child('createdAt').val() + 7200000 && !root.child('parkingDuelRoomsV1').child($code).child('closedAt').exists() && (root.child('parkingDuelRoomsV1').child($code).child('meta').child('hostUid').val() === auth.uid || root.child('parkingDuelRoomsV1').child($code).child('guestUid').val() === auth.uid) && $uid === auth.uid && root.child('parkingDuelRoomsV1').child($code).child('startAt').exists() && now >= root.child('parkingDuelRoomsV1').child($code).child('startAt').val() + 3000 && newData.exists() && newData.child('updatedAt').val() === now && (newData.child('finishedAt').val() === 0 || newData.child('finishedAt').val() === now) && (!data.exists() || (data.child('finishedAt').val() === 0 && now >= data.child('updatedAt').val() + 75))",
+            ".validate": "newData.hasChildren(['x','y','a','hits','updatedAt','finishedAt'])",
+            "x": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 800"
+            },
+            "y": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 560"
+            },
+            "a": {
+              ".validate": "newData.isNumber() && newData.val() >= -3.142 && newData.val() <= 3.142"
+            },
+            "hits": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
+            },
+            "updatedAt": {
+              ".validate": "newData.val() === now"
+            },
+            "finishedAt": {
+              ".validate": "newData.val() === 0 || newData.val() === now"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
     "boardRooms": {
       ".read": false,
       ".write": false,

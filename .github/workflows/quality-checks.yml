@@ -38,7 +38,7 @@ jobs:
       - name: Offline cache regression tests
         run: node --test tests/*.test.cjs
       - name: New puzzle and debugging mode regression tests
-        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
+        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/parking-multiplayer.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
       - name: Security core regression tests
         run: node firebase-security/tests/core.test.cjs
       - name: FormRank visitor collection and score regression
@@ -71,7 +71,7 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Exercise deployed-path ownership, blocking and request transitions
         working-directory: firebase-security
-        run: npx firebase emulators:exec --project demo-formwheel --only database "node --test --test-concurrency=1 tests/social-rules.test.mjs tests/match-pixel.test.mjs tests/music-recovery.test.mjs tests/private-visitor-email.test.mjs tests/party-recovery.test.mjs tests/sync-restart.test.mjs tests/vote-recovery.test.mjs tests/pvp-recovery.test.mjs tests/board-online.test.mjs tests/reflex-online.test.mjs tests/target-rooms.test.mjs tests/bomb-rooms.test.mjs tests/predict-ranked.test.mjs tests/predict-ranked-admin.test.mjs tests/predict-practice-rules.test.mjs tests/blitz-private-login.test.mjs tests/form-rank-activity.test.mjs tests/sync-private-v2.test.mjs"
+        run: npx firebase emulators:exec --project demo-formwheel --only database "node --test --test-concurrency=1 tests/social-rules.test.mjs tests/match-pixel.test.mjs tests/music-recovery.test.mjs tests/private-visitor-email.test.mjs tests/party-recovery.test.mjs tests/sync-restart.test.mjs tests/vote-recovery.test.mjs tests/pvp-recovery.test.mjs tests/board-online.test.mjs tests/parking-duel.test.mjs tests/reflex-online.test.mjs tests/target-rooms.test.mjs tests/bomb-rooms.test.mjs tests/predict-ranked.test.mjs tests/predict-ranked-admin.test.mjs tests/predict-practice-rules.test.mjs tests/blitz-private-login.test.mjs tests/form-rank-activity.test.mjs tests/sync-private-v2.test.mjs"
 
       - name: Exercise AWARDS guest auth, Google link and server-time voting rules
         working-directory: firebase-security
@@ -93,6 +93,7 @@ jobs:
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: |
           node tests/parking.browser.cjs
+          node tests/parking-multiplayer.browser.cjs
           node tests/parking-player-proof.browser.cjs
           node tests/parking-custom-hazards.browser.cjs
       - name: Exercise GRID Signal Run failure, campaign and mobile controls
