@@ -1,6 +1,6 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-special-cars";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-x300";
 export const EDITOR_VERSION=1,MAX_BYTES=24000;
 export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;

@@ -33,7 +33,8 @@ export const VEHICLES=Object.freeze([
  {name:"픽시",length:48,width:18,base:25,max:112,color:"#f2a6d9",body:"fixie",trait:"brake-lock",traitLabel:"브레이크 잠금"},
  {name:"자전거",length:52,width:21,base:32,max:83,color:"#7ce8bd",body:"bicycle"},
  {name:"탱크",length:80,width:40,base:49,max:108,color:"#a3b66c",body:"tank",trait:"wall-break",traitLabel:"전방 벽 제거 1회 (F)"},
- {name:"펄스카",length:62,width:31,base:39,max:130,color:"#c28cff",body:"pulse",trait:"pulse-break",traitLabel:"가까운 벽 제거 1회 (F)"}
+ {name:"펄스카",length:62,width:31,base:39,max:130,color:"#c28cff",body:"pulse",trait:"pulse-break",traitLabel:"가까운 벽 제거 1회 (F)"},
+ {name:"DRIFT X300",length:67,width:32,base:41,max:300,color:"#ff5bae",body:"drift",trait:"drift",traitLabel:"최고 속도 300 · 고속 드리프트"}
 ]);
 // New layouts are appended: the original seven stage IDs and record keys stay stable.
 // [name, target x/y, heading degrees, approach distance, lateral offset, angle offset, clearance, obstacle rectangles]
@@ -170,7 +171,7 @@ export function chooseParkingRound({mode,index,vehicleChoice,day,previous,newRou
   const rng=seedRandom(seed);
   index=Math.floor(rng()*LEGACY_STAGE_COUNT);
   // Keep previously published daily challenges reproducible.
-  const dailyCount=day<"2026-12-24"?4:day<"2026-12-30"?20:VEHICLES.length;
+  const dailyCount=day<"2026-12-24"?4:day<"2026-12-30"?20:day<"2026-12-31"?22:VEHICLES.length;
   vehicleIndex=Math.floor(rng()*dailyCount);
   runKey="daily:"+day;
  }else if(mode==="random"){
@@ -545,13 +546,24 @@ export function step(state,stage,vehicle,input,dt){
  if(!input.gas||dir!==s.wallShieldLatch)s.wallShieldLatch=null;
  const gas=!!input.gas&&!brake&&s.wallShieldLatch!==dir;
  const desired=gas?vehicle.max*dir*(dir<0?.72:1):0;
+ // Keep existing low-speed parking and timed-course acceleration predictable.
+ // The new arcade car reaches 300 on open lanes and slides at high speed.
+ const driftCar=vehicle.trait==="drift";
  const accel=brake?310:gas?105:145;
  s.speed+=clamp(desired-s.speed,-accel*dt,accel*dt);
  if(Math.abs(s.speed)<.01)s.speed=0;
  if(stage.timing||stage.customFeatures?.length||stage.customMode==="wave"||stage.customMode==="chase"||stage.customMode==="time"||gas||Math.abs(s.speed)>0)s.started=true;
  if(s.started)s.elapsed+=dt;
  const da=s.speed/vehicle.base*Math.tan(s.steer)*dt,mid=s.a+da/2;
- const next={...s,x:s.x+Math.cos(mid)*s.speed*dt,y:s.y+Math.sin(mid)*s.speed*dt,a:angleDiff(s.a+da,0)};
+ let travel=mid;
+ if(driftCar){
+  const factor=clamp((Math.abs(s.speed)-180)/100,0,1);
+  const targetSlip=-s.steer*factor*(brake?.9:.68);
+  s.driftOffset=(s.driftOffset||0)+clamp(targetSlip-(s.driftOffset||0),-dt*2.8,dt*2.8);
+  if(!s.speed)s.driftOffset=0;
+  travel+=s.driftOffset;s.drifting=Math.abs(s.driftOffset)>.08;
+ }
+ const next={...s,x:s.x+Math.cos(travel)*s.speed*dt,y:s.y+Math.sin(travel)*s.speed*dt,a:angleDiff(s.a+da,0)};
  const moving=[...(stage.timing?movingWallStates(stage,s.elapsed):[]),...(stage.custom?customHazardStates(stage,s.elapsed):[])];
  if(stage.customMode==="chase"){
   advancePursuit(s,stage,vehicle,blocked(next,{...stage,obstacles:[...stage.obstacles,...moving]})?state:next,dt,moving);
@@ -574,7 +586,7 @@ export function step(state,stage,vehicle,input,dt){
    s.speed=0;s.wallShieldUsed=true;s.wallShieldLatch=dir;s.contact=false;s.specialAt=s.elapsed;
   }else{
    if(!s.contact){s.hits++;s.contactX=s.x;s.contactY=s.y;}
-   s.speed=0;s.contact=true;
+   s.speed=0;s.contact=true;if(driftCar){s.driftOffset=0;s.drifting=false;}
   }
  }else{
   s.x=next.x;s.y=next.y;s.a=next.a;

@@ -1,6 +1,6 @@
 // Local custom-map proof: record only legal controller commands, not car positions
 // or a caller-supplied clear flag. Re-simulate from the original stage at 120Hz.
-import {initialState,step,activateParkingSpecial} from "./parking-core.mjs?v=20261229-special-cars";
+import {initialState,step,activateParkingSpecial} from "./parking-core.mjs?v=20261229-x300";
 export const PLAYER_PROOF_TICK=1/120, MAX_PLAYER_TICKS=120*60*15, MAX_PLAYER_EVENTS=24000;
 const validGear=g=>g===1||g===-1;
 const validSteer=s=>s===-1||s===0||s===1;

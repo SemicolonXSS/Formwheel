@@ -1,7 +1,7 @@
-import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp} from "../shared/parking-core.mjs?v=20261229-keyboard";
-import {createPlayerProof,recordPlayerGear,recordPlayerSpecial,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-special-cars";
-import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-special-cars";
-import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-special-cars";
+import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp} from "../shared/parking-core.mjs?v=20261229-x300";
+import {createPlayerProof,recordPlayerGear,recordPlayerSpecial,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-x300";
+import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-x300";
+import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-x300";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
 let validationRunning=false,validationAttempt=0,validationVisited=0,validationBase=0,validationStrategy=0,validationTerminal=false;
@@ -71,6 +71,10 @@ function drawCar(r,color,styleVehicle,label){
  }else if(body==="van"||body==="minibus"||body==="wagon"||styleVehicle.name==="버스"){
   part(-.35,-.32,.62,.64,"#214449");part(.26,-.32,.09,.64,"#bde0dd");
   for(let x=-.28;x<.18;x+=.15){part(x,-.42,.09,.13,"#bde0dd");part(x,.29,.09,.13,"#bde0dd")}
+ }else if(body==="drift"){
+  part(-.43,-.43,.80,.86,"#171f38");part(-.27,-.29,.50,.58,color);part(-.11,-.31,.30,.62,"#282947");
+  part(.22,-.28,.15,.56,"#a9ecff");part(-.46,-.43,.07,.86,"#f7d6ff");
+  part(-.40,-.49,.18,.14,"#121725");part(-.40,.35,.18,.14,"#121725");part(.20,-.49,.18,.14,"#121725");part(.20,.35,.18,.14,"#121725");
  }else if(body==="sport"||body==="super"){
   part(-.13,-.31,.35,.62,"#214449");part(.17,-.30,.08,.60,"#bde0dd");
   part(-.41,-.30,.15,.60,"#214449");
@@ -127,7 +131,7 @@ function validation(){
  function reject(message){if(token!==generation)return;cancelValidation();status(message);sync()}
  try{
   if(!worker){
-   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-special-cars",{type:"module"});
+   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-x300",{type:"module"});
    const activeWorker=worker;
    worker.onmessage=({data})=>{
     if(worker!==activeWorker||token!==generation||!validationRunning)return;
@@ -216,7 +220,7 @@ function frame(now){
    break
   }
  }
- const info=score(run.state,run.stage),label=info.time.toFixed(1)+"초 · 속도 "+Math.round(Math.abs(run.state.speed))+" · "+info.hits+"회 충돌"+(map.mode==="time"?" · 남은 "+Math.max(0,Math.ceil(30-run.state.elapsed))+"초":map.mode==="chase"?(run.state.elapsed<run.stage.chaseHeadStart?" · 추격 시작까지 "+Math.ceil(run.stage.chaseHeadStart-run.state.elapsed)+"초":" · 추격 중!"):map.mode==="wave"?(run.state.elapsed<run.stage.waveDelay?" · 파도 시작까지 "+Math.ceil(run.stage.waveDelay-run.state.elapsed)+"초":" · 파도 이동 중 "+run.stage.waveSpeed+"px/초"):"");
+ const info=score(run.state,run.stage),label=info.time.toFixed(1)+"초 · 속도 "+Math.round(Math.abs(run.state.speed))+" · "+info.hits+"회 충돌"+(run.state.drifting?" · DRIFT!":"")+(map.mode==="time"?" · 남은 "+Math.max(0,Math.ceil(30-run.state.elapsed))+"초":map.mode==="chase"?(run.state.elapsed<run.stage.chaseHeadStart?" · 추격 시작까지 "+Math.ceil(run.stage.chaseHeadStart-run.state.elapsed)+"초":" · 추격 중!"):map.mode==="wave"?(run.state.elapsed<run.stage.waveDelay?" · 파도 시작까지 "+Math.ceil(run.stage.waveDelay-run.state.elapsed)+"초":" · 파도 이동 중 "+run.stage.waveSpeed+"px/초"):"");
  if($("playStats").textContent!==label)$("playStats").textContent=label;draw();
  }
  requestAnimationFrame(frame);

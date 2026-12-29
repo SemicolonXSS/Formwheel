@@ -1,6 +1,6 @@
 // Arcade game only: search stopped keyboard-input sequences, then replay the
 // original 120 Hz physics to reject every candidate with a collision.
-import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates,overlaps} from "./parking-core.mjs?v=20261229-special-cars";
+import {WIDTH,HEIGHT,initialState,step,parked,movingWallStates,overlaps,MAZE_START,TIMING_START,seedRandom} from "./parking-core.mjs?v=20261229-x300";
 export const TICK=1/120, SETTLE=60;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const SUV_EXAMPLE=[[1,0,100,34],[1,-1,68,24],[1,0,140,42],[1,0,140,42],[1,1,24,9],[-1,-1,140,31],[-1,0,100,31],[-1,1,40,14],[1,-1,24,9],[1,-1,40,14],[-1,1,40,14],[1,-1,40,14],[-1,1,40,14],[-1,1,24,9],[1,-1,40,14]];
@@ -281,7 +281,20 @@ export function createParkingSearch(stage,vehicle,{topology=!!stage.custom,posit
  }
  return {advance};
 }
+// X300 can clear these original maze routes without using its high-speed
+// drift around corners. Generate the stopped segment answer and replay-check it.
+function solveDriftMaze(stage,vehicle){
+ const n=stage.index-MAZE_START,rng=seedRandom(stage.seed),flipX=Boolean(n%2)^Boolean(stage.seed&&rng()<.5),flipY=Boolean(stage.seed&&rng()<.5);
+ const routes=[[[100,430],[400,430],[400,130],[700,130]],[[130,75],[130,280],[670,280],[670,485]],[[100,430],[680,430],[680,130],[100,130]]];
+ const route=routes[Math.floor(n/2)].map(([x,y])=>[flipX?WIDTH-x:x,flipY?HEIGHT-y:y]);
+ const gear=n===5?-1:1,radius=vehicle.base/Math.tan(.67),path=[];
+ const distance=ticks=>{let speed=0,d=0,b=0;const max=vehicle.max*(gear<0?.72:1);for(let i=0;i<ticks;i++){speed=Math.min(max,speed+105*TICK);d+=speed*TICK}while(speed>0){speed=Math.max(0,speed-310*TICK);d+=speed*TICK;b++}return {d,b}};
+ function segment(length,steer){let lo=0,hi=1500;while(distance(hi).d<length)hi*=2;while(lo+1<hi){const mid=(lo+hi)>>1;if(distance(mid).d<length)lo=mid;else hi=mid}const ticks=Math.abs(distance(hi).d-length)<Math.abs(distance(lo).d-length)?hi:lo;path.push([gear,steer,ticks,distance(ticks).b])}
+ for(let i=0;i<route.length-1;i++){const [x,y]=route[i],[nx,ny]=route[i+1],heading=Math.atan2(ny-y,nx-x);segment(Math.hypot(nx-x,ny-y)-(i?radius:0)-(i<route.length-2?radius:0),0);if(i<route.length-2){const [fx,fy]=route[i+2],next=Math.atan2(fy-ny,fx-nx);segment(radius*Math.PI/2,Math.sign(wrap(next-heading))*gear)}}
+ return verifyPath(stage,vehicle,path)?{path,visited:path.length}:null;
+}
 export function solveParking(stage,vehicle,{maxNodes=24000,maxMs=12000,onProgress=()=>{}}={}){
+ if(vehicle.trait==="drift"&&!stage.custom&&stage.index>=MAZE_START&&stage.index<TIMING_START){const maze=solveDriftMaze(stage,vehicle);if(maze)return maze}
  if(stage.elevator)return solveElevator(stage,vehicle);
  if(stage.hardTiming)return solveHardTiming(stage,vehicle);
  if(stage.timing)return solveTiming(stage,vehicle);

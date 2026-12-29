@@ -1,4 +1,4 @@
-import {decodeParkingMap,parkingMapLink,parseParkingMapLink} from "../shared/parking-editor-core.mjs?v=20261229-special-cars";
+import {decodeParkingMap,parkingMapLink,parseParkingMapLink} from "../shared/parking-editor-core.mjs?v=20261229-x300";
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import {getDatabase,ref,push,set,get,query,orderByChild,limitToLast,runTransaction,onValue} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";

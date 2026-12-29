@@ -1,7 +1,7 @@
 import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=1';
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates,trafficCrossingState,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp} from "../shared/parking-core.mjs?v=20261229-keyboard";
-import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261229-special-cars";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates,trafficCrossingState,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp} from "../shared/parking-core.mjs?v=20261229-x300";
+import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261229-x300";
 import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
 import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord,targetLocked,shiftGateHint} from "../shared/parking-shift.mjs?v=20261228-parking-access";
 const genesisParking=window.FormGenesis?.current("parking");
@@ -173,7 +173,7 @@ function startDemo(){
  demo={state:initialState(stage),gear:1,status:"AI가 정답을 탐색 중…",inputs:null,done:false};
  setDemoControls(true);
  try{
-  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-special-cars",{type:"module"});
+  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-x300",{type:"module"});
   demoWorker=worker;
   const fail=message=>{if(demoWorker!==worker)return;stopDemo();demoNotice=message};
   worker.onmessage=({data})=>{
@@ -214,6 +214,7 @@ function updateHud(){
  if(state.clear)setStatus(nextAt?"주차 성공! 자동으로 다음 코스로 이동합니다.":"주차 완료!");
  else if(performance.now()<collisionUntil)setStatus("충돌! 같은 코스에서 즉시 다시 시작합니다.");
  else if(state.specialAt!=null&&state.elapsed-state.specialAt<1.1)setStatus(hasParkingSpecial(vehicle)?"특수 능력 · 벽 제거 완료":vehicle.trait==="wall-bounce"?"고카트 · 벽 반사!": "트랙터 · 벽 충돌 방어 사용");
+ else if(state.drifting)setStatus("DRIFT X300 · DRIFT! · 속도 "+Math.round(Math.abs(state.speed)));
  else if(demoNotice)setStatus(demoNotice);
  else if(stage.elevator&&!state.liftDone){
   setStatus(Number.isFinite(state.liftAt)?"엘리베이터 이동 중 · "+Math.max(0,stage.elevator.duration-state.liftAt).toFixed(1)+"초":"엘리베이터 1층 · 보라색 승강기 안에 화살표 방향으로 완전히 정차하세요.");
@@ -372,6 +373,10 @@ function drawCar(r,color,player=false,styleVehicle=vehicle,number=null){
  }else if(body==="van"||body==="minibus"||body==="wagon"||((player||number!==null)&&styleVehicle.name==="버스")){
   part(-.35,-.32,.62,.64,"#214449");part(.26,-.32,.09,.64,"#bde0dd");
   for(let x=-.28;x<.18;x+=.15){part(x,-.42,.09,.13,"#bde0dd");part(x,.29,.09,.13,"#bde0dd")}
+ }else if(body==="drift"){
+  part(-.43,-.43,.80,.86,"#171f38");part(-.27,-.29,.50,.58,color);part(-.11,-.31,.30,.62,"#282947");
+  part(.22,-.28,.15,.56,"#a9ecff");part(-.46,-.43,.07,.86,"#f7d6ff");
+  part(-.40,-.49,.18,.14,"#121725");part(-.40,.35,.18,.14,"#121725");part(.20,-.49,.18,.14,"#121725");part(.20,.35,.18,.14,"#121725");
  }else if(body==="sport"||body==="super"){
   part(-.13,-.31,.35,.62,"#214449");part(.17,-.30,.08,.60,"#bde0dd");
   part(-.41,-.30,.15,.60,"#214449");

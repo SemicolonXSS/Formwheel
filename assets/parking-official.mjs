@@ -1,4 +1,4 @@
-import {parkingMapLink,parseParkingMapLink} from '../shared/parking-editor-core.mjs?v=20261229-special-cars';
+import {parkingMapLink,parseParkingMapLink} from '../shared/parking-editor-core.mjs?v=20261229-x300';
 const panel=document.querySelector('#parkingOfficialMaps'),list=document.querySelector('#parkingOfficialList'),status=document.querySelector('#parkingOfficialStatus'),refresh=document.querySelector('#parkingOfficialRefresh');
 const endpoint='https://formwheel-default-rtdb.firebaseio.com/workshopGallery/published.json';
 export function officialMaps(data){return Object.values(data||{}).flatMap(x=>{if(x?.type!=='Parking'||x.approved!==true||x.official!==true||typeof x.title!=='string')return [];try{return [{title:x.title.slice(0,60),author:typeof x.author==='string'?x.author.slice(0,32):'',description:typeof x.description==='string'?x.description.slice(0,280):'',at:Number(x.officialAt)||0,url:parkingMapLink(parseParkingMapLink(x.url))}]}catch{return []}}).sort((a,b)=>b.at-a.at)}
