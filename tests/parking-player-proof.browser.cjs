@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
     }
     // Isolated gallery fixture: authenticated user + captured write, never contact production.
     if(u.hostname==='www.gstatic.com'){
-     const fixture=u.pathname.endsWith('/firebase-app.js')?'export const initializeApp=()=>({}),getApps=()=>[];':u.pathname.endsWith('/firebase-auth.js')?'const u={uid:"test-user"};export const getAuth=()=>({currentUser:u}),onAuthStateChanged=(a,f)=>f(u),GoogleAuthProvider=class{},signInWithPopup=()=>{},signInWithRedirect=()=>{},signOut=()=>{};':u.pathname.endsWith('/firebase-database.js')?'export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+"/test-id",set=async(p,data)=>{window.testGallerySubmission={p,data}},get=async()=>({val:()=>({})}),query=(...a)=>a,orderByChild=x=>x,limitToLast=x=>x;':null;
+     const fixture=u.pathname.endsWith('/firebase-app.js')?'export const initializeApp=()=>({}),getApps=()=>[];':u.pathname.endsWith('/firebase-auth.js')?'const u={uid:"test-user"};export const getAuth=()=>({currentUser:u}),onAuthStateChanged=(a,f)=>f(u),GoogleAuthProvider=class{},signInWithPopup=()=>{},signInWithRedirect=()=>{},signOut=()=>{};':u.pathname.endsWith('/firebase-database.js')?'export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+"/test-id",set=async(p,data)=>{window.testGallerySubmission={p,data}},get=async()=>({val:()=>({})}),query=(...a)=>a,orderByChild=x=>x,limitToLast=x=>x,runTransaction=async()=>({committed:false});':null;
      if(fixture)return route.fulfill({contentType:'text/javascript',body:fixture});
     }
     return route.abort();

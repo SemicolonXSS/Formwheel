@@ -1,0 +1,63 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{
+ const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
+ if(!['workshop/gallery.html','workshop/gallery.js','shared/parking-editor-core.mjs','shared/parking-core.mjs','shared/parking-solver.mjs'].includes(file))return res.writeHead(404).end();
+ res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');res.end(fs.readFileSync(path.join(root,file)));
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const url='http://127.0.0.1:'+server.address().port+'/Formwheel/workshop/gallery.html';
+ const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
+ try {
+  for(const width of [320,390,1280]){
+   const context=await browser.newContext({viewport:{width,height:844}});
+   await context.route('**/*',route=>{
+    const u=new URL(route.request().url());
+    if(u.hostname==='127.0.0.1')return route.continue();
+    if(u.hostname!=='www.gstatic.com')return route.abort();
+    let source;
+    if(u.pathname.endsWith('/firebase-app.js')) source='export const initializeApp=()=>({}),getApps=()=>[];';
+    else if(u.pathname.endsWith('/firebase-auth.js')) source=`
+      const auth={currentUser:null};let cb;
+      const user=claims=>({uid:'operator',getIdTokenResult:async()=>({claims})});
+      window.switchRole=claims=>{auth.currentUser=claims?user(claims):null;cb(auth.currentUser)};
+      export const getAuth=()=>auth,onAuthStateChanged=(a,f)=>{cb=f;window.switchRole({email:'guest@example.com',email_verified:true})},GoogleAuthProvider=class{},signInWithPopup=()=>{},signInWithRedirect=()=>{},signOut=()=>window.switchRole(null);`;
+    else if(u.pathname.endsWith('/firebase-database.js')) source=`
+      const item={title:'테스트 맵',description:'검토용 작품',author:'작성자',type:'Maze',url:'https://example.com/map',createdAt:1};
+      const data={workshopGallery:{submissions:{privateUid:{privateId:item}},published:{}}};window.reads=[];window.writes=[];
+      const read=p=>p.split('/').reduce((o,k)=>o?.[k],data)??null;
+      export const getDatabase=()=>({}),ref=(d,p)=>p,push=p=>p+'/new',set=async()=>{},query=(p)=>p,orderByChild=x=>x,limitToLast=x=>x;
+      export const get=async p=>{window.reads.push(p);return {val:()=>read(p)}};
+      export const runTransaction=async(p,fn)=>{const old=read(p),next=fn(old);if(next===undefined)return {committed:false};data.workshopGallery.published[p.split('/').at(-1)]=next;window.writes.push({p,next});return {committed:true}};`;
+    else return route.abort();
+    return route.fulfill({contentType:'text/javascript',body:source});
+   });
+   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+   await page.goto(url);await page.waitForFunction(()=>typeof window.switchRole==='function');
+   assert.ok(await page.locator('#moderation').isHidden());
+   assert.ok(!(await page.evaluate(()=>window.reads)).includes('workshopGallery/submissions'));
+   // Matching address alone is insufficient.
+   await page.evaluate(()=>window.switchRole({email:'not404spam@gmail.com',email_verified:false}));
+   assert.ok(await page.locator('#moderation').isHidden());
+   await page.evaluate(()=>window.switchRole({admin:true}));
+   await page.locator('#pendingWorks article').waitFor();
+   assert.match(await page.locator('#moderationStatus').textContent(),/1개/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+   await page.getByRole('button',{name:'승인하여 공개'}).click();
+   await page.waitForFunction(()=>document.querySelector('#moderationStatus').textContent.includes('공개 승인 완료'));
+   const writes=await page.evaluate(()=>window.writes);
+   assert.equal(writes.length,1);assert.match(writes[0].p,/review_[a-f0-9]{64}$/);
+   assert.deepEqual(Object.keys(writes[0].next).sort(),['approved','author','createdAt','description','title','type','url']);
+   assert.equal(writes[0].next.approved,true);assert.equal(await page.locator('#works article').count(),1);
+   await page.locator('#refreshModeration').click();await page.waitForFunction(()=>document.querySelector('#moderationStatus').textContent.includes('승인할 작품이 없어요'));
+   assert.equal(await page.locator('#pendingWorks article').count(),0);
+   await page.evaluate(()=>window.switchRole(null));
+   assert.ok(await page.locator('#moderation').isHidden());assert.equal(await page.locator('#pendingWorks article').count(),0);
+   assert.deepEqual(errors,[]);
+   console.log('PASS gallery owner/moderation/privacy/publication '+width+'px');await context.close();
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

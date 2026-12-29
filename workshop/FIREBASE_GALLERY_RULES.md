@@ -1,37 +1,10 @@
-# Creator Gallery Firebase Realtime Database 규칙 조각
+# Creator Gallery 관리자 검토
+운영 통합 Rules는 `firebase-security/database.rules.json` 및 `firebase-security/live-database.rules.json`에서 관리합니다. 이 문서는 별도 규칙 조각이 아닙니다.
 
-Firebase Console → Realtime Database → 규칙에서 **기존 규칙을 지우지 말고** 아래 `workshopGallery` 노드만 기존 최상위 `rules` 객체에 병합하세요. 이 파일 자체는 GitHub에만 저장되며 Firebase에 자동 적용되지 않습니다.
+1. 갤러리에서 관리자 Google 계정으로 로그인하세요.
+2. **관리자 · 작품 승인** 목록에서 작품을 열어 안전성, 개인정보, 저작권 등을 검토하세요.
+3. 개별 **승인하여 공개** 버튼을 누르면 해당 항목만 갤러리에 공개됩니다. 제출 기록은 그대로 보존됩니다. 동일 제출 항목은 다시 공개되지 않습니다.
+4. 일반 사용자는 공개 목록과 자신의 제출 내역만 읽고, 새 제출만 기록할 수 있습니다. 관리자/producer 역할 또는 검증된 소유자 이메일이 있는 계정만 전체 제출 목록 읽기 및 공개 게시가 가능합니다. Firebase Rules가 권한을 최종 검증합니다.
+5. 공개 항목에는 제목, 설명, 닉네임, 종류, URL, 제출 시각 및 승인 여부만 저장합니다. 제출자 UID나 이메일을 공개 데이터에 추가하지 않습니다.
 
-게시 절차: Firebase Console에서 `workshopGallery/submissions/{uid}/{submissionId}` 항목을 검토하고, 안전한 작품만 `workshopGallery/published/{submissionId}` 아래로 복사한 후 `approved: true`를 추가합니다. 제출자의 개인 기록은 제거하지 않아도 됩니다. 승인 전 자동 공개되지 않습니다. 일반 브라우저에서 승인/삭제가 불가능하며 관리자 콘솔에서 수행합니다.
-
-```json
-{
-  "workshopGallery": {
-    ".read": false,
-    ".write": false,
-    "published": {
-      ".read": true,
-      ".write": false,
-      ".indexOn": ["createdAt"]
-    },
-    "submissions": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        "$submissionId": {
-          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
-          ".validate": "newData.hasChildren(['title','description','author','type','url','createdAt']) && newData.childrenCount === 6",
-          "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
-          "description": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 280" },
-          "author": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32" },
-          "type": { ".validate": "newData.isString() && (newData.val() === 'Maze' || newData.val() === 'Music' || newData.val() === 'Form' || newData.val() === 'Check' || newData.val() === '기타')" },
-          "url": { ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().matches(/^https:\\/\\/[^\\s]+$/)" },
-          "createdAt": { ".validate": "newData.isNumber() && newData.val() > 0" },
-          "$other": { ".validate": false }
-        }
-      }
-    }
-  }
-}
-```
-
-**주의:** 일반 클라이언트의 임의 공개를 금지하는 것이 핵심입니다. 기존 root의 `.write: true`나 상위 `.write` 허용 규칙은 자식 규칙으로 취소할 수 없으므로 공개 DB 규칙이 열려 있는 경우 먼저 상위 권한을 제한해야 합니다. Firebase Console의 Rules Playground에서 게스트/로그인/타인 UID 읽기·쓰기 검사를 반드시 수행하세요. 링크 유효성, 악성 콘텐츠 여부, 저작권, 개인정보 공개 여부를 승인자가 검토하세요. 제출 양은 인증 계정별 제한/앱 체크 등 추가 남용 방지 작업이 필요합니다.
+관리자 화면은 직접 검토를 보조하며, 임의 업로드 링크를 자동으로 신뢰하지 않습니다. 기존 운영 Rules가 해당 권한을 이미 제공하는 상태에서는 Rules 재게시가 필요하지 않습니다.
