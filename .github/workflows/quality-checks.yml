@@ -91,7 +91,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
-        run: node tests/parking.browser.cjs
+        run: |
+          node tests/parking.browser.cjs
+          node tests/parking-player-proof.browser.cjs
       - name: Exercise GRID Signal Run failure, campaign and mobile controls
         run: node tests/grid-signal.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports

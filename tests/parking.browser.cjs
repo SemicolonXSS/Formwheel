@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['parking.html','assets/parking.mjs','assets/parking-solver-worker.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs','parking-editor.html','assets/parking-editor.mjs','shared/parking-editor-core.mjs','assets/stage-challenge.mjs','shared/form-genesis.js','assets/form-result-card.mjs','workshop/gallery.html','workshop/gallery.js']);
+const files=new Set(['parking.html','assets/parking.mjs','assets/parking-solver-worker.mjs','shared/parking-core.mjs','shared/parking-shift.mjs','shared/form-playback.js','shared/parking-solver.mjs','shared/form-checkpoint.mjs','parking-editor.html','assets/parking-editor.mjs','shared/parking-editor-core.mjs','shared/parking-player-proof.mjs','assets/stage-challenge.mjs','shared/form-genesis.js','assets/form-result-card.mjs','workshop/gallery.html','workshop/gallery.js']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.replace(/^\/Formwheel\//,'');
  if(file==='shared/form-rank-tracker.mjs'||file==='shared/form-world.js'){res.setHeader('Content-Type','text/javascript');res.end('');return;}
