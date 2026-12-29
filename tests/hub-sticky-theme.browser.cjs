@@ -28,6 +28,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
    for(const view of ['home','game','create','tool','events','home']){
     await page.locator('#fw-horizon-nav [data-horizon-view="'+view+'"]').click();
     const banner=page.locator('#fw-rewind-banner');
+    if(view==='home'&&width<=700){const fold=page.locator('#fw-mobile-home-discovery');if(!await fold.evaluate(el=>el.open))await fold.locator('summary').first().click();}
     if(!['home','events'].includes(view)){assert.equal(await banner.isVisible(),false);continue;}
     assert.equal(await banner.isVisible(),true);
     const dimensions=await banner.evaluate(el=>{const rect=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect();return {left:rect.left,right:rect.right,width:rect.width,parentLeft:parent.left,parentRight:parent.right,parentWidth:parent.width};});

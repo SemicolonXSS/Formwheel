@@ -1594,15 +1594,48 @@ document.addEventListener("DOMContentLoaded",()=>{
 })();
 </script>
 
+<style id="fw-mobile-catalog-first">
+@media(max-width:700px){
+ #fw-mobile-home-discovery{box-sizing:border-box;width:100%;max-width:940px;margin:6px auto 8px;padding:0;border:1px solid currentColor;border-radius:12px;color:inherit;background:transparent}
+ #fw-mobile-home-discovery>summary{box-sizing:border-box;min-height:44px;padding:11px 12px;font-size:13px;font-weight:750;cursor:pointer;line-height:1.45}
+ #fw-mobile-home-discovery>div{padding:8px;min-width:0}
+ body[data-fw-hub-searching="true"] #fw-mobile-home-discovery{display:none!important}
+ body[data-horizon-view="home"] #fw-main-content #fw-playfirst-intro{padding-block:10px!important;margin-bottom:4px!important}
+}
+</style>
 <script id="fw-horizon-script">
 (function(){
 const nav=document.getElementById('fw-horizon-nav'),main=document.getElementById('fw-main-content'),projects=document.getElementById('projects'),events=document.getElementById('fw-horizon-events'),library=document.getElementById('fw-horizon-library');
 const eventNodes=['fw-a21','fw-project-rush-entry','fw-rewind-banner','fw-horizon-home-banners','fw-notice-response','fw-hub-shortcuts'].map(id=>document.getElementById(id)).filter(Boolean);
 const original=eventNodes.map(node=>{const marker=document.createComment('horizon-event-origin');node.before(marker);return {node,marker}});
 const views=['home','game','create','tool','events'];
+// Keep all discovery functions, but collapse their combined height on phones.
+const narrow=matchMedia('(max-width:700px)');
+const discoveryIds=['fw4-featured','fw-daily-pick','fw-rediscover','fw-playfirst-events','fw-horizon-library'];
+const discoveryNodes=discoveryIds.map(id=>document.getElementById(id)).filter(Boolean).map(node=>{
+ const marker=document.createComment('mobile-discovery-origin');node.before(marker);return {node,marker};
+});
+const discoveryFold=document.createElement('details');discoveryFold.id='fw-mobile-home-discovery';
+const discoverySummary=document.createElement('summary');discoverySummary.textContent='⭐ 추천 · 이벤트 · 내 보관함 펼치기';
+const discoveryBody=document.createElement('div');discoveryFold.append(discoverySummary,discoveryBody);
+function compactDiscovery(view){
+ const compact=narrow.matches&&view==='home';
+ if(compact && !discoveryFold.isConnected){
+  discoveryNodes[0].marker.before(discoveryFold);
+  for(const {node} of discoveryNodes){node.classList.remove('fw-horizon-off');discoveryBody.append(node)}
+ }else if(!compact && discoveryFold.isConnected){
+  for(const {node,marker} of discoveryNodes)marker.after(node);
+  discoveryFold.remove();
+ }
+ if(compact&&location.hash.length>1){
+  const target=document.getElementById(location.hash.slice(1));
+  if(target&&discoveryBody.contains(target))discoveryFold.open=true;
+ }
+}
 function apply(){
 const key=location.hash.slice(9);const view=location.hash.startsWith('#horizon-')&&views.includes(key)?key:'home';
 document.body.dataset.horizonView=view;
+compactDiscovery(view);
 for(const a of nav.querySelectorAll('a')){if(a.dataset.horizonView===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
 for(const child of main.children){if(child===nav)continue;child.classList.toggle('fw-horizon-off',view==='events'?child!==events:view==='home'?child===events:child!==projects&&child!==library)}
 events.hidden=view!=='events';
@@ -1614,6 +1647,7 @@ window.FormwheelHorizonFilter=function(p){const v=document.body.dataset.horizonV
 nav.addEventListener('click',e=>{const a=e.target.closest('[data-horizon-view]');if(!a)return;e.preventDefault();const hash=a.getAttribute('href');if(location.hash!==hash)history.pushState(null,'',hash);apply();window.scrollTo(0,0)});
 document.querySelectorAll('[data-fw4-jump]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();nav.querySelector('[data-horizon-view="'+a.dataset.fw4Jump+'"]').click()}));
 window.addEventListener('popstate',apply);window.addEventListener('hashchange',apply);
+if(narrow.addEventListener)narrow.addEventListener('change',apply);else narrow.addListener(apply);
 library.addEventListener('click',e=>{const b=e.target.closest('button[data-horizon]');if(!b)return;if(b.dataset.horizon==='favorites'){const t=document.getElementById('fw-favorites-toggle'),p=document.getElementById('fw-favorites-panel');if(p.hidden)t.click();p.scrollIntoView({block:'center'})}else{location.hash='horizon-home';apply();const t=document.getElementById('fw-next-expand');if(t.getAttribute('aria-expanded')!=='true')t.click();document.getElementById('fw-next-recent').scrollIntoView({block:'center'})}});
 apply();
 })();
