@@ -34,7 +34,7 @@ const descriptions={
  "판이 가득 차도록 승자가 없으면 무승부입니다."
  ]},
  connect4:{title:"🔵 커넥트 포",note:"7열 6행 판에 말을 아래부터 놓는 4목 게임입니다.",rules:["빨강과 노랑이 번갈아 열을 누르면 말이 가장 아래 빈 칸에 놓입니다.","가로·세로·대각선으로 4개를 먼저 연결하면 승리합니다.","모든 칸이 차면 무승부입니다."]},
- territory:{title:"🏰 영토 쟁탈전",note:"5×5 전략 게임 · 포위 점령과 중앙 칸 결승으로 선후공 균형을 높입니다.",rules:["파랑과 주황은 대각선 반대편 요새에서 시작합니다. 파랑이 선공입니다.","내 땅의 상하좌우에 붙은 빈 칸 한 개를 점령합니다.","새 칸에서 상하좌우로 연속된 상대 영토 끝에 내 영토가 있으면 그 사이의 상대 영토를 모두 뒤집습니다. 여러 방향을 동시에 포위할 수 있습니다.","둘 수 없는 플레이어는 차례를 건너뜁니다.","종료 시 땅 1칸은 1점, 후공 주황은 1점 보너스입니다. 최종 점수가 같으면 중앙 칸을 소유한 쪽이 승리합니다."]},
+ territory:{title:"🏰 영토 쟁탈전",note:"Formwheel 창작 전략 게임. 5×5 판에서 서로 자신의 요새로부터 영토를 넓힙니다.",rules:["파랑과 주황은 대각선 반대편 요새에서 시작합니다.","자신의 땅에 상하좌우로 붙은 빈 칸을 하나씩 점령합니다.","둘 수 없는 플레이어는 차례를 건너뜁니다.","양쪽 모두 확장할 수 없으면 더 많은 땅을 점령한 쪽이 승리합니다."]},
  checkers:{title:"🔴 체커",note:"미국식 체커: 일반 말은 전진, 킹은 양방향 이동합니다. 잡을 수 있으면 반드시 잡아야 하며 연속 잡기도 적용됩니다.",
  rules:["빨강이 먼저 둡니다. 어두운 칸의 말을 대각선 앞으로 한 칸 옮깁니다.","상대 말을 뛰어넘어 잡을 수 있으면 반드시 잡아야 합니다.","잡은 뒤 다시 잡을 수 있으면 같은 말로 연속 잡아야 합니다.","상대 끝줄에 도착하면 킹으로 승격해 앞뒤로 이동합니다. 승격한 턴에는 연속 잡기가 종료됩니다.","상대의 말이 없어지거나 상대가 둘 수 없으면 승리합니다."]},
  ttt:{title:"❎ 틱택토",note:"3×3 격자에서 가로·세로·대각선 3개를 먼저 연결하면 이깁니다.",
@@ -137,7 +137,7 @@ function botPlay(){
     if(move!==null)c4Move(move);
   }else if(game==="territory"){
     const moves=territoryLegal(state.board,-1);
-    const move=botChoice(moves,i=>territoryNeighbors(i).filter(q=>state.board[q]===1).length*3+2-Math.abs(Math.floor(i/5)-2)+(state.ruleVersion===2?territoryFlips(state.board,i,-1).length*14+(i===12?5:0):0));
+    const move=botChoice(moves,i=>territoryNeighbors(i).filter(q=>state.board[q]===1).length*3+2-Math.abs(Math.floor(i/5)-2));
     if(move!==null)territoryMove(move);
   }else if(game==="checkers"){
     const opts=checkerLegal(state),choice=botChoice(opts,m=>{
@@ -204,7 +204,7 @@ const inBounds=(r,c,n)=>r>=0&&c>=0&&r<n&&c<n;
 function initial(type) {
  if(type==="go")return {board:Array(Number(sizeInput.value)**2).fill(0),n:Number(sizeInput.value),t:1,passes:0,captures:{black:0,white:0},done:false,last:-1};
  if(type==="connect4")return {board:Array(42).fill(0),n:7,t:1,done:false,winner:0,last:-1};
- if(type==="territory"){const b=Array(25).fill(0);b[0]=1;b[24]=-1;return {board:b,n:5,t:1,done:false,winner:0,last:-1,ruleVersion:2,flipped:[],centerTiebreak:false};}
+ if(type==="territory"){const b=Array(25).fill(0);b[0]=1;b[24]=-1;return {board:b,n:5,t:1,done:false,winner:0,last:-1};}
  if(type==="checkers"){const b=Array(64).fill(0);for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1){if(r<3)b[r*8+c]=-1;if(r>4)b[r*8+c]=1;}return {board:b,n:8,t:1,done:false,winner:0,last:-1,forced:-1};}
  if(type==="ttt")return {board:Array(9).fill(0),n:3,t:1,done:false,winner:0,last:-1};
  if(type==="omok")return {board:Array(225).fill(0),n:15,t:1,done:false,winner:0,last:-1};
@@ -428,46 +428,11 @@ function renderConnect4(){
 }
 function territoryNeighbors(i){const r=Math.floor(i/5),c=i%5,out=[];for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const rr=r+dr,cc=c+dc;if(inBounds(rr,cc,5))out.push(rr*5+cc);}return out;}
 function territoryLegal(b,who){const out=[];for(let i=0;i<25;i++)if(!b[i]&&territoryNeighbors(i).some(q=>b[q]===who))out.push(i);return out;}
-// Only the newly claimed tile brackets enemy lines; flips are simultaneous and do not cascade.
-function territoryFlips(board,at,who){
- const r=Math.floor(at/5),c=at%5,out=[];
- for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
-  let rr=r+dr,cc=c+dc;const line=[];
-  while(inBounds(rr,cc,5)&&board[rr*5+cc]===-who){line.push(rr*5+cc);rr+=dr;cc+=dc;}
-  if(line.length&&inBounds(rr,cc,5)&&board[rr*5+cc]===who)out.push(...line);
- }
- return out;
-}
-function territoryMove(i){
- if(state.done||onlineBlocked()||!territoryLegal(state.board,state.t).includes(i))return;
- if(requestOnline({kind:"territory",index:i}))return;
- save();const who=state.t,b=state.board;b[i]=who;state.last=i;
- state.flipped=state.ruleVersion===2?territoryFlips(b,i,who):[];
- for(const tile of state.flipped)b[tile]=who;
- if(state.flipped.length)notice="포위 점령! 상대 영토 "+state.flipped.length+"칸을 뒤집었어요.";
- state.t=-who;
- const a=territoryLegal(b,1),z=territoryLegal(b,-1);
- if(!a.length&&!z.length){
-  state.done=true;const p=b.filter(v=>v===1).length,q=b.filter(v=>v===-1).length+(state.ruleVersion===2?1:0);
-  const center=state.ruleVersion===2?b[12]:0;state.centerTiebreak=p===q&&!!center;
-  state.winner=p===q?center:p>q?1:-1;
- }else if(!territoryLegal(b,state.t).length){state.t=-state.t;notice+=(notice?" ":"")+"상대가 둘 곳이 없어 차례를 넘겼어요.";}
- render();
-}
+function territoryMove(i){if(state.done||onlineBlocked()||!territoryLegal(state.board,state.t).includes(i))return;if(requestOnline({kind:"territory",index:i}))return;save();state.board[i]=state.t;state.last=i;state.t=-state.t;const a=territoryLegal(state.board,1),b=territoryLegal(state.board,-1);if(!a.length&&!b.length){state.done=true;const p=state.board.filter(v=>v===1).length,q=state.board.filter(v=>v===-1).length;state.winner=p===q?0:p>q?1:-1;}else if(!territoryLegal(state.board,state.t).length){state.t=-state.t;notice="상대가 둘 곳이 없어 차례를 넘겼어요.";}render();}
 function renderTerritory(){
- const b=state.board,legal=territoryLegal(b,state.t),newRules=state.ruleVersion===2,p=b.filter(v=>v===1).length,q=b.filter(v=>v===-1).length;
- const center=b[12]===1?"파랑":b[12]===-1?"주황":"미점령";
- turnText.textContent=state.done?(state.winner?(state.winner===1?"파랑":"주황")+" 승리!"+(state.centerTiebreak?" · 중앙 칸 결승":""):"무승부"):(state.t===1?"파랑":"주황")+" 차례";
- if(newRules){
-  pushScore(state.done?["파랑 "+p+"점 ("+p+"칸)","주황 "+(q+1)+"점 ("+q+"칸 + 후공 1점)","중앙 칸: "+center]:["파랑 "+p+"칸","주황 "+q+"칸","종료 시 주황 +1점","중앙 칸: "+center]);
-  tip.textContent=state.done?(state.centerTiebreak?"최종 점수 "+p+"–"+(q+1)+" 동점 · 중앙 칸을 가진 "+center+" 승리!":"최종 점수 "+p+"–"+(q+1)):(notice||"빈 칸을 점령하고 상하좌우로 상대 영토를 포위해 뒤집으세요.");
- }else{
-  pushScore(["파랑 "+p+"칸","주황 "+q+"칸","기존 규칙 v1"]);
-  tip.textContent=notice||"이 방은 기존 규칙으로 진행합니다. 내 영토의 상하좌우 빈 칸을 점령하세요.";
-  $("rule-note").textContent="기존 온라인 방 v1 · 뒤집기, 후공 보너스, 중앙 결승 없음.";
-  const list=$("rule-list");list.replaceChildren();for(const text of ["파랑이 먼저, 내 영토와 상하좌우로 붙은 빈 칸을 점령합니다.","둘 수 없으면 차례를 넘깁니다.","양쪽 모두 확장할 수 없으면 더 많은 땅을 점령한 쪽이 승리합니다."]){const li=document.createElement("li");li.textContent=text;list.append(li);}
- }
- appendGrid(5,i=>{const v=b[i],btn=node("button","square",i===0?"🏰":i===24?"🏯":v?"■":"·");btn.type="button";btn.style.cssText="font-size:clamp(19px,5vw,48px);font-weight:900;background:"+(v===1?"#5da5fa":v===-1?"#ffac63":legal.includes(i)?"#eaf3ed":"#d5ddd8")+";color:#18344f;border:1px solid #ffffff90"+(newRules&&i===12?";box-shadow:inset 0 0 0 3px #713cff":"");if(newRules&&state.flipped?.includes(i))btn.style.outline="3px solid #ffdd55";btn.disabled=state.done||!legal.includes(i)||!!onlineBlocked();btn.setAttribute("aria-label",(Math.floor(i/5)+1)+"행 "+(i%5+1)+"열"+(newRules&&i===12?" 중앙 칸":"")+(newRules?(v===1?" 파랑":v===-1?" 주황":" 빈 칸"):""));btn.onclick=()=>territoryMove(i);return btn;});
+ const b=state.board,legal=territoryLegal(b,state.t);turnText.textContent=state.done?(state.winner?(state.winner===1?"파랑":"주황")+" 승리!":"무승부"):(state.t===1?"파랑":"주황")+" 차례";
+ pushScore(["파랑 "+b.filter(v=>v===1).length+"칸","주황 "+b.filter(v=>v===-1).length+"칸"]);tip.textContent=notice||"내 영토의 상하좌우에 붙은 빈 칸을 점령하세요.";
+ appendGrid(5,i=>{const v=b[i],btn=node("button","square",i===0?"🏰":i===24?"🏯":v?"■":"·");btn.type="button";btn.style.cssText="font-size:clamp(19px,5vw,48px);font-weight:900;background:"+(v===1?"#5da5fa":v===-1?"#ffac63":legal.includes(i)?"#eaf3ed":"#d5ddd8")+";color:#18344f;border:1px solid #ffffff90";btn.disabled=state.done||!legal.includes(i)||!!onlineBlocked();btn.setAttribute("aria-label",(Math.floor(i/5)+1)+"행 "+(i%5+1)+"열");btn.onclick=()=>territoryMove(i);return btn;});
 }
 
 /* American-style checkers: forced captures and chained jumps (same local and online engine). */
@@ -717,7 +682,7 @@ $("cancel-promotion").addEventListener("click",cancelPromotion);
 modal.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();cancelPromotion();}else if(e.key==="Tab"){const buttons=[...modal.querySelectorAll("button")];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 /* Adapter: replay only validated actions, in strict order, through the existing rules. */
 window.FormwheelBoardBridge=Object.freeze({
-  load(type,size,actions,hostUid,guestUid,version=1){
+  load(type,size,actions,hostUid,guestUid){
     if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(type)||!Array.isArray(actions)||actions.length>1200)return false;
     replaying=true;
     try{
@@ -727,9 +692,7 @@ window.FormwheelBoardBridge=Object.freeze({
       }
       const expectedSize={checkers:8,ttt:3,connect4:7,territory:5}[type];
       if(expectedSize&&Number(size)!==expectedSize)throw Error("invalid board size");
-      if(version!==1&&!(type==="territory"&&version===2))throw Error("unsupported room rule version");
       reset(type);
-      if(type==="territory")state.ruleVersion=version;
       for(const a of actions){
         if(!a||typeof a!=="object"||!["place","chess","pass","claim","checkers","ttt","connect4","territory"].includes(a.kind))throw Error("invalid action");
         if(a.kind==="place"&&(!Number.isInteger(a.index)||a.index<0||a.index>=state.board.length))throw Error("place outside board");
@@ -750,10 +713,7 @@ window.FormwheelBoardBridge=Object.freeze({
           checkerMove(move);
         }else if(a.kind==="ttt"&&game==="ttt")tttMove(a.index);
         else if(a.kind==="connect4"&&game==="connect4")c4Move(a.index);
-        else if(a.kind==="territory"&&game==="territory"){
-          if(state.ruleVersion===2?a.ruleVersion!==2:a.ruleVersion!==undefined)throw Error("territory rule version mismatch");
-          territoryMove(a.index);
-        }
+        else if(a.kind==="territory"&&game==="territory")territoryMove(a.index);
         else if(a.kind==="pass"&&game==="go")goPass();
         else if(a.kind==="claim"&&game==="chess"&&chessStatus().claim){save();state.draw="무승부 · "+chessStatus().claim;}
         else throw Error("wrong action type");

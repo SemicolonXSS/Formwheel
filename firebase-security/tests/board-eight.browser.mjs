@@ -1,11 +1,10 @@
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
-import {get,ref,runTransaction,update,set} from 'firebase/database';
+import {get,ref,runTransaction,update} from 'firebase/database';
 import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url),{chromium}=require('playwright');
 const {checkerSequence,ttt,connect4,territory}=require('../../tests/board-eight-replay.browser.cjs');
-const {multiFlank}=require('../../tests/territory-v2.browser.cjs');
 const env=await initializeTestEnvironment({projectId:'demo-formwheel',database:{host:'127.0.0.1',port:9000,rules:await readFile(new URL('../live-database.rules.json',import.meta.url),'utf8')}});
 const browser=await chromium.launch({executablePath:process.env.FORMWHEEL_CHROMIUM||chromium.executablePath(),args:['--no-sandbox','--disable-dev-shm-usage']});
 const signature=()=>Array.from(document.querySelectorAll('#board button'),b=>[b.getAttribute('aria-label'),b.textContent,b.style.color].join('|')).join(';');
@@ -35,12 +34,10 @@ async function client(uid,width){
  await page.goto('https://semicolonxss.github.io/Formwheel/board/');
  return {page,context,db};
 }
-async function play(game,moves,finished,legacy=false){
+async function play(game,moves,finished){
  await env.clearDatabase();const h=await client('host',1280),g=await client('guest',390);
  try{
-  await h.page.locator('[data-game="'+game+'"]').click();
-  if(legacy){const now=Date.now(),code='ABCD2345';await set(ref(h.db,'boardRooms/'+code),{version:1,game:'territory',size:5,hostUid:'host',guestUid:'',status:'waiting',createdAt:now,updatedAt:now});await h.page.locator('#online-code').fill(code);await h.page.locator('#online-join').click();}
-  else await h.page.locator('#online-create').click();
+  await h.page.locator('[data-game="'+game+'"]').click();await h.page.locator('#online-create').click();
   await h.page.locator('#online-room').filter({hasText:'상대방 대기 중'}).waitFor();
   const code=(await h.page.locator('#online-room').textContent()).match(/[A-HJ-NP-Z2-9]{8}/)[0];
   await g.page.locator('#online-code').fill(code);await g.page.locator('#online-join').click();
@@ -53,12 +50,12 @@ async function play(game,moves,finished,legacy=false){
    else await actor.locator('#board button').nth(m.index).click();
    await Promise.all([h.page,g.page].map(p=>p.waitForFunction(({previous})=>Array.from(document.querySelectorAll('#board button'),b=>[b.getAttribute('aria-label'),b.textContent,b.style.color].join('|')).join(';')!==previous,{previous:before})));
    assert.equal(await h.page.evaluate(signature),await g.page.evaluate(signature),'synchronized board move '+n);
-   const state=(await get(ref(h.db,'boardRooms/'+code))).val();assert.equal(Object.keys(state.actions).length,n+1);assert.equal(state.version,game==='territory'&&!legacy?2:1);
+   const state=(await get(ref(h.db,'boardRooms/'+code))).val();assert.equal(Object.keys(state.actions).length,n+1);
   }
   if(finished){assert.equal(await h.page.evaluate(()=>window.FormwheelBoardBridge.getStatus().done),true);assert.equal(await g.page.evaluate(()=>window.FormwheelBoardBridge.getStatus().done),true);}
   const saved=await h.page.evaluate(signature);await g.page.reload();await g.page.locator('#online-join').click();await g.page.locator('#online-room').filter({hasText:'2명 참가'}).waitFor();assert.equal(await g.page.evaluate(signature),saved);
   console.log('PASS two browser clients with emulator rules',game,moves.length,'moves + reload/rejoin');
  }finally{await Promise.all([h.context.close(),g.context.close()])}
 }
-try{const checker=checkerSequence();await play('checkers',checker.actions.slice(0,checker.chain.i+2),false);await play('ttt',ttt,true);await play('connect4',connect4,true);await play('territory',multiFlank,true);await play('territory',territory,true,true);}
+try{const checker=checkerSequence();await play('checkers',checker.actions.slice(0,checker.chain.i+2),false);await play('ttt',ttt,true);await play('connect4',connect4,true);await play('territory',territory,true);}
 finally{await browser.close();await env.cleanup()}
