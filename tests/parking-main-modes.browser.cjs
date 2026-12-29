@@ -7,6 +7,10 @@ for(const width of [320,390,1280]){
  const mobile=width<500,c=await browser.newContext({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile});await c.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(base+'parking.html');await p.waitForFunction(()=>document.querySelector('#stageTitle').textContent);
  assert.equal(await p.locator('#stage option').count(),55);
+ assert.ok(await p.evaluate(()=>Boolean(document.querySelector('#gamePanel').compareDocumentPosition(document.querySelector('#parkingOfficialMaps'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+ assert.ok(await p.evaluate(()=>Boolean(document.querySelector('#modeHelp').compareDocumentPosition(document.querySelector('#map'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+ if(!mobile){const map=await p.locator('#map').boundingBox(),help=await p.locator('#modeHelp').boundingBox();assert.ok(help.y+help.height<=map.y);assert.ok(map.y+map.height<=844,'initial playfield should fit the desktop viewport: '+JSON.stringify(map));}
+
  if(mobile)await p.locator('#mobileMenu').click();
  await p.locator('#mode').selectOption('drift');assert.equal(await p.locator('#driftStage option').count(),10);assert.equal(await p.locator('#vehicle').inputValue(),'22');assert.ok(await p.locator('#vehicle').isDisabled());assert.match(await p.locator('#stageSub').textContent(),/DRIFT 1\/10/);
  for(let i=0;i<10;i++){await p.locator('#driftStage').selectOption(String(i));assert.match(await p.locator('#stageSub').textContent(),new RegExp('DRIFT '+(i+1)+'/10'))}
