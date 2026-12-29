@@ -4,6 +4,9 @@ import vm from "node:vm";
 import {readFileSync} from "node:fs";
 import * as shiftCore from "../shared/parking-shift.mjs";
 import * as core from "../shared/parking-core.mjs";
+import {DRIFT_MAPS,DRIFT_ROUTES} from "../assets/parking-drift-maps.mjs";
+import {buildParkingMap} from "../shared/parking-editor-core.mjs";
+import {createRun,advanceFreeRun,LOOP_GATES} from "../assets/parking-free.mjs";
 import {createStore} from "../shared/form-checkpoint.mjs";
 import * as stageChallenge from "../assets/stage-challenge.mjs";
 import {demoInputs,verifyPath,solveParking} from "../shared/parking-solver.mjs";
@@ -40,7 +43,7 @@ function setup(mobile){
   postMessage({stage,vehicle}){this.result=solveParking(stage,vehicle)}
   terminate(){this.terminated=true}
  }
- const sandbox={...core,...shiftCore,...stageChallenge,createStore,mountPanel:()=>({open:false}),structuredClone,demoInputs,verifyPath,Worker:FakeWorker,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(key,value){if(key===core.PARKING_CONTROL_KEY){keyboardSaved=value;return}if(key==="fw:hub:resume:parking:v1"){resume=JSON.parse(value);return}saved++}},
+ const sandbox={DRIFT_MAPS,DRIFT_ROUTES,buildParkingMap,createRun,advanceFreeRun,LOOP_GATES,...core,...shiftCore,...stageChallenge,createStore,mountPanel:()=>({open:false}),structuredClone,demoInputs,verifyPath,Worker:FakeWorker,document,window,HTMLElement:class{},localStorage:{getItem:()=>null,setItem(key,value){if(key===core.PARKING_CONTROL_KEY){keyboardSaved=value;return}if(key==="fw:hub:resume:parking:v1"){resume=JSON.parse(value);return}saved++}},
   FormPlayback:{recorder:()=>({start(){},add(){},snapshot(){return null}}),panel:()=>({show(){}})},
   performance:{now:()=>1000},requestAnimationFrame(){},URLSearchParams,location:{search:""},console};
  vm.createContext(sandbox);
