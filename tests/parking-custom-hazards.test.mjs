@@ -38,3 +38,23 @@ test("timing gate, sliding and rotating walls are collision hazards for special 
   if(kind==="gate"){const open=step({...s,elapsed:3},stage,vehicle,{},1/120);assert.equal(open.hits,0)}
  }
 });
+test("large maps have no 48-object cap, keep precision and compress gallery links when possible",()=>{
+ const walls=Array.from({length:160},(_,i)=>[100+(i%8)*12.01,110+Math.floor(i/8)*12,10,10,0]);
+ const large={...base,walls,kinds:walls.map((_,i)=>i%2?"pillar":"wall")};
+ const code=encodeParkingMap(large);assert.match(code,/^v3\./);
+ const link=parkingMapLink(large);assert.ok(link.length<=2048);assert.deepEqual(parseParkingMapLink(link),large);
+ const legacy={version:1,name:"large legacy",vehicle:0,start:base.start,target:base.target,walls};
+ assert.match(encodeParkingMap(legacy),/^v3\./);assert.deepEqual(parseParkingMapLink(parkingMapLink(legacy)),legacy);
+ const {stage,vehicle}=buildParkingMap(large);
+ const simple=buildParkingMap({...base,walls:[],kinds:[]});
+ const solution=solveParking(simple.stage,simple.vehicle);
+ assert.ok(verifyPath(stage,vehicle,solution.path)?.clear);
+});
+test("very large map uses JSON file not oversized public link; oversized input still rejected",async()=>{
+ const {importParkingMap,exportParkingMap,sanitizeParkingMap}=await import("../shared/parking-editor-core.mjs");
+ const walls=Array.from({length:1000},(_,i)=>[100+i%20,150+Math.floor(i/20),10,10,0]);
+ const huge={version:1,name:"1000 walls",vehicle:0,start:base.start,target:base.target,walls};
+ const raw=exportParkingMap(huge);assert.ok(raw.length<=24000);assert.deepEqual(importParkingMap(raw),huge);assert.equal(buildParkingMap(huge).stage.obstacles.length,1000);
+ assert.throws(()=>parkingMapLink(huge),/JSON 파일/);
+ assert.throws(()=>sanitizeParkingMap({...huge,walls:Array(3000).fill(walls[0])}),/너무 커/);
+});

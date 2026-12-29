@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
    const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
    await page.clock.install({time:new Date('2026-12-29T00:00:00Z')});
    await page.goto(url);await page.waitForFunction(()=>document.getElementById('mapInfo').textContent.includes('벽 4'));
-   const fixture={version:1,name:'직접 클리어',vehicle:0,start:[400,420,-90],target:[400,340,-90],walls:[]};
+   const fixture={version:1,name:'직접 클리어',vehicle:0,start:[400,420,-90],target:[400,340,-90],walls:width===1280?Array.from({length:160},(_,i)=>[100+(i%8)*12.01,110+Math.floor(i/8)*12,10,10,0]):[]};
    await page.locator('#json').fill(JSON.stringify(fixture));await page.locator('#import').click();
    assert.ok(await page.locator('#demo').isDisabled());
    await page.locator('#publishMap').click();assert.match(await page.locator('#shareStatus').textContent(),/검증을 통과/);
@@ -59,15 +59,15 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>localStorage.getItem('fw:parking:records:v1')),'{"retained":1}');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
    // Valid human route now opens ordinary gallery review, not a direct publication.
-   await page.locator('#publishClear').click();await page.waitForURL(/\/workshop\/gallery\.html\?category=Parking#parking=v1\./);
+   await page.locator('#publishClear').click();await page.waitForURL(/\/workshop\/gallery\.html\?category=Parking#parking=v[13]\./);
    await page.waitForFunction(()=>document.querySelector('[name=title]').value==='직접 클리어');
    assert.equal(await page.locator('[name=type]').inputValue(),'Parking');
-   assert.match(await page.locator('[name=url]').inputValue(),/parking-editor\.html#map=v1\./);
+   assert.match(await page.locator('[name=url]').inputValue(),/parking-editor\.html#map=v[13]\./);
    await page.locator('[name=author]').fill('test');
    await page.locator('#send').click();await page.waitForFunction(()=>window.testGallerySubmission);
    const submitted=await page.evaluate(()=>window.testGallerySubmission);
    assert.equal(submitted.p,'workshopGallery/submissions/test-user/test-id');
-   assert.equal(submitted.data.type,'Parking');assert.equal(submitted.data.title,'직접 클리어');assert.match(await page.locator('#submitStatus').textContent(),/검토 요청 완료/);
+   assert.equal(submitted.data.type,'Parking');if(width===1280)assert.match(submitted.data.url,/#map=v3\./);assert.equal(submitted.data.title,'직접 클리어');assert.match(await page.locator('#submitStatus').textContent(),/검토 요청 완료/);
    await page.goto(url);await page.waitForFunction(()=>document.getElementById('mapInfo').textContent.includes('벽 4'));
    assert.ok(await page.locator('#demo').isDisabled()); // proof cannot be carried across reload/map
    assert.deepEqual(errors,[]);
