@@ -1,8 +1,8 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-x300";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-swap";
 export const EDITOR_VERSION=1,MAX_BYTES=24000;
-export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
+export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor","swap"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
 const angle=a=>a*Math.PI/180;
 const known=(obj,keys)=>obj&&typeof obj==="object"&&!Array.isArray(obj)&&Object.keys(obj).every(k=>keys.includes(k));
@@ -10,10 +10,11 @@ function pose(value){
  if(!Array.isArray(value)||value.length!==3||!finite(value[0],8,WIDTH-8)||!finite(value[1],8,HEIGHT-8)||!finite(value[2],-180,180))throw Error("출발/목표 위치 또는 각도가 올바르지 않아요.");
  return value.map(n=>Math.round(n*100)/100);
 }
-function wall(value){
+function wall(value,kind){
  if(!Array.isArray(value)||value.length!==5||!finite(value[0],8,WIDTH-8)||!finite(value[1],8,HEIGHT-8)||!finite(value[2],10,WIDTH-16)||!finite(value[3],10,HEIGHT-16)||!finite(value[4],-180,180))throw Error("벽 크기 또는 좌표가 올바르지 않아요.");
  const [x,y,l,w,a]=value;
- if(corners(rect(x,y,l,w,angle(a))).some(p=>p.x<7.999||p.x>WIDTH-7.999||p.y<7.999||p.y>HEIGHT-7.999))throw Error("벽은 주차장 안에 배치하세요.");
+ if(kind==="swap"&&(!Number.isInteger(a)||!VEHICLES[a]))throw Error("변신 기계의 차량 번호가 올바르지 않아요.");
+ if(corners(rect(x,y,l,w,kind==="swap"?0:angle(a))).some(p=>p.x<7.999||p.x>WIDTH-7.999||p.y<7.999||p.y>HEIGHT-7.999))throw Error("벽은 주차장 안에 배치하세요.");
  return value.map(n=>Math.round(n*100)/100);
 }
 export function sanitizeParkingMap(raw){
@@ -22,7 +23,7 @@ export function sanitizeParkingMap(raw){
  if(typeof raw.name!=="string"||!raw.name.trim()||raw.name.length>64||/[\u0000-\u001f\u007f]/u.test(raw.name))throw Error("이름은 1~64 글자로 입력하세요.");
  if(!Array.isArray(raw.walls))throw Error("벽 배열이 올바르지 않아요.");
  if(JSON.stringify(raw).length>MAX_BYTES)throw Error("지도 데이터가 너무 커요. 24,000자 이하의 JSON을 사용해 주세요.");
- const map={version:raw.version,name:raw.name.trim(),vehicle:raw.vehicle,start:pose(raw.start),target:pose(raw.target),walls:raw.walls.map(wall)};
+ const map={version:raw.version,name:raw.name.trim(),vehicle:raw.vehicle,start:pose(raw.start),target:pose(raw.target),walls:raw.walls.map((v,i)=>wall(v,raw.version===2?raw.kinds?.[i]:"wall"))};
  if(raw.version===2){
   if(!Array.isArray(raw.kinds)||raw.kinds.length!==map.walls.length||raw.kinds.some(k=>!MAP_KINDS.includes(k))||!MAP_MODES.includes(raw.mode)||!WAVE_DIRECTIONS.includes(raw.direction))throw Error("배치 종류 또는 모드가 올바르지 않아요.");
   const route=raw.route??[];
@@ -52,7 +53,9 @@ export function buildParkingMap(raw){
   obstacles:[]};
  for(let i=0;i<map.walls.length;i++){
   const [wx,wy,l,w,a]=map.walls[i],kind=map.kinds?.[i]||"wall",r=rect(wx,wy,l,w,angle(a));
-  if(["gate","slider","rotor"].includes(kind)){
+  if(kind==="swap"){
+   (stage.customSwaps??=[]).push({...rect(wx,wy,l,w,0),vehicleIndex:a,id:i});stage.startVehicleIndex=map.vehicle;
+  }else if(["gate","slider","rotor"].includes(kind)){
    let travel=0;
    if(kind==="slider"){
     const edge=Math.min(wx-8,WIDTH-8-wx,wy-8,HEIGHT-8-wy)-Math.hypot(l,w)/2;
@@ -71,8 +74,10 @@ export function buildParkingMap(raw){
  }
 
  if(blocked(stage.start,stage))throw Error("출발 차량이 벽 또는 경계와 겹칩니다.");
- if(blocked({...stage.target,length:vehicle.length,width:vehicle.width},stage)||corners(stage.target).some(p=>p.x<8||p.x>WIDTH-8||p.y<8||p.y>HEIGHT-8))throw Error("목표 주차 칸이 벽 또는 경계와 겹칩니다.");
+ const possibleVehicles=[vehicle,...(stage.customSwaps||[]).map(m=>VEHICLES[m.vehicleIndex])];
+ if(!possibleVehicles.some(v=>{const target=rect(tx,ty,v.length+28,v.width+22,angle(ta));return !blocked({...target,length:v.length,width:v.width},stage)&&corners(target).every(p=>p.x>=8&&p.x<=WIDTH-8&&p.y>=8&&p.y<=HEIGHT-8)}))throw Error("목표 주차 칸이 모든 차량에 대해 벽 또는 경계와 겹칩니다.");
  if(Math.hypot(x-tx,y-ty)<vehicle.length/2+10)throw Error("출발점과 목표점의 거리를 더 벌리세요.");
+ if(map.mode==="chase"&&map.route.length&&stage.customSwaps?.length)throw Error("차량 변신 기계가 있는 추격 지도는 직접 주행 검증을 사용하세요.");
  if(map.mode==="chase"&&map.route.length){stage.chaserTrace=traceCustomChaser(stage,vehicle,map.route);if(!stage.chaserTrace)throw Error("추격 차량 AI 경로가 실제 지도에서 검증되지 않았어요.");}
  return {map,stage,vehicle};
 }

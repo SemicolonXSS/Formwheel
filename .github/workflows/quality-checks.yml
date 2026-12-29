@@ -38,7 +38,7 @@ jobs:
       - name: Offline cache regression tests
         run: node --test tests/*.test.cjs
       - name: New puzzle and debugging mode regression tests
-        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/parking-multiplayer.test.mjs tests/parking-keyboard.test.mjs tests/parking-drift.test.mjs tests/parking-special-cars.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
+        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/parking-multiplayer.test.mjs tests/parking-keyboard.test.mjs tests/parking-drift.test.mjs tests/parking-swap.test.mjs tests/parking-drift-maps.test.mjs tests/parking-free.test.mjs tests/parking-special-cars.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
       - name: Security core regression tests
         run: node firebase-security/tests/core.test.cjs
       - name: FormRank visitor collection and score regression
@@ -96,6 +96,9 @@ jobs:
           node tests/parking-multiplayer.browser.cjs
           node tests/parking-special-cars.browser.cjs
           node tests/parking-drift.browser.cjs
+          node tests/parking-swap.browser.cjs
+          node tests/parking-drift-maps.browser.cjs
+          node tests/parking-free.browser.cjs
           node tests/parking-player-proof.browser.cjs
           node tests/parking-custom-hazards.browser.cjs
       - name: Exercise GRID Signal Run failure, campaign and mobile controls

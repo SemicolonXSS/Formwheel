@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15111d">
+<title>DRIFT X300 · FORM PARKING | 10 드리프트 맵</title>
+<meta name="description" content="FORM PARKING의 DRIFT X300 전용 10개 코스. 초고속 코너, S자 드리프트, 파도 탈출과 후진 주차를 연습하세요.">
+<link rel="canonical" href="https://semicolonxss.github.io/Formwheel/parking-drift.html">
+<style>
+:root{color-scheme:dark;--bg:#15111d;--surface:#201a2b;--line:#3b3049;--text:#f8f4ff;--muted:#c7b8d9;--pink:#ff72b6;--mint:#87f4d0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#3a1739,transparent 31rem),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:22px 20px 48px}
+.back{display:inline-block;color:var(--mint);text-decoration:none;font-weight:750;padding:8px 0}header{margin:32px 0 28px;padding:0 0 27px;border-bottom:1px solid var(--line)}.tag{font-size:.78rem;letter-spacing:.17em;color:var(--pink);font-weight:800}h1{font-size:clamp(2.2rem,7vw,4.5rem);letter-spacing:-.055em;line-height:1;margin:.3em 0 .27em}header p{color:var(--muted);margin:0;max-width:650px}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.stats span{padding:7px 11px;border:1px solid var(--line);border-radius:9px;font-size:.85rem;color:var(--mint)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+article{display:flex;flex-direction:column;gap:9px;padding:17px;border:1px solid var(--line);background:var(--surface);border-radius:18px;box-shadow:0 8px 24px #0003}article header{display:flex;justify-content:space-between;align-items:center;margin:0;padding:0;border:0}.number{font-weight:900;color:var(--pink);letter-spacing:.08em}.level{font-size:.8rem;color:var(--mint);border:1px solid #42786c;padding:2px 9px;border-radius:99px}h2{font-size:1.12rem;margin:0;line-height:1.35}article p{margin:0;color:var(--muted);font-size:.9rem}.preview{width:100%;display:block;background:#13121b;border-radius:10px;border:1px solid #3b3049;aspect-ratio:10/7}.meta{font-size:.76rem;color:#c8b5d9}.play{margin-top:auto;display:block;text-align:center;border-radius:10px;padding:11px;color:#1c0a16;background:var(--pink);font-weight:850;text-decoration:none;min-height:44px}.play:hover{background:#ffacd4}.play:focus-visible,.back:focus-visible{outline:3px solid var(--mint);outline-offset:4px}footer{margin-top:25px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body><main>
+<a class="back" href="./parking.html">← FORM PARKING</a>
+<header><div class="tag">FORM PARKING · ARCADE SERIES</div><h1>DRIFT X300</h1><p>속도를 올려 미끄러지듯 코너를 통과하고, 브레이크로 정확하게 멈춰 보세요. 10개 전용 맵을 골라 바로 주행할 수 있어요.</p>
+<div class="stats"><span>최고 속도 300</span><span>10 ROUTES</span><span>충돌 없는 경로 확인</span></div></header>
+<section class="grid" id="maps" aria-label="드리프트 코스 10개"></section>
+<noscript>지도 목록을 열려면 JavaScript를 켜 주세요.</noscript>
+<footer>주행 방법은 FORM PARKING 설정에 따라 방향키 또는 WASD를 사용합니다. 이 코스는 별도의 커스텀 연습 맵으로, 기존 공식 스테이지와 기록은 변경하지 않습니다. 실제 물리 엔진에서 클리어 경로를 검증했지만 모든 주행 방법이나 AI 탐색 성공을 보장하지는 않습니다.</footer>
+</main>
+<script type="module">
+import {DRIFT_MAPS} from './assets/parking-drift-maps.mjs';
+import {encodeParkingMap} from './shared/parking-editor-core.mjs';
+const grid=document.getElementById('maps'),NS='http://www.w3.org/2000/svg';
+const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node};
+function rect(svg,values,fill,stroke){
+ const [x,y,l,w,a]=values,r=document.createElementNS(NS,'rect');
+ for(const [k,v] of Object.entries({x:x-l/2,y:y-w/2,width:l,height:w,rx:3,fill,stroke,'stroke-width':2,transform:`rotate(${a} ${x} ${y})`}))r.setAttribute(k,v);
+ svg.append(r);
+}
+for(const [i,data] of DRIFT_MAPS.entries()){
+ const {map}=data,card=el('article'),heading=el('header');
+ heading.append(el('span',String(i+1).padStart(2,'0'),'number'),el('span',data.difficulty,'level'));
+ card.append(heading,el('h2',map.name));
+ const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 800 560');svg.setAttribute('class','preview');svg.setAttribute('aria-hidden','true');
+ for(const wall of map.walls)rect(svg,wall,'#62526d','#8b749e');
+ rect(svg,[map.start[0],map.start[1],67,32,map.start[2]],'#ff72b6','#ffadd5');
+ rect(svg,[map.target[0],map.target[1],95,54,map.target[2]],'#225f55','#87f4d0');
+ card.append(svg,el('p',data.description),el('span',`장애물 ${map.walls.length}개 · 확인된 최고 속도 ${data.maxSpeed}`,'meta'));
+ const link=el('a','주행 시작 →','play');link.href='./parking-editor.html#map='+encodeParkingMap(map);link.setAttribute('aria-label',map.name+' 주행 시작');card.append(link);grid.append(card);
+}
+</script></body></html>

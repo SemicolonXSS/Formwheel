@@ -402,6 +402,7 @@ export function parked(car,stage,speed){
 }
 export function initialState(stage){
  const start={...stage.start,speed:0,steer:0,hits:0,contact:false,elapsed:0,hold:0,clear:false,started:false,bounces:0,wallShieldUsed:false};
+ if(stage.customSwaps?.length)Object.assign(start,{vehicleIndex:stage.startVehicleIndex,usedSwaps:[]});
  if(stage.customMode==="chase")Object.assign(start,{chaser:{...stage.start},chaseTrail:[{...stage.start}],chasePlanAt:0,chaseGoal:null,chaseSpeed:0});
  return start;
 }
@@ -509,9 +510,12 @@ function advancePursuit(s,stage,vehicle,next,dt,moving){
  }else{s.chaseSpeed=0;goal=null;s.chasePlanAt=s.elapsed+.15}
  s.chaser=car;s.chaseGoal=goal;
 }
+export function parkingVehicleForState(stage,baseVehicle,state){return stage?.customSwaps?.length?VEHICLES[state?.vehicleIndex]||baseVehicle:baseVehicle}
+export function parkingTargetForVehicle(stage,vehicle){return stage.customSwaps?.length?{...stage.target,length:vehicle.length+28,width:vehicle.width+22}:stage.target}
 export function hasParkingSpecial(vehicle){return vehicle?.trait==="wall-break"||vehicle?.trait==="pulse-break"}
 export function visibleParkingObstacles(stage,state){const removed=state?.removedWalls||[];return stage.obstacles.filter((_,i)=>!removed.includes(i))}
 export function activateParkingSpecial(state,stage,vehicle){
+ vehicle=parkingVehicleForState(stage,vehicle,state);
  if(!hasParkingSpecial(vehicle)||!state||state.clear||state.hits||state.specialUsed||Number.isFinite(state.liftAt)&&!state.liftDone)return state;
  const blockedKind=(o,i)=>o.customParked||(!stage.maze&&i<2)||stage.custom&&o.customKind!=="wall"&&o.customKind!=="barrier";
  const active=stage.obstacles.map((o,i)=>({o,i})).filter(({i})=>!(state.removedWalls||[]).includes(i));
@@ -526,6 +530,7 @@ export function activateParkingSpecial(state,stage,vehicle){
 }
 export function step(state,stage,vehicle,input,dt){
  if(state.clear)return state;
+ vehicle=parkingVehicleForState(stage,vehicle,state);
  dt=clamp(dt,0,1/30);
  const s={...state};
  if(s.removedWalls?.length)stage={...stage,obstacles:visibleParkingObstacles(stage,s)};
@@ -592,6 +597,13 @@ export function step(state,stage,vehicle,input,dt){
   s.x=next.x;s.y=next.y;s.a=next.a;
   if(s.contact&&Math.hypot(s.x-s.contactX,s.y-s.contactY)>3)s.contact=false;
  }
+ if(stage.customSwaps?.length&&!s.hits){
+  s.swapBlocked=null;
+  const machine=stage.customSwaps.find(p=>!(s.usedSwaps||[]).includes(p.id)&&overlaps(s,p));
+  if(machine){const target=VEHICLES[machine.vehicleIndex],candidate={...s,length:target.length,width:target.width};if(!blocked(candidate,collisionStage)){
+   s.length=target.length;s.width=target.width;s.vehicleIndex=machine.vehicleIndex;s.usedSwaps=[...(s.usedSwaps||[]),machine.id];s.swapAt=s.elapsed;s.speed=clamp(s.speed,-target.max*.72,target.max);s.driftOffset=0;s.drifting=false;s.hold=0;vehicle=target;
+  }else s.swapBlocked=machine.id;}
+ }
  if(stage.custom&&s.hits){s.hold=0;s.clear=false;return s}
  if(stage.customMode==="time"&&s.elapsed>=30){s.hits=Math.max(1,s.hits);s.speed=0;s.hold=0;return s}
  if(stage.elevator&&!s.liftDone){
@@ -601,7 +613,7 @@ export function step(state,stage,vehicle,input,dt){
    s.liftAt=0;s.liftX=s.x;s.liftY=s.y;s.speed=0;s.steer=0;
   }
  }
- s.hold=parked(s,stage,s.speed)&&!gas&&(!stage.elevator||s.liftDone)?s.hold+dt:0;
+ s.hold=parked(s,stage.customSwaps?.length?{...stage,target:parkingTargetForVehicle(stage,vehicle)}:stage,s.speed)&&!gas&&(!stage.elevator||s.liftDone)?s.hold+dt:0;
  if(s.hold>=(vehicle.trait==="quick-park"?.35:.65)){s.clear=true;s.speed=0}
  return s;
 }
