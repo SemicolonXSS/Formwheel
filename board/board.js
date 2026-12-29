@@ -235,6 +235,9 @@ function render(){
  passBtn.disabled=game!=="go"||state.done||!!onlineBlocked();
  claimBtn.hidden=true;
  boardEl.className=game==="go"?"go-board":game==="omok"?"omok-board":"";
+ const chessCoordinates=game==="chess";
+ boardEl.parentElement?.classList.toggle("chess-coordinates",chessCoordinates);
+ for(const id of ["chess-ranks","chess-files"]){const labels=$(id);if(labels)labels.hidden=!chessCoordinates;}
  const previous=[...boardEl.children].indexOf(document.activeElement);
  const renderers={chess:renderChess,go:renderGo,omok:renderOmok,checkers:renderCheckers,connect4:renderConnect4,territory:renderTerritory,ttt:renderTTT,othello:renderOthello};
  renderers[game]();

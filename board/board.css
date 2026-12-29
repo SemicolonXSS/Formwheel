@@ -110,3 +110,11 @@ body:not([data-fw-global-theme]) #board button:focus-visible{outline:3px solid #
 .workspace .score{margin:7px 0;padding:7px;border-radius:9px;min-height:32px}
 @media(max-width:830px){.board-opponents{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:500px){.board-opponent-shortcuts{gap:4px}.board-opponent-shortcuts a{font-size:11px;padding:5px 6px}.workspace .board-wrap{padding:3px}.board-opponents .online-panel{padding:10px}}
+
+/* Chess coordinates are outside the board, leaving all 64 native square buttons unobstructed. */
+.workspace .board-wrap.chess-coordinates{display:grid;grid-template-columns:18px minmax(0,590px);grid-template-rows:auto 18px;justify-content:center;align-items:stretch;overflow:hidden}
+.chess-coordinates>#board{grid-column:2;grid-row:1;width:100%}
+.chess-coordinates .chess-ranks,.chess-coordinates .chess-files{display:grid;align-items:center;justify-items:center;color:#493421;font-size:clamp(10px,2.8vw,13px);font-weight:800;line-height:1;pointer-events:none;user-select:none}
+.chess-coordinates .chess-ranks{grid-column:1;grid-row:1;grid-template-rows:repeat(8,minmax(0,1fr));padding-block:3px}
+.chess-coordinates .chess-files{grid-column:2;grid-row:2;grid-template-columns:repeat(8,minmax(0,1fr));padding-inline:3px}
+@media(max-width:500px){.workspace .board-wrap.chess-coordinates{grid-template-columns:14px minmax(0,590px);grid-template-rows:auto 15px}}
