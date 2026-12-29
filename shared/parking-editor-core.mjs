@@ -1,6 +1,6 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser} from "./parking-core.mjs?v=20261229-equal-pursuit";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-wave-settings";
 export const EDITOR_VERSION=1,MAX_BYTES=24000;
 export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
@@ -17,7 +17,7 @@ function wall(value){
  return value.map(n=>Math.round(n*100)/100);
 }
 export function sanitizeParkingMap(raw){
- if(!known(raw,raw?.version===2?["version","name","vehicle","start","target","walls","kinds","mode","direction","route"]:["version","name","vehicle","start","target","walls"])||![1,2].includes(raw.version))throw Error("지원하지 않는 주차장 지도 형식입니다.");
+ if(!known(raw,raw?.version===2?["version","name","vehicle","start","target","walls","kinds","mode","direction","route","waveDelay","waveSpeed"]:["version","name","vehicle","start","target","walls"])||![1,2].includes(raw.version))throw Error("지원하지 않는 주차장 지도 형식입니다.");
  if(!Number.isInteger(raw.vehicle)||!VEHICLES[raw.vehicle])throw Error("차량 번호가 올바르지 않아요.");
  if(typeof raw.name!=="string"||!raw.name.trim()||raw.name.length>64||/[\u0000-\u001f\u007f]/u.test(raw.name))throw Error("이름은 1~64 글자로 입력하세요.");
  if(!Array.isArray(raw.walls))throw Error("벽 배열이 올바르지 않아요.");
@@ -28,6 +28,12 @@ export function sanitizeParkingMap(raw){
   const route=raw.route??[];
   if(!Array.isArray(route)||route.length>80||(raw.mode!=="chase"&&route.length)||route.some(r=>!Array.isArray(r)||r.length!==4||![-1,1].includes(r[0])||![-1,0,1].includes(r[1])||!Number.isInteger(r[2])||r[2]<1||r[2]>255||!Number.isInteger(r[3])||r[3]<0||r[3]>255))throw Error("추격 차량 경로가 올바르지 않아요.");
   Object.assign(map,{kinds:raw.kinds.slice(),mode:raw.mode,direction:raw.direction,route:route.map(r=>r.slice())});
+  if(raw.waveDelay!==undefined||raw.waveSpeed!==undefined){
+   const delay=raw.waveDelay??WAVE_DELAY_DEFAULT,speed=raw.waveSpeed??WAVE_SPEED_DEFAULT;
+   if(raw.mode!=="wave"||!Number.isInteger(delay)||!finite(delay,0,120)||!Number.isInteger(speed)||!finite(speed,1,240))throw Error("파도 대기 시간은 0~120초, 속도는 1~240px/초의 정수로 입력하세요.");
+   if(delay!==WAVE_DELAY_DEFAULT)map.waveDelay=delay;
+   if(speed!==WAVE_SPEED_DEFAULT)map.waveSpeed=speed;
+  }
  }
  if(JSON.stringify(map).length>MAX_BYTES)throw Error("지도 데이터가 너무 커요.");
  return map;
@@ -58,6 +64,7 @@ export function buildParkingMap(raw){
   }else stage.obstacles.push(kind==="parked"?{...r,customParked:true}:r);
  }
  if(map.version===2){stage.customMode=map.mode;stage.waveDirection=map.direction;
+  if(map.mode==="wave"){stage.waveDelay=map.waveDelay??WAVE_DELAY_DEFAULT;stage.waveSpeed=map.waveSpeed??WAVE_SPEED_DEFAULT;}
   // Equal-speed chase needs a longer initial lead in complex mazes.
   // Geometry determines the delay, not the user's imported or verified route.
   if(map.mode==="chase")stage.chaseHeadStart=Math.min(45,6+2*map.walls.length);
@@ -82,7 +89,7 @@ function base64url(bytes){
 }
 export function encodeParkingMap(raw){
  const {map}=buildParkingMap(raw),name=new TextEncoder().encode(map.name);
- if(map.walls.length>255)return encodeV3(map,name);
+ if(map.walls.length>255||map.waveDelay!==undefined||map.waveSpeed!==undefined)return encodeV3(map,name);
  if(map.version===2){const code=encodeV2(map,name);return code.length+SHARE_BASE.length+5<=MAP_LINK_LIMIT?code:encodeV3(map,name)}
  if(name.length>256)throw Error("지도 이름이 너무 길어요.");
  const numbers=[...map.start,...map.target,...map.walls.flat()];
@@ -123,6 +130,8 @@ function encodeV3(map,name){
  let prev=[0,0,0,0,0];
  for(let i=0;i<n;i++){if(modern)bytes.push(MAP_KINDS.indexOf(map.kinds[i]));const next=map.walls[i].map(v=>Math.round(v*100));next.forEach((v,j)=>num(v-prev[j]));prev=next}
  for(const [g,s,a,b] of route)bytes.push(g===1?1:0,s+1,a,b);
+ // Optional trailing parameters are only used for non-default wave maps.
+ if(map.waveDelay!==undefined||map.waveSpeed!==undefined){num(map.waveDelay??WAVE_DELAY_DEFAULT);num(map.waveSpeed??WAVE_SPEED_DEFAULT)}
  return "v3."+base64url(bytes);
 }
 function decodeV3(token,bytes){
@@ -135,8 +144,9 @@ function decodeV3(token,bytes){
  const start=Array.from({length:3},()=>num()/100),target=Array.from({length:3},()=>num()/100),walls=[],kinds=[],route=[];let prev=[0,0,0,0,0];
  for(let i=0;i<n;i++){if(modern)kinds.push(MAP_KINDS[byte()]);const next=prev.map(v=>v+num());walls.push(next.map(v=>v/100));prev=next}
  for(let i=0;i<r;i++){const g=byte();if(g>1)throw Error("추격 경로가 손상됐어요.");route.push([g?1:-1,byte()-1,byte(),byte()])}
+ const wave=modern&&mode==="wave"&&p<bytes.length?{waveDelay:num(),waveSpeed:num()}:{};
  if(p!==bytes.length)throw Error("공유 코드 형식이 올바르지 않아요.");
- const map=buildParkingMap({version:ver,name,vehicle,start,target,walls,...(modern?{kinds,mode,direction,route}:{})}).map;
+ const map=buildParkingMap({version:ver,name,vehicle,start,target,walls,...(modern?{kinds,mode,direction,route,...wave}:{})}).map;
  if(encodeParkingMap(map)!==token)throw Error("공유 코드 형식이 올바르지 않아요.");
  return map;
 }

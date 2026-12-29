@@ -1,5 +1,6 @@
 // FORM PARKING: fictional arcade vehicle physics in canvas world units.
 export const WIDTH=800, HEIGHT=560;
+export const WAVE_DELAY_DEFAULT=5, WAVE_SPEED_DEFAULT=12;
 export const VEHICLES=Object.freeze([
  {name:"경차",length:56,width:29,base:36,max:124,color:"#47dbc1"},
  {name:"세단",length:70,width:34,base:43,max:120,color:"#63b7ff"},
@@ -415,8 +416,9 @@ export function customHazardStates(stage,elapsed=0,state){
   if(h.kind==="slider"){const offset=Math.sin(elapsed*Math.PI/4)*h.travel;result.push({...h,x:h.x-Math.sin(h.a)*offset,y:h.y+Math.cos(h.a)*offset});}
   if(h.kind==="rotor")result.push({...h,a:h.a+Math.sin(elapsed*Math.PI/4)*Math.PI/2});
  }
- if(stage.customMode==="wave"&&elapsed>5){
-  const dir=stage.waveDirection,span=dir==="left"||dir==="right"?WIDTH:HEIGHT,depth=Math.min(span,(elapsed-5)*12);
+ const waveDelay=stage.waveDelay??WAVE_DELAY_DEFAULT;
+ if(stage.customMode==="wave"&&elapsed>waveDelay){
+  const dir=stage.waveDirection,span=dir==="left"||dir==="right"?WIDTH:HEIGHT,depth=Math.min(span,(elapsed-waveDelay)*(stage.waveSpeed??WAVE_SPEED_DEFAULT));
   const vertical=dir==="left"||dir==="right";
   result.push({...rect(vertical?(dir==="left"?depth/2:WIDTH-depth/2):WIDTH/2,vertical?HEIGHT/2:(dir==="top"?depth/2:HEIGHT-depth/2),vertical?depth:WIDTH,vertical?HEIGHT:depth),kind:"wave"});
  }

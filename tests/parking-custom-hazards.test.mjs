@@ -99,3 +99,28 @@ test("player handling and top speed match normal mode before the chaser arrives"
   assert.equal(b.speed,chase.vehicle.max);
  }
 });
+
+test("wave tuning preserves old links and applies adjustable delay and speed to all directions",()=>{
+ const defaults={...base,mode:"wave"};
+ const old=encodeParkingMap(defaults);
+ assert.match(old,/^v2\./);
+ assert.equal(encodeParkingMap({...defaults,waveDelay:5,waveSpeed:12}),old);
+ for(const direction of ["left","right","top","bottom"]){
+  const map={...defaults,direction,waveDelay:7,waveSpeed:30};
+  const token=encodeParkingMap(map);assert.match(token,/^v3\./);
+  assert.deepEqual(parseParkingMapLink(parkingMapLink(map)),map);
+  const {stage,vehicle}=buildParkingMap(map);
+  assert.equal(customHazardStates(stage,7).length,0);
+  const wave=customHazardStates(stage,9)[0];
+  assert.equal(direction==="left"||direction==="right"?wave.length:wave.width,60);
+  let state=initialState(stage);
+  for(let i=0;i<120*7;i++)state=step(state,stage,vehicle,{},1/120);
+  assert.equal(state.hits,0);
+  for(let i=0;i<120*40&&!state.hits;i++)state=step(state,stage,vehicle,{},1/120);
+  assert.equal(state.hits,1);
+ }
+ for(const patch of [{waveDelay:-1},{waveDelay:121},{waveSpeed:0},{waveSpeed:241},{waveSpeed:1.5},{waveDelay:"5"}])assert.throws(()=>buildParkingMap({...defaults,...patch}));
+ assert.throws(()=>buildParkingMap({...base,waveDelay:10}));
+ const one={...defaults,waveDelay:0};assert.deepEqual(decodeParkingMap(encodeParkingMap(one)),one);
+ const two={...defaults,waveSpeed:60};assert.deepEqual(decodeParkingMap(encodeParkingMap(two)),two);
+});
