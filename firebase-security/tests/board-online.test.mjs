@@ -27,7 +27,7 @@ test('Board seats, authenticated rejoin, ordered actions and waiting-room deleti
  await assertSucceeds(remove(at(host)));
  await assertSucceeds(set(at(host),initial));
  await assertSucceeds(get(at(guest)));
- await assertSucceeds(runTransaction(at(guest),state=>state?{...state,guestUid:'guest',status:'playing'}:null,{applyLocally:false}));
+ await assertSucceeds(update(at(guest),{guestUid:'guest',status:'playing',updatedAt:now}));
  await assertFails(update(at(stranger),{guestUid:'stranger'}));
  const first={uid:'host',kind:'place',index:110,sequence:0};
  const second={uid:'guest',kind:'place',index:111,sequence:1};
@@ -41,4 +41,21 @@ test('Board seats, authenticated rejoin, ordered actions and waiting-room deleti
  assert.equal(restored.guestUid,'guest');
  assert.deepEqual(Object.values(restored.actions),[first,second]);
  await assertFails(remove(at(host)));
+});
+
+// Separate cold clients may both read a waiting room; only one atomic claim is permitted.
+test('Board concurrent cold-cache joins admit a single guest and preserve initial game state',async()=>{
+ const host=env.authenticatedContext('host2').database();
+ const a=env.authenticatedContext('guest2a').database(),b=env.authenticatedContext('guest2b').database();
+ const root='boardRooms/ABCD2346',at=db=>ref(db,root);
+ const now=Date.now(),initial={version:1,game:'omok',size:15,hostUid:'host2',guestUid:'',status:'waiting',createdAt:now,updatedAt:now};
+ await assertSucceeds(set(at(host),initial));
+ await Promise.all([get(at(a)),get(at(b))]);
+ const outcomes=await Promise.allSettled([update(at(a),{guestUid:'guest2a',status:'playing',updatedAt:now}),update(at(b),{guestUid:'guest2b',status:'playing',updatedAt:now})]);
+ assert.equal(outcomes.filter(v=>v.status==='fulfilled').length,1);
+ const state=(await get(at(host))).val();
+ assert.deepEqual(state,{...initial,guestUid:state.guestUid,status:'playing'});
+ assert.ok(['guest2a','guest2b'].includes(state.guestUid));
+ await assertFails(update(at(a),{guestUid:'guest2a',status:'playing',updatedAt:now}));
+ await assertFails(update(at(b),{guestUid:'guest2b',status:'playing',updatedAt:now}));
 });

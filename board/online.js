@@ -4,7 +4,7 @@
    Server-side adjudication is needed before adding competitive rankings. */
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getDatabase,ref,get,onValue,runTransaction} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import {getDatabase,ref,get,onValue,runTransaction,update} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",
@@ -150,17 +150,24 @@ async function joinRoom(){
  setBusy(true);say("방에 참가하는 중…");
  try{
   await signIn();
-  const existing=(await get(roomRef(code))).val();
+  let existing=(await get(roomRef(code))).val();
   if(!existing){say("존재하지 않는 방 코드예요.");return;}
   if(!["chess","go","omok","othello"].includes(existing.game)){say("지원하지 않는 온라인 게임입니다.");return;}
   if(existing.hostUid!==uid&&existing.guestUid!==uid){
    if(existing.guestUid){say("이미 2명이 참가한 방이에요.");return;}
-   const now=Date.now();
-   const res=await runTransaction(roomRef(code),r=>{
-    if(!r||r.status!=="waiting"||r.guestUid||r.hostUid===uid)return;
-    return {...r,guestUid:uid,status:"playing",updatedAt:now};
-   },{applyLocally:false});
-   if(!res.committed){say("참가할 수 없어요. 방이 이미 가득 찼을 수 있습니다.");return;}
+   if(existing.status!=="waiting"){say("이미 시작했거나 종료된 방이에요.");return;}
+   // A get() does not guarantee the SDK transaction cache is populated. Updating
+   // only these three children atomically lets the existing server Rules admit
+   // precisely one guest (waiting -> playing), even when two clients race.
+   try{
+    await update(roomRef(code),{guestUid:uid,status:"playing",updatedAt:Math.max(existing.updatedAt||0,Date.now())});
+   }catch(err){
+    const latest=(await get(roomRef(code))).val();
+    if(latest?.guestUid===uid){existing=latest;} // previous request already committed
+    else if(latest?.guestUid){say("이미 2명이 참가한 방이에요.");return;}
+    else if(!latest){say("방이 삭제되었어요. 새 방을 만들어 주세요.");return;}
+    else throw err;
+   }
   }
   roomCode=code;room=existing;latestMoveCount=0;persist();updateUrl();toggleUI();listen(code);
  }catch(err){say(errorText(err));}finally{setBusy(false);}
