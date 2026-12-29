@@ -151,7 +151,9 @@ jobs:
       - name: Exercise administrator visitor record filters and public privacy boundary
         run: node tests/visitor-filters.browser.cjs
       - name: Exercise HUB 5.0 fixed navigation and visitor status across viewports
-        run: node tests/hub-sticky-theme.browser.cjs
+        run: |
+          node tests/hub-sticky-theme.browser.cjs
+          node tests/hub-nav-clearance.browser.cjs
       - name: Exercise settings, shortcut focus, touch scrolling and blocked storage
         run: node tests/browser-smoke.cjs
       - name: Exercise AWARDS guest and member voting across viewports

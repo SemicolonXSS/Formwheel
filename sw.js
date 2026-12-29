@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v29-20261229-catalog-copy";
+const CACHE = "formwheel-hub-v30-20261229-scroll-clearance";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
