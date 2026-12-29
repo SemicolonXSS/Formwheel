@@ -7,9 +7,9 @@
   <meta name="description" content="Formwheel Board: 체스, 바둑, 오목, 오델로를 규칙과 함께 즐기는 한 기기 2인용 보드게임 모음">
   <title>Board · Formwheel</title>
   <link rel="icon" type="image/svg+xml" href="../assets/formwheel-favicon.svg">
-  <link rel="stylesheet" href="./board.css?v=20261229-chess-coordinates">
-  <script src="./board.js?v=20261230-territory-strategy" defer></script>
-  <script src="./online.js?v=20261230-territory-strategy" type="module"></script>
+  <link rel="stylesheet" href="./board.css?v=20261230-dots16">
+  <script src="./board.js?v=20261230-dots16" defer></script>
+  <script src="./online.js?v=20261230-dots16" type="module"></script>
 <style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style>
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/board/">
 <meta property="og:url" content="https://semicolonxss.github.io/Formwheel/board/">
@@ -35,6 +35,7 @@
     <button type="button" data-game="checkers" aria-pressed="false">🔴 체커</button>
     <button type="button" data-game="ttt" aria-pressed="false">❎ 틱택토</button>
     <button type="button" data-game="connect4" aria-pressed="false">🔵 커넥트 포</button>
+    <button type="button" data-game="dots16" aria-pressed="false">✦ 16점 게임</button>
     <button type="button" data-game="territory" aria-pressed="false">🏰 영토 쟁탈전</button>
   </nav>
   <div class="board-opponent-shortcuts"><span>PLAY TABLE</span><a href="#bot-panel">🤖 봇 대전</a><a href="#online-heading">🌐 온라인 대전</a></div>
@@ -54,6 +55,7 @@
       </div>
       <div id="score" class="score" aria-live="polite"></div>
       <div class="board-wrap chess-coordinates"><div id="chess-ranks" class="chess-ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div id="board" role="group" aria-label="보드게임 판"></div><div id="chess-files" class="chess-files" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div></div>
+      <div id="dots16-controls" class="controls dot16-controls" hidden><button type="button" id="dots16-cross">✕ 선택한 점 표시</button><button type="button" id="dots16-cancel">선택 취소</button></div>
       <p id="tip" class="tip"></p>
     </div>
     <aside class="rules-area">
@@ -70,7 +72,7 @@
     </aside>
   </section>
   <section class="board-opponents" aria-label="대전 방식">  <section class="online-panel" aria-label="AI 봇 상대" id="bot-panel">
-    <div class="online-heading"><div><h2>🤖 AI 봇 대전</h2><p>체스 · 바둑 · 오목 · 오델로 · 체커 · 틱택토 · 커넥트 포 · 영토 쟁탈전에서 봇과 대결하세요. 온라인 방에서는 봇이 꺼집니다.</p></div><span class="online-label">혼자 플레이</span></div>
+    <div class="online-heading"><div><h2>🤖 AI 봇 대전</h2><p>체스 · 바둑 · 오목 · 오델로 · 체커 · 틱택토 · 커넥트 포 · 영토 쟁탈전 · 16점 게임에서 봇과 대결하세요. 온라인 방에서는 봇이 꺼집니다.</p></div><span class="online-label">혼자 플레이</span></div>
     <div class="online-controls">
       <label for="bot-difficulty">난이도</label>
       <select id="bot-difficulty"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select>
@@ -92,12 +94,12 @@
       <button id="online-leave" type="button">로컬 모드로 나가기</button>
     </div>
     <p id="online-status" role="status" aria-live="polite">Firebase 연결 중… 로컬 대전은 계속 가능합니다.</p>
-    <p class="online-notice">체스·바둑·오목·오델로·체커·틱택토·커넥트 포·영토 쟁탈전 모두 온라인 방을 지원합니다.</p>
+    <p class="online-notice">체스·바둑·오목·오델로·체커·틱택토·커넥트 포·영토 쟁탈전 모두 온라인 방을 지원합니다. 16점 게임은 현재 로컬·봇 대전입니다.</p>
     <p class="online-notice">방을 만든 사람이 선공입니다. 온라인 대전에서는 되돌리기·새 게임을 잠시 사용할 수 없습니다. 현재는 기록·보상 없는 친선 대전이며, 계정 인증 및 Firebase Database Rules가 필요합니다.</p>
   </section>
   </section>
   <section class="planned" aria-labelledby="planned-title">
-    <div class="planned-head"><h2 id="planned-title">🎯 창작 보드게임 — 기획 중</h2><p>이 게임들은 아직 플레이할 수 없는 <strong>규칙 초안</strong>입니다. 위의 8종을 플레이할 수 있습니다. 커넥트 포와 창작 게임 영토 쟁탈전도 추가됐어요.</p></div>
+    <div class="planned-head"><h2 id="planned-title">🎯 창작 보드게임 — 기획 중</h2><p>이 게임들은 아직 플레이할 수 없는 <strong>규칙 초안</strong>입니다. 위의 9종을 플레이할 수 있습니다. 커넥트 포와 창작 게임 영토 쟁탈전도 추가됐어요.</p></div>
     <div class="planned-grid">
       <details><summary>🏘️ 부동산 제국 <small>2~4인 · 경제</small></summary><ol><li>차례마다 주사위 2개를 굴려 이동하고, 주인이 없는 땅을 구매합니다.</li><li>소유한 땅에 들어온 다른 플레이어는 통행료를 내며, 세트를 모으면 건물을 올릴 수 있습니다.</li><li>20턴 종료 시 현금·땅·건물 가치 합산이 가장 높은 사람이 승리합니다. 파산하면 탈락합니다.</li></ol></details>
       <details><summary>🕵️ 배신자의 밤 <small>4~8인 · 추리</small></summary><ol><li>시민과 배신자 역할을 비밀리에 나눕니다. 배신자는 자신의 정체를 숨깁니다.</li><li>라운드마다 단서를 공개하고 토론한 다음, 다수결로 한 명을 조사합니다.</li><li>배신자가 밝혀지면 시민이, 3라운드가 끝나도록 숨기면 배신자가 승리합니다.</li></ol></details>

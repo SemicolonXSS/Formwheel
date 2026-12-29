@@ -91,7 +91,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Exercise Board legacy replays and dual-leg Territory strategy
-        run: node tests/board-eight-replay.browser.cjs
+        run: |
+          node tests/board-eight-replay.browser.cjs
+          node tests/board-dots16.browser.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: |
           node tests/parking.browser.cjs

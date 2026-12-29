@@ -125,7 +125,7 @@ function setBusy(flag){
 }
 async function createRoom(){
  if(busy||roomCode)return;
- if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(bridge.getStatus().game)){say("지원하지 않는 온라인 게임입니다.");return;}
+ if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(bridge.getStatus().game)){say("16점 게임은 현재 로컬·봇 대전만 지원합니다. 다른 게임을 선택하면 방을 만들 수 있어요.");return;}
  setBusy(true);say("방을 만드는 중…");
  try{
   await signIn();
