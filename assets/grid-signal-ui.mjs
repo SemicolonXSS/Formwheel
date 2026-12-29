@@ -1,7 +1,7 @@
 import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=1';
-import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage,decoyTargets} from './grid-expedition.mjs?v=20261229-grid-decoy';
-import {BOSSES,SYMBOLS,PALETTE,blankDraft,demoDraft,buildCustom,readDraft,saveDraft,exportDraft,importDraft,bossName,bossNext,readBossRuns,recordBoss} from './grid-lab.mjs?v=20261229-grid-decoy';
-import {DECOY_STAGES,readDecoyRuns,recordDecoy,selectedDecoy,saveSelectedDecoy} from './grid-decoy.mjs?v=20261229-grid-decoy';
+import {STAGES,MAX_HP,ACTIONS,tileAt,startGame,nextAction,laserActive,laserWarning,monsterMoves,readProgress,unlocked,record,selectedStage,saveSelectedStage,decoyTargets} from './grid-expedition.mjs?v=20261229-grid-free-layout';
+import {BOSSES,SYMBOLS,PALETTE,blankDraft,demoDraft,buildCustom,readDraft,saveDraft,exportDraft,importDraft,bossName,bossNext,readBossRuns,recordBoss} from './grid-lab.mjs?v=20261229-grid-free-layout';
+import {DECOY_STAGES,readDecoyRuns,recordDecoy,selectedDecoy,saveSelectedDecoy} from './grid-decoy.mjs?v=20261229-grid-free-layout';
 const $=id=>document.getElementById(id);
 const sprite={
  player:'<rect x="5" y="6" width="22" height="21" rx="7" fill="#4df2cb"/><circle cx="16" cy="5" r="2.6" fill="#d7fff5"/><path d="M16 7v4" stroke="#dafaf0" stroke-width="2"/><rect x="9" y="12" width="14" height="8" rx="4" fill="#102d3c"/><circle cx="12.5" cy="16" r="1.6" fill="#fff"/><circle cx="19.5" cy="16" r="1.6" fill="#fff"/><path d="M10 26v3m12-3v3" stroke="#56d6c2" stroke-width="3" stroke-linecap="round"/>',
@@ -48,7 +48,7 @@ function drawLab(){
 function validateLab(){
  invalidate();let clean;try{clean=currentDraft();buildCustom(clean);persistLab()}catch(e){labMessage(e.message);return}
  const id=validationId;$('lab-validate').disabled=true;labMessage('실제 턴 엔진으로 경로 검사 중…');
- try{validationWorker=new Worker(new URL('./grid-lab-worker.mjs?v=20261229-grid-decoy',import.meta.url),{type:'module'});
+ try{validationWorker=new Worker(new URL('./grid-lab-worker.mjs?v=20261229-grid-free-layout',import.meta.url),{type:'module'});
   validationWorker.onmessage=({data})=>{if(data.id!==id||id!==validationId)return;const r=data.result;labMessage(data.error|| (r.status==='solved'?'✓ 클리어 검증 완료 · '+r.turns+'턴, 남은 체력 '+r.hp+' · 실제 경로 재실행 확인':r.status==='impossible'?'✕ 클리어 불가능 · '+r.reason:'검증 한도 · '+r.reason));validationWorker?.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false};
   validationWorker.onerror=()=>{if(id!==validationId)return;labMessage('검증기를 실행하지 못했어요. 테스트 플레이는 가능합니다.');validationWorker?.terminate();validationWorker=null;clearTimeout(validationTimer);$('lab-validate').disabled=false};
   validationTimer=setTimeout(()=>{if(id!==validationId)return;validationWorker?.terminate();validationWorker=null;labMessage('시간 제한으로 검증을 완료하지 못했어요. 불가능으로 판정하지 않았습니다.');$('lab-validate').disabled=false},20000);

@@ -1,6 +1,6 @@
 // GRID · SIGNAL DECOY — handcrafted maps, separate from campaign/boss/editor data.
-import {MAX_HP} from './grid-expedition.mjs?v=20261229-grid-decoy';
-import {buildCustom} from './grid-lab.mjs?v=20261229-grid-decoy';
+import {MAX_HP} from './grid-expedition.mjs?v=20261229-grid-free-layout';
+import {buildCustom} from './grid-lab.mjs?v=20261229-grid-free-layout';
 export const DECOY_SAVE_KEY='fw-grid-decoy-runs-v1',DECOY_STAGE_KEY='fw-grid-decoy-stage-v1';
 const spec=[
  ['01 · 유인 훈련','빈 통로로 신호를 보내고 반대편 길로 빠져나가세요.',1,4,0,25,[

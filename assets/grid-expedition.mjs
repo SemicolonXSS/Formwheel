@@ -60,9 +60,12 @@ export function generateStage(n,seed=7919+n*811){
  const objectives=[start,...keys,...gates,exit];let routeLen=0;for(let k=1;k<objectives.length;k++)routeLen+=distances(map,w,h,objectives[k-1])[objectives[k]];
  return {number:n+1,w,h,map:map.join(''),start,exit,keys,gates,items,traps,lasers,foes,seed,turnLimit:Math.max(45,routeLen+(early?48:training?38:final?20:Math.max(24,32-Math.floor(n/2)))),startHp:n<20?MAX_HP:MAX_HP-1,startPotions:training?2:1};
 }
-export function startGame(stage){return {...(stage.startDecoys?{decoys:stage.startDecoys,decoy:null}:{}),pos:stage.start,turn:0,hp:stage.startHp,potions:stage.startPotions,keyCount:0,keys:0,gates:0,items:0,traps:0,foes:stage.foes.map(f=>f.spawn),outcome:'playing',events:[]}}
+export function startGame(stage){return {...(stage.startDecoys?{decoys:stage.startDecoys,decoy:null}:{}),pos:stage.start,turn:0,hp:stage.startHp,potions:stage.startPotions,keyCount:0,keys:0,gates:0,items:emptyMask(stage.items),traps:emptyMask(stage.traps),foes:stage.foes.map(f=>f.spawn),outcome:'playing',events:[]}}
 const bit=(i)=>1<<i;
 const allMask=(items)=>(1<<items.length)-1;
+// Keep numeric legacy states; custom boards may contain up to 119 distinct tiles.
+const emptyMask=tiles=>tiles.length>31?0n:0;
+const maskBit=(mask,i)=>typeof mask==='bigint'?1n<<BigInt(i):bit(i);
 export const laserActive=(laser,turn)=>((turn+laser.offset)%laser.period)===laser.period-1;
 export const laserWarning=(laser,turn)=>laserActive(laser,turn+1);
 export const monsterMoves=(foe,turn)=>(turn+foe.offset)%foe.cadence===0;
@@ -70,7 +73,7 @@ export function tileAt(stage,state,i){
  if(stage.map[i]==='#')return 'wall';
  if(i===stage.exit)return 'exit';
  for(const [name,key] of [['keys','key'],['gates','gate'],['items','potion'],['traps','trap']]){
- const j=stage[name].indexOf(i);if(j>=0&&!(state[name]&bit(j)))return key
+ const j=stage[name].indexOf(i);if(j>=0&&!(state[name]&maskBit(state[name],j)))return key
  }return 'floor'
 }
 export const DECOY_TURNS=3,DECOY_RANGE=3;
@@ -105,13 +108,16 @@ export function nextAction(stage,state,action){
  result.pos=destination;result.turn++;
  if(tile==='key'){result.keys|=bit(stage.keys.indexOf(destination));result.keyCount++;result.events.push('액세스 키 획득!')}
  if(tile==='gate'){result.gates|=bit(stage.gates.indexOf(destination));result.keyCount--;result.events.push('게이트 잠금 해제!')}
- if(tile==='potion'){result.items|=bit(stage.items.indexOf(destination));result.potions++;result.events.push('회복 포션 획득 · 포션 +1 (보관)!')}
- if(tile==='trap'){result.traps|=bit(stage.traps.indexOf(destination));result.hp--;result.events.push('전기 함정: 에너지 -1.')}
+ if(tile==='potion'){result.items|=maskBit(result.items,stage.items.indexOf(destination));result.potions++;result.events.push('회복 포션 획득 · 포션 +1 (보관)!')}
+ if(tile==='trap'){result.traps|=maskBit(result.traps,stage.traps.indexOf(destination));result.hp--;result.events.push('전기 함정: 에너지 -1.')}
  const beam=Math.max(0,...stage.lasers.filter(l=>laserActive(l,result.turn)&&l.cells.includes(destination)).map(l=>l.damage??2));
  if(beam){result.hp-=beam;result.events.push('레이저 피격: 에너지 -'+beam+'.')}
  const blocked=new Set(stage.gates.filter((_,i)=>!(result.gates&bit(i))));
  // Existing sentinels retain their exact shortest-path chase. Bosses choose deterministic
  // patrol, charge or alternating guard modes; every substep checks walls, gates and collisions.
+ // Distances depend only on the target and opened gates, not enemy positions.
+ // Reuse within the turn; this is important for densely populated custom boards.
+ const paths=new Map(),distanceTo=target=>{if(!paths.has(target))paths.set(target,distances(stage.map,stage.w,stage.h,target,blocked));return paths.get(target)};
  for(let k=0;k<stage.foes.length;k++){
  const foe=stage.foes[k],old=result.foes[k],label=foe.pattern?'보스':'센티널';
  const hit=()=>{result.hp-=foe.damage;result.events.push(label+' 공격: 에너지 -'+foe.damage+'.');result.foes[k]=foe.spawn;};
@@ -127,7 +133,7 @@ export function nextAction(stage,state,action){
  const retreat=foe.pattern==='warden'&&Math.floor((result.turn+foe.offset)/foe.cadence)%2===1;
  const distracted=Boolean(result.decoy?.remaining)&&!retreat, target=retreat?foe.spawn:distracted?result.decoy.tile:destination,steps=foe.pattern==='charger'&&!retreat?2:1;
  for(let step=0;step<steps;step++){
-  const from=result.foes[k],d=distances(stage.map,stage.w,stage.h,target,blocked);
+  const from=result.foes[k],d=distanceTo(target);
   if(d[from]<1||(!retreat&&!distracted&&d[from]>foe.range))break;
   const candidate=neighbors(from,stage.w,stage.h).find(i=>legal(i,from)&&d[i]===d[from]-1);
   if(candidate===destination){hit();break}

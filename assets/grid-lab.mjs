@@ -1,5 +1,5 @@
 // GRID LAB — bounded, validated custom-map schema; all play and proof use the real engine.
-import {ACTIONS,MAX_HP,startGame,nextAction,distances} from './grid-expedition.mjs?v=20261229-grid-decoy';
+import {ACTIONS,MAX_HP,startGame,nextAction,distances} from './grid-expedition.mjs?v=20261229-grid-free-layout';
 export const DRAFT_KEY='fw-grid-lab-draft-v1',BOSS_KEY='fw-grid-boss-runs-v1';
 export const SYMBOLS=Object.freeze({'#':'벽','.':'바닥',S:'시작',E:'탈출구',K:'키',G:'게이트',P:'포션',T:'함정',M:'센티널',B:'순찰 보스',C:'돌진 보스',H:'수비 보스',L:'가로 레이저',V:'세로 레이저'});
 export const PALETTE=Object.freeze({'#':'■','.':'·',S:'●',E:'⇥',K:'⚿',G:'▣',P:'✚',T:'⚡',M:'◆',B:'Ⓟ',C:'ⓒ',H:'ⓦ',L:'━',V:'┃'});
@@ -22,10 +22,9 @@ export function buildCustom(raw){
  const draft=cleanDraft(raw),w=draft.rows.length,h=w,source=draft.rows.join('');
  for(let i=0;i<source.length;i++){const [x,y]=at(i,w);if((x===0||y===0||x===w-1||y===h-1)&&source[i]!=='#')throw Error('외곽 칸은 벽으로 닫아 주세요.')}
  const indices=c=>[...source].map((v,i)=>v===c?i:-1).filter(i=>i>=0);
- const starts=indices('S'),exits=indices('E'),keys=indices('K'),gates=indices('G'),items=indices('P'),traps=indices('T'),foeCount=indices('M').length+indices('B').length+indices('C').length+indices('H').length;
+ const starts=indices('S'),exits=indices('E'),keys=indices('K'),gates=indices('G'),items=indices('P'),traps=indices('T');
  if(starts.length!==1||exits.length!==1)throw Error('시작과 탈출구는 각각 1개가 필요합니다.');
  if(keys.length!==gates.length||keys.length>4)throw Error('키와 게이트 수는 같아야 합니다 (각 0~4개).');
- if(items.length>4||traps.length>8||foeCount>3||indices('L').length+indices('V').length>4)throw Error('포션 4개, 함정 8개, 몬스터 3개, 레이저 4개까지 지원합니다.');
  const map=source.replace(/[^#]/g,'.'),start=starts[0],exit=exits[0],lasers=[],foes=[];
  // Laser origins produce a straight beam up to two additional floor cells each side.
  for(const [c,orientation] of [['L','h'],['V','v']])for(const i of indices(c)){
@@ -63,8 +62,9 @@ class Heap{
  get length(){return this.a.length}
 }
 // Finite state search; distinguish a proven solution, exhausted graph, and resource limit.
-export function solveStage(stage,{limit=70000}={}){
- if(!boundedInt(limit,1,150000))throw Error('잘못된 검증 한도');
+export function solveStage(stage,{limit=70000,timeMs=15000}={}){
+ if(!boundedInt(limit,1,150000)||!boundedInt(timeMs,1,20000))throw Error('잘못된 검증 한도');
+ const deadline=Date.now()+timeMs;
  const exitDist=distances(stage.map,stage.w,stage.h,stage.exit);
  if(exitDist[stage.start]<0)return {status:'impossible',visited:0,reason:'벽으로 출구가 완전히 차단되어 있습니다.'};
  const targetDist=[...stage.keys,...stage.gates].map(i=>distances(stage.map,stage.w,stage.h,i));
@@ -73,10 +73,11 @@ export function solveStage(stage,{limit=70000}={}){
  heap.push({idx:0,score:heuristic(start)});
  let visited=0;
  while(heap.length){
+  if(Date.now()>=deadline)return {status:'limited',visited,reason:'검증 시간 한도에 도달했습니다. 불가능으로 판정하지 않았습니다.'};
   const {idx}=heap.pop(),s=nodes[idx].state;
   if(s.outcome==='clear'){const actions=[];for(let n=idx;nodes[n].parent>=0;n=nodes[n].parent)actions.push(nodes[n].action);actions.reverse();const proof=replay(stage,actions);if(proof.outcome!=='clear')throw Error('검증 경로 재실행 실패');return {status:'solved',visited,actions,turns:proof.turn,hp:proof.hp}}
-  if(++visited>limit||nodes.length>limit*3)return {status:'limited',visited,reason:'검증 한도에 도달했습니다. 통로를 단순화하거나 턴을 줄여 다시 시도하세요.'};
-  for(const action of choices){const t=nextAction(stage,s,action);if(t.outcome==='failed')continue;const key=stateKey(t);if(seen.has(key))continue;seen.add(key);const n=nodes.push({state:t,parent:idx,action})-1;heap.push({idx:n,score:t.outcome==='clear'?-1:t.turn+heuristic(t)*2+(MAX_HP-t.hp)*2});}
+  if(++visited>limit||nodes.length>Math.min(limit*3,Math.floor(6000000/(24+stage.foes.length))))return {status:'limited',visited,reason:'검증 한도에 도달했습니다. 통로를 단순화하거나 턴을 줄여 다시 시도하세요.'};
+  for(const action of choices){const t=nextAction(stage,s,action);if(t.outcome==='failed')continue;const key=stateKey(t);if(seen.has(key))continue;seen.add(key);const n=nodes.push({state:{...t,events:[]},parent:idx,action})-1;heap.push({idx:n,score:t.outcome==='clear'?-1:t.turn+heuristic(t)*2+(MAX_HP-t.hp)*2});}
  }
  return {status:'impossible',visited,reason:'검증 가능한 모든 상태를 확인했지만 탈출 경로가 없습니다.'};
 }

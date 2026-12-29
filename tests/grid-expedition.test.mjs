@@ -184,3 +184,37 @@ test('decoy progress and selected stage persist without editing existing records
  assert.deepEqual(readDecoyRuns(storage),runs);for(const[k,v]of before)assert.equal(data.get(k),v);
  assert.ok(data.has(DECOY_SAVE_KEY)&&data.has(DECOY_STAGE_KEY));assert.equal(selectedDecoy({getItem(){throw Error('blocked')}}),0);
 });
+
+import {tileAt} from '../assets/grid-expedition.mjs';
+function crowdedDraft(symbol){
+ const rows=Array.from({length:13},(_,y)=>Array.from({length:13},(_,x)=>!x||!y||x===12||y===12?'#':symbol));
+ rows[1][1]='S';rows[11][11]='E';
+ return {schema:1,rows:rows.map(r=>r.join('')),turnLimit:180,startHp:5,startPotions:0};
+}
+function snakeActions(){const a=[];for(let y=1;y<=11;y++){for(let x=0;x<10;x++)a.push(y%2?'right':'left');if(y!==11)a.push('down')}return a}
+test('119 potions are distinct, including indices 31, 32, 63, 64, 118; all can be collected and are not duplicated',()=>{
+ const d=crowdedDraft('P'),stage=buildCustom(importDraft(exportDraft(d)));assert.equal(stage.items.length,119);
+ let s=startGame(stage);for(const a of snakeActions())s=nextAction(stage,s,a);
+ assert.equal(s.outcome,'clear');assert.equal(s.potions,119);assert.equal(s.items,(1n<<119n)-1n);
+ for(const i of stage.items)assert.equal(tileAt(stage,s,i),'floor');
+ const restart=startGame(stage);assert.equal(restart.items,0n);assert.equal(tileAt(stage,restart,stage.items[118]),'potion');
+});
+test('59+ traps and potions trigger separately in actual serpentine play, free healing and no repeat damage',()=>{
+ const d=crowdedDraft('P'),rows=d.rows.map(r=>[...r]);for(let y=1;y<12;y++)for(let x=1;x<12;x++)if(rows[y][x]==='P'&&(x+y)%2===1)rows[y][x]='T';
+ const stage=buildCustom({...d,rows:rows.map(r=>r.join('')),startPotions:3});assert.equal(stage.traps.length,60);assert.equal(stage.items.length,59);
+ let s=startGame(stage);for(const a of snakeActions()){if(s.hp<=3)s=nextAction(stage,s,'potion');s=nextAction(stage,s,a)}
+ assert.equal(s.outcome,'clear');assert.equal(s.traps,(1n<<60n)-1n);assert.equal(s.items,(1n<<59n)-1n);
+ for(const i of [...stage.traps,...stage.items])assert.equal(tileAt(stage,s,i),'floor');
+});
+test('each object type occupies the physical maximum, and dense validation is bounded',()=>{
+ const m=buildCustom(crowdedDraft('M')),l=buildCustom(crowdedDraft('L')),t=buildCustom(crowdedDraft('T'));assert.equal(m.foes.length,119);assert.equal(l.lasers.length,119);assert.equal(t.traps.length,119);
+ const start=startGame(m);assert.equal(nextAction(m,start,'wait').turn,1);assert.equal(nextAction(l,startGame(l),'wait').turn,1);
+ const limited=solveStage(m,{limit:1,timeMs:50});assert.ok(['limited','impossible'].includes(limited.status));assert.ok(limited.visited<=2);
+});
+test('mixed dense map keeps import/export, proof and gameplay intact without legacy limits',()=>{
+ const rows=['#############','#S.........E#','#############',...Array.from({length:9},(_,i)=>'#'+(i<3?'PPPPPPPPPPP':i<6?'TTTTTTTTTTT':i===6?'MMMMMMMMMMM':i===7?'LLLLLLLLLLL':'VVVVVVVVVVV')+'#'),'#############'];
+ const draft={schema:1,rows,turnLimit:180,startHp:5,startPotions:0}, stage=buildCustom(importDraft(exportDraft(draft)));
+ assert.equal(stage.items.length,33);assert.equal(stage.traps.length,33);assert.equal(stage.foes.length,11);assert.equal(stage.lasers.length,22);
+ const proof=solveStage(stage);assert.equal(proof.status,'solved');assert.equal(proof.turns,10);
+ assert.equal(proof.actions.reduce((s,a)=>nextAction(stage,s,a),startGame(stage)).outcome,'clear');
+});

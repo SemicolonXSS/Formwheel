@@ -117,6 +117,24 @@ const keys={U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight',W:'q',P:'p'};
    assert.equal(await page.locator('#next-stage').isHidden(),true);
    assert.deepEqual(await page.evaluate(()=>({runs:localStorage.getItem('fw-grid-signal-run-v2'),selected:localStorage.getItem('fw-grid-selected-stage-v1'),legacy:localStorage.getItem('fw-grid-expedition-v1')})),campaignBefore);
    await page.locator('#back-editor').click();assert.equal(await page.locator('#grid-lab').isVisible(),true);
+   // Objects are restricted by free board cells, not the former four type-specific caps.
+   const dense={schema:1,rows:['#############','#S.........E#','#############',...Array.from({length:9},(_,i)=>'#'+(i<3?'PPPPPPPPPPP':i<6?'TTTTTTTTTTT':i===6?'MMMMMMMMMMM':i===7?'LLLLLLLLLLL':'VVVVVVVVVVV')+'#'),'#############'],turnLimit:180,startHp:5,startPotions:0};
+   await page.locator('#lab-json').fill(JSON.stringify(dense));await page.locator('#lab-import').click();
+   assert.match(await page.locator('#lab-status').textContent(),/가져오기 완료/);
+   for(const [symbol,count] of [['P',33],['T',33],['M',11],['L',11],['V',11]])assert.equal(await page.locator('#lab-board [data-symbol='+symbol+']').count(),count);
+   // Add another potion manually above the old cap and export the exact edit.
+   await page.locator('#lab-palette [data-palette=P]').click();
+   await page.locator('#lab-board button').nth(15).click();
+   await page.locator('#lab-export').click();const denseEdited=JSON.parse(await page.locator('#lab-json').inputValue());
+   assert.equal(denseEdited.rows[1][2],'P');assert.equal(denseEdited.rows.join('').split('P').length-1,34);
+   await page.locator('#lab-validate').click();await page.waitForFunction(()=>document.querySelector('#lab-status').textContent.includes('클리어 검증 완료'),{},{timeout:26000});
+   await page.locator('#lab-play').click();assert.match(await page.locator('#chapter').textContent(),/GRID LAB/);
+   assert.equal(await page.locator('.tile').count(),169);assert.ok(await page.locator('.tile.foe').count()>3);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   for(let step=0;step<10;step++)await playAction('right');
+   assert.match(await page.locator('#result-title').textContent(),/LAB CLEAR/);
+   assert.match(await page.locator('#potion').textContent(),/×1/);
+   await page.locator('#back-editor').click();assert.equal(await page.locator('#lab-board [data-symbol=P]').count(),34);
    await page.locator('#mode-boss').click();assert.match(await page.locator('#chapter').textContent(),/BOSS CHALLENGE/);
    assert.equal(await page.locator('#stage-select option').count(),3);assert.ok(await page.locator('.tile.boss').count());
    for(const a of bossRoute)await playAction(a);
