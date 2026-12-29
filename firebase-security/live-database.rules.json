@@ -1747,6 +1747,35 @@
             }
           }
         }
+      },
+      "groupCodeBeta": {
+        "$code": {
+          ".read": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{16}$/) && (data.child('hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)",
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{16}$/) && ((!newData.exists() && (data.child('hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)) || (!root.child('formwheelV2/bans').child(auth.uid).exists() && ((!data.exists() && newData.child('hostUid').val() === auth.uid && !newData.child('guestUid').exists() && newData.child('createdAt').val() === now && newData.child('updatedAt').val() === now && newData.child('game').val() === 'none' && newData.child('room').val() === '-') || (data.exists() && data.child('hostUid').val() === auth.uid && data.child('guestUid').exists() && newData.child('hostUid').val() === auth.uid && newData.child('guestUid').val() === data.child('guestUid').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('updatedAt').val() === now && !root.child('formwheelV2/bans').child(data.child('guestUid').val()).exists() && ((newData.child('game').val() === 'Board' && newData.child('room').val().matches(/^[A-HJ-NP-Z2-9]{8}$/) && root.child('boardRooms').child(newData.child('room').val()).child('hostUid').val() === auth.uid && root.child('boardRooms').child(newData.child('room').val()).child('status').val() === \"waiting\") || (newData.child('game').val() === 'Piano' && newData.child('room').val().matches(/^[0-9]{4}$/) && root.child('pianoRooms').child(newData.child('room').val()).child('hostId').val() === auth.uid && root.child('pianoRooms').child(newData.child('room').val()).child('phase').val() === \"lobby\") || (newData.child('game').val() === 'GCrown' && newData.child('room').val().matches(/^[0-9]{4}$/) && root.child('gcrown/v2/rooms').child(newData.child('room').val()).child('host').val() === auth.uid && root.child('gcrown/v2/rooms').child(newData.child('room').val()).child('started').val() === false) || (newData.child('game').val() === 'Balance' && newData.child('room').val().matches(/^[0-9]{4}$/) && root.child('balance').child(newData.child('room').val()).child('players/s0/uid').val() === auth.uid && root.child('balance').child(newData.child('room').val()).child('meta/started').val() === false) || (newData.child('game').val() === 'Territory' && newData.child('room').val().matches(/^[A-HJ-NP-Z2-9]{6}$/) && root.child('territoryRooms').child(newData.child('room').val()).child('host').val() === auth.uid && root.child('territoryRooms').child(newData.child('room').val()).child('started').val() === false))))))",
+          ".validate": "newData.hasChildren(['hostUid','createdAt','updatedAt','game','room'])",
+          "hostUid": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "guestUid": {
+            ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{16}$/) && !root.child('formwheelV2/bans').child(auth.uid).exists() && !data.exists() && newData.val() === auth.uid && data.parent().exists() && data.parent().child('hostUid').val() !== auth.uid && data.parent().child('createdAt').val() > now - 86400000 && !root.child('formwheelV2/bans').child(data.parent().child('hostUid').val()).exists()",
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= newData.parent().child('createdAt').val()"
+          },
+          "game": {
+            ".validate": "newData.isString() && (newData.val() === 'none' || newData.val().matches(/^(Board|Piano|GCrown|Balance|Territory)$/))"
+          },
+          "room": {
+            ".validate": "newData.isString() && (newData.val() === '-' || newData.val().matches(/^[A-Z0-9]{4,8}$/))"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
       }
     },
     "formwheelAIUsers": {

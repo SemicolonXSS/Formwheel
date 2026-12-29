@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {test,before,beforeEach,after} from "node:test";
+import {initializeTestEnvironment,assertFails,assertSucceeds} from "@firebase/rules-unit-testing";
+import {ref,set,update,get,remove,serverTimestamp} from "firebase/database";
+let env;
+const code="ABCDEFGH23456789",base="formwheelV2/groupCodeBeta/"+code;
+before(async()=>{env=await initializeTestEnvironment({projectId:"demo-formwheel",database:{host:"127.0.0.1",port:9000,rules:await readFile(new URL("../live-database.rules.json",import.meta.url),"utf8")}})});
+beforeEach(async()=>env.clearDatabase());after(async()=>env?.cleanup());
+const db=(uid,anon=true)=>uid?env.authenticatedContext(uid,{firebase:{sign_in_provider:anon?"anonymous":"password"}}).database():env.unauthenticatedContext().database();
+const r=(uid,path=base,anon=true)=>ref(db(uid,anon),path);
+const room=()=>({hostUid:"a",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),game:"none",room:"-"});
+const claim=(uid)=>set(r(uid,base+"/guestUid"),uid);
+const setup=async()=>{await assertSucceeds(set(r("a"),room()));await assertSucceeds(claim("b"))};
+test("guest creates high entropy room, nonmembers cannot read, valid recipient claims single seat",async()=>{
+ await assertFails(set(r(null),room()));await assertFails(set(r("b"),room()));await assertFails(set(r("a","formwheelV2/groupCodeBeta/SHORT"),room()));
+ await assertSucceeds(set(r("a"),room()));await assertFails(get(r("b")));await assertFails(get(r(null)));await assertFails(get(r("a","formwheelV2/groupCodeBeta")));
+ await assertFails(claim("a"));await assertFails(set(r("b",base+"/guestUid"),"c"));await assertFails(set(r("b","formwheelV2/groupCodeBeta/ABCDEFGH2345678A/guestUid"),"b"));
+ await assertSucceeds(claim("b"));assert.equal((await get(r("b"))).val().hostUid,"a");await assertFails(claim("c"));await assertFails(claim("b"));await assertFails(get(r("c")));await assertFails(remove(r("c")));
+ assert.equal((await get(r("b"))).val().guestUid,"b");await assertSucceeds(remove(r("b")));
+});
+test("simultaneous seat claims yield exactly one winner",async()=>{
+ await assertSucceeds(set(r("a",base,false),room()));
+ const result=await Promise.allSettled([claim("b"),claim("c")]);assert.equal(result.filter(x=>x.status==="fulfilled").length,1);
+ const actual=(await get(r("a"))).val();assert.ok(["b","c"].includes(actual.guestUid));
+ await assertFails(update(r("a"),{guestUid:actual.guestUid==="b"?"c":"b",updatedAt:serverTimestamp()}));
+});
+test("existing native waiting rooms only, host shares all five repeatedly; native data unchanged",async()=>{
+ await setup();
+ const fixtures=[
+ ["Board","ABCDEFGH","boardRooms/ABCDEFGH",{hostUid:"a",status:"waiting"}],
+ ["Piano","1234","pianoRooms/1234",{hostId:"a",phase:"lobby"}],
+ ["GCrown","1234","gcrown/v2/rooms/1234",{host:"a",started:false}],
+ ["Balance","1234","balance/1234",{meta:{started:false},players:{s0:{uid:"a"}}}],
+ ["Territory","ABCDEF","territoryRooms/ABCDEF",{host:"a",started:false}]
+ ];
+ for(const [game,room,path,value] of fixtures){
+  const change={game,room,updatedAt:serverTimestamp()};
+  await assertFails(update(r("a"),change));
+  await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),path),value));
+  await assertFails(update(r("b"),change));
+  await assertSucceeds(update(r("a"),change));
+  const actual=(await get(r("b"))).val();assert.equal(actual.game,game);assert.equal(actual.room,room);assert.equal(actual.guestUid,"b");
+  await env.withSecurityRulesDisabled(async ctx=>assert.deepEqual((await get(ref(ctx.database(),path))).val(),value));
+ }
+ await assertFails(update(r("a"),{extra:true}));
+});
+test("expired unclaimed codes and banned accounts cannot claim; host can close",async()=>{
+ await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),base),{hostUid:"a",createdAt:Date.now()-90000000,updatedAt:Date.now()-90000000,game:"none",room:"-"}));
+ await assertFails(claim("b"));await assertSucceeds(remove(r("a")));
+ await assertSucceeds(set(r("a"),room()));await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),"formwheelV2/bans/b"),true));
+ await assertFails(claim("b"));await assertSucceeds(remove(r("a")));
+});
