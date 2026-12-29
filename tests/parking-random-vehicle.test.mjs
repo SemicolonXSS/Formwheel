@@ -40,8 +40,8 @@ test('new daily challenges include the expanded fleet without changing old days'
  const day='2026-12-24',rng=seedRandom(dailySeed(day));
  rng();
  const r=chooseParkingRound({...base,day,mode:'daily'});
- assert.equal(r.vehicleIndex,Math.floor(rng()*VEHICLES.length));
- assert.equal(VEHICLES.length,20);
+ assert.equal(r.vehicleIndex,Math.floor(rng()*20));
+ assert.equal(VEHICLES.length,22);
  assert.deepEqual(VEHICLES.slice(16,20).map(v=>v.name),["경운기","트랙터","픽시","자전거"]);
  assert.deepEqual(VEHICLES.slice(0,4).map(v=>v.name),['경차','세단','SUV','버스']);
 });

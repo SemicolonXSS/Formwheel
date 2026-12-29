@@ -1,7 +1,7 @@
 import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=1';
 import "../shared/form-playback.js?v=20261222";
-import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates,trafficCrossingState} from "../shared/parking-core.mjs?v=20261228-parking-lab";
-import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261228-parking-lab";
+import {WIDTH,HEIGHT,VEHICLES,STAGES,chooseParkingRound,makeStage,initialState,step,score,parked,dailyKey,corners,validRecord,readParkingRecords,mergeParkingRecords,persistParkingRecords,movingWallStates,trafficCrossingState,hasParkingSpecial,activateParkingSpecial} from "../shared/parking-core.mjs?v=20261229-special-cars";
+import {demoInputs,verifyPath} from "../shared/parking-solver.mjs?v=20261229-special-cars";
 import {createStore,mountPanel} from "../shared/form-checkpoint.mjs";
 import {SHIFT_STAGES,SHIFT_RECORD_KEY,LEGACY_SHIFT_RECORD_KEY,createShift,currentCar,activeStage,parkedCount,switchShift,tickShift,saveShiftRecord,targetLocked,shiftGateHint} from "../shared/parking-shift.mjs?v=20261228-parking-access";
 const genesisParking=window.FormGenesis?.current("parking");
@@ -18,7 +18,7 @@ const replay=playback.panel($("result").parentElement,{
   c.fillStyle="#293e40";c.fillRect(0,0,WIDTH,HEIGHT);
   const rect=(r,fill,stroke)=>{c.save();c.translate(r.x,r.y);c.rotate(r.a);c.fillStyle=fill;c.strokeStyle=stroke;c.lineWidth=2;c.fillRect(-r.length/2,-r.width/2,r.length,r.width);c.strokeRect(-r.length/2,-r.width/2,r.length,r.width);c.restore()};
   rect(meta.stage.target,"#2d5e55","#58f2c5");
-  meta.stage.obstacles.forEach(o=>rect(o,"#81949b","#bac9ca"));
+  meta.stage.obstacles.forEach((o,i)=>{if(!car.removedWalls?.includes(i))rect(o,"#81949b","#bac9ca")});
   movingWallStates(meta.stage,car.elapsed).forEach(o=>rect(o,o.traffic?"#f0ae62":o.status==="open"?"#357e65":"#b26940","#ffdf9e"));
   if(meta.stage.elevator){const l=meta.stage.elevator,f=Number.isFinite(car.liftAt)?Math.min(1,car.liftAt/l.duration):0;rect({...l.source,x:l.source.x+(l.destination.x-l.source.x)*f,y:l.source.y+(l.destination.y-l.source.y)*f},"#6656a1","#ede5ff")}
   c.strokeStyle="#58f2c5";c.lineWidth=3;c.beginPath();frames.forEach(({state:p},i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();
@@ -148,7 +148,11 @@ function syncVehicleControls(){
  b.disabled=Boolean(locked||demo);b.dataset.label=locked?"🔒 잠금":"브레이크";
  $("brakeLabel").textContent=locked?"🔒 잠금":"브레이크";
  b.setAttribute("aria-label",locked?"픽시: 브레이크 잠금":"브레이크");
+ syncSpecialButton();
 }
+function syncSpecialButton(){const b=$("parkingSpecial");if(!b)return;b.hidden=!!shift||!hasParkingSpecial(vehicle);b.disabled=!!demo||!!state?.clear||!!state?.specialUsed;b.textContent=state?.specialUsed?"사용 완료":vehicle?.trait==="wall-break"?"💥 미사일 (F)":"⚡ 펄스 (F)"}
+function useParkingSpecial(){if(shift||demo||menuPaused()||!hasParkingSpecial(vehicle))return;const next=activateParkingSpecial(state,stage,vehicle);if(next===state){setStatus("앞에 제거할 수 있는 벽이 없어요.");return}state=next;capture(true);syncSpecialButton();draw();setStatus("특수 능력 사용 · 벽 1개 제거!")}
+$("parkingSpecial").onclick=useParkingSpecial;
 function setDemoControls(on){
  const button=$("aiDemo");button.textContent=on?"AI 종료":"AI 모범답안";
  button.setAttribute("aria-pressed",String(on));button.setAttribute("aria-label",on?"AI 모범답안 종료":"AI 모범답안 보기");
@@ -166,7 +170,7 @@ function startDemo(){
  demo={state:initialState(stage),gear:1,status:"AI가 정답을 탐색 중…",inputs:null,done:false};
  setDemoControls(true);
  try{
-  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261228-parking-lab",{type:"module"});
+  const worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-special-cars",{type:"module"});
   demoWorker=worker;
   const fail=message=>{if(demoWorker!==worker)return;stopDemo();demoNotice=message};
   worker.onmessage=({data})=>{
@@ -203,10 +207,10 @@ function updateHud(){
  if(demo){
   $("time").textContent=demo.state.elapsed.toFixed(1)+"초";$("hits").textContent=demo.state.hits+"회";$("speed").textContent=Math.round(Math.abs(demo.state.speed));$("gearValue").textContent=demo.gear===1?"D":"R";setStatus(demo.status);return;
  }
- $("time").textContent=state.elapsed.toFixed(1)+"초";$("hits").textContent=collisionRetries+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
+ syncSpecialButton();$("time").textContent=state.elapsed.toFixed(1)+"초";$("hits").textContent=collisionRetries+"회";$("speed").textContent=Math.round(Math.abs(state.speed));
  if(state.clear)setStatus(nextAt?"주차 성공! 자동으로 다음 코스로 이동합니다.":"주차 완료!");
  else if(performance.now()<collisionUntil)setStatus("충돌! 같은 코스에서 즉시 다시 시작합니다.");
- else if(state.specialAt!=null&&state.elapsed-state.specialAt<1.1)setStatus(vehicle.trait==="wall-bounce"?"고카트 · 벽 반사!": "트랙터 · 벽 충돌 방어 사용");
+ else if(state.specialAt!=null&&state.elapsed-state.specialAt<1.1)setStatus(hasParkingSpecial(vehicle)?"특수 능력 · 벽 제거 완료":vehicle.trait==="wall-bounce"?"고카트 · 벽 반사!": "트랙터 · 벽 충돌 방어 사용");
  else if(demoNotice)setStatus(demoNotice);
  else if(stage.elevator&&!state.liftDone){
   setStatus(Number.isFinite(state.liftAt)?"엘리베이터 이동 중 · "+Math.max(0,stage.elevator.duration-state.liftAt).toFixed(1)+"초":"엘리베이터 1층 · 보라색 승강기 안에 화살표 방향으로 완전히 정차하세요.");
@@ -348,6 +352,11 @@ function drawCar(r,color,player=false,styleVehicle=vehicle,number=null){
   part(.18,-.26,.25,.52,"#d36436");
   for(const y of [-.49,.26]){part(-.33,y,.14,.23,"#152f32");part(.22,y,.18,.23,"#152f32")}
   part(.06,-.17,.07,.34,"#243b41");
+ }else if(body==="tank"){
+  for(const y of [-.49,.30])part(-.47,y,.94,.19,"#172f31");
+  part(-.30,-.25,.60,.5,"#607647");part(.11,-.09,.28,.18,"#293e31");
+ }else if(body==="pulse"){
+  part(-.36,-.33,.68,.66,"#432c6c");part(-.15,-.18,.30,.36,"#e5c7ff");part(.28,-.25,.07,.5,"#d5bbff");
  }else if(body==="tractor"){
   for(const y of [-.49,.22])part(-.39,y,.30,.27,"#152f32");
   for(const y of [-.39,.20])part(.26,y,.17,.19,"#152f32");
@@ -432,7 +441,7 @@ function draw(stateToDraw=state){
  }
  shape(stage.target,state.hold>0?"#357e65":"#2d5e55","#58f2c5");
  ctx.save();ctx.translate(stage.target.x,stage.target.y);ctx.rotate(stage.target.a);ctx.strokeStyle="#6affd6";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(5,-9);ctx.moveTo(14,0);ctx.lineTo(5,9);ctx.stroke();ctx.restore();
- stage.obstacles.forEach((o,i)=>{if(!stage.maze&&i<2)drawCar(o,i===0?"#8d9da8":"#d4b296");else shape(o,"#697c7e","#b8c5c0")});
+ stage.obstacles.forEach((o,i)=>{if(stateToDraw.removedWalls?.includes(i)){if(stateToDraw.elapsed-(stateToDraw.specialAt??-10)<.4){ctx.save();ctx.globalAlpha=.55;shape(o,"#ffda79","#fff4be");ctx.restore()}return;}if(!stage.maze&&i<2)drawCar(o,i===0?"#8d9da8":"#d4b296");else shape(o,"#697c7e","#b8c5c0")});
  if(stage.elevator){
   const lift=stage.elevator,ride=Number.isFinite(state.liftAt)?Math.min(1,state.liftAt/lift.duration):0;
   const platform={...lift.source,x:lift.source.x+(lift.destination.x-lift.source.x)*ride,y:lift.source.y+(lift.destination.y-lift.source.y)*ride};
@@ -498,7 +507,7 @@ function releasePointerSelect(e){
  if(e.target!==pointerSelect)return false;
  // A native menu can close without a change when the same option is selected.
  // On browsers with :open, resume gameplay on the next driving key.
- if((keyMap[e.code]||e.code==="KeyD"||e.code==="KeyR"||e.code==="KeyX")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ if((keyMap[e.code]||e.code==="KeyD"||e.code==="KeyR"||e.code==="KeyX"||e.code==="KeyF")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   try{if(!pointerSelect.matches(":open")){
    pointerSelect=null;e.target.blur();return true;
   }}catch{} // Older browsers retain native selection behavior.
@@ -507,7 +516,7 @@ function releasePointerSelect(e){
  return false;
 }
 function acceptKey(e){if(demo||menuPaused())return false;const released=releasePointerSelect(e);return (released||!e.target.closest("select,input,textarea"))&&!(e.code==="Space"&&e.target.closest("button,a"))&&!e.ctrlKey&&!e.metaKey&&!e.altKey}
-window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyV"&&shift){e.preventDefault();if(!e.repeat)swapShift()}else if(e.code==="KeyD"||e.code==="KeyR"){e.preventDefault();if(!e.repeat)gearTo(e.code==="KeyD"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
+window.addEventListener("keydown",e=>{if(!acceptKey(e))return;if(e.code==="KeyV"&&shift){e.preventDefault();if(!e.repeat)swapShift()}else if(e.code==="KeyD"||e.code==="KeyR"){e.preventDefault();if(!e.repeat)gearTo(e.code==="KeyD"?1:-1)}else if(e.code==="KeyX"){e.preventDefault();if(!e.repeat)reset()}else if(e.code==="KeyF"){e.preventDefault();if(!e.repeat)useParkingSpecial()}else if(keyMap[e.code]){e.preventDefault();const key="k"+e.code;if(!e.repeat||input.has(key))input.set(key,keyMap[e.code])}});
 window.addEventListener("keyup",e=>input.delete("k"+e.code));
 // iOS Safari can treat rapid taps or two-finger driving as browser zoom.
  // Handle real touches explicitly on the driving controls, before Safari's default gesture.

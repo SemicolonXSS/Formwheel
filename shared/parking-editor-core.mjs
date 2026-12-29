@@ -1,6 +1,6 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-wave-settings";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-special-cars";
 export const EDITOR_VERSION=1,MAX_BYTES=24000;
 export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
@@ -61,7 +61,7 @@ export function buildParkingMap(raw){
    }
    if(kind==="rotor"&&Math.min(wx-8,WIDTH-8-wx,wy-8,HEIGHT-8-wy)<Math.hypot(l,w)/2)throw Error("회전 벽의 회전 공간을 확보하세요.");
    (stage.customFeatures??=[]).push({...r,kind,travel});
-  }else stage.obstacles.push(kind==="parked"?{...r,customParked:true}:r);
+  }else stage.obstacles.push({...r,customKind:kind,customMapIndex:i,...(kind==="parked"?{customParked:true}:{})});
  }
  if(map.version===2){stage.customMode=map.mode;stage.waveDirection=map.direction;
   if(map.mode==="wave"){stage.waveDelay=map.waveDelay??WAVE_DELAY_DEFAULT;stage.waveSpeed=map.waveSpeed??WAVE_SPEED_DEFAULT;}

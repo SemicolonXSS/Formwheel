@@ -22,7 +22,9 @@ export const VEHICLES=Object.freeze([
  {name:"경운기",length:106,width:39,base:65,max:45,color:"#dd8745",body:"cultivator"},
  {name:"트랙터",length:76,width:43,base:48,max:66,color:"#8dc35b",body:"tractor",trait:"wall-shield",traitLabel:"벽 충돌 1회 방어"},
  {name:"픽시",length:48,width:18,base:25,max:112,color:"#f2a6d9",body:"fixie",trait:"brake-lock",traitLabel:"브레이크 잠금"},
- {name:"자전거",length:52,width:21,base:32,max:83,color:"#7ce8bd",body:"bicycle"}
+ {name:"자전거",length:52,width:21,base:32,max:83,color:"#7ce8bd",body:"bicycle"},
+ {name:"탱크",length:80,width:40,base:49,max:108,color:"#a3b66c",body:"tank",trait:"wall-break",traitLabel:"전방 벽 제거 1회 (F)"},
+ {name:"펄스카",length:62,width:31,base:39,max:130,color:"#c28cff",body:"pulse",trait:"pulse-break",traitLabel:"가까운 벽 제거 1회 (F)"}
 ]);
 // New layouts are appended: the original seven stage IDs and record keys stay stable.
 // [name, target x/y, heading degrees, approach distance, lateral offset, angle offset, clearance, obstacle rectangles]
@@ -159,7 +161,7 @@ export function chooseParkingRound({mode,index,vehicleChoice,day,previous,newRou
   const rng=seedRandom(seed);
   index=Math.floor(rng()*LEGACY_STAGE_COUNT);
   // Keep previously published daily challenges reproducible.
-  const dailyCount=day<"2026-12-24"?4:VEHICLES.length;
+  const dailyCount=day<"2026-12-24"?4:day<"2026-12-30"?20:VEHICLES.length;
   vehicleIndex=Math.floor(rng()*dailyCount);
   runKey="daily:"+day;
  }else if(mode==="random"){
@@ -497,10 +499,26 @@ function advancePursuit(s,stage,vehicle,next,dt,moving){
  }else{s.chaseSpeed=0;goal=null;s.chasePlanAt=s.elapsed+.15}
  s.chaser=car;s.chaseGoal=goal;
 }
+export function hasParkingSpecial(vehicle){return vehicle?.trait==="wall-break"||vehicle?.trait==="pulse-break"}
+export function visibleParkingObstacles(stage,state){const removed=state?.removedWalls||[];return stage.obstacles.filter((_,i)=>!removed.includes(i))}
+export function activateParkingSpecial(state,stage,vehicle){
+ if(!hasParkingSpecial(vehicle)||!state||state.clear||state.hits||state.specialUsed||Number.isFinite(state.liftAt)&&!state.liftDone)return state;
+ const blockedKind=(o,i)=>o.customParked||(!stage.maze&&i<2)||stage.custom&&o.customKind!=="wall"&&o.customKind!=="barrier";
+ const active=stage.obstacles.map((o,i)=>({o,i})).filter(({i})=>!(state.removedWalls||[]).includes(i));
+ let candidate;
+ if(vehicle.trait==="wall-break"){
+  // Canvas-only interaction: choose the first rectangle crossing the car's forward screen lane.
+  const c=Math.cos(state.a),s=Math.sin(state.a);
+  candidate=active.map(({o,i})=>{const pts=corners(o).map(p=>({forward:(p.x-state.x)*c+(p.y-state.y)*s,side:-(p.x-state.x)*s+(p.y-state.y)*c}));const low=Math.min(...pts.map(p=>p.forward)),high=Math.max(...pts.map(p=>p.forward)),left=Math.min(...pts.map(p=>p.side)),right=Math.max(...pts.map(p=>p.side));return {o,i,dist:Math.max(0,low),inLane:high>state.length/2&&left<=0&&right>=0}}).filter(x=>x.inLane).sort((a,b)=>a.dist-b.dist||a.i-b.i)[0];
+ }else candidate=active.map(({o,i})=>({o,i,dist:Math.hypot(o.x-state.x,o.y-state.y)})).filter(x=>!blockedKind(x.o,x.i)&&x.dist<=120).sort((a,b)=>a.dist-b.dist||a.i-b.i)[0];
+ if(!candidate||blockedKind(candidate.o,candidate.i))return state;
+ return {...state,specialUsed:true,removedWalls:[...(state.removedWalls||[]),candidate.i],specialAt:state.elapsed};
+}
 export function step(state,stage,vehicle,input,dt){
  if(state.clear)return state;
  dt=clamp(dt,0,1/30);
  const s={...state};
+ if(s.removedWalls?.length)stage={...stage,obstacles:visibleParkingObstacles(stage,s)};
  // Lift passengers cannot steer, accelerate or trigger a parking clear in transit.
  if(stage.elevator&&Number.isFinite(state.liftAt)&&!state.liftDone){
   const lift=stage.elevator,ride=Math.min(lift.duration,state.liftAt+dt);

@@ -52,7 +52,7 @@ test("custom map roundtrip, genuine solver path and separate safe stage ID",()=>
  const answer=solveParking(stage,vehicle);assert.ok(answer.path);assert.ok(verifyPath(stage,vehicle,answer.path)?.clear);
 });
 test("custom map import rejects unsupported fields, oversized input, invalid vehicle and coordinates",()=>{
- const map=defaultParkingMap();for(const bad of [{...map,record:true},{...map,vehicle:20},{...map,target:[NaN,1,2]},{...map,walls:[[10,10,100,100,45]]},{...map,walls:Array(3000).fill(map.walls[0])}]){
+ const map=defaultParkingMap();for(const bad of [{...map,record:true},{...map,vehicle:22},{...map,target:[NaN,1,2]},{...map,walls:[[10,10,100,100,45]]},{...map,walls:Array(3000).fill(map.walls[0])}]){
   assert.throws(()=>sanitizeParkingMap(bad));
  }
  assert.throws(()=>importParkingMap("x".repeat(24001)));assert.throws(()=>importParkingMap("alert(1)"));assert.throws(()=>buildParkingMap({...map,start:[270,280,0]}));

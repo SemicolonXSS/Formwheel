@@ -1,7 +1,7 @@
-import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "../shared/parking-core.mjs?v=20261229-wave-settings";
-import {createPlayerProof,recordPlayerGear,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-wave-settings";
-import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-wave-settings";
-import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-wave-settings";
+import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT,hasParkingSpecial,activateParkingSpecial} from "../shared/parking-core.mjs?v=20261229-special-cars";
+import {createPlayerProof,recordPlayerGear,recordPlayerSpecial,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-special-cars";
+import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-special-cars";
+import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-special-cars";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
 let validationRunning=false,validationAttempt=0,validationVisited=0,validationBase=0,validationStrategy=0,validationTerminal=false;
@@ -54,6 +54,11 @@ function drawCar(r,color,styleVehicle,label){
   part(.18,-.26,.25,.52,"#d36436");
   for(const y of [-.49,.26]){part(-.33,y,.14,.23,"#152f32");part(.22,y,.18,.23,"#152f32")}
   part(.06,-.17,.07,.34,"#243b41");
+ }else if(body==="tank"){
+  for(const y of [-.49,.30])part(-.47,y,.94,.19,"#172f31");
+  part(-.30,-.25,.60,.5,"#607647");part(.11,-.09,.28,.18,"#293e31");
+ }else if(body==="pulse"){
+  part(-.36,-.33,.68,.66,"#432c6c");part(-.15,-.18,.30,.36,"#e5c7ff");part(.28,-.25,.07,.5,"#d5bbff");
  }else if(body==="tractor"){
   for(const y of [-.49,.22])part(-.39,y,.30,.27,"#152f32");
   for(const y of [-.39,.20])part(.26,y,.17,.19,"#152f32");
@@ -88,7 +93,7 @@ function draw(){
  const goal=rect(tx,ty,v.length+28,v.width+22,ta*Math.PI/180);
  shape(goal,"#245f51","#62ffd1");arrow(goal,"#9effdf");
  const colors={wall:["#748989","#b5d1ca"],pillar:["#b3a58a","#ffe6b0"],parked:["#8994b0","#e6eafa"],barrier:["#d5ac56","#fff0b0"],gate:["#f39b52","#ffe1b5"],slider:["#b283ef","#edd6ff"],rotor:["#4eb6dc","#b8faff"]};
- for(let i=0;i<map.walls.length;i++){const [wx,wy,l,w,wa]=map.walls[i],kind=map.kinds?.[i]||"wall";if(run&&["gate","slider","rotor"].includes(kind))continue;shape(rect(wx,wy,l,w,wa*Math.PI/180),...colors[kind]);}
+ for(let i=0;i<map.walls.length;i++){const [wx,wy,l,w,wa]=map.walls[i],kind=map.kinds?.[i]||"wall";if(run&&["gate","slider","rotor"].includes(kind))continue;if(run?.state.removedWalls?.some(j=>run.stage.obstacles[j]?.customMapIndex===i)){if(run.state.elapsed-(run.state.specialAt??-10)<.4){ctx.save();ctx.globalAlpha=.55;shape(rect(wx,wy,l,w,wa*Math.PI/180),"#ffda79","#fff4be");ctx.restore()}continue;}shape(rect(wx,wy,l,w,wa*Math.PI/180),...colors[kind]);}
  if(run)for(const h of customHazardStates(run.stage,run.state.elapsed,run.state)){const c=h.kind==="wave"?["#1d9eec99","#88dfff"]:h.kind==="chaser"?["#e05263","#ffc5bd"]:colors[h.kind];if(h.kind==="chaser")drawCar(h,"#e05263",v,"추격");else shape(h,...c)}
 
  const car=run?.state||rect(x,y,v.length,v.width,a*Math.PI/180);
@@ -122,7 +127,7 @@ function validation(){
  function reject(message){if(token!==generation)return;cancelValidation();status(message);sync()}
  try{
   if(!worker){
-   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-wave-settings",{type:"module"});
+   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-special-cars",{type:"module"});
    const activeWorker=worker;
    worker.onmessage=({data})=>{
     if(worker!==activeWorker||token!==generation||!validationRunning)return;
@@ -156,7 +161,7 @@ function setMode(next){
  $("editorControls").hidden=$("transfer").hidden=$("community").hidden=next!=="edit";
  updateValidationButton();$("demo").hidden=$("play").hidden=next!=="edit";
  $("edit").hidden=$("retry").hidden=next==="edit";$("playControls").hidden=$("autoRetryLabel").hidden=next!=="play";
- $("gear").textContent="전진 D";$("playStats").textContent="";sync();
+ $("gear").textContent="전진 D";$("playStats").textContent="";syncSpecial();sync();
 }
 function start(next){
  cancelRetry();
@@ -169,9 +174,12 @@ function start(next){
 $("autoRetry").onchange=()=>{if(!$("autoRetry").checked){cancelRetry();if(mode==="play"&&run?.state.hits)status("충돌 · 주행 재시작을 눌러 다시 도전하세요.")}};
 $("play").onclick=()=>start("play");$("demo").onclick=()=>start("demo");$("retry").onclick=()=>start(mode);$("edit").onclick=()=>{run=null;setMode("edit");status(verified?.source==="player"?"✅ 직접 플레이 검증 통과 · 재생 또는 갤러리 제출 가능":verified?"✅ 실제 주행 검증 통과":"편집 모드 · AI 또는 직접 플레이 검증 가능")};
 const keys={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"gas",ArrowDown:"brake",Space:"brake"};
+function syncSpecial(){const b=$("special");b.hidden=mode!=="play"||!hasParkingSpecial(run?.vehicle);b.disabled=!!run?.state.specialUsed||!!run?.state.clear||!!run?.state.hits;b.textContent=run?.state.specialUsed?"사용 완료":run?.vehicle.trait==="wall-break"?"💥 미사일 (F)":"⚡ 펄스 (F)"}
+function useSpecial(){if(mode!=="play"||!run)return;const next=activateParkingSpecial(run.state,run.stage,run.vehicle);if(next===run.state){status("제거할 수 있는 벽이 없어요.");return}run.state=next;recordPlayerSpecial(run.proof);syncSpecial();draw();status("특수 능력 사용 · 벽 1개 제거!")}
+$("special").onclick=useSpecial;
 function setGear(g){if(run&&mode==="play"&&run.proof){recordPlayerGear(run.proof,g);run.state=applyPlayerGear(run.state,g)}gear=g;$("gear").textContent=g===1?"전진 D":"후진 R"}
 window.addEventListener("keydown",e=>{if(mode!=="play"||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,select,textarea"))return;
- if(keys[e.code]){e.preventDefault();input.add(keys[e.code])}else if(e.code==="KeyD")setGear(1);else if(e.code==="KeyR")setGear(-1)});
+ if(keys[e.code]){e.preventDefault();input.add(keys[e.code])}else if(e.code==="KeyD")setGear(1);else if(e.code==="KeyR")setGear(-1);else if(e.code==="KeyF"&&!e.repeat){e.preventDefault();useSpecial()}});
 window.addEventListener("keyup",e=>{if(keys[e.code])input.delete(keys[e.code])});
 function release(){input.clear();document.querySelectorAll("[data-input]").forEach(b=>delete b.dataset.down);last=acc=0}
 window.addEventListener("blur",release);document.addEventListener("visibilitychange",release);
@@ -186,11 +194,11 @@ function frame(now){
  const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
  if(run&&!run.state.clear&&!run.state.hits&&!document.hidden){acc+=dt;while(acc>=1/120){
   acc-=1/120;let command;
-  if(mode==="demo"){let n=run.inputs.next();while(!n.done&&n.value.gearChange){run.state=applyPlayerGear(run.state,n.value.gearChange);gear=n.value.gearChange;$("gear").textContent=gear===1?"전진 D":"후진 R";n=run.inputs.next()}if(n.done)break;command=n.value}
+  if(mode==="demo"){let n=run.inputs.next();while(!n.done&&(n.value.gearChange||n.value.specialAction)){if(n.value.specialAction)run.state=activateParkingSpecial(run.state,run.stage,run.vehicle);else{run.state=applyPlayerGear(run.state,n.value.gearChange);gear=n.value.gearChange;$("gear").textContent=gear===1?"전진 D":"후진 R"}n=run.inputs.next()}if(n.done)break;command=n.value}
   else {command={gear,gas:input.has("gas"),brake:input.has("brake"),steer:Number(input.has("right"))-Number(input.has("left"))};recordPlayerTick(run.proof,command)}
   run.state=step(run.state,run.stage,run.vehicle,command,1/120);
   if(run.state.clear||run.state.hits){
-   release();
+   syncSpecial();release();
    if(run.state.clear&&mode==="play"){
     const replay=run.proof&&!run.proof.overflow?verifyPlayerProof(run.stage,run.vehicle,run.proof.events):null;
     if(replay){verified={source:"player",events:structuredClone(run.proof.events)};proofStatus();status("✅ 주차 성공 · 직접 플레이 검증 통과! 실제 조작 경로 재생 확인 · 바로 공개 갤러리에 제출할 수 있어요. 공식 랭킹 미반영")}
