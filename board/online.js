@@ -92,7 +92,7 @@ function readRoom(r){
   }
   corrupt=false;latestMoveCount=actions.length;
   const result=bridge.getStatus();
-  const colors={chess:["백","흑"],go:["흑","백"],omok:["흑","백"],othello:["흑","백"],checkers:["빨강","검정"],ttt:["X","O"],connect4:["빨강","노랑"],territory:["파랑","주황"]}[r.game];
+  const colors=bridge.onlineMode(r.game).colors;
   const side=r.game==="territory"?(r.hostUid===uid?"파랑 (1전 선공)":"주황 (2전 선공)"):(r.hostUid===uid?"선공 ("+colors[0]+")":"후공 ("+colors[1]+")");
   roomInfo.textContent="방 코드 "+roomCode+" · "+side+" · "+(r.status==="waiting"?"상대방 대기 중":"2명 참가");
   if(r.status==="waiting")say("방을 만들었어요! 코드를 공유해 친구가 참가하면 시작됩니다.");
@@ -124,12 +124,14 @@ function setBusy(flag){
  if(roomCode)bridge?.render();
 }
 async function createRoom(){
- if(busy||roomCode)return;
- if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(bridge.getStatus().game)){say("16점 게임은 현재 로컬·봇 대전만 지원합니다. 다른 게임을 선택하면 방을 만들 수 있어요.");return;}
+ if(roomCode)return getShareRoom();
+ if(busy)return null;
+ const selected=bridge.getStatus();
+ if(!bridge.onlineSize(selected.game,selected.size)){say("지원하지 않는 온라인 게임입니다.");return null;}
  setBusy(true);say("방을 만드는 중…");
  try{
   await signIn();
-  const g=bridge.getStatus();
+  const g=selected;
   let code=null;
   for(let i=0;i<5&&!code;i++){
    const candidate=randomCode();
@@ -141,19 +143,23 @@ async function createRoom(){
    if(result.committed)code=candidate;
   }
   if(!code)throw Error("방 코드를 만들지 못했어요. 다시 시도해 주세요.");
-  roomCode=code;room=null;latestMoveCount=0;persist();updateUrl();toggleUI();listen(roomCode);
- }catch(err){say(errorText(err));}finally{setBusy(false);}
+  const created=(await get(roomRef(code))).val();
+  if(!created||created.hostUid!==uid)throw Error("방을 확인할 수 없습니다.");
+  roomCode=code;room=created;latestMoveCount=0;persist();updateUrl();readRoom(created);listen(roomCode);
+  return getRoomInfo();
+ }catch(err){say(errorText(err));return null;}finally{setBusy(false);}
 }
-async function joinRoom(){
- if(busy||roomCode)return;
- const code=toCode(codeInput.value);codeInput.value=code;
+async function joinRoom(input){
+ const code=toCode(typeof input==="string"?input:codeInput.value);
+ if(roomCode)return roomCode===code?getRoomInfo():null;
+ if(busy)return null;codeInput.value=code;
  if(!codePattern.test(code)){say("방 코드를 8자리 입력해 주세요.");return;}
  setBusy(true);say("방에 참가하는 중…");
  try{
   await signIn();
   let existing=(await get(roomRef(code))).val();
   if(!existing){say("존재하지 않는 방 코드예요.");return;}
-  if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(existing.game)){say("지원하지 않는 온라인 게임입니다.");return;}
+  if(!bridge.onlineSize(existing.game,existing.size)){say("지원하지 않는 온라인 게임입니다.");return;}
   if(existing.hostUid!==uid&&existing.guestUid!==uid){
    if(existing.guestUid){say("이미 2명이 참가한 방이에요.");return;}
    if(existing.status!=="waiting"){say("이미 시작했거나 종료된 방이에요.");return;}
@@ -170,24 +176,18 @@ async function joinRoom(){
     else throw err;
    }
   }
-  roomCode=code;room=existing;latestMoveCount=0;persist();updateUrl();toggleUI();listen(code);
- }catch(err){say(errorText(err));}finally{setBusy(false);}
+  const confirmed=(await get(roomRef(code))).val();
+  if(!confirmed||!member(confirmed))throw Error("방 참가를 확인할 수 없습니다.");
+  roomCode=code;room=confirmed;latestMoveCount=0;persist();updateUrl();readRoom(confirmed);listen(code);
+  return getRoomInfo();
+ }catch(err){say(errorText(err));return null;}finally{setBusy(false);}
 }
 function canMove(){
  if(!roomCode||!room||busy||!connection||corrupt||room.status!=="playing"||!member(room))return false;
  if(bridge.getStatus().done)return false;
  return bridge.getTurn()===1?uid===room.hostUid:uid===room.guestUid;
 }
-const validAction=action=>{
- if(!action||typeof action!=="object")return false;
- const g=room?.game;
- if(action.kind==="place")return ["go","omok","othello"].includes(g)&&Number.isInteger(action.index)&&action.index>=0&&action.index<(g==="go"?room.size*room.size:g==="omok"?225:64);
- if(action.kind==="chess")return g==="chess"&&Number.isInteger(action.from)&&Number.isInteger(action.to)&&action.from>=0&&action.from<128&&action.to>=0&&action.to<128&&/^(|q|r|b|n)$/.test(action.promotion||"");
- if(action.kind==="checkers")return g==="checkers"&&Number.isInteger(action.from)&&Number.isInteger(action.to)&&action.from>=0&&action.from<64&&action.to>=0&&action.to<64;
- const bound={ttt:9,connect4:7,territory:25}[action.kind];
- if(bound)return g===action.kind&&Number.isInteger(action.index)&&action.index>=0&&action.index<bound;
- return action.kind==="pass"&&g==="go"||action.kind==="claim"&&g==="chess";
-};
+const validAction=action=>bridge.validOnlineShape(room?.game,room?.size,action)&&!Object.hasOwn(action,"uid")&&!Object.hasOwn(action,"sequence");
 async function submit(action){
  if(!canMove()||!validAction(action)){say("내 차례가 아니거나 허용되지 않은 행동이에요.");return;}
  const code=roomCode,expected=latestMoveCount,who=uid;
@@ -214,7 +214,12 @@ function copyInvite(){
   navigator.clipboard.writeText(link).then(()=>say("초대 링크를 복사했어요!")).catch(()=>say("초대 코드: "+roomCode));
  }else say("초대 코드: "+roomCode);
 }
-window.FormwheelBoardOnline=Object.freeze({isOnline:()=>!!roomCode,canMove,submit});
+function getRoomInfo(){
+ if(!roomCode||!room||!member(room)||corrupt)return null;
+ const isHost=room.hostUid===uid;return {code:roomCode,game:room.game,status:room.status,isHost,canShare:isHost&&room.status==="waiting"&&!room.guestUid};
+}
+function getShareRoom(){const info=getRoomInfo();return info?.canShare?info:null;}
+window.FormwheelBoardOnline=Object.freeze({isOnline:()=>!!roomCode,canMove,submit,getRoomInfo,getShareRoom,createRoom,joinRoom});
 createBtn.addEventListener("click",createRoom);
 joinBtn.addEventListener("click",joinRoom);
 leaveBtn.addEventListener("click",async()=>{
@@ -248,7 +253,7 @@ onValue(ref(database,".info/connected"),snap=>{
 },err=>say(errorText(err)));
 const invited=new URLSearchParams(location.search).get("room");
 if(invited&&codePattern.test(toCode(invited))){codeInput.value=toCode(invited);say("초대 링크를 열었어요. '코드로 참가'를 눌러 주세요.");}
-else{
+else if(new URLSearchParams(location.search).get("fwGroupAuto")!=="1"){
  try{
   const prev=JSON.parse(localStorage.getItem(sessionKey)||"null");
   if(prev?.code&&codePattern.test(prev.code))codeInput.value=prev.code;

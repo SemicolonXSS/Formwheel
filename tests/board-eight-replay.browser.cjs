@@ -36,6 +36,15 @@ async function main(){const browser=await chromium.launch({executablePath:proces
    assert.equal(await load(mode,size,[{...moves[0],index:99}]),false);
   }
   assert.equal(await load('ttt',3,[...ttt,{kind:'ttt',index:8,uid:guest}]),false);
+  const dots=[0,4,8,12].map((from,i)=>({kind:'dots16',from,to:from+3,uid:i%2?guest:host,sequence:i}));
+  assert.equal(await load('dots16',4,dots),true);
+  assert.match(await page.locator('#turn').textContent(),/파랑 승리.*주황 패배/);
+  assert.equal(await load('dots16',4,[dots[0],{...dots[1],from:0,to:12}]),false);
+  assert.equal(await load('dots16',4,[{...dots[0],to:5}]),false);
+  assert.equal(await load('dots16',4,[{...dots[0],uid:guest}]),false);
+  assert.equal(await load('dots16',4,[...dots,{...dots[0],sequence:4}]),false);
+  assert.equal(await load('dots16',5,[]),false);
+
   // New strategy room: explicit start action does not consume a turn.
   const startAction={kind:'territory',index:0,uid:host,sequence:0};
   const passMoves=[startAction];

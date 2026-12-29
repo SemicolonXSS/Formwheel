@@ -567,6 +567,7 @@ function dots16Bot(mask,level){
 function dots16Move(from,to){
  if(game!=="dots16"||onlineBlocked())return;
  const n=dots16Step(state,from,to);if(!n){notice="가로·세로의 아직 사용하지 않은 점만 연결할 수 있어요.";render();return;}
+ if(requestOnline({kind:"dots16",from,to}))return;
  save();state=n;selected=-1;render();
 }
 function dots16Select(i){
@@ -964,18 +965,45 @@ claimBtn.addEventListener("click",()=>{
 function cancelPromotion(){promotionMoves=null;modal.hidden=true;boardEl.querySelector(".selected")?.focus();}
 $("cancel-promotion").addEventListener("click",cancelPromotion);
 modal.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();cancelPromotion();}else if(e.key==="Tab"){const buttons=[...modal.querySelectorAll("button")];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+/* BOARD ONLINE REGISTRY BEGIN — public manifest and room/action contract. */
+const onlineModes=Object.freeze([
+ {id:"chess",label:"체스",defaultSize:8,sizes:[8],colors:["백","흑"],kinds:["chess","claim"]},
+ {id:"go",label:"바둑",defaultSize:9,sizes:[9,13,19],colors:["흑","백"],kinds:["place","pass"]},
+ {id:"omok",label:"오목",defaultSize:15,sizes:[15],colors:["흑","백"],kinds:["place"]},
+ {id:"othello",label:"오델로",defaultSize:8,sizes:[8],colors:["흑","백"],kinds:["place"]},
+ {id:"checkers",label:"체커",defaultSize:8,sizes:[8],colors:["빨강","검정"],kinds:["checkers"]},
+ {id:"ttt",label:"틱택토",defaultSize:3,sizes:[3],colors:["X","O"],kinds:["ttt"]},
+ {id:"connect4",label:"커넥트 포",defaultSize:7,sizes:[7],colors:["빨강","노랑"],kinds:["connect4"]},
+ {id:"dots16",label:"16점 게임",defaultSize:4,sizes:[4],colors:["파랑","주황"],kinds:["dots16"]},
+ {id:"territory",label:"영토 쟁탈전",defaultSize:5,sizes:[5],colors:["파랑","주황"],kinds:["territory"]}
+].map(m=>Object.freeze({...m,sizes:Object.freeze(m.sizes),colors:Object.freeze(m.colors),kinds:Object.freeze(m.kinds)})));
+const onlineMode=id=>onlineModes.find(m=>m.id===id)||null;
+const onlineSize=(id,size)=>onlineMode(id)?.sizes.includes(size)===true;
+function validOnlineShape(id,size,a){
+ const m=onlineMode(id);
+ if(!m||!onlineSize(id,size)||!a||typeof a!=="object"||Array.isArray(a)||!m.kinds.includes(a.kind))return false;
+ const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<max;
+ const fields={place:["index"],chess:["from","to","promotion"],checkers:["from","to"],dots16:["from","to"],ttt:["index"],connect4:["index"],territory:["index"],pass:[],claim:[]}[a.kind];
+ if(Object.keys(a).some(k=>!["kind","uid","sequence",...fields].includes(k)))return false;
+ if(a.kind==="place")return integer(a.index,size*size);
+ if(a.kind==="chess")return integer(a.from,128)&&integer(a.to,128)&&!(a.from&0x88)&&!(a.to&0x88)&&/^(|q|r|b|n)$/.test(a.promotion??"");
+ if(a.kind==="checkers")return integer(a.from,64)&&integer(a.to,64);
+ if(a.kind==="dots16")return integer(a.from,16)&&integer(a.to,16)&&(Math.floor(a.from/4)===Math.floor(a.to/4)||a.from%4===a.to%4);
+ if(a.kind==="connect4")return integer(a.index,size);
+ if(a.kind==="ttt"||a.kind==="territory")return integer(a.index,size*size);
+ return true;
+}
+/* BOARD ONLINE REGISTRY END */
+
 /* Adapter: replay only validated actions, in strict order, through the existing rules. */
 window.FormwheelBoardBridge=Object.freeze({
   load(type,size,actions,hostUid,guestUid,live=false){
-    if(!["chess","go","omok","othello","checkers","ttt","connect4","territory"].includes(type)||!Array.isArray(actions)||actions.length>1200)return false;
+    if(!onlineSize(type,size)||!Array.isArray(actions)||actions.length>(type==="dots16"?16:1200))return false;
     replaying=true;
     try{
       if(type==="go"){
-        if(![9,13,19].includes(Number(size)))throw Error("invalid board size");
         sizeInput.value=String(size);
       }
-      const expectedSize={checkers:8,ttt:3,connect4:7,territory:5}[type];
-      if(expectedSize&&Number(size)!==expectedSize)throw Error("invalid board size");
       reset(type);
       if(type==="territory"){
         const marker=actions[0]?.kind==="territory"&&actions[0]?.index===0;
@@ -983,7 +1011,7 @@ window.FormwheelBoardBridge=Object.freeze({
         else {const b=Array(25).fill(0);b[0]=1;b[24]=-1;state={board:b,n:5,t:1,done:false,winner:0,last:-1};title.textContent="🏰 영토 쟁탈전 · 기존 방";$("rule-title").textContent="영토 쟁탈전 · 기존 규칙";$("rule-note").textContent="기존 방: 이전 영토 규칙을 유지합니다.";$("rule-list").replaceChildren(...["내 땅에 인접한 빈 칸을 점령합니다.","둘 곳이 없으면 차례를 넘기고, 양측 모두 둘 곳이 없으면 땅이 많은 쪽이 승리합니다."].map(t=>node("li","",t)));}
       }
       for(const a of actions){
-        if(!a||typeof a!=="object"||!["place","chess","pass","claim","checkers","ttt","connect4","territory"].includes(a.kind))throw Error("invalid action");
+        if(!validOnlineShape(type,size,a)||(a.sequence!==undefined&&a.sequence!==history.length)||(type==="dots16"&&a.sequence!==history.length))throw Error("invalid action");
         if(a.kind==="place"&&(!Number.isInteger(a.index)||a.index<0||a.index>=state.board.length))throw Error("place outside board");
         if((state.done||state.draw)||(game==="chess"&&chessStatus().done))throw Error("action after game ended");
         const expected=state.t===1?hostUid:guestUid;
@@ -1003,6 +1031,7 @@ window.FormwheelBoardBridge=Object.freeze({
         }else if(a.kind==="ttt"&&game==="ttt")tttMove(a.index);
         else if(a.kind==="connect4"&&game==="connect4")c4Move(a.index);
         else if(a.kind==="territory"&&game==="territory")territoryMove(a.index);
+        else if(a.kind==="dots16"&&game==="dots16")dots16Move(a.from,a.to);
         else if(a.kind==="pass"&&game==="go")goPass();
         else if(a.kind==="claim"&&game==="chess"&&chessStatus().claim){save();state.draw="무승부 · "+chessStatus().claim;}
         else throw Error("wrong action type");
@@ -1018,6 +1047,7 @@ window.FormwheelBoardBridge=Object.freeze({
       replaying=false;selected=game==="checkers"&&state?.forced>=0?state.forced:-1;promotionMoves=null;modal.hidden=true;render();
     }
   },
+  onlineModes,onlineMode,onlineSize,validOnlineShape,
   getTurn:()=>state?.t||1,
   getStatus:()=>({done:!!state?.done||!!state?.draw||(game==="chess"&&chessStatus().done),game,size:game==="chess"?8:state.n}),
   render:()=>render(),
@@ -1099,5 +1129,8 @@ $("tactical-prev").onclick=()=>changeTactics(tacticIndex-1);
 $("tactical-reset").onclick=()=>changeTactics(tacticIndex);
 renderTactics();
 
-reset("chess");
+const requestedMode=new URLSearchParams(location.search).get("fwBoardMode");
+const mode=onlineMode(requestedMode);
+if(mode?.id==="go")sizeInput.value=String(mode.defaultSize);
+reset(mode?.id||"chess");
 })();

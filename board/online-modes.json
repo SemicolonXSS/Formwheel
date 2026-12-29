@@ -1,0 +1,47 @@
+[
+  {
+    "id": "chess",
+    "label": "체스",
+    "defaultSize": 8
+  },
+  {
+    "id": "go",
+    "label": "바둑",
+    "defaultSize": 9
+  },
+  {
+    "id": "omok",
+    "label": "오목",
+    "defaultSize": 15
+  },
+  {
+    "id": "othello",
+    "label": "오델로",
+    "defaultSize": 8
+  },
+  {
+    "id": "checkers",
+    "label": "체커",
+    "defaultSize": 8
+  },
+  {
+    "id": "ttt",
+    "label": "틱택토",
+    "defaultSize": 3
+  },
+  {
+    "id": "connect4",
+    "label": "커넥트 포",
+    "defaultSize": 7
+  },
+  {
+    "id": "dots16",
+    "label": "16점 게임",
+    "defaultSize": 4
+  },
+  {
+    "id": "territory",
+    "label": "영토 쟁탈전",
+    "defaultSize": 5
+  }
+]

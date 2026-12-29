@@ -9,7 +9,7 @@ beforeEach(async()=>env.clearDatabase());after(()=>env?.cleanup());
 const db=(uid)=>env.authenticatedContext(uid,{firebase:{sign_in_provider:"anonymous"}}).database();
 const code="ABCDEFGH",root="boardRooms/"+code,rt=(uid,suffix="")=>ref(db(uid),root+suffix);
 const initial=(game,size)=>({version:1,game,size,hostUid:"host",guestUid:"",status:"waiting",createdAt:Date.now(),updatedAt:Date.now()});
-const newm=[["checkers",8,{kind:"checkers",from:40,to:33}],["ttt",3,{kind:"ttt",index:4}],["connect4",7,{kind:"connect4",index:3}],["territory",5,{kind:"territory",index:1}]];
+const newm=[["checkers",8,{kind:"checkers",from:40,to:33}],["ttt",3,{kind:"ttt",index:4}],["connect4",7,{kind:"connect4",index:3}],["territory",5,{kind:"territory",index:1}],["dots16",4,{kind:"dots16",from:0,to:3}]];
 async function setup(game,size){
  const d=initial(game,size);
  await assertSucceeds(set(rt("host"),d));
@@ -51,4 +51,16 @@ test("old games still accept their native action but cannot write new-mode kinds
   await assertFails(set(rt("host","/actions/0"),{kind:"ttt",index:4,uid:"host",sequence:0}));
   await assertSucceeds(set(rt("host","/actions/0"),{...action,uid:"host",sequence:0}));
  }
+});
+
+test("dots16 enforces segment shape, actual first/second seat order and bounded action count",async()=>{
+ await setup("dots16",4);
+ const put=(uid,seq,a)=>set(rt(uid,"/actions/"+seq),{kind:"dots16",...a,uid,sequence:seq});
+ for(const a of [{from:0,to:5},{from:2,to:4},{from:-1,to:3},{from:0,to:16},{from:1.5,to:1.5},{from:0,to:3,index:0},{from:0,to:3,promotion:"q"}])await assertFails(put("host",0,a));
+ await assertFails(put("guest",0,{from:0,to:3}));
+ await assertSucceeds(put("host",0,{from:0,to:3}));
+ await assertFails(put("host",1,{from:4,to:4}));
+ await assertSucceeds(put("guest",1,{from:4,to:4}));
+ for(let i=2;i<16;i++)await assertSucceeds(put(i%2?"guest":"host",i,{from:i,to:i}));
+ await assertFails(put("host",16,{from:2,to:2}));
 });
