@@ -94,6 +94,7 @@ jobs:
         run: |
           node tests/parking.browser.cjs
           node tests/parking-player-proof.browser.cjs
+          node tests/parking-custom-hazards.browser.cjs
       - name: Exercise GRID Signal Run failure, campaign and mobile controls
         run: node tests/grid-signal.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports

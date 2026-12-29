@@ -402,6 +402,45 @@ function wallNormal(next,stage){
  const dy=wall.width/2-Math.min(...local.map(p=>p[1]));
  return wall.a+(dx<dy?0:Math.PI/2);
 }
+// Custom editor hazards, in game-world coordinates only. Clock starts at entry.
+export function customHazardStates(stage,elapsed=0){
+ const result=[];
+ for(const h of stage.customFeatures||[]){
+  const phase=((elapsed%8)+8)%8;
+  if(h.kind==="gate"){if(phase>=2&&phase<5)continue;result.push({...h});}
+  if(h.kind==="slider"){const offset=Math.sin(elapsed*Math.PI/4)*h.travel;result.push({...h,x:h.x-Math.sin(h.a)*offset,y:h.y+Math.cos(h.a)*offset});}
+  if(h.kind==="rotor")result.push({...h,a:h.a+Math.sin(elapsed*Math.PI/4)*Math.PI/2});
+ }
+ if(stage.customMode==="wave"&&elapsed>5){
+  const dir=stage.waveDirection,span=dir==="left"||dir==="right"?WIDTH:HEIGHT,depth=Math.min(span,(elapsed-5)*12);
+  const vertical=dir==="left"||dir==="right";
+  result.push({...rect(vertical?(dir==="left"?depth/2:WIDTH-depth/2):WIDTH/2,vertical?HEIGHT/2:(dir==="top"?depth/2:HEIGHT-depth/2),vertical?depth:WIDTH,vertical?HEIGHT:depth),kind:"wave"});
+ }
+ if(stage.customMode==="chase"&&stage.chaserTrace?.length&&elapsed>=3){
+  const i=Math.min(stage.chaserTrace.length-1,Math.floor((elapsed-3)*30/4));
+  result.push({...stage.chaserTrace[i],kind:"chaser"});
+ }
+ return result;
+}
+// Re-create the verified AI's actual controller path. Sample every four 120Hz
+// ticks; the chaser moves at quarter speed with an initial three-second lead.
+export function traceCustomChaser(stage,vehicle,path){
+ if(!Array.isArray(path)||!path.length||path.length>80)return null;
+ const base={...stage,customMode:"normal",chaserTrace:undefined};
+ let state=initialState(base),tick=0;
+ const poses=[rect(state.x,state.y,state.length,state.width,state.a)];
+ const feed=input=>{state=step(state,base,vehicle,input,1/120);if(++tick%4===0)poses.push(rect(state.x,state.y,state.length,state.width,state.a));return !state.hits&&!state.bounces&&!state.wallShieldUsed;};
+ for(const segment of path){
+  if(!Array.isArray(segment)||segment.length!==4)return null;
+  const [gear,steer,g,b]=segment;
+  if(![-1,1].includes(gear)||![-1,0,1].includes(steer)||!Number.isInteger(g)||g<1||g>255||!Number.isInteger(b)||b<0||b>255)return null;
+  for(const [count,input] of [[60,{gear,steer}],[g,{gear,steer,gas:true}],[b,{gear,steer,brake:vehicle.trait!=="brake-lock"}]]){
+   for(let i=0;i<count;i++){if(!feed(input))return null;if(state.clear){poses.push(rect(state.x,state.y,state.length,state.width,state.a));return poses}}
+  }
+ }
+ for(let i=0;i<120;i++){if(!feed({gear:1,steer:0}))return null;if(state.clear){poses.push(rect(state.x,state.y,state.length,state.width,state.a));return poses}}
+ return null;
+}
 export function step(state,stage,vehicle,input,dt){
  if(state.clear)return state;
  dt=clamp(dt,0,1/30);
@@ -426,15 +465,15 @@ export function step(state,stage,vehicle,input,dt){
  const accel=brake?310:gas?105:145;
  s.speed+=clamp(desired-s.speed,-accel*dt,accel*dt);
  if(Math.abs(s.speed)<.01)s.speed=0;
- if(stage.timing||gas||Math.abs(s.speed)>0)s.started=true;
+ if(stage.timing||stage.customFeatures?.length||stage.customMode==="wave"||stage.customMode==="chase"||stage.customMode==="time"||gas||Math.abs(s.speed)>0)s.started=true;
  if(s.started)s.elapsed+=dt;
  const da=s.speed/vehicle.base*Math.tan(s.steer)*dt,mid=s.a+da/2;
  const next={...s,x:s.x+Math.cos(mid)*s.speed*dt,y:s.y+Math.sin(mid)*s.speed*dt,a:angleDiff(s.a+da,0)};
- const moving=stage.timing?movingWallStates(stage,s.elapsed):[];
+ const moving=[...(stage.timing?movingWallStates(stage,s.elapsed):[]),...(stage.custom?customHazardStates(stage,s.elapsed):[])];
  const collisionStage=moving.length?{...stage,obstacles:[...stage.obstacles,...moving]}:stage;
  if(blocked(next,collisionStage)){
   const movingHit=moving.some(o=>overlaps(next,o));
-  const carHit=!stage.maze&&stage.obstacles.slice(0,2).some(o=>overlaps(next,o));
+  const carHit=(!stage.maze&&stage.obstacles.slice(0,2).some(o=>overlaps(next,o)))||stage.obstacles.some(o=>o.customParked&&overlaps(next,o));
   // Mobile barriers are real timing hazards, even for bouncing/shield vehicles.
   const normal=!carHit&&!movingHit?wallNormal(next,collisionStage):null;
   if(normal!==null&&vehicle.trait==="wall-bounce"){
@@ -454,6 +493,8 @@ export function step(state,stage,vehicle,input,dt){
   s.x=next.x;s.y=next.y;s.a=next.a;
   if(s.contact&&Math.hypot(s.x-s.contactX,s.y-s.contactY)>3)s.contact=false;
  }
+ if(stage.custom&&s.hits){s.hold=0;s.clear=false;return s}
+ if(stage.customMode==="time"&&s.elapsed>=30){s.hits=Math.max(1,s.hits);s.speed=0;s.hold=0;return s}
  if(stage.elevator&&!s.liftDone){
   const board=!gas&&parked(s,{target:stage.elevator.source},s.speed)&&!s.hits;
   s.liftHold=board?(s.liftHold||0)+dt:0;

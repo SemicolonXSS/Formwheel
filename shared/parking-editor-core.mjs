@@ -1,7 +1,8 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked} from "./parking-core.mjs?v=20261228-parking-lab";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser} from "./parking-core.mjs?v=20261229-custom-hazards";
 export const EDITOR_VERSION=1,MAX_WALLS=48,MAX_BYTES=24000;
+export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
 const angle=a=>a*Math.PI/180;
 const known=(obj,keys)=>obj&&typeof obj==="object"&&!Array.isArray(obj)&&Object.keys(obj).every(k=>keys.includes(k));
@@ -16,11 +17,18 @@ function wall(value){
  return value.map(n=>Math.round(n*100)/100);
 }
 export function sanitizeParkingMap(raw){
- if(!known(raw,["version","name","vehicle","start","target","walls"])||raw.version!==EDITOR_VERSION)throw Error("지원하지 않는 주차장 지도 형식입니다.");
+ if(!known(raw,raw?.version===2?["version","name","vehicle","start","target","walls","kinds","mode","direction","route"]:["version","name","vehicle","start","target","walls"])||![1,2].includes(raw.version))throw Error("지원하지 않는 주차장 지도 형식입니다.");
  if(!Number.isInteger(raw.vehicle)||!VEHICLES[raw.vehicle])throw Error("차량 번호가 올바르지 않아요.");
  if(typeof raw.name!=="string"||!raw.name.trim()||raw.name.length>64||/[\u0000-\u001f\u007f]/u.test(raw.name))throw Error("이름은 1~64 글자로 입력하세요.");
  if(!Array.isArray(raw.walls)||raw.walls.length>MAX_WALLS)throw Error("벽은 최대 "+MAX_WALLS+"개입니다.");
- return {version:EDITOR_VERSION,name:raw.name.trim(),vehicle:raw.vehicle,start:pose(raw.start),target:pose(raw.target),walls:raw.walls.map(wall)};
+ const map={version:raw.version,name:raw.name.trim(),vehicle:raw.vehicle,start:pose(raw.start),target:pose(raw.target),walls:raw.walls.map(wall)};
+ if(raw.version===2){
+  if(!Array.isArray(raw.kinds)||raw.kinds.length!==map.walls.length||raw.kinds.some(k=>!MAP_KINDS.includes(k))||!MAP_MODES.includes(raw.mode)||!WAVE_DIRECTIONS.includes(raw.direction))throw Error("배치 종류 또는 모드가 올바르지 않아요.");
+  const route=raw.route??[];
+  if(!Array.isArray(route)||route.length>80||(raw.mode!=="chase"&&route.length)||route.some(r=>!Array.isArray(r)||r.length!==4||![-1,1].includes(r[0])||![-1,0,1].includes(r[1])||!Number.isInteger(r[2])||r[2]<1||r[2]>255||!Number.isInteger(r[3])||r[3]<0||r[3]>255))throw Error("추격 차량 경로가 올바르지 않아요.");
+  Object.assign(map,{kinds:raw.kinds.slice(),mode:raw.mode,direction:raw.direction,route:route.map(r=>r.slice())});
+ }
+ return map;
 }
 export function importParkingMap(text){
  if(typeof text!=="string"||text.length>MAX_BYTES)throw Error("지도 파일은 24,000자 이하의 JSON이어야 해요.");
@@ -33,10 +41,26 @@ export function buildParkingMap(raw){
  const stage={index:-2,name:map.name,maze:true,custom:true,seed:0,parTime:180,
   start:rect(x,y,vehicle.length,vehicle.width,angle(a)),
   target:rect(tx,ty,vehicle.length+28,vehicle.width+22,angle(ta)),
-  obstacles:map.walls.map(([x,y,l,w,a])=>rect(x,y,l,w,angle(a)))};
+  obstacles:[]};
+ for(let i=0;i<map.walls.length;i++){
+  const [wx,wy,l,w,a]=map.walls[i],kind=map.kinds?.[i]||"wall",r=rect(wx,wy,l,w,angle(a));
+  if(["gate","slider","rotor"].includes(kind)){
+   let travel=0;
+   if(kind==="slider"){
+    const edge=Math.min(wx-8,WIDTH-8-wx,wy-8,HEIGHT-8-wy)-Math.hypot(l,w)/2;
+    travel=Math.min(48,Math.max(0,edge));
+    if(travel<8)throw Error("이동 벽은 경계에서 조금 더 떨어뜨려 주세요.");
+   }
+   if(kind==="rotor"&&Math.min(wx-8,WIDTH-8-wx,wy-8,HEIGHT-8-wy)<Math.hypot(l,w)/2)throw Error("회전 벽의 회전 공간을 확보하세요.");
+   (stage.customFeatures??=[]).push({...r,kind,travel});
+  }else stage.obstacles.push(kind==="parked"?{...r,customParked:true}:r);
+ }
+ if(map.version===2){stage.customMode=map.mode;stage.waveDirection=map.direction;}
+
  if(blocked(stage.start,stage))throw Error("출발 차량이 벽 또는 경계와 겹칩니다.");
  if(blocked({...stage.target,length:vehicle.length,width:vehicle.width},stage)||corners(stage.target).some(p=>p.x<8||p.x>WIDTH-8||p.y<8||p.y>HEIGHT-8))throw Error("목표 주차 칸이 벽 또는 경계와 겹칩니다.");
  if(Math.hypot(x-tx,y-ty)<vehicle.length/2+10)throw Error("출발점과 목표점의 거리를 더 벌리세요.");
+ if(map.mode==="chase"&&map.route.length){stage.chaserTrace=traceCustomChaser(stage,vehicle,map.route);if(!stage.chaserTrace)throw Error("추격 차량 AI 경로가 실제 지도에서 검증되지 않았어요.");}
  return {map,stage,vehicle};
 }
 export function exportParkingMap(raw){return JSON.stringify(sanitizeParkingMap(raw),null,2)}
@@ -52,6 +76,7 @@ function base64url(bytes){
 }
 export function encodeParkingMap(raw){
  const {map}=buildParkingMap(raw),name=new TextEncoder().encode(map.name);
+ if(map.version===2)return encodeV2(map,name);
  if(name.length>256)throw Error("지도 이름이 너무 길어요.");
  const numbers=[...map.start,...map.target,...map.walls.flat()];
  const bytes=new Uint8Array(4+name.length+4*numbers.length),view=new DataView(bytes.buffer);
@@ -59,9 +84,33 @@ export function encodeParkingMap(raw){
  numbers.forEach((n,i)=>view.setInt32(4+name.length+4*i,Math.round(n*100)));
  return "v1."+base64url(bytes);
 }
+function encodeV2(map,name){
+ if(map.mode==="chase"&&!map.route.length)throw Error("추격 모드를 공유하려면 먼저 AI 경로를 검증해 주세요.");
+ const n=map.walls.length,bytes=new Uint8Array(7+name.length+18+n*16+map.route.length*4),view=new DataView(bytes.buffer);
+ view.setUint16(0,name.length);bytes[2]=map.vehicle;bytes[3]=n;bytes[4]=MAP_MODES.indexOf(map.mode);bytes[5]=WAVE_DIRECTIONS.indexOf(map.direction);bytes[6]=map.route.length;bytes.set(name,7);
+ let p=7+name.length;
+ function num(x){const v=Math.round(x*100);bytes[p++]=(v>>16)&255;bytes[p++]=(v>>8)&255;bytes[p++]=v&255}
+ [...map.start,...map.target].forEach(num);
+ map.walls.forEach((w,i)=>{bytes[p++]=MAP_KINDS.indexOf(map.kinds[i]);w.forEach(num)});
+ map.route.forEach(([g,s,a,b])=>{bytes[p++]=g===1?1:0;bytes[p++]=s+1;bytes[p++]=a;bytes[p++]=b});
+ return "v2."+base64url(bytes);
+}
+function decodeV2(token,bytes){
+ if(bytes.length<25)throw Error("공유 코드가 손상됐어요.");
+ const v=new DataView(bytes.buffer),len=v.getUint16(0),vehicle=bytes[2],n=bytes[3],mode=MAP_MODES[bytes[4]],direction=WAVE_DIRECTIONS[bytes[5]],r=bytes[6];
+ if(!len||len>256||n>MAX_WALLS||r>80||!mode||!direction||bytes.length!==7+len+18+16*n+4*r)throw Error("공유 코드 크기가 올바르지 않아요.");
+ const name=new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(7,7+len));let p=7+len;function num(){let x=(bytes[p++]<<16)|(bytes[p++]<<8)|bytes[p++];if(x&0x800000)x-=0x1000000;return x/100}
+ const start=Array.from({length:3},num),target=Array.from({length:3},num),walls=[],kinds=[],route=[];
+ for(let i=0;i<n;i++){kinds.push(MAP_KINDS[bytes[p++]]);walls.push(Array.from({length:5},num))}
+ for(let i=0;i<r;i++){const g=bytes[p++];if(g>1)throw Error("추격 경로가 손상됐어요.");route.push([g?1:-1,bytes[p++]-1,bytes[p++],bytes[p++]])}
+ const map=buildParkingMap({version:2,name,vehicle,start,target,walls,kinds,mode,direction,route}).map;
+ if(encodeParkingMap(map)!==token)throw Error("공유 코드 형식이 올바르지 않아요.");
+ return map;
+}
 export function decodeParkingMap(token){
- if(typeof token!=="string"||token.length>MAP_LINK_LIMIT||!/^v1\.[A-Za-z0-9_-]+$/.test(token))throw Error("올바른 Parking 공유 코드가 아니에요.");
+ if(typeof token!=="string"||token.length>MAP_LINK_LIMIT||!/^v[12]\.[A-Za-z0-9_-]+$/.test(token))throw Error("올바른 Parking 공유 코드가 아니에요.");
  let bytes;try{bytes=Uint8Array.from(atob(token.slice(3).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}catch{throw Error("공유 코드가 손상됐어요.")}
+ if(token.startsWith("v2."))return decodeV2(token,bytes);
  if(bytes.length<28)throw Error("공유 코드가 손상됐어요.");
  const view=new DataView(bytes.buffer),nameLength=view.getUint16(0),vehicle=bytes[2],wallCount=bytes[3];
  if(nameLength<1||nameLength>256||wallCount>MAX_WALLS||bytes.length!==4+nameLength+4*(6+5*wallCount))throw Error("공유 코드 크기가 올바르지 않아요.");

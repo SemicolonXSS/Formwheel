@@ -1,7 +1,7 @@
-import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score} from "../shared/parking-core.mjs?v=20261228-parking-lab";
-import {createPlayerProof,recordPlayerGear,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-player-proof";
-import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261228-retry";
-import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,MAX_WALLS,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261228-community";
+import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates} from "../shared/parking-core.mjs?v=20261229-custom-hazards";
+import {createPlayerProof,recordPlayerGear,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-custom-hazards";
+import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-custom-hazards";
+import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,MAX_WALLS,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-custom-hazards";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
 let validationRunning=false,validationAttempt=0,validationVisited=0,validationBase=0,validationStrategy=0,validationTerminal=false;
@@ -10,9 +10,10 @@ const safeError=error=>error instanceof Error?error.message:"지도 작업을 �
 function updateValidationButton(){const b=$("validate");b.disabled=mode!=="edit"||validationRunning||validationTerminal;b.textContent=validationRunning?"AI 탐색 중…":validationTerminal?"탐색 종료":worker?"AI 탐색 이어서":validationAttempt?"다른 방법으로 재시도":"AI 클리어 검증"}
 function cancelValidation(){generation++;if(worker)worker.terminate();worker=null;clearTimeout(timeout);validationRunning=false;validationAttempt=validationVisited=validationBase=validationStrategy=0;validationTerminal=false;updateValidationButton()}
 function proofStatus(){ $("publishClear").hidden=mode==="edit"||!verified||!run?.state.clear; const label=verified?.source==="player"?"직접 플레이 검증 완료 · 실제 120Hz 재생 확인":verified?.source==="ai"?"AI 경로 검증 완료":"AI 또는 직접 플레이로 클리어를 검증할 수 있어요."; $("proofInfo").textContent=label;$("demo").textContent=verified?.source==="player"?"직접 주행 답안 재생":"검증 답안 재생"}
-function sync(){ proofStatus();$("shareUrl").value="";$("shareStatus").textContent="";$("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"/"+MAX_WALLS+" · 초록색 목표에 정차";draw()}
+const expanded=m=>m.version===2?structuredClone(m):{...structuredClone(m),version:2,kinds:m.walls.map(()=>"wall"),mode:"normal",direction:"left",route:[]};
+function sync(){ proofStatus();$("challenge").value=map.mode||"normal";$("waveDirection").value=map.direction||"left";$("waveDirectionLabel").hidden=map.mode!=="wave";$("challengeHelp").textContent=map.mode==="chase"?(map.route?.length?"AI 경로 확보 · 3초 후 1/4 속도 차량 출발, 닿으면 실패":"먼저 AI 클리어 검증으로 추격 차량 경로를 확보하세요."):map.mode==="wave"?"5초 후 선택한 방향에서 파도가 밀려옵니다. 닿기 전에 주차하세요.":map.mode==="time"?"30초 안에 주차하세요.":"일반 모드 · 타이밍 셔터는 8초마다 3초 개방, 이동·회전 벽은 왕복합니다.";$("shareUrl").value="";$("shareStatus").textContent="";$("name").value=map.name;$("car").value=String(map.vehicle);$("undo").disabled=!undo.length;$("demo").disabled=!verified||mode!=="edit";$("mapInfo").textContent=VEHICLES[map.vehicle].name+" · 벽 "+map.walls.length+"/"+MAX_WALLS+" · 초록색 목표에 정차";draw()}
 function commit(next){next=sanitizeParkingMap(next);undo.push(map);if(undo.length>40)undo.shift();map=next;cancelValidation();verified=null;status("지도 변경됨 · AI 또는 직접 플레이로 다시 검증하세요.");sync()}
-function replace(next){try{commit(next)}catch(e){status(safeError(e))}}
+function replace(next){try{if(next.version===2)next={...next,route:[]};commit(next)}catch(e){status(safeError(e))}}
 function shape(r,fill,stroke){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.fillRect(-r.length/2,-r.width/2,r.length,r.width);ctx.strokeRect(-r.length/2,-r.width/2,r.length,r.width);ctx.restore()}
 function arrow(r,color){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.lineTo(5,-7);ctx.moveTo(14,0);ctx.lineTo(5,7);ctx.stroke();ctx.restore()}
 function draw(){
@@ -20,23 +21,28 @@ function draw(){
  const v=VEHICLES[map.vehicle],[x,y,a]=map.start,[tx,ty,ta]=map.target;
  const goal=rect(tx,ty,v.length+28,v.width+22,ta*Math.PI/180);
  shape(goal,"#245f51","#62ffd1");arrow(goal,"#9effdf");
- for(const [wx,wy,l,w,wa] of map.walls)shape(rect(wx,wy,l,w,wa*Math.PI/180),"#748989","#b5d1ca");
+ const colors={wall:["#748989","#b5d1ca"],pillar:["#b3a58a","#ffe6b0"],parked:["#8994b0","#e6eafa"],barrier:["#d5ac56","#fff0b0"],gate:["#f39b52","#ffe1b5"],slider:["#b283ef","#edd6ff"],rotor:["#4eb6dc","#b8faff"]};
+ for(let i=0;i<map.walls.length;i++){const [wx,wy,l,w,wa]=map.walls[i],kind=map.kinds?.[i]||"wall";if(run&&["gate","slider","rotor"].includes(kind))continue;shape(rect(wx,wy,l,w,wa*Math.PI/180),...colors[kind]);}
+ if(run)for(const h of customHazardStates(run.stage,run.state.elapsed)){const c=h.kind==="wave"?["#1d9eec99","#88dfff"]:h.kind==="chaser"?["#e05263","#ffc5bd"]:colors[h.kind];shape(h,...c);if(h.kind==="chaser")arrow(h,"#fff")}
+
  const car=run?.state||rect(x,y,v.length,v.width,a*Math.PI/180);
  shape(car,car.hits?"#f07772":v.color,"#fff");arrow(car,"#224a42");ctx.fillStyle="#fff";ctx.font="bold 15px system-ui";ctx.fillText(run?(mode==="demo"?"AI":"직접 주행"):"편집 · "+map.name,20,34);
 }
 function place(x,y){
  if(mode!=="edit")return;
- const tool=$("tool").value,a=Number($("angle").value),next=structuredClone(map);
+ const tool=$("tool").value,a=Number($("angle").value),next=(!["start","target","erase","wall"].includes(tool)?expanded(map):structuredClone(map));
  if(tool==="start"||tool==="target")next[tool]=[x,y,a];
- else if(tool==="erase"){const i=next.walls.findLastIndex(([wx,wy,l,w,wa])=>inside({x,y},rect(wx,wy,l,w,wa*Math.PI/180)));if(i<0){status("이 위치에 벽이 없어요.");return}next.walls.splice(i,1)}
- else next.walls.push([x,y,Number($("length").value),Number($("width").value),a]);
+ else if(tool==="erase"){const i=next.walls.findLastIndex(([wx,wy,l,w,wa])=>inside({x,y},rect(wx,wy,l,w,wa*Math.PI/180)));if(i<0){status("이 위치에 벽이 없어요.");return}next.walls.splice(i,1);next.kinds?.splice(i,1)}
+ else {const dims=tool==="pillar"?[30,30]:tool==="parked"?[70,34]:tool==="barrier"?[Number($("length").value),12]:[Number($("length").value),Number($("width").value)];next.walls.push([x,y,...dims,a]);next.kinds?.push(tool);}
  replace(next)
 }
 canvas.addEventListener("click",e=>{if(mode!=="edit")return;const r=canvas.getBoundingClientRect();const x=Math.round((e.clientX-r.left)*WIDTH/r.width/10)*10,y=Math.round((e.clientY-r.top)*HEIGHT/r.height/10)*10;$("x").value=x;$("y").value=y;place(x,y)});
 $("place").onclick=()=>place(Number($("x").value),Number($("y").value));
 $("name").onchange=() => {replace({...map,name:$("name").value});sync()};
 $("car").onchange=()=>replace({...map,vehicle:Number($("car").value)});
-$("reset").onclick=()=>replace(defaultParkingMap());$("empty").onclick=()=>replace({...map,walls:[]});$("undo").onclick=()=>{if(!undo.length)return;map=undo.pop();cancelValidation();verified=null;status("되돌림 · 다시 클리어 검증을 실행하세요.");sync()};
+$("challenge").onchange=()=>replace({...expanded(map),mode:$("challenge").value});
+$("waveDirection").onchange=()=>replace({...expanded(map),direction:$("waveDirection").value});
+$("reset").onclick=()=>replace(defaultParkingMap());$("empty").onclick=()=>replace({...map,walls:[],...(map.version===2?{kinds:[]}:{} )});$("undo").onclick=()=>{if(!undo.length)return;map=undo.pop();cancelValidation();verified=null;status("되돌림 · 다시 클리어 검증을 실행하세요.");sync()};
 for(let i=0;i<VEHICLES.length;i++){const opt=document.createElement("option");opt.value=i;opt.textContent=VEHICLES[i].name;$("car").append(opt)}
 function validation(){
  if(mode!=="edit"||validationRunning||validationTerminal)return;
@@ -49,7 +55,7 @@ function validation(){
  function reject(message){if(token!==generation)return;cancelValidation();status(message);sync()}
  try{
   if(!worker){
-   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261228-retry",{type:"module"});
+   worker=new Worker("./assets/parking-solver-worker.mjs?v=20261229-custom-hazards",{type:"module"});
    const activeWorker=worker;
    worker.onmessage=({data})=>{
     if(worker!==activeWorker||token!==generation||!validationRunning)return;
@@ -57,7 +63,7 @@ function validation(){
     if(data.progress){progress();return}
     validationRunning=false;clearTimeout(timeout);
     if(data.path&&verifyPath(stage,vehicle,data.path)){
-     const visited=validationVisited,attempt=validationAttempt;verified={source:"ai",path:data.path};cancelValidation();status("✅ 실제 주행 검증 통과! "+attempt+"차 · 누적 "+visited+"개 상태 · AI 답안 재생 가능");sync();return
+     const visited=validationVisited,attempt=validationAttempt;if(map.mode==="chase"&&!map.route.length){map={...map,route:structuredClone(data.path)}}verified={source:"ai",path:data.path};cancelValidation();status("✅ 실제 주행 검증 통과! "+attempt+"차 · 누적 "+visited+"개 상태 · AI 답안 재생 가능");sync();return
     }
     if(data.error){reject("AI 검증 오류 · 다시 검증하거나 직접 플레이해 보세요.");return}
     if(data.canContinue){updateValidationButton();status("아직 답을 못 찾았어요 · "+validationAttempt+"차 · 누적 "+validationVisited+"개 상태. AI 탐색 이어서 버튼을 누르면 다음 상태부터 계속 탐색해요.");sync();return}
@@ -87,7 +93,7 @@ function setMode(next){
 }
 function start(next){
  try{
-  const {stage,vehicle}=buildParkingMap(map);if(next==="demo"&&!verified)return;
+  const {stage,vehicle}=buildParkingMap(map);if(next==="demo"&&!verified)return;if(map.mode==="chase"&&!stage.chaserTrace){status("추격 모드는 먼저 AI 클리어 검증으로 경로를 만들어 주세요.");return;}
   cancelValidation();run={stage,vehicle,state:initialState(stage),proof:next==="play"?createPlayerProof():null,inputs:next==="demo"?(verified.source==="player"?playerProofInputs(verified.events):demoInputs(verified.path,vehicle)):null};setMode(next);status(next==="demo"?"검증된 답안 · 실제 시뮬레이션 재생":"직접 주행 · 방향키 / D·R · 이 지도에서는 공식 기록을 남기지 않아요.");
   document.querySelector('[data-input="brake"]').disabled=vehicle.trait==="brake-lock";
  }catch(e){status(safeError(e))}
@@ -124,7 +130,7 @@ function frame(now){
    break
   }
  }
- const info=score(run.state,run.stage),label=info.time.toFixed(1)+"초 · 속도 "+Math.round(Math.abs(run.state.speed))+" · "+info.hits+"회 충돌";
+ const info=score(run.state,run.stage),label=info.time.toFixed(1)+"초 · 속도 "+Math.round(Math.abs(run.state.speed))+" · "+info.hits+"회 충돌"+(map.mode==="time"?" · 남은 "+Math.max(0,Math.ceil(30-run.state.elapsed))+"초":"");
  if($("playStats").textContent!==label)$("playStats").textContent=label;draw();
  }
  requestAnimationFrame(frame);
@@ -144,7 +150,7 @@ $("shareMap").onclick=async()=>{
 };
 $("publishMap").onclick=$("publishClear").onclick=e=>{
  e.preventDefault();
- try{if(!verified)throw Error("공개 갤러리 제출 전 AI 또는 직접 플레이 클리어 검증을 통과해 주세요.");const token=encodeParkingMap(map);const url=new URL("./workshop/gallery.html",location.href);url.searchParams.set("category","Parking");url.hash="parking="+token;location.assign(url.href)}
+ try{if(!verified)throw Error("공개 갤러리 제출 전 AI 또는 직접 플레이 클리어 검증을 통과해 주세요.");const token=encodeParkingMap(map);parkingMapLink(map);const url=new URL("./workshop/gallery.html",location.href);url.searchParams.set("category","Parking");url.hash="parking="+token;location.assign(url.href)}
  catch(err){if(mode==="edit")$("shareStatus").textContent=safeError(err);else status(safeError(err))}
 };
 $("openMap").onclick=()=>{
