@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
  try{for(const width of [390,1280])for(const game of ['law','echo']){
   const mobile=width<700,context=await browser.newContext({viewport:{width,height:850},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  const solo=base+game+'.html',law=game==='law',stageCount=law?LEVELS.length:STAGES.length;
+  const solo=base+game+'.html',law=game==='law',stageCount=law?16:STAGES.length;
   const storage=law?{'formwheel-law-prototype-1':'{"3":{"moves":99,"revisions":8}}','formwheel-law-prototype-1-stage':'3'}:{'formwheel.echo.progress.v1':'{"index":0,"completed":[]}'};
   const dataAttr=law?'data-dir':'data-move';
   const button=dir=>'['+dataAttr+'="'+dir+'"]';
@@ -71,7 +71,16 @@ const server=http.createServer((req,res)=>{
   // The next round may choose a different stage but starts locked at its exact initial state.
   await lock(true);assert.equal(await setStage(stageCount-1),true);
   assert.deepEqual(await get(),{stage:stageCount-1,moves:0,revisions:0,won:false});assert.equal(await page.locator(button('right')).isDisabled(),true);
-  assert.deepEqual(await readStorage(),storage);assert.deepEqual(errors,[]);
+  assert.deepEqual(await readStorage(),storage);
+  if(law){
+   assert.deepEqual(await page.evaluate(()=>window.FormwheelPuzzleRace.stageOrder),[0,10,1,2,11,3,4,12,5,6,13,7,8,14,9,15]);
+   await setStage(1);assert.equal(await page.locator('#stage-name').textContent(),'바뀌는 길');assert.equal((await get()).stage,1);
+   await setStage(10);assert.equal(await page.locator('#stage-name').textContent(),'추진판을 밟으면');assert.equal(await page.locator('[data-effect="0"]').isDisabled(),true);
+   await page.keyboard.press('ArrowRight');assert.equal((await get()).moves,0);
+   await lock(false);await click('[data-effect="0"]');await click('[data-effect="1"]');await click('#law-apply');for(let n=0;n<6;n++)await step('right');
+   assert.ok((await get()).won);assert.equal((await get()).stage,10);assert.deepEqual(await readStorage(),storage);
+  }
+  assert.deepEqual(errors,[]);
   console.log('PASS native puzzle race hook, locked controls, stage sync, clear, isolation:',game,width);
   await context.close();
  }}finally{await browser.close();}

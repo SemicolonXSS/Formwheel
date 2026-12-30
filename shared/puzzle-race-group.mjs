@@ -13,6 +13,8 @@ function init(){
  const pattern=/^[A-HJ-NP-Z2-9]{6}$/,key=/^[A-Za-z0-9_-]{1,128}$/,groupPattern=/^(?:[0-9]{4}|[A-HJ-NP-Z2-9]{16})$/;
  const r=path=>ref(db,path),read=async path=>(await get(r(path))).val(),api=()=>window.FormwheelPuzzleRace;
  const ready=()=>!!api()?.ready?.()&&Number.isSafeInteger(api()?.stageCount)&&api().stageCount>0&&api().stageCount<=100;
+ const stageOrder=()=>{const n=api().stageCount,order=api().stageOrder;return Array.isArray(order)&&order.length===n&&new Set(order).size===n&&order.every(i=>Number.isInteger(i)&&i>=0&&i<n)?order:Array.from({length:n},(_,i)=>i);};
+ const stageDisplay=i=>Array.isArray(api()?.stageOrder)?String(api().stageLabels?.[i]||('스테이지 '+(i+1))).slice(0,100):'스테이지 '+(i+1);
  const saved=k=>{try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch{return null}};
  const save=(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify(v))}catch{}};
  const elem=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
@@ -47,7 +49,7 @@ function init(){
  function updateClock(){
   clearTimeout(countdown);countdown=0;if(!meta)return;
   const round=meta.round,remaining=round.startedAt+3000-(Date.now()+offset);
-  status.textContent="스테이지 "+(round.stage+1)+" · 라운드 "+(round.serial+1)+(round.phase==="waiting"?" · 두 명 준비 후 방장이 시작":remaining>0?" · "+Math.ceil(remaining/1000)+"초 후 시작":" · 진행 중");
+  status.textContent=stageDisplay(round.stage)+" · 라운드 "+(round.serial+1)+(round.phase==="waiting"?" · 두 명 준비 후 방장이 시작":remaining>0?" · "+Math.ceil(remaining/1000)+"초 후 시작":" · 진행 중");
   lock(!canPlay());
   if(round.phase==="playing"&&remaining>0)countdown=setTimeout(updateClock,Math.min(remaining,250));else queueProgress();
  }
@@ -59,7 +61,7 @@ function init(){
   if(finished.length)scores.append(elem("strong",finished.length===2&&finished[0].current.finishedAt===finished[1].current.finishedAt?"동시 클리어!":finished[0].label+" 승리!"));
   tools.style.display=side==="host"?"flex":"none";
   start.disabled=side!=="host"||round.phase!=="waiting"||!currentPlayer(meta.hostUid)||!currentPlayer(meta.guestUid);
-  if(choice.options.length!==api().stageCount){choice.replaceChildren(...Array.from({length:api().stageCount},(_,i)=>{const o=elem("option",String(api().stageLabels?.[i]||("스테이지 "+(i+1))).slice(0,100));o.value=String(i);return o}));choice.value=String(round.stage);}
+  if(choice.options.length!==api().stageCount){choice.replaceChildren(...stageOrder().map(i=>{const o=elem("option",String(api().stageLabels?.[i]||("스테이지 "+(i+1))).slice(0,100));o.value=String(i);return o}));choice.value=String(round.stage);}
   if(currentPlayer(identity.uid)?.won)lock(true);
  }
  function disconnect(message="그룹 방에서 나갔어요."){
