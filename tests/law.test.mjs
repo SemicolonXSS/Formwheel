@@ -106,3 +106,17 @@ test('IF cannot rearrange on ordinary cells or switches, but can on E',()=>{
  const l=CONDITIONAL_LEVELS[5],first=conditionalInitial(l);
  let a=arrange(l,first,['boost','lose','stop']);assert.ok(a);a=advance(l,a,'right');assert.equal(arrange(l,a,['lose','stop','boost']),null);a=advance(l,a,'right');assert.equal(l.tiles[a.pos],'A');assert.equal(arrange(l,a,['lose','stop','boost']),null);a=advance(l,a,'right');assert.equal(l.tiles[a.pos],'E');assert.ok(arrange(l,a,['lose','stop','boost']));
 });
+test('flow chain official stage preserves parity and needs real left then blocked-left right',()=>{
+ const l=CONDITIONAL_LEVELS[2],r=arrange(l,conditionalInitial(l),['boost','lose','leftStep','rightStep']);assert.ok(r);
+ let s=advance(l,r,'right');s=advance(l,s,'right');
+ assert.equal(s.pos,14);assert.ok(s.mask&4);
+ s=advance(l,s,'down');assert.equal(s.pos,22);assert.equal(s.redirect,'left');assert.deepEqual(s.events,['flow']);
+ s=advance(l,s,'down');s=advance(l,s,'down');assert.equal(s.pos,41);assert.equal(s.redirect,'right');assert.deepEqual(s.events,['flow','leftBlocked']);assert.equal(s.blockedRedirect,false);
+ s=advance(l,s,'down');s=advance(l,s,'right');assert.equal(s.won,true);assert.equal(s.revisions,1);
+});
+test('blocked flowing contact cannot enter water or teleport even if both sides blocked; fallback triggers once in reverse rule order',()=>{
+ const l={width:5,height:4,tiles:'######S####W########'.split(''),keys:[],portals:[],start:6,exit:18,mask:0,conditions:['leftBlocked','flow'],effects:['rightStep','leftStep'],budget:1};
+ // Correct fixture: S=(1,1), W=(1,2), both adjacent cells walls.
+ const s=conditionalInitial(l),n=advance(l,s,'down');assert.ok(n);assert.equal(n.pos,s.pos);assert.equal(n.won,false);assert.equal(n.moves,1);assert.equal(n.redirect,null);assert.equal(n.blockedRedirect,true);assert.deepEqual(n.events,['flow','leftBlocked']);
+ const frozen=advance(l,{...s,mask:2},'down');assert.equal(frozen.pos,11);assert.deepEqual(frozen.events,['water']);assert.equal(frozen.redirect,null);
+});

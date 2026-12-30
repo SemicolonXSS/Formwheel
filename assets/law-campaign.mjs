@@ -1,5 +1,5 @@
 import{BLOCK_LEVELS}from './law-core.mjs?v=20261230-workstation';
-import{CONDITIONAL_LEVELS}from './law-conditional-core.mjs?v=20261230-workstation';
+import{CONDITIONAL_LEVELS}from './law-conditional-core.mjs?v=20261230-flowchain';
 export const CAMPAIGN=Object.freeze(['b0','c0','b1','b2','c1','b3','b4','c2','b5','b6','c3','b7','b8','c4','b9','c5'].map(id=>{
  const conditional=id[0]==='c',legacyIndex=+id.slice(1);return Object.freeze({id,conditional,legacyIndex,...(conditional?CONDITIONAL_LEVELS:BLOCK_LEVELS)[legacyIndex]});
 }));
