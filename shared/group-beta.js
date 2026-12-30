@@ -22,7 +22,7 @@ const gameChoices=new Map();
 let boardModes=null,boardModesPromise=null;
 function loadBoardModes(){
  if(boardModes)return Promise.resolve(boardModes);
- if(!boardModesPromise)boardModesPromise=fetch("/Formwheel/board/online-modes.json?v=20261230-auto-group").then(r=>{if(!r.ok)throw Error("Board 목록 오류");return r.json()}).then(rows=>{
+ if(!boardModesPromise)boardModesPromise=fetch("/Formwheel/board/online-modes.json?v=20261230-ultra",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Board 목록 오류");return r.json()}).then(rows=>{
   if(!Array.isArray(rows)||!rows.length||rows.some(r=>!r||!keyOk(r.id)||typeof r.label!=="string"))throw Error("Board 목록 오류");
   return boardModes=rows;
  }).catch(()=>null).finally(()=>boardModesPromise=null);

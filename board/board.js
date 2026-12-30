@@ -38,6 +38,7 @@ const descriptions={
  territory:{title:"🏰 영토 쟁탈전 · 전략전",note:"두 전투 합산 점수로 승패를 정합니다. 같은 판에서 각자 한 번씩 선공을 맡아 선공 보너스 없이 경쟁합니다.",rules:["1전은 파랑, 2전은 주황 선공. 각 전투에서 양측 10수씩 둡니다.","요새와 상하좌우로 연결된 영토에서만 빈 칸을 점령할 수 있습니다.","연결된 내 땅 2칸이 적 땅에 인접하면 공격해서 점령합니다. 방어 강화된 땅은 3칸이 필요합니다.","연결된 가로·세로 내 영토를 누르면 방어 강화(한 수 사용). 자기 요새를 누르면 패스합니다. 요새는 점령 불가.","보급이 끊긴 땅은 공격·확장과 점수에서 제외됩니다. 다시 연결하면 회복됩니다.","보급된 일반 칸 1점, ◆ 거점 2점, ★ 중앙 3점. 2전 합산 점수가 높은 쪽 승리, 동점은 무승부."]},
  checkers:{title:"🔴 체커",note:"미국식 체커: 일반 말은 전진, 킹은 양방향 이동합니다. 잡을 수 있으면 반드시 잡아야 하며 연속 잡기도 적용됩니다.",
  rules:["빨강이 먼저 둡니다. 어두운 칸의 말을 대각선 앞으로 한 칸 옮깁니다.","상대 말을 뛰어넘어 잡을 수 있으면 반드시 잡아야 합니다.","잡은 뒤 다시 잡을 수 있으면 같은 말로 연속 잡아야 합니다.","상대 끝줄에 도착하면 킹으로 승격해 앞뒤로 이동합니다. 승격한 턴에는 연속 잡기가 종료됩니다.","상대의 말이 없어지거나 상대가 둘 수 없으면 승리합니다."]},
+ ultra:{title:"▦ 울트라 틱택토",note:"3겹 729칸. 작은 판·중간 판·전체 판의 무승부는 해당 영역만 초기화합니다.",rules:["작은 3×3에서 3목을 만들면 중간 판의 한 칸을 획득합니다. 중간 판에서 3목을 만들면 전체 판의 한 칸을 획득합니다.","전체 판에서 3목을 만드는 플레이어가 최종 승리합니다.","착수한 중간 칸 번호가 상대의 다음 큰 판, 착수한 작은 칸 번호가 다음 중간 판을 정합니다. 이미 획득한 판이면 해당 단계에서 자유롭게 선택합니다.","작은 판이 무승부면 그 9칸만 초기화, 중간 판이 무승부면 그 아래 81칸, 전체 판이 무승부면 전체 729칸을 초기화합니다. 차례는 넘어갑니다.","큰 판→중간 판→작은 판을 확대해서 선택하세요. 전체 화면으로도 플레이할 수 있습니다."]},
  ttt:{title:"❎ 틱택토",note:"3×3 격자에서 가로·세로·대각선 3개를 먼저 연결하면 이깁니다.",
  rules:["X가 먼저 빈 칸에 표시합니다.","X와 O가 번갈아 빈 칸 하나를 선택합니다.","가로·세로·대각선으로 3개를 잇는 쪽이 승리합니다.","9칸이 가득 찰 때까지 아무도 잇지 못하면 무승부입니다."]},
  othello:{title:"◉ 오델로",note:"8×8 표준 오델로의 뒤집기·강제 패스·최종 돌 수 판정을 적용합니다. 모서리에서 시작하지 않으며 흑이 선공합니다.",
@@ -151,6 +152,10 @@ function botPlay(){
       return (m.capture>=0?50:0)+(Math.abs(b[m.from])===1&&(rr===7)?35:0)+(3.5-Math.abs(m.to%8-3.5))*2;
     });
     if(choice)checkerMove(choice);
+  }else if(game==="ultra"){
+    const moves=ultraLegal(state);
+    const move=botChoice(moves,i=>{const n=ultraStep(state,i);const m=Math.floor(i/9),o=Math.floor(i/81);return (n.done?1e6:0)+(n.outer[o]===-1&&state.outer[o]===0?1000:0)+(n.middle[m]===-1&&state.middle[m]===0?100:0)+(i%9===4?3:0);});
+    if(move!==null)ultraMove(move);
   }else if(game==="ttt"){
     const empties=state.board.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
     const wins=i=>{const b=state.board.slice();b[i]=-1;return tttWinner(b)===-1;};
@@ -213,6 +218,7 @@ function initial(type,classicOnline=false) {
  if(type==="territory")return territoryStart();
  if(type==="dots16")return !classicOnline&&dots16Mode==="fair"?dots16FairStart():{n:4,mask:0,t:1,done:false,winner:0,moves:[]};
  if(type==="checkers"){const b=Array(64).fill(0);for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1){if(r<3)b[r*8+c]=-1;if(r>4)b[r*8+c]=1;}return {board:b,n:8,t:1,done:false,winner:0,last:-1,forced:-1};}
+ if(type==="ultra")return ultraStart();
  if(type==="ttt")return {board:Array(9).fill(0),n:3,t:1,done:false,winner:0,last:-1};
  if(type==="omok")return {board:Array(225).fill(0),n:15,t:1,done:false,winner:0,last:-1};
  if(type==="othello"){const b=Array(64).fill(0);b[3*8+3]=-1;b[4*8+4]=-1;b[3*8+4]=1;b[4*8+3]=1;return {board:b,n:8,t:1,done:false,last:-1};}
@@ -220,6 +226,8 @@ function initial(type,classicOnline=false) {
 }
 function reset(type,classicOnline=false){
  botCancel();
+ if(type!=="ultra")document.body.classList.remove("ultra-fullscreen");
+ ultraView=[0,0];
  game=type;state=initial(type,classicOnline);history=[];selected=-1;promotionMoves=null;notice="";
  modal.hidden=true;
  tabs.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.game===game)));
@@ -242,6 +250,7 @@ function render(){
  passBtn.disabled=game!=="go"||state.done||!!onlineBlocked();
  claimBtn.hidden=true;
  $("opening-panel").hidden=game!=="chess";
+ $("ultra-controls").hidden=game!=="ultra";
  $("dots16-controls").hidden=game!=="dots16";
  $("dots16-mode-wrap").hidden=game!=="dots16";
  $("dots16-mode").disabled=!!online()?.isOnline();
@@ -251,7 +260,7 @@ function render(){
  boardEl.parentElement?.classList.toggle("chess-coordinates",chessCoordinates);
  for(const id of ["chess-ranks","chess-files"]){const labels=$(id);if(labels)labels.hidden=!chessCoordinates;}
  const previous=[...boardEl.children].indexOf(document.activeElement);
- const renderers={chess:renderChess,go:renderGo,omok:renderOmok,checkers:renderCheckers,connect4:renderConnect4,territory:renderTerritory,dots16:renderDots16,ttt:renderTTT,othello:renderOthello};
+ const renderers={chess:renderChess,go:renderGo,omok:renderOmok,checkers:renderCheckers,connect4:renderConnect4,territory:renderTerritory,dots16:renderDots16,ultra:renderUltra,ttt:renderTTT,othello:renderOthello};
  renderers[game]();
  if(previous>=0){
   const cells=[...boardEl.children];
@@ -725,6 +734,68 @@ function renderTTT(){
  });
 }
 
+/* ULTRA ENGINE BEGIN */
+function ultraStart(){return {n:27,board:Array(729).fill(0),middle:Array(81).fill(0),outer:Array(9).fill(0),t:1,done:false,winner:0,last:-1,forceO:-1,forceM:-1,resets:0,resetLabel:""};}
+function ultraLine(b){for(const [a,c,d] of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];return 0;}
+function ultraValid(s,i){
+ if(!Number.isInteger(i)||i<0||i>=729||s.done||s.board[i])return false;
+ const o=Math.floor(i/81),m=Math.floor(i/9)%9,j=o*9+m;
+ return !s.outer[o]&&!s.middle[j]&&(s.forceO<0||s.forceO===o)&&(s.forceM<0||s.forceM===m);
+}
+function ultraLegal(s){return Array.from({length:729},(_,i)=>i).filter(i=>ultraValid(s,i));}
+function ultraStep(s,i){
+ if(!ultraValid(s,i))return null;
+ const n={...s,board:s.board.slice(),middle:s.middle.slice(),outer:s.outer.slice(),last:i,t:-s.t,resetLabel:""};
+ const o=Math.floor(i/81),m=Math.floor(i/9)%9,c=i%9,j=o*9+m;
+ n.board[i]=s.t;
+ const leaf=n.board.slice(j*9,j*9+9),w=ultraLine(leaf);
+ if(w){
+  n.middle[j]=w;const mid=n.middle.slice(o*9,o*9+9),mw=ultraLine(mid);
+  if(mw){
+   n.outer[o]=mw;const ow=ultraLine(n.outer);
+   if(ow){n.done=true;n.winner=ow;}
+   else if(n.outer.every(Boolean)){n.board.fill(0);n.middle.fill(0);n.outer.fill(0);n.resets++;n.resetLabel="전체 판 무승부 · 전체 초기화";n.forceO=-1;n.forceM=-1;return n;}
+  }else if(mid.every(Boolean)){n.middle.fill(0,o*9,o*9+9);n.board.fill(0,o*81,o*81+81);n.resets++;n.resetLabel="중간 판 무승부 · 81칸 초기화";}
+ }else if(leaf.every(Boolean)){n.board.fill(0,j*9,j*9+9);n.resets++;n.resetLabel="작은 판 무승부 · 9칸 초기화";}
+ n.forceO=n.outer[m]?-1:m;
+ n.forceM=n.forceO<0||n.middle[m*9+c]?-1:c;
+ return n;
+}
+/* ULTRA ENGINE END */
+let ultraView=[0,0];
+function ultraMove(i){
+ if(game!=="ultra"||onlineBlocked())return;
+ const n=ultraStep(state,i);if(!n)return;
+ if(requestOnline({kind:"ultra",index:i}))return;
+ save();state=n;const next=ultraLegal(n)[0];ultraView=next===undefined?[Math.floor(i/81),Math.floor(i/9)%9]:[Math.floor(next/81),Math.floor(next/9)%9];render();
+}
+const ultraSymbol=v=>v===1?"X":v===-1?"O":"";
+function renderUltra(){
+ boardEl.className="ultra-board";
+ boardEl.style.gridTemplateColumns="";boardEl.style.gridTemplateRows="";
+ boardEl.replaceChildren();
+ const s=state,allowed=ultraLegal(s),locked=!!onlineBlocked();
+ const validOuter=o=>!s.outer[o]&&(s.forceO<0||s.forceO===o);
+ const validMid=(o,m)=>validOuter(o)&&!s.middle[o*9+m]&&(s.forceM<0||s.forceM===m);
+ const o=ultraView[0];
+ const m=ultraView[1],k=o*81+m*9;
+ turnText.textContent=s.done?ultraSymbol(s.winner)+" 최종 승리!":ultraSymbol(s.t)+" 차례 · "+(s.forceO<0?"큰 판 자유 선택":"큰 판 "+(s.forceO+1))+" / "+(s.forceM<0?"중간 판 자유 선택":"중간 판 "+(s.forceM+1));
+ pushScore(["3단계 · 729칸","X 큰 판 "+s.outer.filter(x=>x===1).length+" · O "+s.outer.filter(x=>x===-1).length,"초기화 "+s.resets+"회","착수 "+history.length+"수"]);
+ tip.textContent=s.resetLabel||"1. 큰 판 → 2. 중간 판 → 3. 작은 판. 금색이 현재 선택 가능한 영역입니다.";
+ const panel=(title,subtitle)=>{const p=node("section","ultra-panel");p.append(node("h3","",title),node("p","ultra-sub",subtitle));const grid=node("div","ultra-grid");p.append(grid);boardEl.append(p);return grid;};
+ const mark=(label,v,selected,active,fn)=>{const b=node("button","ultra-cell "+(v===1?"ultra-x":v===-1?"ultra-o":active?"ultra-open":"")+(selected?" ultra-selected":""),v?ultraSymbol(v):label);b.type="button";b.disabled=!active;b.onclick=fn;return b;};
+ const preview=(b,values)=>{const tiny=node("span","ultra-preview");for(const v of values)tiny.append(node("i",v===1?"mini-x":v===-1?"mini-o":"",ultraSymbol(v)||"·"));b.append(tiny)};
+ const big=panel("1 · 전체 판","큰 판 3개를 연결하면 승리");
+ for(let a=0;a<9;a++){const b=mark(String(a+1),s.outer[a],a===o,validOuter(a)&&!s.done,()=>{ultraView=[a,s.forceO===a&&s.forceM>=0?s.forceM:0];renderUltra();});b.setAttribute("aria-label","큰 판 "+(a+1)+(s.outer[a]?" "+ultraSymbol(s.outer[a])+" 획득":""));b.disabled=false;if(!s.outer[a])preview(b,s.middle.slice(a*9,a*9+9));big.append(b);}
+ const mid=panel("2 · 큰 판 "+(o+1),"작은 판 3개를 연결해 획득");
+ for(let b=0;b<9;b++){const btn=mark(String(b+1),s.middle[o*9+b],b===m,validMid(o,b)&&!s.done,()=>{ultraView[1]=b;renderUltra();});btn.setAttribute("aria-label","중간 판 "+(b+1)+(s.middle[o*9+b]?" "+ultraSymbol(s.middle[o*9+b])+" 획득":""));btn.disabled=false;if(!s.middle[o*9+b])preview(btn,s.board.slice(o*81+b*9,o*81+b*9+9));mid.append(btn);}
+ const leaf=panel("3 · 작은 판 "+(o+1)+"-"+(m+1),validMid(o,m)?"빈 칸을 눌러 3목 만들기":"현재 착수 불가 · 관전 중");
+ for(let c=0;c<9;c++){const b=mark(String(c+1),s.board[k+c],false,allowed.includes(k+c)&&!locked,()=>ultraMove(k+c));b.dataset.ultraIndex=k+c;b.setAttribute("aria-label","작은 판 "+(c+1)+(s.board[k+c]?" "+ultraSymbol(s.board[k+c]):" 빈 칸"));leaf.append(b);}
+ $("ultra-fullscreen").textContent=document.body.classList.contains("ultra-fullscreen")?"전체화면 닫기":"⛶ 전체화면";
+}
+$("ultra-fullscreen").addEventListener("click",()=>{if(game==="ultra"){document.body.classList.toggle("ultra-fullscreen");renderUltra();}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("ultra-fullscreen")){document.body.classList.remove("ultra-fullscreen");renderUltra();}});
+
 /* Chess: 0x88 board; filtered legal moves prevent king exposure. */
 const glyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎",".":""};
 const cd={n:[-33,-31,-18,-14,14,18,31,33],b:[-17,-15,15,17],r:[-16,-1,1,16],k:[-17,-16,-15,-1,1,15,16,17]};
@@ -999,6 +1070,7 @@ const onlineModes=Object.freeze([
  {id:"othello",label:"오델로",defaultSize:8,sizes:[8],colors:["흑","백"],kinds:["place"]},
  {id:"checkers",label:"체커",defaultSize:8,sizes:[8],colors:["빨강","검정"],kinds:["checkers"]},
  {id:"ttt",label:"틱택토",defaultSize:3,sizes:[3],colors:["X","O"],kinds:["ttt"]},
+ {id:"ultra",label:"울트라 틱택토",defaultSize:27,sizes:[27],colors:["X","O"],kinds:["ultra"]},
  {id:"connect4",label:"커넥트 포",defaultSize:7,sizes:[7],colors:["빨강","노랑"],kinds:["connect4"]},
  {id:"dots16",label:"16점 게임",defaultSize:4,sizes:[4],colors:["파랑","주황"],kinds:["dots16"]},
  {id:"territory",label:"영토 쟁탈전",defaultSize:5,sizes:[5],colors:["파랑","주황"],kinds:["territory"]}
@@ -1009,14 +1081,14 @@ function validOnlineShape(id,size,a){
  const m=onlineMode(id);
  if(!m||!onlineSize(id,size)||!a||typeof a!=="object"||Array.isArray(a)||!m.kinds.includes(a.kind))return false;
  const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<max;
- const fields={place:["index"],chess:["from","to","promotion"],checkers:["from","to"],dots16:["from","to"],ttt:["index"],connect4:["index"],territory:["index"],pass:[],claim:[]}[a.kind];
+ const fields={place:["index"],chess:["from","to","promotion"],checkers:["from","to"],dots16:["from","to"],ttt:["index"],ultra:["index"],connect4:["index"],territory:["index"],pass:[],claim:[]}[a.kind];
  if(Object.keys(a).some(k=>!["kind","uid","sequence",...fields].includes(k)))return false;
  if(a.kind==="place")return integer(a.index,size*size);
  if(a.kind==="chess")return integer(a.from,128)&&integer(a.to,128)&&!(a.from&0x88)&&!(a.to&0x88)&&/^(|q|r|b|n)$/.test(a.promotion??"");
  if(a.kind==="checkers")return integer(a.from,64)&&integer(a.to,64);
  if(a.kind==="dots16")return integer(a.from,16)&&integer(a.to,16)&&(Math.floor(a.from/4)===Math.floor(a.to/4)||a.from%4===a.to%4);
  if(a.kind==="connect4")return integer(a.index,size);
- if(a.kind==="ttt"||a.kind==="territory")return integer(a.index,size*size);
+ if(a.kind==="ttt"||a.kind==="territory"||a.kind==="ultra")return integer(a.index,size*size);
  return true;
 }
 /* BOARD ONLINE REGISTRY END */
@@ -1037,7 +1109,7 @@ window.FormwheelBoardBridge=Object.freeze({
         else {const b=Array(25).fill(0);b[0]=1;b[24]=-1;state={board:b,n:5,t:1,done:false,winner:0,last:-1};title.textContent="🏰 영토 쟁탈전 · 기존 방";$("rule-title").textContent="영토 쟁탈전 · 기존 규칙";$("rule-note").textContent="기존 방: 이전 영토 규칙을 유지합니다.";$("rule-list").replaceChildren(...["내 땅에 인접한 빈 칸을 점령합니다.","둘 곳이 없으면 차례를 넘기고, 양측 모두 둘 곳이 없으면 땅이 많은 쪽이 승리합니다."].map(t=>node("li","",t)));}
       }
       for(const a of actions){
-        if(!validOnlineShape(type,size,a)||(a.sequence!==undefined&&a.sequence!==history.length)||(type==="dots16"&&a.sequence!==history.length))throw Error("invalid action");
+        if(!validOnlineShape(type,size,a)||(a.sequence!==undefined&&a.sequence!==history.length)||((type==="dots16"||type==="ultra")&&a.sequence!==history.length))throw Error("invalid action");
         if(a.kind==="place"&&(!Number.isInteger(a.index)||a.index<0||a.index>=state.board.length))throw Error("place outside board");
         if((state.done||state.draw)||(game==="chess"&&chessStatus().done))throw Error("action after game ended");
         const expected=state.t===1?hostUid:guestUid;
@@ -1055,6 +1127,7 @@ window.FormwheelBoardBridge=Object.freeze({
           if(!move)throw Error("illegal checkers move");
           checkerMove(move);
         }else if(a.kind==="ttt"&&game==="ttt")tttMove(a.index);
+        else if(a.kind==="ultra"&&game==="ultra")ultraMove(a.index);
         else if(a.kind==="connect4"&&game==="connect4")c4Move(a.index);
         else if(a.kind==="territory"&&game==="territory")territoryMove(a.index);
         else if(a.kind==="dots16"&&game==="dots16")dots16Move(a.from,a.to);

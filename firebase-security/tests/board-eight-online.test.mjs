@@ -9,7 +9,7 @@ beforeEach(async()=>env.clearDatabase());after(()=>env?.cleanup());
 const db=(uid)=>env.authenticatedContext(uid,{firebase:{sign_in_provider:"anonymous"}}).database();
 const code="ABCDEFGH",root="boardRooms/"+code,rt=(uid,suffix="")=>ref(db(uid),root+suffix);
 const initial=(game,size)=>({version:1,game,size,hostUid:"host",guestUid:"",status:"waiting",createdAt:Date.now(),updatedAt:Date.now()});
-const newm=[["checkers",8,{kind:"checkers",from:40,to:33}],["ttt",3,{kind:"ttt",index:4}],["connect4",7,{kind:"connect4",index:3}],["territory",5,{kind:"territory",index:1}],["dots16",4,{kind:"dots16",from:0,to:3}]];
+const newm=[["ultra",27,{kind:"ultra",index:728}],["checkers",8,{kind:"checkers",from:40,to:33}],["ttt",3,{kind:"ttt",index:4}],["connect4",7,{kind:"connect4",index:3}],["territory",5,{kind:"territory",index:1}],["dots16",4,{kind:"dots16",from:0,to:3}]];
 async function setup(game,size){
  const d=initial(game,size);
  await assertSucceeds(set(rt("host"),d));
@@ -39,7 +39,7 @@ test("checker integer diagonal shape rejects non-diagonal, off-board, light squa
  await assertSucceeds(set(rt("host","/actions/0"),{kind:"checkers",from:40,to:26,uid:"host",sequence:0}));
 });
 test("new indexed actions enforce integer bounds, no unused fields",async()=>{
- for(const [game,size,bound] of [["ttt",3,9],["connect4",7,7],["territory",5,25]]){
+ for(const [game,size,bound] of [["ultra",27,729],["ttt",3,9],["connect4",7,7],["territory",5,25]]){
   await env.clearDatabase();await setup(game,size);
   for(const index of [-1,bound,1.5])await assertFails(set(rt("host","/actions/0"),{kind:game,index,uid:"host",sequence:0}));
   await assertFails(set(rt("host","/actions/0"),{kind:game,index:0,from:1,uid:"host",sequence:0}));
@@ -64,3 +64,5 @@ test("dots16 enforces segment shape, actual first/second seat order and bounded 
  for(let i=2;i<16;i++)await assertSucceeds(put(i%2?"guest":"host",i,{from:i,to:i}));
  await assertFails(put("host",16,{from:2,to:2}));
 });
+
+test("ultra strict seat order and no mixed kind",async()=>{await setup("ultra",27);const p=(uid,seq,index)=>set(rt(uid,"/actions/"+seq),{kind:"ultra",uid,sequence:seq,index});await assertFails(p("guest",0,0));await assertSucceeds(p("host",0,728));await assertFails(p("host",1,0));await assertSucceeds(p("guest",1,0));await assertFails(p("host",2,729));});

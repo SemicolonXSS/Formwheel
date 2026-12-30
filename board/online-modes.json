@@ -30,6 +30,11 @@
     "defaultSize": 3
   },
   {
+    "id": "ultra",
+    "label": "울트라 틱택토",
+    "defaultSize": 27
+  },
+  {
     "id": "connect4",
     "label": "커넥트 포",
     "defaultSize": 7

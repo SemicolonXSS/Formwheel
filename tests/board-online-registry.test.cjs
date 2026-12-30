@@ -20,7 +20,7 @@ test('dots16 native shape, integers, row/column segment, singleton and strict fi
  assert.equal(validOnlineShape('dots16',4,{kind:'place',index:0}),false);
 });
 test('old modes retain expected actions and bounds',()=>{
- for(const [g,s,a] of [['chess',8,{kind:'chess',from:100,to:68,promotion:''}],['go',9,{kind:'place',index:80}],['omok',15,{kind:'place',index:224}],['othello',8,{kind:'place',index:63}],['checkers',8,{kind:'checkers',from:40,to:33}],['ttt',3,{kind:'ttt',index:8}],['connect4',7,{kind:'connect4',index:6}],['territory',5,{kind:'territory',index:24}]])assert.equal(validOnlineShape(g,s,a),true,g);
+ for(const [g,s,a] of [['chess',8,{kind:'chess',from:100,to:68,promotion:''}],['go',9,{kind:'place',index:80}],['omok',15,{kind:'place',index:224}],['othello',8,{kind:'place',index:63}],['checkers',8,{kind:'checkers',from:40,to:33}],['ttt',3,{kind:'ttt',index:8}],['ultra',27,{kind:'ultra',index:728}],['connect4',7,{kind:'connect4',index:6}],['territory',5,{kind:'territory',index:24}]])assert.equal(validOnlineShape(g,s,a),true,g);
  assert.equal(validOnlineShape('go',9,{kind:'place',index:81}),false);
 });
 test('group hooks create a named mode and join explicit room via confirmed server snapshot',async()=>{
@@ -52,3 +52,5 @@ test('group hooks create a named mode and join explicit room via confirmed serve
  // Explicit second group room cannot replace an active room.
  assert.equal(await guest.api.joinRoom('BBBBBBBB'),null);
 });
+
+test('ultra bounds and mode isolation',()=>{assert.equal(onlineSize('ultra',27),true);assert.equal(onlineSize('ultra',9),false);for(const i of [-1,729,4.5])assert.equal(validOnlineShape('ultra',27,{kind:'ultra',index:i}),false);assert.equal(validOnlineShape('ttt',3,{kind:'ultra',index:0}),false);assert.equal(validOnlineShape('ultra',27,{kind:'ttt',index:0}),false)});

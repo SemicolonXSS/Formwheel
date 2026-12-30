@@ -1,0 +1,21 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const root=__dirname+'/..';
+(async()=>{const browser=await chromium.launch({executablePath:process.env.FORMWHEEL_CHROMIUM||chromium.executablePath(),args:['--no-sandbox','--disable-dev-shm-usage']});try{for(const width of [320,390,1280]){
+ const p=await browser.newPage({viewport:{width,height:900},hasTouch:width!==1280});
+ await p.route('**/*',async r=>{const path=new URL(r.request().url()).pathname;const file={'/Formwheel/board/':['board/index.html','text/html; charset=utf-8'],'/Formwheel/board/board.css':['board/board.css','text/css'],'/Formwheel/board/board.js':['board/board.js','application/javascript']}[path];if(file)return r.fulfill({status:200,contentType:file[1],body:fs.readFileSync(root+'/'+file[0],'utf8')});return r.abort()});
+ await p.goto('https://semicolonxss.github.io/Formwheel/board/');await p.locator('[data-game="ultra"]').click();
+ assert.equal(await p.locator('.ultra-grid').count(),3);assert.equal(await p.locator('[data-ultra-index]').count(),9);
+ await p.getByRole('button',{name:'큰 판 3',exact:true}).click();await p.getByRole('button',{name:'중간 판 5',exact:true}).click();await p.locator('[data-ultra-index="201"]').click();
+ assert.match(await p.locator('#turn').innerText(),/O 차례 · 큰 판 5 \/ 중간 판 4/);
+ assert.equal(await p.locator('[data-ultra-index="351"]').count(),1);
+ await p.locator('#ultra-fullscreen').click();assert.equal(await p.locator('body.ultra-fullscreen').count(),1);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await p.locator('#ultra-fullscreen').click();assert.equal(await p.locator('body.ultra-fullscreen').count(),0);
+ const load=actions=>p.evaluate(a=>window.FormwheelBoardBridge.load('ultra',27,a,'h','g'),actions);
+ const acts=[{kind:'ultra',index:201,sequence:0,uid:'h'},{kind:'ultra',index:351,sequence:1,uid:'g'}];
+ assert.equal(await load(acts),true);assert.equal(await p.evaluate(()=>window.FormwheelBoardBridge.getTurn()),1);
+ assert.equal(await load([acts[0],{...acts[1],index:0}]),false);
+ assert.equal(await load([acts[0],{...acts[1],uid:'h'}]),false);
+ await p.locator('[data-game="ttt"]').click();assert.equal(await p.locator('#board button').count(),9);
+ console.log('PASS ultra board '+width);await p.close();
+}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

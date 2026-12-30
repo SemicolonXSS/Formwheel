@@ -94,6 +94,8 @@ jobs:
         run: |
           node tests/board-eight-replay.browser.cjs
           node tests/board-dots16.browser.cjs
+          node --test tests/board-ultra.test.cjs
+          node tests/board-ultra.browser.cjs
           node tests/board-tactics.browser.cjs
           node tests/board-openings.browser.cjs
           node tests/group-code-lobby.browser.cjs
