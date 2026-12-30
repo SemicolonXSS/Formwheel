@@ -7,6 +7,12 @@ const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formw
 const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp(config),auth=getAuth(app),db=getDatabase(app);
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d');
 const sessionKey='fw:parking:duel:v1',controls=[...document.querySelectorAll('.controls button')];
+// GROUP owns navigation and room selection; never restore an unrelated stand-alone room
+// while launched from GROUP, and retain its URL identity across native room changes.
+const launchParams=new URL(location.href).searchParams;
+const groupLaunch=!!launchParams.get('fwGroupGuest')&&['host','guest'].includes(launchParams.get('fwGroupSide'));
+const groupReady=()=>!!(uid&&connected&&!busy);
+const groupActiveCode=()=>initialized&&room&&room.meta&&[room.meta.hostUid,room.guestUid].includes(uid)?code:'';
 let uid='',connected=false,offset=0,code='',room=null,unsub=null,busy=false,stage=null,vehicle=null,state=null,gear=1,hits=0,last=0,acc=0,lastSent=0,sending=false,sendError='',initialized=false,epoch=0,finishConfirmed=false,remotePose=null,lastPoseSent=null;
 const inputs=new Map(); const now=()=>Date.now()+offset;
 const roomRef=(c=code,part='')=>ref(db,ROOM_ROOT+'/'+c+(part?'/'+part:''));
@@ -25,19 +31,30 @@ function clearInput(){inputs.clear();for(const b of controls)b.setAttribute('ari
 function gearTo(g){if(!canDrive())return;if(gear!==g&&state.speed*g<0)state.speed=0;gear=g;$('gear').textContent=g===1?'D':'R'}
 function resetCar(count=true){if(!state||!stage)return;state=initialState(stage);if(count)hits++;gear=1;$('gear').textContent='D'}
 function shareUrl(){const u=new URL(location.href);u.search='';u.searchParams.set('room',code);return u.href}
-function persist(){try{if(code)sessionStorage.setItem(sessionKey,JSON.stringify({code,uid}));else sessionStorage.removeItem(sessionKey)}catch{}}
-function leaveLocal(){epoch++;unsub?.();unsub=null;code='';room=null;stage=vehicle=state=null;initialized=false;finishConfirmed=false;remotePose=null;lastPoseSent=null;sendError='';sending=false;clearInput();persist();$('room').hidden=true;$('lobby').hidden=false;history.replaceState(null,'',location.pathname);refreshButtons()}
-function watch(c){epoch++;unsub?.();code=c;room=null;initialized=false;finishConfirmed=false;remotePose=null;lastPoseSent=null;sendError='';sending=false;persist();$('lobby').hidden=true;$('room').hidden=false;$('code').textContent=c;history.replaceState(null,'',shareUrl());const id=epoch;unsub=onValue(roomRef(c),snap=>{if(epoch!==id)return;const r=snap.val();if(!r?.meta||![r.meta.hostUid,r.guestUid].includes(uid)){leaveLocal();say('이 방에 참가할 수 없어요.');return}room=r;
+function roomUrl(value=''){if(!groupLaunch)return value?shareUrl():location.pathname;const u=new URL(location.href);if(value)u.searchParams.set('room',value);else u.searchParams.delete('room');return u.href}
+function persist(){if(groupLaunch)return;try{if(code)sessionStorage.setItem(sessionKey,JSON.stringify({code,uid}));else sessionStorage.removeItem(sessionKey)}catch{}}
+function leaveLocal(){epoch++;unsub?.();unsub=null;code='';room=null;stage=vehicle=state=null;initialized=false;finishConfirmed=false;remotePose=null;lastPoseSent=null;sendError='';sending=false;clearInput();persist();$('room').hidden=true;$('lobby').hidden=false;history.replaceState(null,'',roomUrl());refreshButtons()}
+function watch(c){epoch++;unsub?.();code=c;room=null;initialized=false;finishConfirmed=false;remotePose=null;lastPoseSent=null;sendError='';sending=false;persist();$('lobby').hidden=true;$('room').hidden=false;$('code').textContent=c;history.replaceState(null,'',roomUrl(c));const id=epoch;unsub=onValue(roomRef(c),snap=>{if(epoch!==id)return;const r=snap.val();if(!r?.meta||![r.meta.hostUid,r.guestUid].includes(uid)){leaveLocal();say('이 방에 참가할 수 없어요.');return}room=r;
  if(!initialized){try{({stage,vehicle}=course(r.meta));const p=r.players?.[uid];state=restoreCar(stage,p);hits=p?.hits||0;finishConfirmed=!!p?.finishedAt;gear=1;$('gear').textContent='D';initialized=true}catch{leaveLocal();say('지원하지 않는 맵이에요.');return}}
  render();},()=>{if(epoch===id){leaveLocal();say('방이 없거나 권한이 없어요.')}})}
 function errorText(e){return /permission|denied/i.test(String(e?.message||e))?'방 접근이 거부됐어요. 방 코드와 Firebase 운영 규칙을 확인해 주세요.':'연결 오류. 잠시 후 다시 시도해 주세요.'}
-async function create(){if(busy||!uid||!connected)return;setBusy(true);try{const c=makeCode(),meta={hostUid:uid,stage:Number($('stage').value),vehicle:Number($('vehicle').value),createdAt:serverTimestamp(),version:1};await set(roomRef(c,'meta'),meta);watch(c)}catch(e){say(errorText(e))}finally{setBusy(false)}}
-async function join(raw){if(busy||!uid||!connected)return;const c=codeOf(raw);if(!CODE_RE.test(c)){say('12자리 초대 코드를 입력해 주세요.');return}setBusy(true);try{const r=(await get(roomRef(c))).val();if(!r?.meta||racePhase(r,now())==='closed'){say('종료됐거나 없는 방이에요.');return}if(r.meta.hostUid===uid||r.guestUid===uid){watch(c);return}if(r.startAt||r.guestUid){say('이미 참가자가 있는 방이에요.');return}
- const result=await runTransaction(roomRef(c,'guestUid'),v=>v===null?uid:undefined,{applyLocally:false});if(!result.committed||result.snapshot.val()!==uid){say('이미 참가자가 있는 방이에요.');return}watch(c)
- }catch(e){say(errorText(e))}finally{setBusy(false)}}
+async function create(){if(!groupReady())return false;setBusy(true);try{const c=makeCode(),meta={hostUid:uid,stage:Number($('stage').value),vehicle:Number($('vehicle').value),createdAt:serverTimestamp(),version:1};await set(roomRef(c,'meta'),meta);watch(c);return true}catch(e){say(errorText(e));return false}finally{setBusy(false)}}
+async function join(raw){if(!groupReady())return false;const c=codeOf(raw);if(!CODE_RE.test(c)){say('12자리 초대 코드를 입력해 주세요.');return false}setBusy(true);try{const r=(await get(roomRef(c))).val();if(!r?.meta||racePhase(r,now())==='closed'){say('종료됐거나 없는 방이에요.');return false}if(r.meta.hostUid===uid||r.guestUid===uid){watch(c);return true}if(r.startAt||r.guestUid){say('이미 참가자가 있는 방이에요.');return false}
+ const result=await runTransaction(roomRef(c,'guestUid'),v=>v===null?uid:undefined,{applyLocally:false});if(!result.committed||result.snapshot.val()!==uid){say('이미 참가자가 있는 방이에요.');return false}watch(c);return true
+ }catch(e){say(errorText(e));return false}finally{setBusy(false)}}
 $('create').onclick=create;$('join').onclick=()=>join($('codeInput').value);
 $('start').onclick=async()=>{if(busy||!connected||room?.meta?.hostUid!==uid||!room.guestUid||room.startAt)return;setBusy(true);try{await set(roomRef(code,'startAt'),serverTimestamp())}catch(e){say(errorText(e))}finally{setBusy(false)}};
-$('leave').onclick=async()=>{if(!code||busy)return;setBusy(true);try{if(connected&&room&&!room.closedAt&&!winner(room))await set(roomRef(code,'closedAt'),serverTimestamp());leaveLocal();say('방에서 나왔어요. 새로운 대결을 만들 수 있어요.')}catch(e){say(errorText(e))}finally{setBusy(false)}};
+async function leave(){if(!code)return true;if(busy)return false;setBusy(true);try{if(connected&&room&&racePhase(room,now())!=='closed'&&!winner(room))await set(roomRef(code,'closedAt'),serverTimestamp());leaveLocal();say('방에서 나왔어요. 새로운 대결을 만들 수 있어요.');return true}catch(e){say(errorText(e));return false}finally{setBusy(false)}}
+$('leave').onclick=leave;
+// Same native functions used by buttons and by automatic GROUP launch. On failure
+// reject promptly so GROUP shows the actual connection state, not a false success.
+if(groupLaunch){window.FormwheelParkingGroup=Object.freeze({
+ ready:groupReady,isReady:groupReady,activeCode:groupActiveCode,getRoomCode:groupActiveCode,
+ async createRoom(){if(!await create())throw Error($('status').textContent||'주차 대결방 만들기 실패')},
+ async joinRoom(c){if(!await join(c))throw Error($('status').textContent||'주차 대결방 참가 실패')},
+ async leaveRoom(){if(!await leave())throw Error($('status').textContent||'주차 대결방 나가기 실패')}
+});}
+
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl());say('초대 링크를 복사했어요!')}catch{say('링크 복사가 안 되면 방 코드를 직접 전달해 주세요.')}};
 for(const b of controls){const k=b.dataset.input;if(!k)continue;b.onpointerdown=e=>{if(!canDrive())return;e.preventDefault();b.setPointerCapture(e.pointerId);inputs.set('p'+e.pointerId,k);b.setAttribute('aria-pressed','true')};const stop=e=>{inputs.delete('p'+e.pointerId);b.setAttribute('aria-pressed',String(active(k)))};b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop}
 $('gear').onclick=()=>gearTo(-gear);
@@ -55,6 +72,6 @@ refreshButtons();draw()}
 async function publish(){if(!connected||!state||!room||sending||finishConfirmed||racePhase(room,now())!=='race')return;const id=epoch,done=isFinish(state,stage),t=performance.now(),pose=poseOf(state,hits,serverTimestamp(),done?serverTimestamp():0);if(!done&&lastPoseSent&&pose.x===lastPoseSent.x&&pose.y===lastPoseSent.y&&pose.a===lastPoseSent.a&&pose.hits===lastPoseSent.hits&&t-lastSent<1500)return;sending=true;lastSent=t;try{await set(roomRef(code,'players/'+uid),pose);if(epoch===id){lastPoseSent=pose;sendError='';if(done)finishConfirmed=true}}catch(e){if(epoch===id){sendError='동기화 실패 · 연결 상태를 확인하는 중';if(/permission|denied/i.test(String(e?.message||e)))sendError='방 접근이 거부됐어요. 방을 다시 열어 주세요.'}}finally{if(epoch===id)sending=false}}
 function frame(t){const dt=last?Math.min(.1,(t-last)/1000):0;last=t;if(room&&state){if(canDrive()&&!document.hidden){acc+=dt;while(acc>=1/120){acc-=1/120;state=step(state,stage,vehicle,{gear,gas:active('gas'),brake:active('brake'),steer:Number(active('right'))-Number(active('left'))},1/120);if(state.hits){resetCar();break}if(state.clear){clearInput();break}}}else acc=0;if(t-lastSent>=180)void publish();render()}requestAnimationFrame(frame)}
 onValue(ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0});onValue(ref(db,'.info/connected'),s=>{connected=!!s.val();if(!connected)clearInput();refreshButtons();if(!room&&uid)say(connected?'방을 만들거나 친구 코드로 참가하세요.':'인터넷 연결을 확인하세요.');if(connected&&uid&&!code&&!busy)void autoJoin()});
-let attempted=false;async function autoJoin(){if(attempted||!connected||!uid)return;attempted=true;let c=new URLSearchParams(location.search).get('room');if(!c)try{const prev=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(prev?.uid===uid)c=prev.code}catch{}if(c){$('codeInput').value=codeOf(c);await join(c)}}
+let attempted=false;async function autoJoin(){if(groupLaunch||attempted||!connected||!uid)return;attempted=true;let c=new URLSearchParams(location.search).get('room');if(!c)try{const prev=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(prev?.uid===uid)c=prev.code}catch{}if(c){$('codeInput').value=codeOf(c);await join(c)}}
 try{await auth.authStateReady();if(!auth.currentUser)await signInAnonymously(auth);uid=auth.currentUser.uid;refreshButtons();say(connected?'방을 만들거나 친구 코드로 참가하세요.':'실시간 서버에 연결 중…');void autoJoin()}catch(e){say('게스트 로그인 실패. Hub에서 Google 로그인 후 다시 열어 주세요.')}
 requestAnimationFrame(frame);

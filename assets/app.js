@@ -639,7 +639,7 @@ const projects = [
 
 // HUB common tools are visible cards, not independent projects, investments or ranking entries.
 const hubCommonCards = Object.freeze([
-  Object.freeze({name:"FORM GROUP",hubCommon:true,keywords:"그룹 폼그룹 폼 그룹 친구 그룹 플레이 멀티플레이 방 코드 group formgroup",icon:"👥",className:"blue",category:"tool",mode:"multi",connection:"online",difficulty:"쉬움",description:"숫자 4자리 그룹 코드로 친구와 연결하고 9개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.",url:"https://semicolonxss.github.io/Formwheel/group.html",recent:false})
+  Object.freeze({name:"FORM GROUP",hubCommon:true,keywords:"그룹 폼그룹 폼 그룹 친구 그룹 플레이 멀티플레이 방 코드 group formgroup",icon:"👥",className:"blue",category:"tool",mode:"multi",connection:"online",difficulty:"쉬움",description:"숫자 4자리 그룹 코드로 친구와 연결하고 15개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.",url:"https://semicolonxss.github.io/Formwheel/group.html",recent:false})
 ]);
 const hubDisplayProjects = [...projects,...hubCommonCards];
 window.FormwheelHubProjects = projects;

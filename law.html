@@ -47,7 +47,12 @@
 <section class="intro panel"><h2>세상을 움직이는 단어</h2><p>법칙은 주어와 서술어로 완성됩니다. 매 턴 주어진 단어를 재배열하여 물리 현상을 바꾸세요. 켤 수 있는 법칙의 수는 정해져 있으므로 모든 현상을 동시에 활성화할 수 없습니다. 배치가 유효할 때 법칙 적용을 누른 뒤 한 칸씩 이동하세요.</p><p><a href="./catalogue.html">다른 Formwheel 무료 게임 살펴보기</a></p></section>
 </main>
 <footer>FORM LAW · Formwheel <span>LOCAL PROGRESS / NO TIMER</span></footer>
-<script type="module" src="./assets/law-ui.mjs?v=20261230-wordblocks"></script>
+<script type="module" src="./assets/law-ui.mjs?v=20261230-puzzle-race"></script>
 
+<script type="module">
+if(new URLSearchParams(location.search).get('fwGroupAuto')==='1'){
+ import('./shared/puzzle-race-group.mjs?v=20261230-puzzle-race').then(()=>import('./shared/group-beta.js?v=20261230-puzzle-race')).catch(()=>{ const link=document.createElement('a');link.href='./group.html';link.textContent='그룹 연결 실패 · 그룹으로 돌아가기';document.body.prepend(link); });
+}
+</script>
 <script type="module" src="./shared/form-rank-tracker.mjs?v=20261230-law"></script>
 </body></html>

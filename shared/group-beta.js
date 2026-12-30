@@ -4,7 +4,9 @@ import{getDatabase,ref,get,set,update,remove,onValue,serverTimestamp}from"https:
 const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
 const app=getApps().find(a=>a.name==="[DEFAULT]")||initializeApp(config),auth=getAuth(app),db=getDatabase(app);
 const base="formwheelV2/groupBeta",codeBase="formwheelV2/groupCodeBeta",social="formwheelV2/socialFree";
-const games={Board:"/Formwheel/board/",Piano:"/Formwheel_Piano/",GCrown:"/Formwheel_GCrown/",Balance:"/Formwheel_Balance/",Territory:"/Formwheel_Territory/",Spy:"/Formwheel_Spy/",SYNC:"/Formwheel_Sync/privacy-v2.html",Bomb:"/Formwheel_Bomb/",Party:"/Formwheel/party.html"};
+const games={Board:"/Formwheel/board/",Piano:"/Formwheel_Piano/",GCrown:"/Formwheel_GCrown/",Balance:"/Formwheel_Balance/",Territory:"/Formwheel_Territory/",Spy:"/Formwheel_Spy/",SYNC:"/Formwheel_Sync/privacy-v2.html",Bomb:"/Formwheel_Bomb/",Party:"/Formwheel/party.html",Parking:"/Formwheel/parking-multiplayer.html",Grid:"/Formwheel/grid.html",Maze:"/Formwheel_Maze/",OpticalChaos:"/Formwheel/optical-chaos.html",ECHO:"/Formwheel/echo.html",LAW:"/Formwheel/law.html"};
+const puzzleRaces=new Set(["Grid","Maze","OpticalChaos","ECHO","LAW"]),nativeGames=new Set(["Spy","SYNC","Bomb","Party","Parking",...puzzleRaces]);
+const gameNames={Parking:"FORM PARKING",OpticalChaos:"Optical Chaos",ECHO:"FORM ECHO",LAW:"FORM LAW"};
 const $=id=>document.getElementById(id),r=p=>ref(db,p),read=async p=>(await get(r(p))).val();
 const keyOk=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 const pair=(guest,host)=>r(base+"/"+guest+"/"+host);
@@ -43,16 +45,17 @@ function followRecord(key,record,url){
  if(seen[key]===stamp)return false;
  writeSession(followKey,{...seen,[key]:stamp});location.href=url;return true;
 }
+async function cleanupRace(record){if(puzzleRaces.has(record?.game)&&/^[A-HJ-NP-Z2-9]{6}$/.test(record.room||""))try{await remove(r("formwheelV2/puzzleRaceRoomsV1/"+record.room));}catch{}}
 function markFollowed(key,record){
  if(!record)return;const seen=readSession(followKey,{});writeSession(followKey,{...seen,[key]:record.game+"|"+record.room+"|"+record.updatedAt});
 }
 function gamePicker(key,initial,onMove,say){
  const wrapper=elem("div",""),select=elem("select",""),sub=elem("select",""),go=btn("게임으로 이동",()=>{if(select.value==="Board"&&!sub.value)throw Error("Board 종목 목록을 다시 불러와 주세요.");onMove(select.value,select.value==="Board"?sub.value:"")},say);
  select.setAttribute("aria-label","그룹 게임 선택");sub.setAttribute("aria-label","Board 종목 선택");
- for(const [label,entries] of [["보드·턴 전략",["Board","Piano","GCrown","Balance","Territory"]],["친구·파티",["Spy","SYNC","Bomb","Party"]]]){const group=elem("optgroup","");group.label=label;for(const game of entries){const o=elem("option",game);o.value=game;group.append(o);}select.append(group);}
+ for(const [label,entries] of [["보드·턴 전략",["Board","Piano","GCrown","Balance","Territory"]],["친구·파티",["Spy","SYNC","Bomb","Party"]],["공간·경로 퍼즐",["Parking","Grid","Maze","OpticalChaos","ECHO","LAW"]]]){const group=elem("optgroup","");group.label=label;for(const game of entries){const o=elem("option",gameNames[game]||game);o.value=game;group.append(o);}select.append(group);}
 const playerHint=elem("small","");playerHint.className="muted";
  const choice=gameChoices.get(key)||{game:Object.hasOwn(games,initial)?initial:"Board",mode:"chess"};select.value=choice.game;
- const fill=async()=>{playerHint.textContent=select.value==="Spy"?"Spy는 원래 최소 3명입니다. 그룹 2명 참가 후 게임방 코드로 한 명 이상 더 참가해야 시작할 수 있어요.":select.value==="Party"?"기존 온라인 파티 방을 열어 함께 플레이 순서를 정합니다.":"";sub.hidden=select.value!=="Board";go.disabled=false;if(sub.hidden)return;
+ const fill=async()=>{playerHint.textContent=select.value==="Spy"?"Spy는 원래 최소 3명입니다. 그룹 2명 참가 후 게임방 코드로 한 명 이상 더 참가해야 시작할 수 있어요.":select.value==="Party"?"기존 온라인 파티 방을 열어 함께 플레이 순서를 정합니다.":select.value==="Parking"?"기존 온라인 주차 대결을 함께 엽니다.":puzzleRaces.has(select.value)?"같은 원본 스테이지를 각자 풀면서 첫 클리어를 겨룹니다.":"";sub.hidden=select.value!=="Board";go.disabled=false;if(sub.hidden)return;
   go.disabled=true;sub.replaceChildren(elem("option","종목 불러오는 중…"));sub.options[0].value="";
   const modes=await loadBoardModes();if(!wrapper.isConnected||select.value!=="Board")return;
   sub.replaceChildren();if(!modes){const o=elem("option","목록 다시 불러오기 필요");o.value="";sub.append(o);go.disabled=false;return;}
@@ -81,7 +84,7 @@ function codeLobby(){
    else if(Object.hasOwn(games,record.game)&&record.room!=="-"){box.append(btn(record.game+" 참가",()=>{markFollowed("code:"+code,record);location.href=codeGameUrl(record.game,code,"guest","",record.room)},show));followRecord("code:"+code,record,codeGameUrl(record.game,code,"guest","",record.room));}
    else box.append(elem("p","방장이 게임을 열고 방을 공유할 때까지 기다려 주세요."));
   }
-  box.append(btn("그룹 나가기",async()=>{await remove(codeRef(code));remember(user.uid,"");watch("");show("그룹을 종료했어요.")},show));
+  box.append(btn("그룹 나가기",async()=>{await cleanupRace(record);await remove(codeRef(code));remember(user.uid,"");watch("");show("그룹을 종료했어요.")},show));
  }
  function watch(code){const ticket=++generation;off?.();off=null;active=code;record=null;render();if(!code||!user)return;
   off=onValue(codeRef(code),snap=>{if(ticket!==generation)return;record=snap.val();if(!record||(record.hostUid!==user.uid&&record.guestUid!==user.uid)){remember(user.uid,"");watch("");show("그룹이 종료됐어요.");return}show("코드 그룹에 연결됐어요.");render()},e=>{if(ticket===generation){remember(user.uid,"");watch("");show("그룹을 열 수 없어요: "+(e.code||e.message));}});
@@ -122,7 +125,7 @@ function groupPage(){
      }
     }
    }
-   box.append(btn(record.status==="pending"?"초대 취소/거절":"그룹 나가기",()=>remove(pair(guest,host)),say));$("groups").append(box);
+   box.append(btn(record.status==="pending"?"초대 취소/거절":"그룹 나가기",async()=>{await cleanupRace(record);await remove(pair(guest,host));},say));$("groups").append(box);
   }
  }
  async function connect(u){
@@ -153,12 +156,14 @@ const enabled=id=>!!$(id)&&!$(id).disabled;
 const nick=id=>{const n=$(id);if(n&&!n.value){n.value="그룹 플레이어";n.dispatchEvent(new Event("input",{bubbles:true}));}};
 const waitFor=async(fn,limit=20000)=>{const until=Date.now()+limit;while(Date.now()<until){const value=fn();if(value)return value;await new Promise(r=>setTimeout(r,150));}throw Error("게임방 연결 시간이 초과됐어요.");};
 const boardApi=()=>window.FormwheelBoardOnline;
-const groupNative=(api)=>({pattern:/^[A-HJ-NP-Z2-9]{6}$/,code:()=>api()?.activeCode?.()||api()?.getRoomCode?.(),activeCode:()=>api()?.activeCode?.()||api()?.getRoomCode?.(),ready:()=>!!(api()?.isReady?.()||api()?.ready?.()),create:()=>api().createRoom(),autoJoin:room=>api().joinRoom(room),leave:()=>api().leaveRoom()});
+const groupNative=(api,pattern=/^[A-HJ-NP-Z2-9]{6}$/)=>({pattern,code:()=>api()?.activeCode?.()||api()?.getRoomCode?.(),activeCode:()=>api()?.activeCode?.()||api()?.getRoomCode?.(),ready:()=>!!(api()?.isReady?.()||api()?.ready?.()),create:()=>api().createRoom(),autoJoin:room=>api().joinRoom(room),leave:()=>api().leaveRoom()});
 const adapters={
  Spy:groupNative(()=>window.FormwheelSpyGroup),
  SYNC:groupNative(()=>window.FormwheelSyncGroup),
  Bomb:groupNative(()=>window.FormwheelBombGroup),
  Party:groupNative(()=>window.FormwheelPartyGroup),
+ Parking:groupNative(()=>window.FormwheelParkingGroup,/^[A-HJ-NP-Z2-9]{12}$/),
+ ...Object.fromEntries([...puzzleRaces].map(game=>[game,groupNative(()=>window.FormwheelPuzzleRaceGroup)])),
  Board:{code:()=>boardApi()?.getShareRoom?.()?.code||($("online-room")?.textContent||"").match(/[A-HJ-NP-Z2-9]{8}/)?.[0],input:"online-code",join:"online-join",pattern:/^[A-HJ-NP-Z2-9]{8}$/,
   activeCode:()=>boardApi()?.getRoomInfo?.()?.code,ready:()=>!!boardApi()?.createRoom,create:()=>boardApi().createRoom(),autoJoin:code=>boardApi().joinRoom(code)},
  Piano:{code:()=> $("lobbyCode")?.textContent.trim(),input:"joinCode",join:"joinBtn",pattern:/^\d{4}$/,activeCode:()=>visible("lobby")?$("lobbyCode")?.textContent.trim():null,
@@ -200,7 +205,7 @@ function widget(){
  const label=elem("p","그룹 연결 확인 중…"),actions=elem("div","");const say=t=>label.textContent=t;box.append(elem("strong","FORM GROUP · "+game),label,actions,link("그룹으로 돌아가기","/Formwheel/group.html"));document.body.prepend(box);
  let off=null,record=null,user=null,attempt="",busy=false,generation=0;
  const valid=()=>user&&record&&(isCode?record.guestUid&&user.uid===(side==="host"?record.hostUid:record.guestUid):record.status==="accepted"&&user.uid===(side==="host"?host:guest));
- const publish=async room=>{if(!valid()||side!=="host"||!a.pattern.test(room))throw Error("그룹 또는 방이 변경되었습니다.");await update(target,{game,room,updatedAt:serverTimestamp()});};
+ const publish=async room=>{if(!valid()||side!=="host"||!a.pattern.test(room))throw Error("그룹 또는 방이 변경되었습니다.");const previous=record;await update(target,{game,room,updatedAt:serverTimestamp()});if(previous?.game!==game||previous?.room!==room)await cleanupRace(previous);};
  const redirect=next=>{markFollowed(groupKey,next);location.href=isCode?codeGameUrl(next.game,groupCode,"guest","",next.room):gameUrl(next.game,guest,host,"guest","",next.room);};
  async function hostAuto(){
   if(busy||!valid())return;busy=true;const gen=generation,start=p.get("fwGroupStart")||"";
@@ -208,7 +213,7 @@ function widget(){
    const prior=readSession(hostAttemptKey);
    if(prior?.start===start&&prior.key===groupKey&&prior.game===game&&record.game===game&&record.room===prior.room){
     say("이미 그룹에 공유한 방입니다. 같은 방을 사용합니다.");
-    if((game==="Board"||["Spy","SYNC","Bomb","Party"].includes(game))&&a.activeCode?.()!==prior.room){await autoJoin(a,prior.room,groupKey,game);say("공유한 방에 다시 연결됐어요.");}
+    if((game==="Board"||nativeGames.has(game))&&a.activeCode?.()!==prior.room){await autoJoin(a,prior.room,groupKey,game);say("공유한 방에 다시 연결됐어요.");}
     return;
    }
    say("온라인 방을 자동으로 만들고 있어요…");
@@ -243,7 +248,7 @@ function widget(){
      if(attempt!==key){attempt=key;void guestAuto(record.room);}
     }else{
      say("친구의 방이 준비됐어요. 참가 버튼을 눌러 주세요.");
-     actions.append(btn("친구 방 참가",async()=>{if(!valid()||record?.game!==game)throw Error("그룹이 변경됐습니다.");if(a.autoJoin&&["Spy","SYNC","Bomb","Party"].includes(game)){await autoJoin(a,record.room,groupKey,game);say("친구와 같은 방에 연결됐어요.");return;}a.prep?.();a.joinPrep?.();const field=$(a.input);if(!field)throw Error("게임 참가 화면을 준비해 주세요.");field.value=record.room;if(a.go)a.go();else if($(a.join))$(a.join).click();else throw Error("게임 참가 버튼을 찾지 못했습니다.");say("참가를 요청했어요. 게임 대기실에서 실제 참가 여부를 확인해 주세요.")},say));
+     actions.append(btn("친구 방 참가",async()=>{if(!valid()||record?.game!==game)throw Error("그룹이 변경됐습니다.");if(a.autoJoin&&nativeGames.has(game)){await autoJoin(a,record.room,groupKey,game);say("친구와 같은 방에 연결됐어요.");return;}a.prep?.();a.joinPrep?.();const field=$(a.input);if(!field)throw Error("게임 참가 화면을 준비해 주세요.");field.value=record.room;if(a.go)a.go();else if($(a.join))$(a.join).click();else throw Error("게임 참가 버튼을 찾지 못했습니다.");say("참가를 요청했어요. 게임 대기실에서 실제 참가 여부를 확인해 주세요.")},say));
     }
    }
   },e=>say("그룹 연결 실패: "+e.code));

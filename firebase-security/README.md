@@ -39,3 +39,9 @@ npm run test:rules
 - https://firebase.google.com/docs/database/security/rules-conditions
 - https://firebase.google.com/docs/rules/unit-tests
 - https://firebase.google.com/docs/functions/local-emulator
+
+### Group 05 spatial puzzle races (2026-12-30)
+
+The existing Group lobby now supports the original Parking online duel and five casual same-stage races (Grid, Maze, Optical Chaos, FORM ECHO, FORM LAW). The puzzle race room stores only its immutable group membership, one bounded current round and at most two bounded progress records. A host can start after both participant records acknowledge the same round; Rules reject playing progress until the server-recorded start is at least three seconds old and reject changes to a player's finished result until the next round. The opponent cannot write another player's record. Room reads and writes expire after two hours, and the Group UI removes the prior room when switching games or explicitly leaving a group; abandoned rooms are not automatically deleted by a paid job. Progress and wins are client-reported **casual** results, never FormRank, PREDICT or official game achievements.
+
+Relevant source: `puzzle-race-group.rules-fragment.json`, updated `group-beta.rules-fragment.json` and `group-code-beta.rules-fragment.json`. Parking's original native room rules remain unchanged. Tests: `tests/puzzle-race-group.test.mjs`, `tests/group-parking.test.mjs`, existing group code and friend regression suites.
