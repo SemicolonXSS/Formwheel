@@ -100,6 +100,7 @@ jobs:
           node tests/board-openings.browser.cjs
           node tests/group-code-lobby.browser.cjs
           node tests/group-auto.browser.cjs
+          node tests/group-party-native.browser.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: |
           node tests/parking.browser.cjs

@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const root=__dirname+'/..',code='0042',base='https://semicolonxss.github.io',now=Date.now();
-const games={Board:'/Formwheel/board/',Piano:'/Formwheel_Piano/',GCrown:'/Formwheel_GCrown/',Balance:'/Formwheel_Balance/',Territory:'/Formwheel_Territory/'};
-const rooms={Board:'ABCDEFGH',Piano:'1234',GCrown:'2345',Balance:'3456',Territory:'ABCDEF'};
+const games={Board:'/Formwheel/board/',Piano:'/Formwheel_Piano/',GCrown:'/Formwheel_GCrown/',Balance:'/Formwheel_Balance/',Territory:'/Formwheel_Territory/',Spy:'/Formwheel_Spy/',SYNC:'/Formwheel_Sync/privacy-v2.html',Bomb:'/Formwheel_Bomb/',Party:'/Formwheel/party.html'};
+const rooms={Board:'ABCDEFGH',Piano:'1234',GCrown:'2345',Balance:'3456',Territory:'ABCDEF',Spy:'GHJKLM',SYNC:'NPQRST',Bomb:'UVWXYZ',Party:'234567'};
 function fixture(game){
  const c=rooms[game],head='<html><head><meta charset="utf-8"></head><body>';
  let body='',boot='';
@@ -17,6 +17,10 @@ function fixture(game){
  }else if(game==='Balance'){
   body='<input id="nickname"><button id="createBtn">create</button><button id="joinBtn">join</button><div id="joinArea" style="display:none"><input id="roomInput"><button id="joinConfirm">join</button></div><div id="roomInfo" hidden><span id="roomCode">----</span></div>';
   boot=`const show=code=>{document.querySelector('#roomInfo').hidden=false;document.querySelector('#roomCode').textContent=code};document.querySelector('#createBtn').onclick=()=>{window.__creates++;show('${c}')};document.querySelector('#joinBtn').onclick=()=>document.querySelector('#joinArea').style.display='block';document.querySelector('#joinConfirm').onclick=()=>{window.__joins++;show(document.querySelector('#roomInput').value)};`;
+ }else if(['Spy','SYNC','Bomb','Party'].includes(game)){
+  body='<div>native bridge</div>';
+  const nativeName={Spy:'FormwheelSpyGroup',SYNC:'FormwheelSyncGroup',Bomb:'FormwheelBombGroup',Party:'FormwheelPartyGroup'}[game];
+  boot=`let code=null;window.${nativeName}={ready:()=>true,isReady:()=>true,activeCode:()=>code,getRoomCode:()=>code,createRoom:async()=>{window.__creates++;code='${c}'},joinRoom:async room=>{window.__joins++;code=room},leaveRoom:async()=>{code=null}};`;
  }else{
   body='<button data-mode="online2">online</button><button id="createRoom">create</button><input id="roomCode"><button id="joinRoom">join</button><p id="roomDetail"></p>';
   boot=`const show=code=>{document.querySelector('#roomDetail').textContent='방 코드: '+code+' / 대기 중';location.hash='room='+code};document.querySelector('#createRoom').onclick=()=>{window.__creates++;show('${c}')};document.querySelector('#joinRoom').onclick=()=>{window.__joins++;show(document.querySelector('#roomCode').value)};`;
@@ -58,5 +62,5 @@ try{
   if(game==='Piano'){await g.page.getByRole('link',{name:'그룹으로 돌아가기'}).click();await g.page.waitForURL('**/group.html');await g.page.getByRole('button',{name:'Piano 참가'}).waitFor();assert.equal(new URL(g.page.url()).pathname,'/Formwheel/group.html');}
   console.log('PASS group auto room',game);
  }
- assert.equal(updates,5);await Promise.all([h.context.close(),g.context.close()]);
+ assert.equal(updates,9);await Promise.all([h.context.close(),g.context.close()]);
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -70,3 +70,25 @@ test("expired unclaimed 4-digit code cannot join and can be recycled; paired gro
  await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),path),{...old,guestUid:"b"}));
  await assertFails(set(r("c",path),{...room(),hostUid:"c"}));assert.equal((await get(r("b",path))).val().hostUid,"a");
 });
+
+// Group 07 binds native host to the authenticated group host; never exposes private game data.
+test("party bundle: only real native host and joinable room may be shared",async()=>{
+ await setup();
+ const fixtures=[
+ ["Spy","spyCasualV3/ABCDEF",{owner:"a",expiresAt:Date.now()+600000,state:{hostId:"a",phase:"lobby"}},{owner:"c",expiresAt:Date.now()+600000,state:{hostId:"c",phase:"lobby"}},{owner:"a",expiresAt:Date.now()+600000,state:{hostId:"a",phase:"question"}}],
+ ["SYNC","syncRoomsV2/ABCDEF",{public:{hostUid:"a",state:{phase:"lobby"}}},{public:{hostUid:"c",state:{phase:"lobby"}}},{public:{hostUid:"a",state:{phase:"answer"}}}],
+ ["Bomb","bombRooms/v2/ABCDEF",{hostId:"a",status:"waiting"},{hostId:"c",status:"waiting"},{hostId:"a",status:"playing"}],
+ ["Party","formwheelParty/v1/rooms/ABCDEF",{host:"a",members:{a:{uid:"a"}}},{host:"c",members:{c:{uid:"c"}}},{host:"a",members:{b:{uid:"b"}}}]
+ ];
+ for(const [game,path,good,wrong,unjoinable] of fixtures){
+  const change={game,room:"ABCDEF",updatedAt:serverTimestamp()};
+  const seed=value=>env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),path),value));
+  await assertFails(update(r("a"),change));
+  await seed(wrong);await assertFails(update(r("a"),change));
+  await seed(unjoinable);await assertFails(update(r("a"),change));
+  await seed(good);await assertFails(update(r("b"),change));await assertFails(update(r("c"),change));
+  await assertFails(update(r("a"),{...change,room:"1234"}));
+  await assertSucceeds(update(r("a"),change));assert.equal((await get(r("b"))).val().game,game);
+  await env.withSecurityRulesDisabled(async ctx=>assert.deepEqual((await get(ref(ctx.database(),path))).val(),good));
+ }
+});
