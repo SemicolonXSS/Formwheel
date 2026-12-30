@@ -180,7 +180,7 @@ Object.assign(lex,{
 Object.assign(lex,{"Optical Chaos와 Polyrhythm부터 GRID·DUAL ORBIT·FORM PARKING까지 2~5게임 연계 도전. 이전 게임 성과로 다음 코스 난이도를 낮춥니다.":"Chain 2–5 games, from Optical Chaos and Polyrhythm to GRID, DUAL ORBIT, and FORM PARKING. Better performance makes the next course easier."});
 // Current catalog descriptions: exact Korean-to-English text pairs.
 Object.assign(lex, {
-  "매 턴 주어·서술어 단어 블록을 재배열해 차단벽·물길·추진판·전이구의 법칙을 바꾸는 10단계 퍼즐입니다.": "Rearrange subject and predicate word blocks each turn to rewrite the laws of gates, water, thrust pads and portals in ten puzzles.",
+  "단어 블록으로 법칙을 조립하는 기본 10단계·만일 조건부 6단계 퍼즐입니다. 개정 횟수 안에서 위험한 법칙을 피해 보세요.": "Build laws with word blocks in ten basic and six conditional puzzles. Avoid harmful rules within a limited number of revisions.",
   "8초를 되감아 과거의 나와 협력하는 12단계 퍼즐. 메아리로 스위치를 누르고 문을 열어 탈출하세요.": "Rewind eight seconds and cooperate with your past selves in 12 puzzles. Use echoes to press switches and open the exit.",
   "실제 FormRank 순위를 이용해 가상 칩으로 모의 투자하세요. 보유 종목·대출·일일 보너스와 계정 연동을 지원하며 실제 돈은 사용하지 않습니다.": "Simulate investing virtual chips using actual FormRank rankings. Track holdings, loans and daily bonuses with account sync; no real money.",
   "2~5개 게임을 연속으로 도전하세요. 앞 게임의 성과로 다음 게임의 목숨이나 난이도가 달라지는 연계 도전입니다.": "Link two to five games in a challenge where performance changes the lives or difficulty of the next game.",

@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript'};
 const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));});
-(async()=>{const {LEVELS,solveBlocks}=await import('../assets/law-core.mjs');await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/law.html';
+(async()=>{const {BLOCK_LEVELS:LEVELS,solveBlocks}=await import('../assets/law-core.mjs');await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/law.html';
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM}:{}),args:['--no-sandbox']});
  try{for(const width of [320,390,1280]){
  const mobile=width<700,context=await browser.newContext({viewport:{width,height:850},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForFunction(()=>document.querySelector('#stage-name').textContent==='첫 번째 문장');
@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
  // Desktop HTML5 drag and touch tap both move real native predicate blocks.
  if(!mobile){await page.locator(tile('p0a')).dragTo(page.locator(tile('p0z')));}
  else{await click(tile('p0a'));await click(tile('p0z'));}
- assert.equal(await page.locator('#law-apply').isDisabled(),true);assert.equal(await page.locator('[data-dir="right"]').isDisabled(),true);
+ assert.equal(await page.locator('#law-apply').isDisabled(),false);assert.equal(await page.locator('[data-dir="right"]').isDisabled(),true);
  assert.equal(await page.locator('.tile.gate.on').count(),0);
  await click(tile('p1z'));await click(tile('p1a'));
  assert.equal(await page.locator('#law-apply').isDisabled(),false);
