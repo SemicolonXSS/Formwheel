@@ -11,8 +11,8 @@ async function req(path,method,token,value){
  return {status:r.status,data:await r.json()};
 }
 test('existing and expanded exact activity allowlist with unchanged ownership, cooldown, schema and privacy rules',async()=>{
- const ids=['reflex',...new Set(Object.values(ROUTES).filter(x=>x.startsWith('auto-')))];
- assert.equal(ids.length,16);
+ const ids=['reflex','law',...new Set(Object.values(ROUTES).filter(x=>x.startsWith('auto-')))];
+ assert.equal(ids.length,17);
  for(const id of ids){
   // Bind the entire record lifecycle to its initial timestamp's KST day.
   // A run crossing midnight checks each ID independently, never reuses a stale day.
