@@ -51,3 +51,22 @@ test("expired unclaimed codes and banned accounts cannot claim; host can close",
  await assertSucceeds(set(r("a"),room()));await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),"formwheelV2/bans/b"),true));
  await assertFails(claim("b"));await assertSucceeds(remove(r("a")));
 });
+test("four-digit group: leading zero, member-only read, one seat, no overwrite",async()=>{
+ const path="formwheelV2/groupCodeBeta/0042";
+ await assertSucceeds(set(r("a",path),room()));
+ await assertFails(get(r("b",path)));await assertFails(set(r("c",path),{...room(),hostUid:"c"}));
+ const result=await Promise.allSettled(["b","c"].map(uid=>set(r(uid,path+"/guestUid"),uid)));
+ assert.equal(result.filter(x=>x.status==="fulfilled").length,1);
+ const v=(await get(r("a",path))).val();assert.ok(["b","c"].includes(v.guestUid));
+ await assertFails(set(r("d",path),{...room(),hostUid:"d"}));
+ await assertSucceeds(remove(r(v.guestUid,path)));
+ await assertSucceeds(set(r("d",path),{...room(),hostUid:"d"}));
+});
+test("expired unclaimed 4-digit code cannot join and can be recycled; paired group remains",async()=>{
+ const path="formwheelV2/groupCodeBeta/0010",old={hostUid:"a",createdAt:Date.now()-360000,updatedAt:Date.now()-360000,game:"none",room:"-"};
+ await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),path),old));
+ await assertFails(set(r("b",path+"/guestUid"),"b"));
+ await assertSucceeds(set(r("c",path),{...room(),hostUid:"c"}));await assertFails(get(r("a",path)));
+ await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),path),{...old,guestUid:"b"}));
+ await assertFails(set(r("c",path),{...room(),hostUid:"c"}));assert.equal((await get(r("b",path))).val().hostUid,"a");
+});

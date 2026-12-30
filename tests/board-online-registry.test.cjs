@@ -54,3 +54,4 @@ test('group hooks create a named mode and join explicit room via confirmed serve
 });
 
 test('ultra bounds and mode isolation',()=>{assert.equal(onlineSize('ultra',27),true);assert.equal(onlineSize('ultra',9),false);for(const i of [-1,729,4.5])assert.equal(validOnlineShape('ultra',27,{kind:'ultra',index:i}),false);assert.equal(validOnlineShape('ttt',3,{kind:'ultra',index:0}),false);assert.equal(validOnlineShape('ultra',27,{kind:'ttt',index:0}),false)});
+test('free mode uses its own room identity, bounds and kind',()=>{assert.equal(onlineSize('ultra-free',27),true);assert.equal(onlineSize('ultra-free',9),false);assert.equal(validOnlineShape('ultra-free',27,{kind:'ultra-free',index:728}),true);for(const i of [-1,729,4.5])assert.equal(validOnlineShape('ultra-free',27,{kind:'ultra-free',index:i}),false);assert.equal(validOnlineShape('ultra-free',27,{kind:'ultra',index:0}),false);assert.equal(validOnlineShape('ultra',27,{kind:'ultra-free',index:0}),false)});

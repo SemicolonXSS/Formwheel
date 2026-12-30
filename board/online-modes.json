@@ -35,6 +35,11 @@
     "defaultSize": 27
   },
   {
+    "id": "ultra-free",
+    "label": "울트라 틱택토 · 자유 배치",
+    "defaultSize": 27
+  },
+  {
     "id": "connect4",
     "label": "커넥트 포",
     "defaultSize": 7

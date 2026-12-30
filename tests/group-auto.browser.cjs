@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
-const root=__dirname+'/..',code='ABCDEFGH23456789',base='https://semicolonxss.github.io',now=Date.now();
+const root=__dirname+'/..',code='0042',base='https://semicolonxss.github.io',now=Date.now();
 const games={Board:'/Formwheel/board/',Piano:'/Formwheel_Piano/',GCrown:'/Formwheel_GCrown/',Balance:'/Formwheel_Balance/',Territory:'/Formwheel_Territory/'};
 const rooms={Board:'ABCDEFGH',Piano:'1234',GCrown:'2345',Balance:'3456',Territory:'ABCDEF'};
 function fixture(game){
@@ -47,14 +47,14 @@ try{
  for(const game of Object.keys(games)){
   if(game!=='Board')await h.page.goto(base+'/Formwheel/group.html');
   await h.page.getByLabel('그룹 게임 선택',{exact:true}).selectOption(game);
-  if(game==='Board')await h.page.getByLabel('Board 종목 선택').selectOption('ultra');
+  if(game==='Board')await h.page.getByLabel('Board 종목 선택').selectOption('ultra-free');
   await h.page.getByRole('button',{name:'게임으로 이동',exact:true}).click();
   try{await Promise.all([h.page,g.page].map(p=>p.waitForURL(url=>url.pathname===games[game],{timeout:30000})));}catch(e){console.log("DEBUG",game,record,"host",h.page.url(),await h.page.locator("body").innerText(),"guest",g.page.url(),await g.page.locator("body").innerText());throw e;}
   await h.page.getByText('방을 공유했어요. 조원이 자동으로 참가합니다.').waitFor();
   await g.page.getByText('친구와 같은 방에 연결됐어요.').waitFor();
   assert.equal(await h.page.evaluate(()=>window.__creates),1);assert.equal(await g.page.evaluate(()=>window.__joins),1);
   assert.equal(new URL(g.page.url()).searchParams.get('fwGroupRoom'),rooms[game]);assert.equal(record.game,game);
-  if(game==='Board')assert.equal(new URL(h.page.url()).searchParams.get('fwBoardMode'),'ultra');
+  if(game==='Board')assert.equal(new URL(h.page.url()).searchParams.get('fwBoardMode'),'ultra-free');
   if(game==='Piano'){await g.page.getByRole('link',{name:'그룹으로 돌아가기'}).click();await g.page.waitForURL('**/group.html');await g.page.getByRole('button',{name:'Piano 참가'}).waitFor();assert.equal(new URL(g.page.url()).pathname,'/Formwheel/group.html');}
   console.log('PASS group auto room',game);
  }

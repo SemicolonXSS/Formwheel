@@ -9,10 +9,11 @@ const $=id=>document.getElementById(id),r=p=>ref(db,p),read=async p=>(await get(
 const keyOk=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 const pair=(guest,host)=>r(base+"/"+guest+"/"+host);
 const p=new URLSearchParams(location.search);
-const codePattern=/^[A-HJ-NP-Z2-9]{16}$/;
+const codePattern=/^(?:[0-9]{4}|[A-HJ-NP-Z2-9]{16})$/;
+const shortCodePattern=/^[0-9]{4}$/;
 const cleanCode=value=>String(value||"").toUpperCase().replace(/[\s-]/g,"");
 const codeRef=code=>r(codeBase+"/"+code);
-function generateCode(){const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>alphabet[n&31]).join("");}
+function generateCode(){const value=new Uint32Array(1);do{crypto.getRandomValues(value)}while(value[0]>=4294960000);return String(value[0]%10000).padStart(4,"0");}
 const displayCode=code=>code.match(/.{1,4}/g).join("-");
 const launchKey="fw:group-code-launch:v1",followKey="fw:group-auto-follow:v1",friendActiveKey="fw:group-auto-friend:v1",hostAttemptKey="fw:group-auto-host:v1",currentRoomKey="fw:group-auto-current:v1";
 const readSession=(key,fallback=null)=>{try{return JSON.parse(sessionStorage.getItem(key)||"null")??fallback}catch{return fallback}};
@@ -22,7 +23,7 @@ const gameChoices=new Map();
 let boardModes=null,boardModesPromise=null;
 function loadBoardModes(){
  if(boardModes)return Promise.resolve(boardModes);
- if(!boardModesPromise)boardModesPromise=fetch("/Formwheel/board/online-modes.json?v=20261230-ultra",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Board 목록 오류");return r.json()}).then(rows=>{
+ if(!boardModesPromise)boardModesPromise=fetch("/Formwheel/board/online-modes.json?v=20261230-group4",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Board 목록 오류");return r.json()}).then(rows=>{
   if(!Array.isArray(rows)||!rows.length||rows.some(r=>!r||!keyOk(r.id)||typeof r.label!=="string"))throw Error("Board 목록 오류");
   return boardModes=rows;
  }).catch(()=>null).finally(()=>boardModesPromise=null);
@@ -73,6 +74,7 @@ function codeLobby(){
   const code=active;box.append(elem("h3","그룹 코드 · "+displayCode(code)));
   box.append(btn("코드 복사",async()=>{await navigator.clipboard.writeText(displayCode(code));show("그룹 코드를 복사했어요.")},show));
   box.append(elem("p",record.guestUid?"2명 참가 · 그룹 유지 중":"1명 참가 · 친구가 코드로 들어오길 기다리고 있어요."));
+  if(shortCodePattern.test(code)&&!record.guestUid)box.append(elem("p","새 코드는 5분 동안 참가할 수 있어요. 시간이 지나면 그룹을 나가 새 코드를 만드세요."));
   if(record.guestUid){
    if(host){box.append(gamePicker("code:"+code,record.game,(game,mode)=>{location.href=codeGameUrl(game,code,"host",mode)},show));if(Object.hasOwn(games,record.game))box.append(elem("p","공유된 게임: "+record.game));}
    else if(Object.hasOwn(games,record.game)&&record.room!=="-"){box.append(btn(record.game+" 참가",()=>{markFollowed("code:"+code,record);location.href=codeGameUrl(record.game,code,"guest","",record.room)},show));followRecord("code:"+code,record,codeGameUrl(record.game,code,"guest","",record.room));}
@@ -81,12 +83,12 @@ function codeLobby(){
   box.append(btn("그룹 나가기",async()=>{await remove(codeRef(code));remember(user.uid,"");watch("");show("그룹을 종료했어요.")},show));
  }
  function watch(code){const ticket=++generation;off?.();off=null;active=code;record=null;render();if(!code||!user)return;
-  off=onValue(codeRef(code),snap=>{if(ticket!==generation)return;record=snap.val();if(!record){remember(user.uid,"");watch("");show("그룹이 종료됐어요.");return}show("코드 그룹에 연결됐어요.");render()},e=>{if(ticket===generation){remember(user.uid,"");watch("");show("그룹을 열 수 없어요: "+(e.code||e.message));}});
+  off=onValue(codeRef(code),snap=>{if(ticket!==generation)return;record=snap.val();if(!record||(record.hostUid!==user.uid&&record.guestUid!==user.uid)){remember(user.uid,"");watch("");show("그룹이 종료됐어요.");return}show("코드 그룹에 연결됐어요.");render()},e=>{if(ticket===generation){remember(user.uid,"");watch("");show("그룹을 열 수 없어요: "+(e.code||e.message));}});
  }
  async function identity(){await auth.authStateReady();if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser;}
  async function action(fn){if(busy)return;busy=true;$("code-create").disabled=$("code-join").disabled=true;try{const u=await identity();if(active&&record)throw Error("기존 그룹에서 나간 뒤 새 그룹을 이용해 주세요.");await fn(u);}catch(e){show("실패: "+(e.code||e.message)+" · 코드와 그룹 상태를 확인해 주세요.")}finally{busy=false;$("code-create").disabled=$("code-join").disabled=false}}
- $("code-create").onclick=()=>action(async u=>{let code;for(let i=0;i<3;i++){const c=generateCode();try{await set(codeRef(c),{hostUid:u.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),game:"none",room:"-"});code=c;break}catch(e){if(i===2)throw e}}remember(u.uid,code);user=u;watch(code);});
- $("code-join").onclick=()=>action(async u=>{const code=cleanCode($("code-input").value);if(!codePattern.test(code))throw Error("16자리 코드를 입력해 주세요.");try{const current=await read(codeBase+"/"+code);if(current?.hostUid===u.uid||current?.guestUid===u.uid){remember(u.uid,code);user=u;watch(code);return}}catch{}await set(r(codeBase+"/"+code+"/guestUid"),u.uid);remember(u.uid,code);user=u;watch(code);});
+ $("code-create").onclick=()=>action(async u=>{let code;for(let i=0;i<10;i++){const c=generateCode();try{await set(codeRef(c),{hostUid:u.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),game:"none",room:"-"});code=c;break}catch(e){if(i===9)throw e}}remember(u.uid,code);user=u;watch(code);});
+ $("code-join").onclick=()=>action(async u=>{const code=cleanCode($("code-input").value);if(!codePattern.test(code))throw Error("숫자 4자리 또는 기존 16자리 코드를 입력해 주세요.");try{const current=await read(codeBase+"/"+code);if(current?.hostUid===u.uid||current?.guestUid===u.uid){remember(u.uid,code);user=u;watch(code);return}}catch{}await set(r(codeBase+"/"+code+"/guestUid"),u.uid);remember(u.uid,code);user=u;watch(code);});
  onAuthStateChanged(auth,u=>{user=u;watch(u?restore(u.uid):"");if(!active)show(u?(u.isAnonymous?"게스트 준비 완료":"로그인 계정 준비 완료"):"로그인 없이 그룹을 만들거나 참가할 수 있어요.");});
 }
 
