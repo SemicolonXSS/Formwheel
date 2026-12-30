@@ -30,6 +30,11 @@
 <section class="panel"><p class="eyebrow">MISSION BRIEF</p><h2>작전 안내</h2><p id="hint"></p><ol><li>스위치 위에서 되감기 하면 과거 동선이 기록됩니다.</li><li>메아리는 기록을 재생하고 마지막 위치에 머뭅니다.</li><li>스위치를 동시에 눌러 문을 열어 출구로 이동하세요.</li></ol><p class="muted">방향키/WASD · 스페이스 대기 · R 되감기. 이동/대기 한 번 = 0.5초. 실제 시간이 아니라 박으로 진행되므로 생각할 시간은 충분합니다.</p></section>
 <section class="panel"><p class="eyebrow">EXPEDITION</p><h2>스테이지 <span id="progress"></span></h2><div id="levels" class="levels"></div></section></aside></div>
 <section class="panel" aria-label="FORM ECHO 게임 소개" style="margin:12px 0;padding:14px;border-radius:14px"><h2>FORM ECHO · 게임 소개</h2><p>8초의 시간을 되감아 과거의 자신과 협력하는 무료 시간 퍼즐.</p><p>8초의 기억을 되감아 과거의 자신과 협력하세요. 12개 스테이지의 문, 레이저, 발판을 해결하는 설치 없는 시간 퍼즐.</p><p><a href="./catalogue.html">다른 Formwheel 무료 게임 살펴보기</a></p></section></main><footer>FORM ECHO · Formwheel <span>LOCAL PROGRESS / OFFLINE PUZZLE</span></footer>
-<script type="module" src="./assets/echo-ui.mjs"></script>
+<script type="module" src="./assets/echo-ui.mjs?v=20261230-puzzle-race"></script>
+<script type="module">
+if(new URLSearchParams(location.search).get('fwGroupAuto')==='1'){
+ import('./shared/puzzle-race-group.mjs?v=20261230-puzzle-race').then(()=>import('./shared/group-beta.js?v=20261230-puzzle-race')).catch(()=>{ const link=document.createElement('a');link.href='./group.html';link.textContent='그룹 연결 실패 · 그룹으로 돌아가기';document.body.prepend(link); });
+}
+</script>
 <script type="module" src="./shared/form-rank-tracker.mjs?v=20261229-a21"></script>
 </body></html>
