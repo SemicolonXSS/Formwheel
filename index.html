@@ -79,7 +79,7 @@ window.addEventListener('error', function(event) {
 
 
 <link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
-<link rel="preload" href="./assets/app.js?v=20261229-catalog-copy" as="script">
+<link rel="preload" href="./assets/app.js?v=20261230-hub-search" as="script">
 <link rel="preload" href="./shared/settings-state.js?v=20261226-fixed-nav" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=rapid-queue-20261108-settings3"></script>
@@ -474,7 +474,9 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 #fw-first-trials,#fw-rediscover{box-sizing:border-box;width:100%;max-width:940px;margin:12px auto;padding:12px;border:1px solid currentColor;border-radius:14px;color:inherit;background:transparent}
 #fw-first-trials summary{cursor:pointer;font-weight:750;min-height:32px}
 #fw-first-trials p,#fw-rediscover .fw-discovery-heading span,#fw-empty-suggestions p{font-size:12px;margin:6px 0;line-height:1.5;color:inherit}
-#fw-rediscover[hidden],#fw-empty-suggestions[hidden]{display:none!important}
+#fw-rediscover[hidden],#fw-empty-suggestions[hidden],#fw-hub-common-search[hidden],#empty[hidden]{display:none!important}
+#fw-hub-common-search{margin:10px 0;padding:10px 12px;border:1px solid currentColor;border-radius:12px;color:inherit}
+#fw-hub-common-search a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700;overflow-wrap:anywhere}
 .fw-discovery-heading{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .fw-discovery-heading h2{font-size:15px;margin:0}
 .fw-discovery-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;text-align:left}
@@ -701,7 +703,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 
 <!-- CARDS -->
 
-<div id="fw43-load" role="status" aria-live="polite">프로젝트 목록을 불러오는 중…</div><div id="cards" class="cards" aria-busy="true"></div><noscript>전체 목록을 표시하려면 JavaScript가 필요합니다. 위 대표 프로젝트 링크는 계속 이용할 수 있습니다. <a href="./catalogue.html">기본 프로젝트 목록 열기</a></noscript>
+<div id="fw-hub-common-search" aria-label="공통 기능 바로가기" hidden></div><div id="fw43-load" role="status" aria-live="polite">프로젝트 목록을 불러오는 중…</div><div id="cards" class="cards" aria-busy="true"></div><noscript>전체 목록을 표시하려면 JavaScript가 필요합니다. 위 대표 프로젝트 링크는 계속 이용할 수 있습니다. <a href="./catalogue.html">기본 프로젝트 목록 열기</a></noscript>
 
 
 <div id="empty" class="empty">
@@ -906,7 +908,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
   });
 });
 </script>
-<script src="./assets/app.js?v=20261229-catalog-copy" id="fw43-app"></script>
+<script src="./assets/app.js?v=20261230-hub-search" id="fw43-app"></script>
 <script>
 /* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
 (()=>{

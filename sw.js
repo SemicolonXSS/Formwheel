@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v30-20261229-scroll-clearance";
+const CACHE = "formwheel-hub-v31-20261230-hub-search";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -11,6 +11,7 @@ const APP_SHELL = [
   "/Formwheel/manifest.json",
   "/Formwheel/assets/styles.css",
   "/Formwheel/assets/app.js",
+  "/Formwheel/assets/app.js?v=20261230-hub-search",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/home.css",
   "/Formwheel/assets/home.js",

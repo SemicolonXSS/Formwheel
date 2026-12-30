@@ -1334,6 +1334,28 @@ function hubNormalize(value){return String(value??"").normalize("NFKC").toLocale
 function hubTokens(query){return [...new Set(hubNormalize(query).split(/\s+/).filter(Boolean))].slice(0,20)}
 function hubSearchText(project){return hubNormalize([project.name,typeof window!=="undefined"?window.FormwheelI18n?.koreanName(project.name):"",project.description,project.keywords,categoryLabel[project.category],modeLabel[project.mode],connectionLabel[project.connection],project.difficulty,...(hubControlHints[project.name]||[])].filter(Boolean).join(" "))}
 function hubSearchMatches(project,tokens){const haystack=hubSearchText(project);return tokens.every(token=>haystack.includes(token))}
+// Exact shortcuts use the same normalization and bilingual names as search.
+function hubExactName(project,query){
+ const normalized=hubNormalize(query);
+ if(!normalized)return false;
+ const names=[project.name,typeof window!=="undefined"?window.FormwheelI18n?.koreanName(project.name):""];
+ return names.some(name=>name&&hubNormalize(name).replace(/\s+/g," ")===normalized.replace(/\s+/g," "));
+}
+const hubCommonSearchLinks=[
+ {name:"PLAY PASSPORT",aliases:["플레이 여권","플레이 패스포트","플레이패스포트"],label:"프로필에서 플레이 여권 열기",href:"./profile.html#play-passport"},
+ {name:"TIME CAPSULE",aliases:["타임캡슐","타임 캡슐"],label:"소개 화면에서 타임캡슐 열기",href:"./about.html#time-capsule"}
+];
+function renderCommonSearch(query){
+ const host=document.getElementById("fw-hub-common-search");if(!host)return false;
+ const normalized=hubNormalize(query).replace(/\s+/g," ");
+ const match=hubCommonSearchLinks.find(item=>[item.name,...item.aliases].some(name=>hubNormalize(name)===normalized));
+ host.replaceChildren();host.hidden=!match;
+ if(!match)return false;
+ const link=document.createElement("a");link.href=match.href;link.textContent=match.label;link.dataset.fwCommonShortcut=match.name;
+ host.append(link);
+ return true;
+}
+
 const durationFilter=document.createElement("select");
 durationFilter.id="durationFilter";durationFilter.setAttribute("aria-label","첫 체험 예상 시간");
 for(const [key,label] of Object.entries({all:"전체 예상 시간",...hubDurationLabels})){
@@ -1625,7 +1647,9 @@ function render(){
     "show",
     list.length === 0
   );
-  renderEmptySuggestions(searchTokens,list.length===0);
+  const commonMatch=renderCommonSearch(keyword);
+  emptyElement.hidden=commonMatch;
+  renderEmptySuggestions(searchTokens,list.length===0&&!commonMatch);
 
 
   /* HTML */
@@ -1642,7 +1666,10 @@ function render(){
     groupedList.map(project => {
       if(project.sectionCategory){
         const emoji = {game:'🎮',tool:'🛠️',create:'🎨'}[project.sectionCategory] || '📁';
-        return `<h3 class="fw-category-heading" style="grid-column:1/-1;margin:18px 0 0;padding:10px 12px;border-bottom:2px solid #dcdcf3;font-size:18px;color:inherit"><button type="button" class="fw-category-toggle" data-category="${project.sectionCategory}" aria-expanded="${keyword || !collapsedCategories[project.sectionCategory]}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:3px 0"><span>${emoji} ${escapeHTML(categoryLabel[project.sectionCategory]||project.sectionCategory)} <small style="font-size:13px;opacity:.7">(${project.sectionCount}개)</small></span><span>${keyword || !collapsedCategories[project.sectionCategory] ? "접기 ▲" : "펴기 ▼"}</span></button></h3>`;
+        const expanded=!collapsedCategories[project.sectionCategory];
+        const heading=`<span>${emoji} ${escapeHTML(categoryLabel[project.sectionCategory]||project.sectionCategory)} <small style="font-size:13px;opacity:.7">(${project.sectionCount}개)</small></span>`;
+        // Results are always expanded. A static heading avoids a misleading toggle.
+        return `<h3 class="fw-category-heading" style="grid-column:1/-1;margin:18px 0 0;padding:10px 12px;border-bottom:2px solid #dcdcf3;font-size:18px;color:inherit">${keyword?heading:`<button type="button" class="fw-category-toggle" data-category="${project.sectionCategory}" aria-expanded="${expanded}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:3px 0">${heading}<span>${expanded?"접기 ▲":"펴기 ▼"}</span></button>`}</h3>`;
       }
 
       const difficultyStars =
@@ -1749,7 +1776,7 @@ cardsElement.addEventListener('click',event => {
   const pin=event.target.closest('[data-fw-pin]');
   if(pin){const name=pin.dataset.fwPin;if(!projects.some(p=>p.category==='game'&&p.name===name))return;event.preventDefault();event.stopPropagation();pinnedGames=pinnedGames.includes(name)?pinnedGames.filter(n=>n!==name):[...pinnedGames,name];savePinnedGames();[...cardsElement.querySelectorAll('[data-fw-pin]')].find(b=>b.dataset.fwPin===name)?.focus({preventScroll:true});return;}
   const button=event.target.closest('.fw-category-toggle');
-  if(!button)return;
+  if(!button||hubNormalize(searchElement.value))return;
   const category=button.dataset.category;
   if(!category)return;
   let saved={};
@@ -1757,6 +1784,7 @@ cardsElement.addEventListener('click',event => {
   saved[category]=!saved[category];
   try{localStorage.setItem('fw-hub-collapsed-categories',JSON.stringify(saved))}catch{}
   render();
+  [...cardsElement.querySelectorAll('.fw-category-toggle')].find(toggle=>toggle.dataset.category===category)?.focus({preventScroll:true});
 });
 
 /* ======================================================
@@ -1783,15 +1811,17 @@ function escapeHTML(value){
    No popups, tracking, subscriptions, or additional saved state. */
 searchElement.addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-  const query = searchElement.value.trim().toLocaleLowerCase();
+  const query = hubNormalize(searchElement.value);
   if (!query) return;
-  const matches = projects.filter(project => project.name.toLocaleLowerCase() === query);
-  if (matches.length !== 1) return;
-  const project = matches[0];
-  const visibleLink = [...cardsElement.querySelectorAll(".card a[href]")].find(link => link.href === new URL(project.url, location.href).href);
-  if (!visibleLink) return; // Respect the current filters and collapsed sections.
+  const cardLinks=[...cardsElement.querySelectorAll(".card a[data-fw-project][href]")];
+  const matches=projects.filter(project=>!project.mergedInto&&!project.retired&&!project.hubHidden&&hubExactName(project,query));
+  const visible=cardLinks.filter(link=>matches.some(project=>project.name===link.dataset.fwProject));
+  // A card can contain more than one link; choose only one link per visible exact project.
+  const unique=new Map(visible.map(link=>[link.dataset.fwProject,link]));
+  const common=document.querySelector("#fw-hub-common-search:not([hidden]) a[data-fw-common-shortcut]");
+  if(unique.size+(common?1:0)!==1)return;
   event.preventDefault();
-  visibleLink.click(); // Reuse existing Hub navigation/visit tracking.
+  (common||unique.values().next().value).click(); // Reuse existing navigation/visit tracking.
 });
 
 searchElement.addEventListener(
@@ -1872,6 +1902,8 @@ cardsElement.addEventListener("error", event => {
   img.src = generatedThumbnail(project);
 }, true);
 window.addEventListener('formwheel-creator-sort-updated', render);
+window.addEventListener("formwheel:languagechange",()=>{if(hubNormalize(searchElement.value))render()});
+
 window.FormwheelHubProjects=projects;
 window.FormwheelHubResetFilters=()=>resetFilters.click();
 restoreHubView();
