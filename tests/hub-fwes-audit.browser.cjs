@@ -30,7 +30,8 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
-  const rows=await page.locator('#cards>.card').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
+  const group=page.locator('#cards>.card[data-hub-common]');assert.equal(await group.count(),1);assert.equal(await group.locator('.fw-maturity,.fw-rank-league').count(),0);
+  const rows=await page.locator('#cards>.card:not([data-hub-common])').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
   assert.equal(rows.length,72);
   assert.deepEqual(rows.map(r=>r.name).sort(),visible);
   for(const name of hidden.concat(merged))assert.ok(!rows.some(r=>r.name===name),'Integrated card must be hidden: '+name);

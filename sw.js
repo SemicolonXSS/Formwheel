@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v32-20261230-law";
+const CACHE = "formwheel-hub-v33-20261230-law-blocks-group";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -11,7 +11,7 @@ const APP_SHELL = [
   "/Formwheel/manifest.json",
   "/Formwheel/assets/styles.css",
   "/Formwheel/assets/app.js",
-  "/Formwheel/assets/app.js?v=20261230-law",
+  "/Formwheel/assets/app.js?v=20261230-law-blocks-group",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/home.css",
   "/Formwheel/assets/home.js",
@@ -24,9 +24,9 @@ const APP_SHELL = [
 // Local game dependencies: cache exact versioned URLs so a first offline visit works.
 const OFFLINE_ASSETS = [
   "/Formwheel/law.html",
-  "/Formwheel/assets/law.css",
-  "/Formwheel/assets/law-core.mjs",
-  "/Formwheel/assets/law-ui.mjs",
+  "/Formwheel/assets/law.css?v=20261230-wordblocks",
+  "/Formwheel/assets/law-core.mjs?v=20261230-wordblocks",
+  "/Formwheel/assets/law-ui.mjs?v=20261230-wordblocks",
   "/Formwheel/shared/form-rank-tracker.mjs?v=20261230-law",
   "/Formwheel/code-blocks.html",
   "/Formwheel/assets/code-blocks.css?v=5",

@@ -1,7 +1,7 @@
 export const LAWS = Object.freeze([
   { id:'gate', subject:'차단벽', active:'열린다', inactive:'닫힌다', glyph:'▥', color:'cyan', detail:'열린 차단벽만 통과할 수 있어요.' },
   { id:'water', subject:'물길', active:'굳어진다', inactive:'흐른다', glyph:'≈', color:'blue', detail:'굳어진 물길 위를 걸을 수 있어요.' },
-  { id:'thrust', subject:'추진판', active:'분사한다', inactive:'멈춘다', glyph:'»', color:'peach', detail:'작동 중에는 화살표 방향으로 한 칸 더 이동해요. 빈틈을 건널 수 있어요.' },
+  { id:'thrust', subject:'추진판', active:'켜진다', inactive:'꺼진다', glyph:'»', color:'peach', detail:'작동 중에는 화살표 방향으로 한 칸 더 이동해요. 빈틈을 건널 수 있어요.' },
   { id:'portal', subject:'전이구', active:'연결된다', inactive:'끊어진다', glyph:'◎', color:'violet', detail:'연결된 전이구에 들어가면 짝이 있는 칸으로 이동해요.' },
 ]);
 const D = Object.freeze({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]});
@@ -16,19 +16,19 @@ const make = (name,hint,rows,allowed,active) => {
   return Object.freeze({name,hint,width,height,tiles:Object.freeze(tiles),start,exit,keys:Object.freeze(keys),portals:Object.freeze(portals),allowed:Object.freeze(allowed),initial:active.reduce((m,n)=>m|(1<<n),0),target:(1<<keys.length)-1});
 };
 export const LEVELS=Object.freeze([
-  make('첫 번째 문장','시작점은 편집 단말입니다. 물길의 작동 토큰을 차단벽으로 옮겨 보세요.',[
+  make('첫 번째 문장','단어를 조립해 차단벽은 열린다, 물길은 흐른다를 완성해 보세요.',[
     '#########','#S.G...X#','#########'
   ],[0,1],[1]),
-  make('바뀌는 길','차단벽을 지나 편집 단말(E)에 도착하면, 다음에는 물길을 굳혀야 합니다.',[
+  make('바뀌는 길','차단벽을 통과한 다음 턴부터는 물길을 굳히는 문장을 만들어 보세요.',[
     '##########','#S.G.E.WX#','##########'
   ],[0,1],[0]),
-  make('한 칸 넘어','작동 토큰을 추진판에 넣고 화살표로 이동하세요. 빈틈은 걸어서는 건널 수 없어요.',[
+  make('한 칸 넘어','추진판은 켜진다를 완성하고 화살표로 이동하세요. 빈틈은 걸어서는 건널 수 없어요.',[
     '#########','#S.>~..X#','#########'
   ],[1,2],[1]),
   make('공간 접속','막힌 복도 너머로 가려면 전이구 연결이 필요해요.',[
     '#########','#S.O#..X#','#####.###','#...O...#','#########'
   ],[0,3],[0]),
-  make('세 가지 법칙','편집 단말에 멈추고 다음 장애물에 맞게 같은 토큰을 옮겨요.',[
+  make('세 가지 법칙','다음 장애물에 맞추어 차단벽, 물길, 추진판의 문장을 재배열해 보세요.',[
     '################','#S.G.E.W.E.>~.X#','################'
   ],[0,1,2],[2]),
   make('회수 명령','출구에 가기 전에 위쪽 보관함의 기록 조각을 수집하세요.',[
@@ -40,8 +40,8 @@ export const LEVELS=Object.freeze([
   make('반대편 단말','전이구를 통해 들어간 공간에는 다른 법칙이 필요합니다. 편집 단말과 기록 조각의 위치를 확인하세요.',[
     '###########','#S.O#..*..#','#####.###G#','#X.W.E...O#','###########'
   ],[0,1,3],[0]),
-  make('두 단어','이번에는 두 개의 작동 토큰을 사용할 수 있어요. 하나를 옮겨도 나머지는 남아요.',[
-    '###############','#S.G.W.E.>~..X#','###############'
+  make('두 단어','이번에는 켜진 법칙 두 개를 동시에 유지하세요. 추진판과 물길을 함께 켜야 빈틈 너머로 착지할 수 있어요.',[
+    '###############','#S.G.W.E.>~W.X#','###############'
   ],[0,1,2,3],[0,2]),
   make('최종 개정','두 작동 토큰으로 네 가지 법칙을 모두 조합하세요. 전이 후에도 출구까지 걸어갈 법칙이 필요합니다.',[
     '###############',
@@ -95,4 +95,64 @@ export function solve(level,initial=createState(level)){
     if(isEditor(level,s))for(const from of level.allowed)for(const to of level.allowed)emit(revise(level,s,from,to),{from,to});
   }
   return null;
+}
+
+// Each turn supplies physical subject tiles and a native positive/negative predicate pair.
+export const BLOCK_WORDS=Object.freeze(LAWS.flatMap((law,i)=>[
+  Object.freeze({id:'s'+i,type:'subject',law:i,label:law.subject+(i===3?'는':'은')}),
+  Object.freeze({id:'p'+i+'a',type:'predicate',law:i,active:true,label:law.active}),
+  Object.freeze({id:'p'+i+'z',type:'predicate',law:i,active:false,label:law.inactive}),
+]));
+const WORD_MAP=new Map(BLOCK_WORDS.map(w=>[w.id,w]));
+export const word=id=>WORD_MAP.get(id)||null;
+export const turnWords=level=>BLOCK_WORDS.filter(w=>level.allowed.includes(w.law));
+export const makeBlockLayout=(level,state)=>level.allowed.map(i=>({subject:'s'+i,predicate:'p'+i+(isActive(state,i)?'a':'z')}));
+const bitCount=mask=>mask.toString(2).replace(/0/g,'').length;
+export function analyzeBlocks(level,rows){
+ if(!Array.isArray(rows)||rows.length!==level.allowed.length)return {valid:false,error:'모든 주어에 법칙을 하나씩 조립하세요.'};
+ const used=new Set();let mask=0;
+ for(const row of rows){
+  const a=word(row?.subject),b=word(row?.predicate);
+  if(!a||!b||a.type!=='subject'||b.type!=='predicate'||!level.allowed.includes(a.law)||!level.allowed.includes(b.law))return {valid:false,error:'각 줄에 주어와 서술어 블록을 하나씩 넣으세요.'};
+  if(used.has(a.id)||used.has(b.id))return {valid:false,error:'단어 블록 하나는 한 번만 쓸 수 있어요.'};
+  used.add(a.id);used.add(b.id);
+  if(a.law!==b.law)return {valid:false,error:a.label+'에 맞는 서술어 블록을 골라 주세요.'};
+  if(b.active)mask|=1<<a.law;
+ }
+ const requested=bitCount(mask),budget=bitCount(level.initial);
+ if(requested>budget)return {valid:false,error:'켜지는 법칙은 '+budget+'개까지만 가능합니다.',mask,requested,budget};
+ if(requested<budget)return {valid:false,error:'켜지는 법칙을 '+budget+'개로 맞추세요.',mask,requested,budget};
+ return {valid:true,mask,requested,budget};
+}
+// Block placement is reversible, and a tile used in a sentence swaps with its destination.
+// Predicate tiles in the unused bank replace a slot, returning the old word to the bank.
+export function placeWord(level,rows,id,rowIndex){
+ const w=word(id);if(!w||!level.allowed.includes(w.law)||!Array.isArray(rows)||!Number.isInteger(rowIndex)||rowIndex<0||rowIndex>=rows.length)return null;
+ const field=w.type,from=rows.findIndex(r=>r[field]===id);
+ if(from===rowIndex)return rows.map(r=>({...r}));
+ const next=rows.map(r=>({...r}));
+ const old=next[rowIndex][field];next[rowIndex][field]=id;
+ if(from>=0)next[from][field]=old;
+ return next;
+}
+export function applyLawBlocks(level,state,rows){
+ const parsed=analyzeBlocks(level,rows);if(state.won||!parsed.valid)return null;
+ if(parsed.mask===state.mask)return {...state};
+ return {...state,mask:parsed.mask,revisions:state.revisions+1};
+}
+export function solveBlocks(level,initial=createState(level)){
+ const signature=s=>s.pos+':'+s.mask+':'+s.keys;
+ const prev=new Map([[signature(initial),null]]),q=[initial],masks=[];
+ const allowedMask=level.allowed.reduce((m,n)=>m|(1<<n),0);
+ for(let mask=0;mask<(1<<LAWS.length);mask++)if(!(mask&~allowedMask)&&bitCount(mask)===bitCount(level.initial))masks.push(mask);
+ for(let at=0;at<q.length;at++){
+  const s=q[at],key=signature(s);
+  if(s.won){const actions=[];let cur=key;while(prev.get(cur)){const p=prev.get(cur);actions.unshift(p.action);cur=p.prior;}return {actions,final:s,explored:q.length};}
+  const emit=(next,action)=>{if(!next)return;const k=signature(next);if(prev.has(k))return;prev.set(k,{prior:key,action});q.push(next);};
+  for(const dir of Object.keys(D))emit(move(level,s,dir),{dir});
+  for(const mask of masks)if(mask!==s.mask){
+   const rows=makeBlockLayout(level,{...s,mask});emit(applyLawBlocks(level,s,rows),{rows});
+  }
+ }
+ return null;
 }

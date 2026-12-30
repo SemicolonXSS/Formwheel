@@ -20,7 +20,9 @@ const path=require('node:path');
 const after=fs.readFileSync(path.join(__dirname,'../assets/app.js'),'utf8');
 for(const blocked of [false,true]){
  const {get,ctx,context}=boot(after,{blocked});
- const count=ctx.FormwheelHubProjects.filter(p=>!p.mergedInto&&!p.hubHidden&&!p.retired).length;
+ const count=ctx.FormwheelHubProjects.filter(p=>!p.mergedInto&&!p.hubHidden&&!p.retired).length+1;
+ assert(!ctx.FormwheelHubProjects.some(p=>p.name==='FORM GROUP'));
+ assert.match(get('cards').innerHTML,/data-discovery-name="FORM GROUP" data-hub-common/);
  assert.equal(Number(get('count').textContent),count);
  assert.equal((get('cards').innerHTML.match(/<article/g)||[]).length,count);
  const picks=get('fw-daily-pick').querySelector('[data-daily-list]').children;

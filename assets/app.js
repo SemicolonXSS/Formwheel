@@ -33,7 +33,7 @@ IMPORTANT:
 
 
 const projects = [
-  {"name":"FORM LAW","keywords":"law 로 법칙 물리 단어 토큰 작동 개정 공간 경로 퍼즐","icon":"≡","className":"blue","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"한정된 작동 토큰을 옮겨 차단벽·물길·추진판·전이구의 법칙을 바꾸는 10단계 퍼즐입니다.","url":"https://semicolonxss.github.io/Formwheel/law.html","addedAt":"2026-12-30","recent":true},
+  {"name":"FORM LAW","keywords":"law 로 법칙 물리 단어 블록 주어 서술어 재배열 토큰 작동 개정 공간 경로 퍼즐","icon":"≡","className":"blue","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"매 턴 주어·서술어 단어 블록을 재배열해 차단벽·물길·추진판·전이구의 법칙을 바꾸는 10단계 퍼즐입니다.","url":"https://semicolonxss.github.io/Formwheel/law.html","addedAt":"2026-12-30","recent":true},
   {"name":"FORM ECHO","keywords":"echo 에코 메아리 시간 되감기 협력 퍼즐 스위치","icon":"◉","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"8초를 되감아 과거의 나와 협력하는 12단계 퍼즐. 메아리로 스위치를 누르고 문을 열어 탈출하세요.","url":"https://semicolonxss.github.io/Formwheel/echo.html","addedAt":"2026-12-29","recent":true},
   {"name":"PREDICT","keywords":"predict 프레딕트 예측 FormRank 폼랭크 가상 칩 모의 투자 순위 시뮬레이션","icon":"📈","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"보통","description":"실제 FormRank 순위를 이용해 가상 칩으로 모의 투자하세요. 보유 종목·대출·일일 보너스와 계정 연동을 지원하며 실제 돈은 사용하지 않습니다.","url":"https://semicolonxss.github.io/Formwheel/predict.html","addedAt":"2026-12-28","recent":true,"pickExcluded":true},
   {"name":"FORM GENESIS","keywords":"genesis 제네시스 연계 도전 Optical Chaos Polyrhythm 광학 리듬","icon":"🔗","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"2~5개 게임을 연속으로 도전하세요. 앞 게임의 성과로 다음 게임의 목숨이나 난이도가 달라지는 연계 도전입니다.","url":"https://semicolonxss.github.io/Formwheel/genesis.html","addedAt":"2026-12-27","recent":true,"pickExcluded":true},
@@ -637,6 +637,11 @@ const projects = [
 ];
 
 
+// HUB common tools are visible cards, not independent projects, investments or ranking entries.
+const hubCommonCards = Object.freeze([
+  Object.freeze({name:"FORM GROUP",hubCommon:true,keywords:"그룹 폼그룹 폼 그룹 친구 그룹 플레이 멀티플레이 방 코드 group formgroup",icon:"👥",className:"blue",category:"tool",mode:"multi",connection:"online",difficulty:"쉬움",description:"숫자 4자리 그룹 코드로 친구와 연결하고 9개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.",url:"https://semicolonxss.github.io/Formwheel/group.html",recent:false})
+]);
+const hubDisplayProjects = [...projects,...hubCommonCards];
 window.FormwheelHubProjects = projects;
 /* Development maturity: editorial estimates, not test pass rates.
    2026-11-30: catalogue and score coverage audited (75 entries).
@@ -1509,7 +1514,7 @@ const discoverySeen=new Set(),discoveryTimers=new Map();
 function discoveryCount(name){const day=Math.floor(Date.now()/86400000);return Object.entries(discoveryHistory).filter(([k])=>Number(k)<=day&&Number(k)>day-7).reduce((n,[,v])=>n+Math.max(0,Math.min(100,Number(v?.[name])||0)),0)}
 function discoveryRecord(name){if(discoverySeen.has(name))return;discoverySeen.add(name);const day=Math.floor(Date.now()/86400000);for(const k of Object.keys(discoveryHistory))if(Number(k)<=day-7||Number(k)>day)delete discoveryHistory[k];const bucket=discoveryHistory[day]??={};bucket[name]=Math.min(100,(Number(bucket[name])||0)+1);try{localStorage.setItem(discoveryKey,JSON.stringify(discoveryHistory))}catch{}}
 const discoveryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const e of entries){clearTimeout(discoveryTimers.get(e.target));discoveryTimers.delete(e.target);if(e.isIntersecting&&e.intersectionRatio>=.5&&!document.hidden){const name=e.target.dataset.discoveryName;discoveryTimers.set(e.target,setTimeout(()=>{discoveryTimers.delete(e.target);if(e.target.isConnected&&!document.hidden)discoveryRecord(name)},1000))}}},{threshold:.5}):null;
-function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]"))discoveryObserver?.observe(card)}
+function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]:not([data-hub-common])"))discoveryObserver?.observe(card)}
 function render(){
   if(sortElement.value==="formrank"){
     try{formRankView=formRankBuildView();}
@@ -1530,7 +1535,7 @@ function render(){
 
   // MERGER W1: merged modes retain legacy routes and data; one visible card per suite.
   let list =
-    projects.filter(project => !project.mergedInto&&!project.retired&&!project.hubHidden);
+    hubDisplayProjects.filter(project => !project.mergedInto&&!project.retired&&!project.hubHidden);
 
 
   /* SEARCH */
@@ -1577,7 +1582,7 @@ function render(){
   );
 
   if (sortElement.value === "formrank") {
-    list.sort((a,b)=>(formRankView.get(a.url)?.displayOrder??Infinity)-(formRankView.get(b.url)?.displayOrder??Infinity));
+    list.sort((a,b)=>(a.hubCommon?-1:formRankView.get(a.url)?.displayOrder??Infinity)-(b.hubCommon?-1:formRankView.get(b.url)?.displayOrder??Infinity));
   }
 
   /* SORT: creator-managed list with fallback for new projects. */
@@ -1694,7 +1699,7 @@ function render(){
       return `
 
         <article
-          class="card ${project.className} ${pinnedGames.includes(project.name) ? "fw-pinned" : ""}" data-discovery-name="${escapeHTML(project.name)}"
+          class="card ${project.className} ${pinnedGames.includes(project.name) ? "fw-pinned" : ""}" data-discovery-name="${escapeHTML(project.name)}" ${project.hubCommon ? "data-hub-common" : ""}
         >
 
           ${newBadge}
@@ -1717,7 +1722,7 @@ function render(){
               </h3>
 
               <div class="cardCategory">
-                ${categoryLabel[project.category]}
+                ${project.hubCommon?"공통 기능 · 베타":categoryLabel[project.category]}
               </div>
               ${sortElement.value==="formrank"?formRankCard(project):""}
               ${review ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid ${review.border};background:${review.bg};color:${review.ink};font-size:11px;line-height:1.4;white-space:normal">${review.label} · ${review.points}점</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
@@ -1748,17 +1753,18 @@ function render(){
               ${project.difficulty}
             </span>
             <span class="tag" title="첫 체험 예상 시간 · 실제 측정 아님">⏱ ${hubDurationLabels[hubDuration(project)]}</span>
-            <span class="tag" title="확인된 조작 장치">⌨ ${hubControlHints[project.name]?.join(" · ")||"조작 미확인"}</span>
+            <span class="tag" title="확인된 조작 장치">⌨ ${project.hubCommon?"4자리 그룹 코드":hubControlHints[project.name]?.join(" · ")||"조작 미확인"}</span>
 
           </div>
 
 
 
-          ${projectProgressCard(project.name)}
+          ${project.hubCommon?"":projectProgressCard(project.name)}
           ${project.category === "game" ? `<button class="fw-playfirst-pin" type="button" data-fw-pin="${escapeHTML(project.name)}" aria-pressed="${pinnedGames.includes(project.name)}" aria-label="${escapeHTML(project.name)} 즐겨찾기">${pinnedGames.includes(project.name)?"★":"☆"}</button>` : ""}
 
           <div class="cardBottom">
             <a class="fw-card-keywords" href="${escapeHTML(project.url)}" data-fw-project="${escapeHTML(project.name)}" rel="noopener noreferrer" aria-label="${escapeHTML(project.name)} 열기" title="${escapeHTML(project.keywords || "")}" style="display:flex;flex-wrap:wrap;gap:5px;text-decoration:none;color:inherit;align-items:center">
+              ${project.hubCommon?'<strong>그룹 열기 →</strong>':""}
               ${(project.keywords || "").split(/\s+/).filter(Boolean).slice(0,5).map(word => `<span style="font-size:11px;line-height:1.4;padding:3px 7px;border:1px solid currentColor;border-radius:999px;opacity:.8;overflow-wrap:anywhere;max-width:100%">#${escapeHTML(word)}</span>`).join("")}
             </a>
           </div>
@@ -1816,7 +1822,7 @@ searchElement.addEventListener("keydown", event => {
   const query = hubNormalize(searchElement.value);
   if (!query) return;
   const cardLinks=[...cardsElement.querySelectorAll(".card a[data-fw-project][href]")];
-  const matches=projects.filter(project=>!project.mergedInto&&!project.retired&&!project.hubHidden&&hubExactName(project,query));
+  const matches=hubDisplayProjects.filter(project=>!project.mergedInto&&!project.retired&&!project.hubHidden&&hubExactName(project,query));
   const visible=cardLinks.filter(link=>matches.some(project=>project.name===link.dataset.fwProject));
   // A card can contain more than one link; choose only one link per visible exact project.
   const unique=new Map(visible.map(link=>[link.dataset.fwProject,link]));

@@ -33,3 +33,42 @@ test('two-active-token stages conserve both across transfer and final requires m
  const l=LEVELS[9],s=createState(l);assert.equal(count(s.mask),2);const next=revise(l,s,0,2);assert.equal(count(next.mask),2);assert.ok(isActive(next,1));assert.ok(isActive(next,2));assert.equal(isActive(next,0),false);assert.ok(solve(l).final.revisions>=4);
 });
 test('new stable FormRank route',()=>assert.equal(projectId('/Formwheel/law.html',''),'law'));
+
+import {BLOCK_WORDS,turnWords,makeBlockLayout,placeWord,analyzeBlocks,applyLawBlocks,solveBlocks} from '../assets/law-core.mjs';
+test('actual individual word blocks include native subject and predicate tiles',()=>{
+ assert.ok(BLOCK_WORDS.some(w=>w.type==='subject'&&w.label==='차단벽은'));
+ assert.ok(BLOCK_WORDS.some(w=>w.type==='subject'&&w.label==='추진판은'));
+ for(const label of ['열린다','닫힌다','켜진다','꺼진다'])assert.ok(BLOCK_WORDS.some(w=>w.label===label));
+ assert.equal(turnWords(LEVELS[0]).length,6);
+ assert.equal(turnWords(LEVELS[9]).length,12);
+});
+test('block swap is tangible, reversible, and refuses grammatical mismatch or excess active laws',()=>{
+ const l=LEVELS[0],s=createState(l),rows=makeBlockLayout(l,s);
+ const newSubject=placeWord(l,rows,'s1',0);assert.equal(newSubject[0].subject,'s1');assert.equal(newSubject[1].subject,'s0');
+ assert.equal(analyzeBlocks(l,newSubject).valid,false);assert.equal(applyLawBlocks(l,s,newSubject),null);
+ const swapped=placeWord(l,newSubject,'p1a',0);assert.ok(analyzeBlocks(l,swapped).valid);assert.deepEqual(applyLawBlocks(l,s,swapped),s);
+ const excess=placeWord(l,rows,'p0a',0);assert.equal(analyzeBlocks(l,excess).valid,false);assert.equal(applyLawBlocks(l,s,excess),null);
+ const legal=placeWord(l,excess,'p1z',1);assert.equal(analyzeBlocks(l,legal).valid,true);
+ const next=applyLawBlocks(l,s,legal);assert.equal(next.mask,1);assert.equal(next.revisions,1);assert.equal(s.mask,2);
+ assert.equal(rows[0].predicate,'p0z');assert.equal(legal[0].predicate,'p0a');
+ const noPositive=placeWord(l,rows,'p1z',1);assert.equal(analyzeBlocks(l,noPositive).valid,false);
+ assert.equal(analyzeBlocks(l,[rows[0],rows[0]]).valid,false);assert.equal(placeWord(l,rows,'p3a',0),null);
+});
+test('every movement turn allows new block laws, including non-terminal positions',()=>{
+ const l=LEVELS[0],s=move(l,createState(l),'right');assert.equal(isEditor(l,s),false);
+ const next=applyLawBlocks(l,s,makeBlockLayout(l,{...s,mask:1}));assert.equal(next.mask,1);
+ assert.ok(move(l,next,'right'));assert.equal(move(l,s,'right'),null);
+});
+test('the ninth level requires both water and propulsion to cross the combined obstacle',()=>{
+ const l=LEVELS[8];let s=createState(l);
+ const maskFor=(mask)=>{s=applyLawBlocks(l,s,makeBlockLayout(l,{...s,mask}));assert.ok(s);};
+ maskFor(3);while(l.tiles[s.pos]!=='E')s=move(l,s,'right');
+ s=move(l,s,'right');maskFor(5);s=move(l,s,'right');assert.equal(l.tiles[s.pos],'>');assert.equal(move(l,s,'right'),null);
+ s=move(l,s,'left');maskFor(6);s=move(l,s,'right');assert.equal(l.tiles[s.pos],'W');
+});
+for(const [i,l]of LEVELS.entries())test('word-block mode deterministic solution '+(i+1),()=>{
+ const proof=solveBlocks(l);assert.ok(proof);assert.ok(proof.final.won);assert.equal(proof.final.keys,l.target);assert.ok(proof.final.revisions>0);
+ let s=createState(l);
+ for(const a of proof.actions){s=a.dir?move(l,s,a.dir):applyLawBlocks(l,s,a.rows);assert.ok(s);assert.equal(count(s.mask),count(l.initial));}
+ assert.deepEqual(s,proof.final);assert.deepEqual(solveBlocks(l).actions,proof.actions);
+});
