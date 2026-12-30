@@ -49,6 +49,7 @@ const descriptions={
  "양쪽 모두 둘 수 없거나 판이 꽉 차면 종료합니다. 내 색 돌이 더 많은 쪽이 이깁니다."
  ]}
 };
+let dots16Mode="fair";
 let game="chess",state=null,history=[],selected=-1,promotionMoves=null,notice="",replaying=false;
 let botEnabled=false,botActing=false,botTimer=null,botVersion=0;
 const botDifficulty=$("bot-difficulty"),botToggle=$("bot-toggle"),botStatus=$("bot-status");
@@ -137,6 +138,7 @@ function botPlay(){
     });
     if(move!==null)c4Move(move);
   }else if(game==="dots16"){
+    if(state.fair&&state.setup<2){dots16CommitPick(Math.floor(Math.random()*16),Math.random()<.5?0:1);return;}
     const move=dots16Bot(state.mask,botDifficulty.value);
     if(move)dots16Move(move.from,move.to);
   }else if(game==="territory"){
@@ -205,27 +207,27 @@ const onlineBlocked=()=>botBlocked()||(!replaying&&online()?.isOnline()&&!online
 const clone=o=>JSON.parse(JSON.stringify(o));
 const dirs8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const inBounds=(r,c,n)=>r>=0&&c>=0&&r<n&&c<n;
-function initial(type) {
+function initial(type,classicOnline=false) {
  if(type==="go")return {board:Array(Number(sizeInput.value)**2).fill(0),n:Number(sizeInput.value),t:1,passes:0,captures:{black:0,white:0},done:false,last:-1};
  if(type==="connect4")return {board:Array(42).fill(0),n:7,t:1,done:false,winner:0,last:-1};
  if(type==="territory")return territoryStart();
- if(type==="dots16")return {n:4,mask:0,t:1,done:false,winner:0,moves:[]};
+ if(type==="dots16")return !classicOnline&&dots16Mode==="fair"?dots16FairStart():{n:4,mask:0,t:1,done:false,winner:0,moves:[]};
  if(type==="checkers"){const b=Array(64).fill(0);for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1){if(r<3)b[r*8+c]=-1;if(r>4)b[r*8+c]=1;}return {board:b,n:8,t:1,done:false,winner:0,last:-1,forced:-1};}
  if(type==="ttt")return {board:Array(9).fill(0),n:3,t:1,done:false,winner:0,last:-1};
  if(type==="omok")return {board:Array(225).fill(0),n:15,t:1,done:false,winner:0,last:-1};
  if(type==="othello"){const b=Array(64).fill(0);b[3*8+3]=-1;b[4*8+4]=-1;b[3*8+4]=1;b[4*8+3]=1;return {board:b,n:8,t:1,done:false,last:-1};}
  return chessStart();
 }
-function reset(type){
+function reset(type,classicOnline=false){
  botCancel();
- game=type;state=initial(type);history=[];selected=-1;promotionMoves=null;notice="";
+ game=type;state=initial(type,classicOnline);history=[];selected=-1;promotionMoves=null;notice="";
  modal.hidden=true;
  tabs.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.game===game)));
  title.textContent=descriptions[game].title;
  $("rule-title").textContent=descriptions[game].title+" 규칙";
  const list=$("rule-list");list.replaceChildren();
- descriptions[game].rules.forEach(s=>{const li=document.createElement("li");li.textContent=s;list.append(li);});
- $("rule-note").textContent=descriptions[game].note;
+ (game==="dots16"&&state.fair?["각자 장애물 위치 하나와 ○ 또는 ×를 몰래 선택하고 동시에 공개합니다. 겹치면 장애물은 하나만 놓습니다.","기호가 같으면 파랑 선공, 다르면 주황 선공입니다. 한 점에 X를 치거나 가로·세로로 이어진 빈 점 2~4개에 직선을 긋습니다.","이미 사용한 점이나 장애물은 지나거나 다시 사용하지 못합니다.","마지막 남은 점을 사용한 사람이 패배합니다. 무승부는 없습니다.","종이에 4×4점을 그리고 각자 위치와 기호를 몰래 써서 동시에 공개하면 같은 규칙으로 플레이할 수 있습니다."]:descriptions[game].rules).forEach(s=>{const li=document.createElement("li");li.textContent=s;list.append(li);});
+ $("rule-note").textContent=game==="dots16"&&state.fair?"비밀 선택을 공개하기 전에는 어느 쪽도 승리를 보장할 수 없습니다. 공개 후에는 기존처럼 전략으로 경쟁합니다. 기존 온라인 방과 전술 훈련은 클래식 규칙을 유지합니다.":descriptions[game].note;
  sizeWrap.hidden=game!=="go";passBtn.hidden=game!=="go";
  render();
 }
@@ -236,11 +238,14 @@ function render(){
  if(replaying)return;
  if(botEnabled&&online()?.isOnline())botModeOff();
  botSchedule();
- undoBtn.disabled=history.length===0||!!online()?.isOnline();
+ undoBtn.disabled=history.length===0||!!online()?.isOnline()||(game==="dots16"&&state.fair&&state.moves.length===0);
  passBtn.disabled=game!=="go"||state.done||!!onlineBlocked();
  claimBtn.hidden=true;
  $("opening-panel").hidden=game!=="chess";
  $("dots16-controls").hidden=game!=="dots16";
+ $("dots16-mode-wrap").hidden=game!=="dots16";
+ $("dots16-mode").disabled=!!online()?.isOnline();
+ if(game==="dots16")$("dots16-mode").value=state.fair?"fair":"classic";
  boardEl.className=game==="go"?"go-board":game==="omok"?"omok-board":"";
  const chessCoordinates=game==="chess";
  boardEl.parentElement?.classList.toggle("chess-coordinates",chessCoordinates);
@@ -542,9 +547,10 @@ function dots16Segment(from,to){
  return {from:a,to:b,mask};
 }
 const dots16All=[];
-for(let i=0;i<16;i++)for(let j=i;j<16;j++){const m=dots16Segment(i,j);if(m)dots16All.push(m);}
+for(let i=0;i<16;i++)for(let j=i;j<16;j++){const m=dots16Segment(i,j);if(m)dots16All.push({...m,count:m.mask.toString(2).replace(/0/g,"").length});}
 function dots16Legal(mask){return dots16All.filter(m=>!(mask&m.mask));}
 function dots16Step(s,from,to){
+ if(s.fair&&s.setup<2)return null;
  const m=dots16Segment(from,to);if(!m||s.done||s.mask&m.mask)return null;
  const mask=s.mask|m.mask,done=mask===65535;
  return {...s,mask,t:-s.t,done,winner:done?-s.t:0,moves:[...s.moves,{from:m.from,to:m.to,who:s.t}]};
@@ -563,21 +569,31 @@ function dots16Bot(mask,level){
  const pool=level==="easy"||level==="normal"&&Math.random()<.4?legal:winning.length?winning:legal;
  return pool[Math.floor(Math.random()*pool.length)];
 }
+// Both players secretly choose one of 16 points and one of two symbols.
+function dots16FairStart(){return {n:4,fair:true,setup:0,choices:[],blocks:0,mask:0,t:1,done:false,winner:0,moves:[]};}
+function dots16FairPick(s,i,sign){
+ if(!s.fair||s.setup>=2||!Number.isInteger(i)||i<0||i>=16||![0,1].includes(sign))return null;
+ const choices=[...s.choices,{i,sign}];
+ if(choices.length===1)return {...s,choices,setup:1,t:-1};
+ const [a,b]=choices,blocks=(1<<a.i)|(1<<b.i);
+ return {...s,choices,setup:2,blocks,mask:blocks,t:a.sign===b.sign?1:-1};
+}
 /* DOTS16 ENGINE END */
 function dots16Move(from,to){
  if(game!=="dots16"||onlineBlocked())return;
- const n=dots16Step(state,from,to);if(!n){notice="가로·세로의 아직 사용하지 않은 점만 연결할 수 있어요.";render();return;}
+ const n=dots16Step(state,from,to);if(!n){notice=state.fair&&state.setup<2?"장애물은 빈 점 하나에만 놓을 수 있어요.":"가로·세로의 아직 사용하지 않은 점만 연결할 수 있어요.";render();return;}
  if(requestOnline({kind:"dots16",from,to}))return;
  save();state=n;selected=-1;render();
 }
 function dots16Select(i){
  if(game!=="dots16"||state.done||onlineBlocked()||state.mask&(1<<i))return;
+ if(state.fair&&state.setup<2){selected=i;notice="";render();return;}
  if(selected<0){selected=i;notice="다른 점을 누르면 직선, 같은 점을 다시 누르면 X.";render();return;}
  dots16Move(selected,i);
 }
 let dots16Pointer=null,dots16SuppressClick=false;
 boardEl.addEventListener("pointerdown",e=>{
- if(game!=="dots16"||state.done||onlineBlocked()||!e.isPrimary||e.button!==0)return;
+ if(game!=="dots16"||state.done||(state.fair&&state.setup<2)||onlineBlocked()||!e.isPrimary||e.button!==0)return;
  const cell=e.target.closest("[data-dot16]");if(!cell||cell.disabled)return;
  dots16Pointer={id:e.pointerId,from:Number(cell.dataset.dot16)};
 });
@@ -593,24 +609,34 @@ window.addEventListener("pointerup",e=>{
 });
 $("dots16-cross").addEventListener("click",()=>{if(game==="dots16"&&selected>=0)dots16Move(selected,selected);});
 $("dots16-cancel").addEventListener("click",()=>{if(game==="dots16"){selected=-1;notice="";render();}});
+$("dots16-mode").addEventListener("change",()=>{if(game==="dots16"&&!online()?.isOnline()){dots16Mode=$("dots16-mode").value;reset(game);}});
+function dots16CommitPick(i,sign){
+ if(game!=="dots16"||onlineBlocked())return;
+ const n=dots16FairPick(state,i,sign);if(!n)return;
+ state=n;selected=-1;notice="";render();
+}
+for(const sign of [0,1])$("dots16-sign-"+sign).addEventListener("click",()=>dots16CommitPick(selected,sign));
 function renderDots16(){
  boardEl.className="dots16-board";
  const remaining=16-state.mask.toString(2).replace(/0/g,"").length;
- turnText.textContent=state.done?(state.winner===1?"파랑":"주황")+" 승리! 마지막 점을 사용한 "+(state.winner===1?"주황":"파랑")+" 패배":(state.t===1?"파랑":"주황")+" 차례";
- pushScore(["남은 점 "+remaining+" / 16","착수 "+state.moves.length+"수","마지막 점은 패배"]);
+ turnText.textContent=state.fair&&state.setup<2?(state.t===1?"파랑":"주황")+" · 비밀 장애물 선택":state.done?(state.winner===1?"파랑":"주황")+" 승리! 마지막 점을 사용한 "+(state.winner===1?"주황":"파랑")+" 패배":(state.t===1?"파랑":"주황")+" 차례";
+ pushScore(state.fair?["남은 점 "+remaining,"비밀 선택 "+state.setup+" / 2",state.setup===2?"기호 "+state.choices.map(c=>c.sign===0?"○":"×").join(" · ")+" · "+(state.choices[0].sign===state.choices[1].sign?"파랑":"주황")+" 선공":"공개 전에는 선택한 위치·기호가 숨겨집니다.","마지막 점은 패배"]:["남은 점 "+remaining+" / 16","착수 "+state.moves.length+"수","마지막 점은 패배"]);
  const locked=state.done||!!onlineBlocked();
- $("dots16-cross").disabled=locked||selected<0;$("dots16-cancel").disabled=locked||selected<0;
- tip.textContent=notice||"점을 선택하고 X 버튼을 누르거나, 두 점을 이어 직선을 그으세요. 터치·마우스 드래그도 가능해요.";
+ const setup=state.fair&&state.setup<2;
+ $("dots16-secret").hidden=!setup;
+ for(const sign of [0,1])$("dots16-sign-"+sign).disabled=locked||selected<0;
+ $("dots16-cross").hidden=setup;$("dots16-cross").disabled=setup||locked||selected<0;$("dots16-cancel").disabled=locked||selected<0;
+ tip.textContent=notice||(state.fair&&state.setup<2?"상대가 화면을 보지 않게 하세요. 점 하나를 선택하고 ○ 또는 ×를 눌러 확정한 뒤 기기를 넘겨주세요. 두 선택을 모두 확정하면 공개합니다.":"점을 선택하고 X 버튼을 누르거나, 두 점을 이어 직선을 그으세요. 터치·마우스 드래그도 가능해요.");
  const mark=Array(16).fill(null),links=Array.from({length:16},()=>[]);
  for(const m of state.moves){
   const seg=dots16Segment(m.from,m.to);const stride=m.from===m.to?1:Math.floor(m.from/4)===Math.floor(m.to/4)?1:4;
   for(let i=m.from;i<=m.to;i+=stride){mark[i]=m;if(i<m.to)links[i].push({dir:stride===1?"right":"down",who:m.who});}
  }
  appendGrid(4,i=>{
-  const used=!!mark[i],b=node("button","dot16-cell"+(selected===i?" selected":""));b.type="button";b.dataset.dot16=i;b.disabled=locked||used;
-  b.setAttribute("aria-label",(Math.floor(i/4)+1)+"행 "+(i%4+1)+"열 "+(used?"사용됨":selected===i?"선택됨":"빈 점"));
+  const blocked=!!(state.fair&&(state.blocks&(1<<i))),used=!!mark[i],b=node("button","dot16-cell"+(selected===i?" selected":""));b.type="button";b.dataset.dot16=i;b.disabled=locked||used||blocked;
+  b.setAttribute("aria-label",(Math.floor(i/4)+1)+"행 "+(i%4+1)+"열 "+(blocked?"장애물":used?"사용됨":selected===i?"선택됨":"빈 점"));
   for(const l of links[i])b.append(node("span","dot16-link "+l.dir+" "+(l.who===1?"blue":"orange")));
-  const m=mark[i],dot=node("span","dot16-mark"+(m?" used "+(m.who===1?"blue":"orange"):""),m&&m.from===m.to?"×":"");
+  const m=mark[i],dot=node("span","dot16-mark"+(blocked?" blocked":m?" used "+(m.who===1?"blue":"orange"):""),blocked?"□":m&&m.from===m.to?"×":"");
   b.append(dot);b.onclick=()=>{if(!dots16SuppressClick)dots16Select(i);};return b;
  });
 }
@@ -1004,7 +1030,7 @@ window.FormwheelBoardBridge=Object.freeze({
       if(type==="go"){
         sizeInput.value=String(size);
       }
-      reset(type);
+      reset(type,true);
       if(type==="territory"){
         const marker=actions[0]?.kind==="territory"&&actions[0]?.index===0;
         if(marker||(!actions.length&&live))state.pendingStart=true;

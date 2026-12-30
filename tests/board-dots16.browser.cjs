@@ -5,7 +5,7 @@ const root=__dirname+'/..';
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width!==1280});
   await page.route('**/*',async route=>{const url=new URL(route.request().url()),files={'/Formwheel/board/':['board/index.html','text/html'],'/Formwheel/board/board.css':['board/board.css','text/css'],'/Formwheel/board/board.js':['board/board.js','application/javascript']};const item=files[url.pathname];if(item)return route.fulfill({status:200,contentType:item[1],body:fs.readFileSync(root+'/'+item[0],'utf8')});return route.abort()});
   await page.goto('https://semicolonxss.github.io/Formwheel/board/');
-  await page.locator('[data-game="dots16"]').click();const dot=i=>page.locator('[data-dot16="'+i+'"]');
+  await page.locator('[data-game="dots16"]').click();await page.locator("#dots16-mode").selectOption("classic");const dot=i=>page.locator('[data-dot16="'+i+'"]');
   const hit=async i=>width===1280?dot(i).click():dot(i).tap();
   assert.equal(await page.locator('[data-dot16]').count(),16);
   await hit(1);await page.locator('#dots16-cross').click();assert.equal(await dot(1).isDisabled(),true);
@@ -22,6 +22,17 @@ const root=__dirname+'/..';
   await page.locator('#bot-difficulty').selectOption('hard');await page.locator('#bot-toggle').click();
   await hit(0);await hit(3);await page.waitForFunction(()=>document.querySelector('#turn').textContent.includes('파랑 차례'),{},{timeout:5000});
   assert.ok(await page.locator('[data-dot16]:disabled').count()>4);
+  await page.locator('#bot-toggle').click();
+  await page.locator('#dots16-mode').selectOption('fair');
+  assert.match(await page.locator('#turn').textContent(),/파랑.*비밀 장애물/);
+  await hit(0);await page.locator("#dots16-sign-0").click();assert.equal(await page.locator(".dot16-mark.blocked").count(),0);assert.match(await page.locator('#turn').textContent(),/주황.*비밀 장애물/);
+  await hit(0);await page.locator("#dots16-sign-0").click();assert.equal(await page.locator('.dot16-mark.blocked').count(),1);
+  assert.match(await page.locator('#turn').textContent(),/파랑 차례/);
+  for(let i=1;i<16;i++){await hit(i);await hit(i);}
+  assert.match(await page.locator('#turn').textContent(),/주황 승리.*파랑 패배/);
+  await page.locator('#undo').click();assert.match(await page.locator('#turn').textContent(),/파랑 차례/);
+  await page.locator('#bot-toggle').click();await hit(0);await page.locator('#dots16-sign-0').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.dot16-mark.blocked').length>=1,{},{timeout:10000});
   await page.locator('#bot-toggle').click();await page.locator('[data-game="chess"]').click();assert.equal(await page.locator('#board button').count(),64);
   console.log('PASS 16점 게임',width);await page.close();
  }

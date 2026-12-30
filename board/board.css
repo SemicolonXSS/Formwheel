@@ -154,3 +154,5 @@ body:not([data-fw-global-theme]) #board button:focus-visible{outline:3px solid #
 .opening-panel h4 small{font-weight:400}.opening-panel ul{padding-left:21px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 .opening-moves{font-family:ui-monospace,monospace;font-size:12px;line-height:1.5;overflow-wrap:anywhere;max-height:90px;overflow:auto}
 .opening-panel .note{font-size:12px;line-height:1.5}
+
+#board .dot16-mark.blocked{width:30%;line-height:1;color:#645a4d;background:#ddcdb4;border:2px solid #5a5041;border-radius:4px;font-weight:900;font-size:clamp(18px,5vw,32px);display:grid;place-items:center}

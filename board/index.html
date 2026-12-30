@@ -7,8 +7,8 @@
   <meta name="description" content="Formwheel Board: 체스, 바둑, 오목, 오델로를 규칙과 함께 즐기는 한 기기 2인용 보드게임 모음">
   <title>Board · Formwheel</title>
   <link rel="icon" type="image/svg+xml" href="../assets/formwheel-favicon.svg">
-  <link rel="stylesheet" href="./board.css?v=20261230-openings">
-  <script src="./board.js?v=20261230-online-registry" defer></script>
+  <link rel="stylesheet" href="./board.css?v=20261230-dotsfair">
+  <script src="./board.js?v=20261230-dotsfair" defer></script>
   <script src="./online.js?v=20261230-online-registry" type="module"></script>
 <style id="fw-skip-link-style">.fw-skip-link{position:fixed;inset-inline-start:12px;top:12px;z-index:2147483647;padding:12px 16px;border:2px solid #24205a;border-radius:9px;background:#fff;color:#24205a;font:700 16px/1.4 system-ui,sans-serif;text-decoration:none;transform:translateY(-220%)}.fw-skip-link:focus{transform:none;outline:3px solid #ff9a21;outline-offset:2px}</style>
 <link rel="canonical" href="https://semicolonxss.github.io/Formwheel/board/">
@@ -47,6 +47,7 @@
           <label id="size-wrap" hidden>바둑판
             <select id="board-size" aria-label="바둑판 크기"><option value="9">9×9 (입문)</option><option value="13">13×13</option><option value="19">19×19</option></select>
           </label>
+          <label id="dots16-mode-wrap" hidden>16점 규칙 <select id="dots16-mode"><option value="fair">공평 · 장애물 (로컬/봇)</option><option value="classic">클래식</option></select></label>
           <button type="button" id="new-game">새 게임</button>
           <button type="button" id="undo">한 수 무르기</button>
           <button type="button" id="pass" hidden>패스</button>
@@ -55,7 +56,7 @@
       </div>
       <div id="score" class="score" aria-live="polite"></div>
       <div class="board-wrap chess-coordinates"><div id="chess-ranks" class="chess-ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div id="board" role="group" aria-label="보드게임 판"></div><div id="chess-files" class="chess-files" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div></div>
-      <div id="dots16-controls" class="controls dot16-controls" hidden><button type="button" id="dots16-cross">✕ 선택한 점 표시</button><button type="button" id="dots16-cancel">선택 취소</button></div>
+      <div id="dots16-controls" class="controls dot16-controls" hidden><span id="dots16-secret" hidden><button type="button" id="dots16-sign-0">○ 비밀 확정</button> <button type="button" id="dots16-sign-1">× 비밀 확정</button></span><button type="button" id="dots16-cross">✕ 선택한 점 표시</button><button type="button" id="dots16-cancel">선택 취소</button></div>
       <p id="tip" class="tip"></p>
       <details id="opening-panel" class="opening-panel">
         <summary>♟ 체스 오프닝 분석 · 자동 인식</summary>
@@ -92,7 +93,7 @@
     </div>
   </section>
   <section class="online-panel" aria-labelledby="online-heading">
-    <div class="online-heading"><div><h2 id="online-heading">🌐 친구와 온라인 보드게임</h2><p>게임을 고른 뒤 방을 만들거나 친구가 보낸 8자리 코드를 입력하세요. 2명까지 참가할 수 있습니다.</p></div><span class="online-label">2인 대전</span></div>
+    <div class="online-heading"><div><h2 id="online-heading">🌐 친구와 온라인 보드게임</h2><p>게임을 고른 뒤 방을 만들거나 친구가 보낸 8자리 코드를 입력하세요. 2명까지 참가할 수 있습니다. 16점 게임 온라인 대전은 현재 클래식 규칙입니다.</p></div><span class="online-label">2인 대전</span></div>
     <div id="online-setup" class="online-controls">
       <button type="button" class="primary" id="online-create">방 만들기</button>
       <label for="online-code">초대 코드</label>
