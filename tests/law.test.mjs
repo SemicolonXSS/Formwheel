@@ -120,3 +120,34 @@ test('blocked flowing contact cannot enter water or teleport even if both sides 
  const s=conditionalInitial(l),n=advance(l,s,'down');assert.ok(n);assert.equal(n.pos,s.pos);assert.equal(n.won,false);assert.equal(n.moves,1);assert.equal(n.redirect,null);assert.equal(n.blockedRedirect,true);assert.deepEqual(n.events,['flow','leftBlocked']);
  const frozen=advance(l,{...s,mask:2},'down');assert.equal(frozen.pos,11);assert.deepEqual(frozen.events,['water']);assert.equal(frozen.redirect,null);
 });
+
+test('third consecutive successful direction teleports once, enables portal on landing, and resets streak',()=>{
+ const l=CONDITIONAL_LEVELS[3],r=arrange(l,conditionalInitial(l),['forwardStep','connect','lose']);assert.ok(r);
+ let s=advance(l,r,'right');assert.equal(s.streakCount,1);
+ assert.equal(advance(l,s,'up'),null);s=advance(l,s,'right');assert.equal(s.streakCount,2);
+ s=advance(l,s,'right');assert.equal(s.streakCount,0);assert.equal(s.redirect,'forward');assert.equal(s.extraDistance,1);
+ assert.ok(s.events.includes('streak')&&s.events.includes('portal'));assert.equal(s.pos,l.portals[1]);
+ const changed=advance(l,s,'right');assert.equal(changed.streakCount,1);
+ const turned=advance(l,changed,'up');assert.equal(turned.streakCount,1);assert.equal(turned.streakDir,'up');
+ const p=solveConditional(l);assert.ok(p.s.won);
+});
+test('streak jump cannot cross wall and blocked input is not another turn',()=>{
+ const l={width:7,height:3,tiles:['#######','#S...##','#######'].join('').split(''),keys:[],portals:[],start:8,exit:12,mask:0,conditions:['streak'],effects:['forwardStep'],budget:1};
+ let s=conditionalInitial(l);for(let i=0;i<3;i++)s=advance(l,s,'right');
+ assert.equal(s.pos,11);assert.equal(s.extraDistance,0);assert.equal(s.blockedRedirect,true);assert.equal(s.streakCount,0);assert.equal(advance(l,s,'right'),null);
+});
+test('another law activates maximum-right movement once per turn, collects key, respects gap and closed gate',()=>{
+ const l=CONDITIONAL_LEVELS[4],r=arrange(l,conditionalInitial(l),['boost','open','lose','rightMax']);assert.ok(r);
+ let s=advance(l,r,'right');s=advance(l,s,'right');
+ assert.equal(s.pos,20);assert.equal(s.redirect,'maxRight');assert.equal(s.extraDistance,2);assert.ok(s.events.includes('activated'));assert.ok(s.mask&4);
+ s=advance(l,s,'right');assert.equal(s.keys,1);assert.equal(s.mask&1,1);assert.equal(s.redirect,'maxRight');assert.equal(s.extraDistance,2);assert.equal(s.won,true);
+});
+test('right slide checks intermediate hazards and collects keys, does not self-trigger or pass a closed gate',()=>{
+ const fixture=rows=>({width:rows[0].length,height:rows.length,tiles:rows.join('').split(''),keys:[rows[0].length+4],portals:[],start:rows[0].length+1,exit:rows[0].length+6,mask:0,conditions:['activated','switch','danger','key'],effects:['rightMax','boost','lose','open'],budget:1});
+ const l=fixture(['#########','#SA!*GX##','#########']);
+ const n=advance(l,conditionalInitial(l),'right');assert.ok(n.lost&&!n.won);assert.equal(n.pos,12);assert.equal(n.keys,0);assert.equal(n.events.filter(x=>x==='activated').length,1);
+ const l2=fixture(['#########','#SA.*GX##','#########']);
+ const w=advance(l2,conditionalInitial(l2),'right');assert.equal(w.keys,1);assert.ok(w.won);assert.equal(w.pos,15);
+ const l3={...l2,conditions:['activated','switch'],effects:['rightMax','boost']};
+ const stopped=advance(l3,conditionalInitial(l3),'right');assert.equal(stopped.pos,13);assert.equal(stopped.mask&1,0);assert.equal(stopped.won,false);
+});
