@@ -7,6 +7,7 @@ try{for(const side of ['host','guest']){
  await context.route('**/*',async route=>{const u=new URL(route.request().url()),base=u.pathname.split('/').pop();let content=null,type='application/javascript';
  if(u.pathname==='/Formwheel/board/'){content='<html><body>Board</body></html>';type='text/html'}
  else if(base==='group.html'){content=fs.readFileSync(root+'/group.html','utf8');type='text/html'}
+ else if(base==='online-modes.json'){content=fs.readFileSync(root+'/board/online-modes.json','utf8');type='application/json'}
  else if(base==='group-beta.js')content=fs.readFileSync(root+'/shared/group-beta.js','utf8');
  else if(base==='firebase-app.js')content='export const initializeApp=()=>({}),getApps=()=>[]';
  else if(base==='firebase-auth.js')content=`
@@ -24,9 +25,9 @@ try{for(const side of ['host','guest']){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  if(side==='host'){
   await page.getByRole('button',{name:'새 그룹 만들기'}).click();
-  await page.getByRole('button',{name:'게임 열기'}).waitFor();
+  await page.getByRole('button',{name:'게임으로 이동'}).waitFor();
   const saved=await page.evaluate(()=>JSON.parse(JSON.stringify(window._set)));assert.match(saved.p,/^formwheelV2\/groupCodeBeta\/[A-HJ-NP-Z2-9]{16}$/);assert.equal(saved.v.hostUid,'a');assert.equal(await page.evaluate(()=>window._signIns),1);
-  await page.getByRole('button',{name:'게임 열기'}).click();
+  await page.getByRole('button',{name:'게임으로 이동'}).click();
  }else{
   await page.getByLabel('그룹 코드',{exact:true}).fill('abcd-efgh-2345-6789');
   await page.getByRole('button',{name:'코드로 참가'}).click();

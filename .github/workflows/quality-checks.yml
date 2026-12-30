@@ -96,6 +96,8 @@ jobs:
           node tests/board-dots16.browser.cjs
           node tests/board-tactics.browser.cjs
           node tests/board-openings.browser.cjs
+          node tests/group-code-lobby.browser.cjs
+          node tests/group-auto.browser.cjs
       - name: Exercise FORM PARKING narrow layout, gear controls and damaged storage
         run: |
           node tests/parking.browser.cjs
