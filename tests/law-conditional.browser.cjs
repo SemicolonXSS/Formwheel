@@ -37,6 +37,18 @@ assert.equal(await p.locator('.tile.player').getAttribute('data-pos'),'22');asse
 assert.equal(await p.locator('[data-condition="2"]').isDisabled(),true);
 await step('down');await step('down');assert.equal(await p.locator('.tile.player').getAttribute('data-pos'),'41');assert.match(await p.locator('#status').textContent(),/왼쪽이 막혀 오른쪽으로 한 칸 이동/);
 await step('down');await step('right');assert.ok(await p.locator('#status').evaluate(e=>e.classList.contains('win')));
+// Stage 11: three successful directions cause one extra forward tile and a real portal transfer.
+await click('[data-level="10"]');assert.match(await p.locator('#law-list').textContent(),/세 번 연속 이동하면/);
+await click('[data-effect="0"]');await click('[data-effect="2"]');await click('#law-apply');
+await step('right');await step('right');assert.match(await p.locator('#token-meter').textContent(),/연속 이동 2\/3/);
+await step('right');assert.equal(await p.locator('.tile.player').getAttribute('data-pos'),'40');assert.match(await p.locator('#status').textContent(),/순간이동/);
+await click('#undo');assert.match(await p.locator('#token-meter').textContent(),/연속 이동 2\/3/);await step('right');
+await step('right');await step('up');await step('up');await step('right');assert.ok(await p.locator('#status').evaluate(e=>e.classList.contains('win')));
+// Stage 14: a different rule triggers a maximum-right slide, including a gate opening.
+await click('[data-level="13"]');assert.match(await p.locator('#law-list').textContent(),/다른 법칙이 작동하였다면/);
+await click('[data-effect="0"]');await click('[data-effect="1"]');await click('[data-effect="1"]');await click('[data-effect="3"]');await click('[data-effect="2"]');await click('[data-effect="3"]');await click('#law-apply');
+await step('right');await step('right');assert.equal(await p.locator('.tile.player').getAttribute('data-pos'),'20');assert.match(await p.locator('#status').textContent(),/오른쪽으로 2칸 이동/);
+await step('right');assert.ok(await p.locator('#status').evaluate(e=>e.classList.contains('win')));
 assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 assert.deepEqual(errors,[]);console.log('PASS official conditional compatibility, workspace and real flowing-water fallback',width);await ctx.close();}} finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

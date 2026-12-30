@@ -1,6 +1,6 @@
 import{LAWS,createState,isActive,isEditor,moveBlocks as move,word,turnWords,makeBlockLayout,placeWord,analyzeBlocks,applyLawBlocks}from './law-core.mjs?v=20261230-workstation';
-import{CAMPAIGN as LEVELS,stageForId,OFFICIAL_STORE,mergeRecords,legacyRecords,wireId,OFFICIAL_STAGE_ORDER,WIRE_LABELS,normalizeClauses}from './law-campaign.mjs?v=20261230-flowchain';
-import{CONDITIONS,EFFECTS,initial as conditionalInitial,arrange as conditionalArrange,advance as conditionalAdvance}from './law-conditional-core.mjs?v=20261230-flowchain';
+import{CAMPAIGN as LEVELS,stageForId,OFFICIAL_STORE,mergeRecords,legacyRecords,wireId,OFFICIAL_STAGE_ORDER,WIRE_LABELS,normalizeClauses}from './law-campaign.mjs?v=20261230-streakchain';
+import{CONDITIONS,EFFECTS,initial as conditionalInitial,arrange as conditionalArrange,advance as conditionalAdvance}from './law-conditional-core.mjs?v=20261230-streakchain';
 const $=id=>document.getElementById(id);
 const STORE=OFFICIAL_STORE,q=new URLSearchParams(location.search),raceMode=q.get('fwGroupAuto')==='1';
 let raceLocked=raceMode;const canPlay=()=>!raceMode||(!raceLocked&&!state.won);
@@ -34,7 +34,7 @@ function setStage(i){index=i;level=LEVELS[i];state=makeState(level);past=[];rese
 function save(){if(raceMode)return;try{localStorage.setItem(STORE,JSON.stringify(progress));}catch{}}
 function finish(){if(raceMode){notice='스테이지 통과! 그룹 결과를 확인하세요.';return;}const before=progress[level.id],now={moves:state.moves,revisions:state.revisions};if(!before||now.moves+now.revisions<before.moves+before.revisions)progress[level.id]=now;save();notice='법칙 개정 완료! '+(Object.keys(progress).length===LEVELS.length?LEVELS.length+'개 공식 스테이지를 모두 완료했어요!':index===LEVELS.length-1?'남은 스테이지도 도전해 보세요.':'다음 스테이지로 이동할 수 있습니다.');}
 function commit(next,msg){if(!next)return false;past.push(state);state=next;resetDraft();notice=msg;if(state.won)finish();render();return true;}
-function step(dir){if(state.won||state.lost||!canPlay())return;if(dirty()){editNotice='배치 중인 법칙을 먼저 적용하거나 초기화하세요.';render();return;}const was=state;const next=level.conditional?conditionalAdvance(level,state,dir):move(level,state,dir);if(!next){notice='그곳으로 갈 수 없어요. 현재 법칙을 확인하세요.';renderStatus();return;}let msg=next.lost?'패배! 발동된 법칙을 확인하세요. 되돌리거나 재시작하세요.':level.conditional&&next.redirect==='left'?'조건 발동 · 왼쪽으로 한 칸 이동':level.conditional&&next.redirect==='right'?(next.events.includes('leftBlocked')?'왼쪽이 막혀 오른쪽으로 한 칸 이동했어요.':'조건 발동 · 오른쪽으로 한 칸 이동'):level.conditional&&next.blockedRedirect?'조건 이동이 막혔어요. 안전한 위치를 유지합니다.':level.conditional&&next.events?.length?'발동: '+next.events.map(c=>CONDITIONS[c]).join(' · '):'이동했습니다.';if(!next.lost&&next.keys!==was.keys)msg='기록 조각을 수집했습니다!';else if(!next.lost&&next.pos===level.exit&&!next.won)msg='아직 모으지 않은 기록 조각이 있어요.';else if(isEditor(level,next))msg='법칙 작성소 도착! 다음 턴의 법칙을 조립하세요.';commit(next,msg);}
+function step(dir){if(state.won||state.lost||!canPlay())return;if(dirty()){editNotice='배치 중인 법칙을 먼저 적용하거나 초기화하세요.';render();return;}const was=state;const next=level.conditional?conditionalAdvance(level,state,dir):move(level,state,dir);if(!next){notice='그곳으로 갈 수 없어요. 현재 법칙을 확인하세요.';renderStatus();return;}let msg=next.lost?'패배! 발동된 법칙을 확인하세요. 되돌리거나 재시작하세요.':level.conditional&&next.redirect==='forward'?'연속 이동 조건 발동 · 같은 방향으로 한 칸 순간이동':level.conditional&&next.redirect==='maxRight'?'법칙 연쇄 발동 · 오른쪽으로 '+next.extraDistance+'칸 이동':level.conditional&&next.redirect==='left'?'조건 발동 · 왼쪽으로 한 칸 이동':level.conditional&&next.redirect==='right'?(next.events.includes('leftBlocked')?'왼쪽이 막혀 오른쪽으로 한 칸 이동했어요.':'조건 발동 · 오른쪽으로 한 칸 이동'):level.conditional&&next.blockedRedirect?'조건 이동이 막혔어요. 안전한 위치를 유지합니다.':level.conditional&&next.events?.length?'발동: '+next.events.map(c=>CONDITIONS[c]).join(' · '):'이동했습니다.';if(!next.lost&&next.keys!==was.keys&&!next.redirect)msg='기록 조각을 수집했습니다!';else if(!next.lost&&next.pos===level.exit&&!next.won)msg='아직 모으지 않은 기록 조각이 있어요.';else if(isEditor(level,next))msg='법칙 작성소 도착! 다음 턴의 법칙을 조립하세요.';commit(next,msg);}
 function selectWord(id,row){
  if(!canEdit())return;
  const w=word(id);
@@ -143,7 +143,7 @@ function renderConditional(emit){
  $('draft-feedback').classList.toggle('invalid',changed&&exhausted);
  $('law-apply').disabled=!editing||!changed||exhausted;$('law-cancel').disabled=!editing||(!changed&&selected===null);
  $('live-laws').textContent='현재 법칙: '+level.conditions.map((c,i)=>'만일 '+CONDITIONS[c]+' '+EFFECTS[state.rules[i]]).join(' / ');
- $('token-meter').textContent='차단벽 '+(state.mask&1?'열림':'닫힘')+' · 물길 '+(state.mask&2?'굳음':'흐름')+' · 추진판 '+(state.mask&4?'켜짐':'꺼짐')+' · 전이구 '+(state.mask&8?'연결':'끊김');
+ $('token-meter').textContent='차단벽 '+(state.mask&1?'열림':'닫힘')+' · 물길 '+(state.mask&2?'굳음':'흐름')+' · 추진판 '+(state.mask&4?'켜짐':'꺼짐')+' · 전이구 '+(state.mask&8?'연결':'끊김')+(level.conditions.includes('streak')?' · 연속 이동 '+state.streakCount+'/3':'');
  renderFooter(changed,emit);
 }
 function renderFooter(changed,emit){

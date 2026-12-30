@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v37-20261230-law-flowchain";
+const CACHE = "formwheel-hub-v38-20261230-law-streakchain";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -30,9 +30,9 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/echo.css",
   "/Formwheel/assets/law.css?v=20261230-workstation",
   "/Formwheel/assets/law-core.mjs?v=20261230-workstation",
-  "/Formwheel/assets/law-ui.mjs?v=20261230-flowchain",
-  "/Formwheel/assets/law-conditional-core.mjs?v=20261230-flowchain",
-  "/Formwheel/assets/law-campaign.mjs?v=20261230-flowchain",
+  "/Formwheel/assets/law-ui.mjs?v=20261230-streakchain",
+  "/Formwheel/assets/law-conditional-core.mjs?v=20261230-streakchain",
+  "/Formwheel/assets/law-campaign.mjs?v=20261230-streakchain",
   "/Formwheel/shared/form-rank-tracker.mjs?v=20261230-law",
   "/Formwheel/code-blocks.html",
   "/Formwheel/assets/code-blocks.css?v=5",
