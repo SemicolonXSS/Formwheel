@@ -3,7 +3,7 @@ const root=__dirname+'/..',code='ABCDEFGH23456789',base='https://semicolonxss.gi
 const games={Board:'/Formwheel/board/',Piano:'/Formwheel_Piano/',GCrown:'/Formwheel_GCrown/',Balance:'/Formwheel_Balance/',Territory:'/Formwheel_Territory/'};
 const rooms={Board:'ABCDEFGH',Piano:'1234',GCrown:'2345',Balance:'3456',Territory:'ABCDEF'};
 function fixture(game){
- const c=rooms[game],head='<html><body>';
+ const c=rooms[game],head='<html><head><meta charset="utf-8"></head><body>';
  let body='',boot='';
  if(game==='Board'){
   body='<div id="online-room"></div><input id="online-code"><button id="online-join">join</button>';
@@ -39,7 +39,7 @@ try{
    else if(name==='firebase-app.js')content='export const initializeApp=()=>({}),getApps=()=>[]';
    else if(name==='firebase-auth.js')content=`const user={uid:'${uid}',isAnonymous:true};export const getAuth=()=>({currentUser:user,authStateReady:async()=>{}}),onAuthStateChanged=(a,cb)=>{cb(user);return ()=>{}},signInAnonymously=async()=>({user});`;
    else if(name==='firebase-database.js')content=`const snap=v=>({val:()=>v});export const getDatabase=()=>({}),ref=(d,p)=>p,get=async()=>snap(await window.__groupRead()),set=async()=>{},remove=async()=>{},update=async(p,v)=>window.__groupUpdate(v),serverTimestamp=()=>Date.now(),onValue=(p,cb)=>{let live=true,last='';async function poll(){if(!live)return;const data=await window.__groupRead(),s=JSON.stringify(data);if(last!==s){last=s;cb(snap(data));}if(live)setTimeout(poll,100);}poll();return()=>{live=false}};`;
-   if(content!==null)return route.fulfill({status:200,contentType:type,body:content,headers:{'Access-Control-Allow-Origin':'*'}});return route.abort();
+   if(content!==null)return route.fulfill({status:200,contentType:type+"; charset=utf-8",body:content,headers:{'Access-Control-Allow-Origin':'*'}});return route.abort();
   });
   const page=await context.newPage();await page.goto(base+'/Formwheel/group.html');return {context,page};
  }
@@ -49,7 +49,7 @@ try{
   await h.page.getByLabel('그룹 게임 선택',{exact:true}).selectOption(game);
   if(game==='Board')await h.page.getByLabel('Board 종목 선택').selectOption('dots16');
   await h.page.getByRole('button',{name:'게임으로 이동',exact:true}).click();
-  await Promise.all([h.page,g.page].map(p=>p.waitForURL(url=>url.pathname===games[game])));
+  try{await Promise.all([h.page,g.page].map(p=>p.waitForURL(url=>url.pathname===games[game],{timeout:30000})));}catch(e){console.log("DEBUG",game,record,"host",h.page.url(),await h.page.locator("body").innerText(),"guest",g.page.url(),await g.page.locator("body").innerText());throw e;}
   await h.page.getByText('방을 공유했어요. 조원이 자동으로 참가합니다.').waitFor();
   await g.page.getByText('친구와 같은 방에 연결됐어요.').waitFor();
   assert.equal(await h.page.evaluate(()=>window.__creates),1);assert.equal(await g.page.evaluate(()=>window.__joins),1);
