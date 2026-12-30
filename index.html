@@ -1544,7 +1544,23 @@ document.addEventListener('input', function (event) {
 (()=>{const k='fw-micro-patch-polyrhythm-20261127';function render(){let seen=false;try{seen=localStorage.getItem(k)==='1'}catch{}document.getElementById('micro-patch-status').textContent=seen?'확인한 업데이트':'새 업데이트';document.getElementById('micro-patch-patch').open=!seen}document.getElementById('micro-patch-seen').onclick=()=>{try{localStorage.setItem(k,'1');render()}catch{document.getElementById('micro-patch-status').textContent='확인 상태를 저장할 수 없습니다'}};render();
 })();
 
-window.addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('settings');if(!q)return;const el=document.getElementById(q);const tab=el?.closest('.fw21-view');if(!tab)return;const panel=document.getElementById('fw-settings-panel');if(panel.hidden)document.getElementById('fw-settings-button').click();document.querySelector('[data-fw21="'+tab.id.replace('fw21-view-','')+'"]')?.click();if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'nearest'});});</script>
+window.addEventListener('load',()=>{
+ const q=new URLSearchParams(location.search).get('settings');if(!q)return;
+ const el=document.getElementById(q),tab=el?.closest('.fw21-view');if(!tab)return;
+ // A redirected legacy feature must be reachable by keyboard immediately.
+ // Do not steal focus if the user has already selected a control during loading.
+ const focusAvailable=document.activeElement===document.body||document.activeElement===document.documentElement;
+ const panel=document.getElementById('fw-settings-panel');
+ if(panel.hidden)document.getElementById('fw-settings-button').click();
+ const tabButton=document.querySelector('[data-fw21="'+tab.id.replace('fw21-view-','')+'"]');
+ tabButton?.click();
+ if(el.tagName==='DETAILS')el.open=true;
+ el.scrollIntoView({block:'nearest'});
+ if(focusAvailable){
+  const target=el.tagName==='DETAILS'?el.querySelector('summary'):tabButton;
+  target?.focus({preventScroll:true});
+ }
+});</script>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
  const source=document.getElementById('fw-total-visitor-count'), panel=document.getElementById('fw-a21'), api=window.FormRewind;
