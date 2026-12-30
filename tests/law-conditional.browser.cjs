@@ -27,5 +27,16 @@ await step('right');assert.equal(await p.locator('[data-effect="0"]').isDisabled
 await click('[data-level="1"]');
 let current=[...LEVELS[0].effects];for(const a of solveConditional(LEVELS[0]).actions){if(current.join()!==a.rules.join()){await click('[data-effect="0"]');await click('[data-effect="1"]');await click('#law-apply');current=[...a.rules];}await step(a.dir);}
 assert.ok(await p.locator('#status').evaluate(e=>e.classList.contains('win')));assert.equal(await p.locator('#progress').textContent(),'3/16 완료');await click('#next');assert.equal(await p.locator('#stage-name').textContent(),'바뀌는 길');
-const records=await p.evaluate(()=>({base:localStorage.getItem('formwheel-law-prototype-1'),conditional:localStorage.getItem('formwheel-law-conditional-v1'),official:JSON.parse(localStorage.getItem('formwheel-law-official-v1'))}));assert.equal(records.base,oldBase);assert.equal(records.conditional,oldConditional);assert.deepEqual(records.official.b3,{moves:5,revisions:1});assert.deepEqual(records.official.c4,{moves:12,revisions:2});assert.ok(records.official.c0);assert.deepEqual(errors,[]);console.log('PASS official conditional compatibility and stable progress migration',width);await ctx.close();}} finally{await browser.close();}
+const records=await p.evaluate(()=>({base:localStorage.getItem('formwheel-law-prototype-1'),conditional:localStorage.getItem('formwheel-law-conditional-v1'),official:JSON.parse(localStorage.getItem('formwheel-law-official-v1'))}));assert.equal(records.base,oldBase);assert.equal(records.conditional,oldConditional);assert.deepEqual(records.official.b3,{moves:5,revisions:1});assert.deepEqual(records.official.c4,{moves:12,revisions:2});assert.ok(records.official.c0);// Official stage 08: both real flowing-water motions and fallback.
+await click('[data-level="7"]');assert.equal(await p.locator('#stage-name').textContent(),'흐르는 길의 예외');
+assert.match(await p.locator('#law-list').textContent(),/흐르는 물에 닿으면/);assert.match(await p.locator('#law-list').textContent(),/왼쪽으로 갈 수 없으면/);
+await click('[data-effect="0"]');await click('[data-effect="1"]');await click('[data-effect="2"]');await click('[data-effect="3"]');await click('#law-apply');
+assert.equal(await p.locator('#revision-count').textContent(),'1');
+await step('right');await step('right');await step('down');
+assert.equal(await p.locator('.tile.player').getAttribute('data-pos'),'22');assert.match(await p.locator('#status').textContent(),/왼쪽으로 한 칸 이동/);
+assert.equal(await p.locator('[data-condition="2"]').isDisabled(),true);
+await step('down');await step('down');assert.equal(await p.locator('.tile.player').getAttribute('data-pos'),'41');assert.match(await p.locator('#status').textContent(),/왼쪽이 막혀 오른쪽으로 한 칸 이동/);
+await step('down');await step('right');assert.ok(await p.locator('#status').evaluate(e=>e.classList.contains('win')));
+assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+assert.deepEqual(errors,[]);console.log('PASS official conditional compatibility, workspace and real flowing-water fallback',width);await ctx.close();}} finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
