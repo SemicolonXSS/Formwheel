@@ -121,7 +121,9 @@ jobs:
       - name: Exercise GRID Signal Run failure, campaign and mobile controls
         run: node tests/grid-signal.browser.cjs
       - name: FORM LAW browser gameplay
-        run: node tests/law.browser.cjs
+        run: |
+          node tests/law.browser.cjs
+          node tests/law-conditional.browser.cjs
       - name: FORM ECHO browser gameplay
         run: node tests/echo.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports

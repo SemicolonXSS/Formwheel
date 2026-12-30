@@ -51,6 +51,22 @@ export const LEVELS=Object.freeze([
     '###############'
   ],[0,1,2,3],[0,1])
 ]);
+// New block campaign retains stage identities but budgets revisions, not active laws.
+export const BLOCK_LEVELS=Object.freeze(LEVELS.map((l,i)=>{
+ let replacement=l;
+ if(i===1)replacement=make(l.name,'굳어진 물길을 건넌 뒤에는 냉각 구역(H)에서 물길을 다시 흐르게 해야 안전해요.',['###########','#S.G.W.H.X#','###########'],[0,1],[0]);
+ if(i===4)replacement=make(l.name,'추진판으로 빈틈을 건넌 후 과부하 구역(!)에 들어가기 전 추진판을 끄세요.',['################','#S.G.W.>~.!...X#','################'],[0,1,2],[2]);
+ if(i===8)replacement=make(l.name,'추진판과 물길을 함께 켜서 착지하고, 마지막 냉각 구역(H)에선 물길을 끄세요.',['################','#S.G.W.>~W.H..X#','################'],[0,1,2,3],[0,2]);
+ const budget=[1,2,1,1,2,1,1,1,2,1][i];
+ return Object.freeze({...replacement,...(i===9?{hint:'개정 횟수는 한 번! 필요한 네 가지 법칙을 모두 한꺼번에 적용하세요.'}:{}),revisionBudget:budget});
+}));
+export function moveBlocks(level,state,dir){
+ if(state.lost)return null;
+ const next=move(level,state,dir);if(!next)return null;
+ const tile=level.tiles[next.pos];
+ if((tile==='H'&&isActive(state,1))||(tile==='!'&&isActive(state,2)))return {...next,lost:true,won:false};
+ return next;
+}
 export const isActive=(state,i)=>Boolean(state.mask&(1<<i));
 export const createState=level=>({pos:level.start,mask:level.initial,keys:0,moves:0,revisions:0,won:false});
 export const isEditor=(level,state)=>['S','E'].includes(level.tiles[state.pos]);
@@ -120,8 +136,8 @@ export function analyzeBlocks(level,rows){
   if(b.active)mask|=1<<a.law;
  }
  const requested=bitCount(mask),budget=bitCount(level.initial);
- if(requested>budget)return {valid:false,error:'켜지는 법칙은 '+budget+'개까지만 가능합니다.',mask,requested,budget};
- if(requested<budget)return {valid:false,error:'켜지는 법칙을 '+budget+'개로 맞추세요.',mask,requested,budget};
+ if(level.revisionBudget==null&&requested>budget)return {valid:false,error:'켜지는 법칙은 '+budget+'개까지만 가능합니다.',mask,requested,budget};
+ if(level.revisionBudget==null&&requested<budget)return {valid:false,error:'켜지는 법칙을 '+budget+'개로 맞추세요.',mask,requested,budget};
  return {valid:true,mask,requested,budget};
 }
 // Block placement is reversible, and a tile used in a sentence swaps with its destination.
@@ -136,20 +152,21 @@ export function placeWord(level,rows,id,rowIndex){
  return next;
 }
 export function applyLawBlocks(level,state,rows){
- const parsed=analyzeBlocks(level,rows);if(state.won||!parsed.valid)return null;
+ const parsed=analyzeBlocks(level,rows);if(state.won||state.lost||!parsed.valid)return null;
  if(parsed.mask===state.mask)return {...state};
+ if(level.revisionBudget!=null&&state.revisions>=level.revisionBudget)return null;
  return {...state,mask:parsed.mask,revisions:state.revisions+1};
 }
 export function solveBlocks(level,initial=createState(level)){
- const signature=s=>s.pos+':'+s.mask+':'+s.keys;
+ const signature=s=>s.pos+':'+s.mask+':'+s.keys+':'+(level.revisionBudget==null?0:s.revisions);
  const prev=new Map([[signature(initial),null]]),q=[initial],masks=[];
  const allowedMask=level.allowed.reduce((m,n)=>m|(1<<n),0);
- for(let mask=0;mask<(1<<LAWS.length);mask++)if(!(mask&~allowedMask)&&bitCount(mask)===bitCount(level.initial))masks.push(mask);
+ for(let mask=0;mask<(1<<LAWS.length);mask++)if(!(mask&~allowedMask)&&(level.revisionBudget!=null||bitCount(mask)===bitCount(level.initial)))masks.push(mask);
  for(let at=0;at<q.length;at++){
   const s=q[at],key=signature(s);
   if(s.won){const actions=[];let cur=key;while(prev.get(cur)){const p=prev.get(cur);actions.unshift(p.action);cur=p.prior;}return {actions,final:s,explored:q.length};}
-  const emit=(next,action)=>{if(!next)return;const k=signature(next);if(prev.has(k))return;prev.set(k,{prior:key,action});q.push(next);};
-  for(const dir of Object.keys(D))emit(move(level,s,dir),{dir});
+  const emit=(next,action)=>{if(!next||next.lost)return;const k=signature(next);if(prev.has(k))return;prev.set(k,{prior:key,action});q.push(next);};
+  for(const dir of Object.keys(D))emit(moveBlocks(level,s,dir),{dir});
   for(const mask of masks)if(mask!==s.mask){
    const rows=makeBlockLayout(level,{...s,mask});emit(applyLawBlocks(level,s,rows),{rows});
   }

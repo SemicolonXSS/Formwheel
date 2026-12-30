@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v34-20261230-group05";
+const CACHE = "formwheel-hub-v35-20261230-conditional-law";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -11,7 +11,7 @@ const APP_SHELL = [
   "/Formwheel/manifest.json",
   "/Formwheel/assets/styles.css",
   "/Formwheel/assets/app.js",
-  "/Formwheel/assets/app.js?v=20261230-group05",
+  "/Formwheel/assets/app.js?v=20261230-conditional-law",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/home.css",
   "/Formwheel/assets/home.js",
@@ -28,9 +28,11 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/echo-ui.mjs?v=20261230-puzzle-race",
   "/Formwheel/assets/echo-core.mjs",
   "/Formwheel/assets/echo.css",
-  "/Formwheel/assets/law.css?v=20261230-wordblocks",
-  "/Formwheel/assets/law-core.mjs?v=20261230-wordblocks",
-  "/Formwheel/assets/law-ui.mjs?v=20261230-puzzle-race",
+  "/Formwheel/assets/law.css?v=20261230-conditional",
+  "/Formwheel/assets/law-core.mjs?v=20261230-conditional",
+  "/Formwheel/assets/law-ui.mjs?v=20261230-conditional",
+  "/Formwheel/assets/law-conditional-core.mjs?v=20261230-conditional",
+  "/Formwheel/assets/law-conditional-ui.mjs?v=20261230-conditional",
   "/Formwheel/shared/form-rank-tracker.mjs?v=20261230-law",
   "/Formwheel/code-blocks.html",
   "/Formwheel/assets/code-blocks.css?v=5",

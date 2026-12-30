@@ -11,7 +11,7 @@ const server=http.createServer((req,res)=>{
  res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
 });
 (async()=>{
- const {LEVELS,solveBlocks}=await import('../assets/law-core.mjs'),{STAGES,solveLevel}=await import('../assets/echo-core.mjs');
+ const {BLOCK_LEVELS:LEVELS,solveBlocks}=await import('../assets/law-core.mjs'),{STAGES,solveLevel}=await import('../assets/echo-core.mjs');
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/';
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM}:{}),args:['--no-sandbox']});
  try{for(const width of [390,1280])for(const game of ['law','echo']){

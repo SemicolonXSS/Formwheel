@@ -72,3 +72,19 @@ for(const [i,l]of LEVELS.entries())test('word-block mode deterministic solution 
  for(const a of proof.actions){s=a.dir?move(l,s,a.dir):applyLawBlocks(l,s,a.rows);assert.ok(s);assert.equal(count(s.mask),count(l.initial));}
  assert.deepEqual(s,proof.final);assert.deepEqual(solveBlocks(l).actions,proof.actions);
 });
+
+import {BLOCK_LEVELS,moveBlocks} from '../assets/law-core.mjs';
+import {CONDITIONAL_LEVELS,initial as conditionalInitial,arrange,advance,solveConditional} from '../assets/law-conditional-core.mjs';
+for(const l of BLOCK_LEVELS)test('limited revisions, unlimited active laws: '+l.name,()=>{
+ const proof=solveBlocks(l);assert.ok(proof);let s=createState(l);
+ for(const a of proof.actions){s=a.dir?moveBlocks(l,s,a.dir):applyLawBlocks(l,s,a.rows);assert.ok(s&&!s.lost);}
+ assert.ok(s.won);assert.ok(s.revisions<=l.revisionBudget);
+ const allMask=l.allowed.reduce((n,i)=>n|(1<<i),0);assert.ok(analyzeBlocks(l,makeBlockLayout(l,{mask:allMask})).valid);assert.ok(analyzeBlocks(l,makeBlockLayout(l,{mask:0})).valid);
+});
+test('changed valid applications consume a revision; no-op is free; enabled water can lose',()=>{
+ const l=BLOCK_LEVELS[1];let s=createState(l);s=applyLawBlocks(l,s,makeBlockLayout(l,{mask:3}));assert.equal(s.revisions,1);assert.equal(applyLawBlocks(l,s,makeBlockLayout(l,s)).revisions,1);
+ while(!s.lost){s=moveBlocks(l,s,'right');assert.ok(s);}assert.ok(s.lost);assert.equal(s.won,false);
+ const exhausted={...createState(l),revisions:l.revisionBudget};assert.equal(applyLawBlocks(l,exhausted,makeBlockLayout(l,{mask:3})),null);
+});
+for(const l of CONDITIONAL_LEVELS)test('conditional proof: '+l.name,()=>{const p=solveConditional(l);assert.ok(p?.s.won);assert.ok(p.s.revisions<=l.budget);let s=conditionalInitial(l);for(const a of p.actions){s=arrange(l,s,a.rules);assert.ok(s);s=advance(l,s,a.dir);assert.ok(s&&!s.lost);}assert.deepEqual(p.s,s);});
+test('conditional loss evaluates when condition happens and true alternate rule opens gate',()=>{const l=CONDITIONAL_LEVELS[0];let s=conditionalInitial(l);s=advance(l,s,'right');assert.ok(!s.lost);s=advance(l,s,'right');assert.ok(s.lost);s=arrange(l,conditionalInitial(l),['open','lose']);s=advance(l,s,'right');s=advance(l,s,'right');assert.equal(s.mask&1,1);assert.ok(!s.lost);assert.equal(arrange(l,s,['lose','open']),null);});
