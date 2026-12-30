@@ -5,8 +5,8 @@ import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/ru
 import {ref,set,update,get,serverTimestamp} from 'firebase/database';
 let env;
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-formwheel',database:{host:'127.0.0.1',port:9000,rules:await readFile(new URL('../live-database.rules.json',import.meta.url),'utf8')}})});
-beforeEach(async()=>env.clearDatabase());after(async()=>env?.cleanup());
-const nativeCode='ABCD2345WXYZ',nativePath='parkingDuelRoomsV1/'+nativeCode;
+beforeEach(async()=>env.clearDatabase());after(async()=>{await env?.clearDatabase();await env?.cleanup()});
+const nativeCode='EFGH6789JKLM',nativePath='parkingDuelRoomsV1/'+nativeCode;
 const db=(uid,anon)=>env.authenticatedContext(uid,{firebase:{sign_in_provider:anon?'anonymous':'password'}}).database();
 const at=(uid,path,anon)=>ref(db(uid,anon),path);
 const seed=(path,value)=>env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),path),value));
