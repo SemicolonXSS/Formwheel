@@ -21,3 +21,24 @@ main{max-width:1100px;margin:auto;padding:18px 22px}.hero{display:flex;align-ite
  .actions .action-text{display:none}.actions #next{font-size:.9rem;padding:0 12px}
  .law-card,.levels button{scroll-margin-bottom:115px}
 }
+
+/* LAW ENGINE 02 – tactile word tiles and the current turn's constitution */
+.law-label{display:flex;justify-content:space-between;gap:4px;font-size:.68rem;color:var(--muted);font-weight:750;letter-spacing:.05em;margin-top:13px}
+.law-label span:nth-child(2){color:var(--cyan);font-size:.61rem}
+.block-sentence{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:7px;padding:8px;background:#122039;border:1px solid var(--border);border-radius:9px;min-width:0}
+.block-sentence .glyph{font-size:1.35rem;color:var(--cyan);text-align:center}
+.block-sentence.blue .glyph{color:var(--blue)}.block-sentence.peach .glyph{color:var(--peach)}.block-sentence.violet .glyph{color:var(--violet)}
+.block-sentence.on{background:#253749;border-color:#a98e58}.block-sentence.malformed{border-color:#f6a792}
+.word-block{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:0;position:relative;white-space:normal;overflow-wrap:anywhere;padding:7px 8px;font-weight:850;font-size:clamp(.78rem,1.5vw,.93rem);letter-spacing:-.025em;border-radius:8px;box-shadow:0 3px 0 #0b1729;transform:translateY(-1px);user-select:none;touch-action:manipulation}
+.word-block.subject{background:#275268;border-color:#73d8e2;color:#e7fcff}.word-block.predicate.positive{background:#765d2e;border-color:var(--gold);color:#fff4d5}.word-block.predicate.negative{background:#303e55;border-color:#7f92af;color:#e4eefe}
+.word-block::before,.word-block::after{font-weight:500;opacity:.65}.word-block::before{content:'[';margin-right:3px}.word-block::after{content:']';margin-left:3px}
+.word-block.chosen{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 15px #e8ba5470;transform:translateY(-3px)}
+.word-bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;min-height:52px;padding:8px;background:#0c172b;border:1px dashed #495d7b;border-radius:10px}
+.word-bank .word-block{flex:1 1 auto}
+.draft-feedback{font-size:.77rem;line-height:1.4;min-height:36px;margin-top:10px;color:#b7eedd}.draft-feedback.invalid{color:#ffd0bb}
+.law-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin:6px 0 13px}
+.law-actions button{font-size:.86rem;font-weight:750}
+.live-laws{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px}
+.live-laws>span:first-child{width:100%;font-size:.67rem;font-weight:750;color:var(--muted);letter-spacing:.05em}
+.live-laws .actual{font-size:.73rem;color:var(--muted);background:#1b2a43;border:1px solid var(--border);padding:5px 8px;border-radius:6px}.live-laws .actual.active{color:#fff0c2;border-color:#76603f;background:#3b3228}
+@media(max-width:740px){.word-block,.law-actions button{scroll-margin-bottom:135px}.word-block{font-size:.86rem}.block-sentence{gap:6px;padding:7px}.law-label{font-size:.7rem}}

@@ -1,10 +1,13 @@
-import{LAWS,LEVELS,createState,isActive,isEditor,move,revise}from './law-core.mjs';
+import{LAWS,LEVELS,createState,isActive,isEditor,move,word,turnWords,makeBlockLayout,placeWord,analyzeBlocks,applyLawBlocks}from './law-core.mjs?v=20261230-wordblocks';
 const $=id=>document.getElementById(id);
 const STORE='formwheel-law-prototype-1';
 let progress={};try{const parsed=JSON.parse(localStorage.getItem(STORE)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))for(const[k,v]of Object.entries(parsed)){if(Number.isInteger(+k)&&+k>=0&&+k<LEVELS.length&&v&&Number.isInteger(v.moves)&&Number.isInteger(v.revisions)&&v.moves>=0&&v.revisions>=0)progress[k]=v;}}catch{}
 let index=0;try{const v=Number(localStorage.getItem(STORE+"-stage"));if(Number.isInteger(v)&&v>=0&&v<LEVELS.length)index=v;}catch{}
-let level=LEVELS[index],state=createState(level),past=[],selected=-1;
-let notice='편집 단말에서 작동 토큰을 옮겨 보세요.';
+let level=LEVELS[index],state=createState(level),past=[],selected=null,draft=makeBlockLayout(level,state);
+let notice='단어 블록을 조립해 이번 턴의 법칙을 정하세요.';
+let editNotice='';
+const dirty=()=>JSON.stringify(draft)!==JSON.stringify(makeBlockLayout(level,state));
+function resetDraft(){draft=makeBlockLayout(level,state);selected=null;editNotice='';}
 const count=n=>n.toString(2).replace(/0/g,'').length;
 const tiles={
   '#':['wall','','벽'],'.':['floor','','바닥'],'S':['editor','⌘','시작 편집 단말'],'E':['editor','⌘','편집 단말'],
@@ -13,14 +16,47 @@ const tiles={
   '>':['thrust','→','오른쪽 추진판',2],'<':['thrust','←','왼쪽 추진판',2],
   '~':['gap','·','빈틈'],'O':['portal','◎','전이구',3]
 };
-function setStage(i){index=i;level=LEVELS[i];state=createState(level);past=[];selected=-1;notice='편집 단말에서 다음 길의 법칙을 정하세요.';try{localStorage.setItem(STORE+'-stage',String(i));}catch{}render();}
+function setStage(i){index=i;level=LEVELS[i];state=createState(level);past=[];resetDraft();notice='다음 길의 법칙을 단어 블록으로 조립하세요.';try{localStorage.setItem(STORE+'-stage',String(i));}catch{}render();}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(progress));}catch{}}
 function finish(){const before=progress[index],now={moves:state.moves,revisions:state.revisions};if(!before||now.moves+now.revisions<before.moves+before.revisions)progress[index]=now;save();notice='법칙 개정 완료! '+(Object.keys(progress).length===LEVELS.length?'10개 스테이지를 모두 완료했어요!':index===LEVELS.length-1?'남은 스테이지도 도전해 보세요.':'다음 스테이지로 이동할 수 있습니다.');}
-function commit(next,msg){if(!next)return false;past.push(state);state=next;selected=-1;notice=msg;if(state.won)finish();render();return true;}
-function step(dir){if(state.won)return;const was=state;const next=move(level,state,dir);if(!next){notice='그곳으로 갈 수 없어요. 현재 법칙을 확인하세요.';renderStatus();return;}let msg='이동했습니다.';if(next.keys!==was.keys)msg='기록 조각을 수집했습니다!';else if(next.pos===level.exit&&!next.won)msg='아직 모으지 않은 기록 조각이 있어요.';else if(isEditor(level,next))msg='편집 단말 도착! 법칙을 개정할 수 있어요.';commit(next,msg);}
-function lawClick(i){if(state.won||!isEditor(level,state))return;if(isActive(state,i)){selected=selected===i?-1:i;notice=selected<0?'토큰 선택을 취소했어요.':'토큰을 옮길 법칙을 선택하세요.';render();return;}if(selected<0){if(count(state.mask)===1)selected=level.allowed.find(n=>isActive(state,n));else{notice='먼저 옮길 작동 토큰을 선택하세요.';renderStatus();return;}}
-const from=selected;commit(revise(level,state,from,i),LAWS[from].subject+' → '+LAWS[i].subject+' : 법칙을 개정했습니다.');}
-function undo(){if(!past.length)return;state=past.pop();selected=-1;notice='직전 행동을 되돌렸어요.';render();}
+function commit(next,msg){if(!next)return false;past.push(state);state=next;resetDraft();notice=msg;if(state.won)finish();render();return true;}
+function step(dir){if(state.won)return;if(dirty()){editNotice='배치 중인 법칙을 먼저 적용하거나 초기화하세요.';render();return;}const was=state;const next=move(level,state,dir);if(!next){notice='그곳으로 갈 수 없어요. 현재 법칙을 확인하세요.';renderStatus();return;}let msg='이동했습니다.';if(next.keys!==was.keys)msg='기록 조각을 수집했습니다!';else if(next.pos===level.exit&&!next.won)msg='아직 모으지 않은 기록 조각이 있어요.';else if(isEditor(level,next))msg='편집 단말 도착! 다음 턴의 법칙을 조립하세요.';commit(next,msg);}
+function selectWord(id,row){
+ if(state.won)return;
+ const w=word(id);
+ if(!w)return;
+ if(selected===id){selected=null;editNotice='선택 취소';}
+ else if(row!=null&&selected&&word(selected)?.type===w.type){
+  const next=placeWord(level,draft,selected,row);
+  if(next){draft=next;selected=null;editNotice='단어 블록을 재배열했어요.';}
+ }else{
+  selected=id;editNotice=w.label+' 선택됨 · 같은 종류의 교체할 블록을 누르세요.';
+ }
+ render();
+}
+function dropWord(id,row,field){
+ if(state.won||word(id)?.type!==field)return;
+ const next=placeWord(level,draft,id,row);
+ if(next){draft=next;selected=null;editNotice='단어 블록을 재배열했어요.';render();}
+}
+function applyDraft(){
+
+ const next=applyLawBlocks(level,state,draft);
+ if(!next){editNotice=analyzeBlocks(level,draft).error||'법칙을 적용할 수 없어요.';render();return;}
+ if(next.mask===state.mask){resetDraft();notice='현재 법칙을 유지했어요.';render();return;}
+ commit(next,'법칙 적용 완료! 지금 적용된 문장대로 세계가 바뀌었어요.');
+}
+function undo(){if(dirty()||selected){resetDraft();notice='조립 중인 단어 배치를 되돌렸어요.';render();return;}if(!past.length)return;state=past.pop();resetDraft();notice='직전 행동을 되돌렸어요.';render();}
+function wordButton(id,row=null,field=null){
+ const w=word(id),b=document.createElement('button');b.type='button';b.className='word-block '+w.type+(w.type==='predicate'?(w.active?' positive':' negative'):'')+(selected===id?' chosen':'');b.dataset.word=id;b.textContent=w.label;b.disabled=state.won;
+ b.setAttribute('aria-pressed',String(selected===id));b.setAttribute('aria-label',w.label+(row==null?', 남은 단어':', 문장 '+(row+1)));
+ if(row!=null){b.dataset.row=row;b.dataset.field=field;}
+ b.addEventListener('click',()=>selectWord(id,row));
+ b.draggable=!state.won;
+ b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move';});
+ if(row!=null){b.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';});b.addEventListener('drop',e=>{e.preventDefault();dropWord(e.dataTransfer.getData('text/plain'),row,field);});}
+ return b;
+}
 function renderStatus(){$('status').textContent=notice;$('status').classList.toggle('win',state.won);}
 function render(){
  $('stage-number').textContent='STAGE '+String(index+1).padStart(2,'0')+' / '+LEVELS.length;$('stage-name').textContent=level.name;
@@ -36,21 +72,26 @@ function render(){
  const legend=$('legend');const kinds=[['⌘','편집 단말'],['◆','출구']];if(level.keys.length)kinds.push(['✦','기록 조각']);if(level.tiles.includes('~'))kinds.push(['·','빈틈']);
  for(const i of level.allowed)kinds.push([LAWS[i].glyph,LAWS[i].subject]);
  legend.replaceChildren(...kinds.map(([icon,name])=>{const span=document.createElement('span'),b=document.createElement('b');b.textContent=icon;span.append(b,name);return span;}));
- const editing=isEditor(level,state)&&!state.won;const editor=$('editor-state');editor.textContent=editing?'● 편집 가능 · 단말 연결됨':'○ 편집 잠김 · 단말 위에서 가능';editor.classList.toggle('off',!editing);
- const list=$('law-list'),focusId=list.contains(document.activeElement)?document.activeElement.dataset.law:null;
- for(const child of [...list.children])if(!level.allowed.includes(+child.dataset.law))child.remove();
- for(const i of level.allowed){
-  const law=LAWS[i],active=isActive(state,i);let b=list.querySelector('[data-law="'+i+'"]');
-  if(!b){b=document.createElement('button');b.type='button';b.dataset.law=i;b.addEventListener('click',()=>lawClick(i));const glyph=document.createElement('span');glyph.className='glyph';const sentence=document.createElement('span');sentence.className='sentence';const token=document.createElement('span');token.className='token';b.append(glyph,sentence,token);list.append(b);}
-  b.className='law-card '+law.color+(active?' on':'')+(selected===i?' selected':'')+(editing&&selected>=0&&!active?' target':'');
-  b.disabled=!editing;b.setAttribute('aria-pressed',String(selected===i));b.setAttribute('aria-label',law.subject+'은 '+(active?law.active:law.inactive)+'. '+(active?'작동':'정지')+' 토큰. '+law.detail);
-  b.querySelector('.glyph').textContent=law.glyph;const sentence=b.querySelector('.sentence');sentence.replaceChildren(document.createTextNode(law.subject+'은 '+(active?law.active:law.inactive)));const sm=document.createElement('small');sm.textContent=law.detail;sentence.append(sm);b.querySelector('.token').textContent=active?'작동':'정지';
- }
- for(const i of level.allowed)list.append(list.querySelector('[data-law="'+i+'"]'));
- if(focusId!=null&&editing)list.querySelector('[data-law="'+focusId+'"]')?.focus({preventScroll:true});
- const meter=$('token-meter');meter.replaceChildren(...Array.from({length:count(state.mask)},()=>document.createElement('i')),document.createTextNode('작동 토큰 '+count(state.mask)+'개 · 보존 법칙'));
- $('undo').disabled=!past.length;$('next').hidden=!state.won||index===LEVELS.length-1;
- document.querySelectorAll('[data-dir]').forEach(b=>b.disabled=state.won);
+ const editing=!state.won,parsed=analyzeBlocks(level,draft),changed=dirty();
+ const editor=$('editor-state');editor.textContent=editing?'TURN '+(state.moves+1)+' · 단어 배열 가능':'● 스테이지 완료';editor.classList.toggle('off',!editing);
+ const list=$('law-list'),bank=$('word-bank'),focusId=([list,bank].some(el=>el.contains(document.activeElement)))?document.activeElement.dataset.word:null;
+ list.replaceChildren(...draft.map((row,i)=>{
+  const a=word(row.subject),b=word(row.predicate),law=LAWS[a.law];
+  const section=document.createElement('div');section.className='block-sentence '+law.color+(a.law===b.law&&b.active?' on':'')+(a.law!==b.law?' malformed':'');
+  const glyph=document.createElement('b');glyph.className='glyph';glyph.textContent=law.glyph;glyph.setAttribute('aria-hidden','true');
+  section.append(glyph,wordButton(row.subject,i,'subject'),wordButton(row.predicate,i,'predicate'));
+  return section;
+ }));
+ const used=new Set(draft.flatMap(r=>[r.subject,r.predicate]));
+ bank.replaceChildren(...turnWords(level).filter(w=>!used.has(w.id)).map(w=>wordButton(w.id)));
+ if(focusId!=null&&editing)document.querySelector('[data-word="'+focusId+'"]')?.focus({preventScroll:true});
+ const feedback=$('draft-feedback');feedback.textContent=!parsed.valid?parsed.error:editNotice|| (changed?'문장이 완성됐어요. 적용 버튼을 눌러 세계에 반영하세요.':'단어 블록을 재배열하거나 현재 법칙대로 이동하세요.');
+ feedback.classList.toggle('invalid',!parsed.valid);
+ $('law-apply').disabled=!editing||!changed||!parsed.valid;$('law-cancel').disabled=!editing||(!changed&&!selected);
+ const live=$('live-laws');const tagline=document.createElement('span');tagline.textContent='APPLIED · 현재 법칙';live.replaceChildren(tagline,...makeBlockLayout(level,state).map(row=>{const p=document.createElement('span');const w=word(row.predicate);p.className=w.active?'actual active':'actual';p.textContent=word(row.subject).label+' '+w.label;p.title=LAWS[w.law].detail;return p;}));
+ const budget=count(level.initial),meter=$('token-meter');meter.replaceChildren(...Array.from({length:budget},()=>document.createElement('i')),document.createTextNode('켜진 법칙 '+count(state.mask)+'/'+budget+'개 · 보존 법칙'));
+ $('undo').disabled=!past.length&&!changed&&!selected;$('next').hidden=!state.won||index===LEVELS.length-1;
+ document.querySelectorAll('[data-dir]').forEach(b=>b.disabled=state.won||changed);
  $('progress').textContent=Object.keys(progress).length+'/'+LEVELS.length+' 완료';
  const levels=$('levels');for(let i=0;i<LEVELS.length;i++){
  let b=levels.querySelector('[data-level="'+i+'"]');if(!b){b=document.createElement('button');b.dataset.level=i;b.addEventListener('click',()=>setStage(i));levels.append(b);}
@@ -59,6 +100,7 @@ function render(){
  renderStatus();
 }
 document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('click',()=>step(b.dataset.dir)));
+$('law-apply').addEventListener('click',applyDraft);$('law-cancel').addEventListener('click',()=>{resetDraft();notice='단어 배치를 현재 법칙으로 초기화했어요.';render();});
 $('reset').addEventListener('click',()=>setStage(index));$('undo').addEventListener('click',undo);$('next').addEventListener('click',()=>setStage(index+1));
 const input={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right'};
 input.ArrowRight='right';input.KeyD='right';
