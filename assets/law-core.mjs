@@ -37,7 +37,7 @@ export const LEVELS=Object.freeze([
   make('우회 기록','두 기록 조각을 모두 모으세요. 추진판으로 빈틈을 건넌 뒤, 반대 방향의 추진판을 써서 돌아올 수 있어요.',[
     '#############','#..*..G.....#','###########.#','#X.W..E....S#','#######.#####','#.*>~<......#','#############'
   ],[0,1,2],[1]),
-  make('반대편 단말','전이구를 통해 들어간 공간에는 다른 법칙이 필요합니다. 편집 단말과 기록 조각의 위치를 확인하세요.',[
+  make('반대편 단말','전이구를 통해 들어간 공간에는 다른 법칙이 필요합니다. 법칙 작성소과 기록 조각의 위치를 확인하세요.',[
     '###########','#S.O#..*..#','#####.###G#','#X.W.E...O#','###########'
   ],[0,1,3],[0]),
   make('두 단어','이번에는 켜진 법칙 두 개를 동시에 유지하세요. 추진판과 물길을 함께 켜야 빈틈 너머로 착지할 수 있어요.',[
@@ -54,9 +54,9 @@ export const LEVELS=Object.freeze([
 // New block campaign retains stage identities but budgets revisions, not active laws.
 export const BLOCK_LEVELS=Object.freeze(LEVELS.map((l,i)=>{
  let replacement=l;
- if(i===1)replacement=make(l.name,'굳어진 물길을 건넌 뒤에는 냉각 구역(H)에서 물길을 다시 흐르게 해야 안전해요.',['###########','#S.G.W.H.X#','###########'],[0,1],[0]);
- if(i===4)replacement=make(l.name,'추진판으로 빈틈을 건넌 후 과부하 구역(!)에 들어가기 전 추진판을 끄세요.',['################','#S.G.W.>~.!...X#','################'],[0,1,2],[2]);
- if(i===8)replacement=make(l.name,'추진판과 물길을 함께 켜서 착지하고, 마지막 냉각 구역(H)에선 물길을 끄세요.',['################','#S.G.W.>~W.H..X#','################'],[0,1,2,3],[0,2]);
+ if(i===1)replacement=make(l.name,'굳어진 물길을 건넌 뒤에는 법칙 작성소(E)에서 물길을 다시 흐르게 해야 안전해요.',['###########','#S.G.WEH.X#','###########'],[0,1],[0]);
+ if(i===4)replacement=make(l.name,'추진판으로 빈틈을 건넌 후 법칙 작성소(E)에서 추진판을 끈 뒤 과부하 구역을 지나세요.',['################','#S.G.W.>~E!...X#','################'],[0,1,2],[2]);
+ if(i===8)replacement=make(l.name,'추진판과 물길을 함께 켜서 착지하고, 법칙 작성소(E)에서 물길을 끄고 냉각 구역을 지나세요.',['################','#S.G.W.>~WEH..X#','################'],[0,1,2,3],[0,2]);
  const budget=[1,2,1,1,2,1,1,1,2,1][i];
  return Object.freeze({...replacement,...(i===9?{hint:'개정 횟수는 한 번! 필요한 네 가지 법칙을 모두 한꺼번에 적용하세요.'}:{}),revisionBudget:budget});
 }));
@@ -152,7 +152,7 @@ export function placeWord(level,rows,id,rowIndex){
  return next;
 }
 export function applyLawBlocks(level,state,rows){
- const parsed=analyzeBlocks(level,rows);if(state.won||state.lost||!parsed.valid)return null;
+ const parsed=analyzeBlocks(level,rows);if(state.won||state.lost||!isEditor(level,state)||!parsed.valid)return null;
  if(parsed.mask===state.mask)return {...state};
  if(level.revisionBudget!=null&&state.revisions>=level.revisionBudget)return null;
  return {...state,mask:parsed.mask,revisions:state.revisions+1};
@@ -167,7 +167,7 @@ export function solveBlocks(level,initial=createState(level)){
   if(s.won){const actions=[];let cur=key;while(prev.get(cur)){const p=prev.get(cur);actions.unshift(p.action);cur=p.prior;}return {actions,final:s,explored:q.length};}
   const emit=(next,action)=>{if(!next||next.lost)return;const k=signature(next);if(prev.has(k))return;prev.set(k,{prior:key,action});q.push(next);};
   for(const dir of Object.keys(D))emit(moveBlocks(level,s,dir),{dir});
-  for(const mask of masks)if(mask!==s.mask){
+  if(isEditor(level,s))for(const mask of masks)if(mask!==s.mask){
    const rows=makeBlockLayout(level,{...s,mask});emit(applyLawBlocks(level,s,rows),{rows});
   }
  }

@@ -54,17 +54,16 @@ test('block swap is tangible, reversible, and refuses grammatical mismatch or ex
  const noPositive=placeWord(l,rows,'p1z',1);assert.equal(analyzeBlocks(l,noPositive).valid,false);
  assert.equal(analyzeBlocks(l,[rows[0],rows[0]]).valid,false);assert.equal(placeWord(l,rows,'p3a',0),null);
 });
-test('every movement turn allows new block laws, including non-terminal positions',()=>{
- const l=LEVELS[0],s=move(l,createState(l),'right');assert.equal(isEditor(l,s),false);
- const next=applyLawBlocks(l,s,makeBlockLayout(l,{...s,mask:1}));assert.equal(next.mask,1);
- assert.ok(move(l,next,'right'));assert.equal(move(l,s,'right'),null);
+test('law editing is restricted to start and editor workstations',()=>{
+ const l=BLOCK_LEVELS[0],s=moveBlocks(l,createState(l),'right');assert.equal(isEditor(l,s),false);
+ assert.equal(applyLawBlocks(l,s,makeBlockLayout(l,{...s,mask:1})),null);
+ assert.equal(moveBlocks(l,s,'right'),null);
+ const first=applyLawBlocks(l,createState(l),makeBlockLayout(l,{mask:1}));assert.ok(first);
+ const l2=BLOCK_LEVELS[1];let n=applyLawBlocks(l2,createState(l2),makeBlockLayout(l2,{mask:3}));while(l2.tiles[n.pos]!=='E')n=moveBlocks(l2,n,'right');
+ assert.ok(isEditor(l2,n));const changed=applyLawBlocks(l2,n,makeBlockLayout(l2,{mask:1}));assert.equal(changed.revisions,2);assert.ok(moveBlocks(l2,changed,'right')&&!moveBlocks(l2,changed,'right').lost);
 });
-test('the ninth level requires both water and propulsion to cross the combined obstacle',()=>{
- const l=LEVELS[8];let s=createState(l);
- const maskFor=(mask)=>{s=applyLawBlocks(l,s,makeBlockLayout(l,{...s,mask}));assert.ok(s);};
- maskFor(3);while(l.tiles[s.pos]!=='E')s=move(l,s,'right');
- s=move(l,s,'right');maskFor(5);s=move(l,s,'right');assert.equal(l.tiles[s.pos],'>');assert.equal(move(l,s,'right'),null);
- s=move(l,s,'left');maskFor(6);s=move(l,s,'right');assert.equal(l.tiles[s.pos],'W');
+test('ninth level requires simultaneous propulsion and water before cooling workstation',()=>{
+ const l=BLOCK_LEVELS[8],s=applyLawBlocks(l,createState(l),makeBlockLayout(l,{mask:7}));assert.ok(s);const p=solveBlocks(l);assert.ok(p?.final.won);assert.equal(p.final.revisions,2);
 });
 for(const [i,l]of LEVELS.entries())test('word-block mode deterministic solution '+(i+1),()=>{
  const proof=solveBlocks(l);assert.ok(proof);assert.ok(proof.final.won);assert.equal(proof.final.keys,l.target);assert.ok(proof.final.revisions>0);
@@ -86,5 +85,24 @@ test('changed valid applications consume a revision; no-op is free; enabled wate
  while(!s.lost){s=moveBlocks(l,s,'right');assert.ok(s);}assert.ok(s.lost);assert.equal(s.won,false);
  const exhausted={...createState(l),revisions:l.revisionBudget};assert.equal(applyLawBlocks(l,exhausted,makeBlockLayout(l,{mask:3})),null);
 });
-for(const l of CONDITIONAL_LEVELS)test('conditional proof: '+l.name,()=>{const p=solveConditional(l);assert.ok(p?.s.won);assert.ok(p.s.revisions<=l.budget);let s=conditionalInitial(l);for(const a of p.actions){s=arrange(l,s,a.rules);assert.ok(s);s=advance(l,s,a.dir);assert.ok(s&&!s.lost);}assert.deepEqual(p.s,s);});
+for(const l of CONDITIONAL_LEVELS)test('conditional proof: '+l.name,()=>{const p=solveConditional(l);assert.ok(p?.s.won);assert.ok(p.s.revisions<=l.budget);let s=conditionalInitial(l);for(const a of p.actions){if(a.rules.join()!==s.rules.join())s=arrange(l,s,a.rules);assert.ok(s);s=advance(l,s,a.dir);assert.ok(s&&!s.lost);}assert.deepEqual(p.s,s);});
 test('conditional loss evaluates when condition happens and true alternate rule opens gate',()=>{const l=CONDITIONAL_LEVELS[0];let s=conditionalInitial(l);s=advance(l,s,'right');assert.ok(!s.lost);s=advance(l,s,'right');assert.ok(s.lost);s=arrange(l,conditionalInitial(l),['open','lose']);s=advance(l,s,'right');s=advance(l,s,'right');assert.equal(s.mask&1,1);assert.ok(!s.lost);assert.equal(arrange(l,s,['lose','open']),null);});
+import {CAMPAIGN,OFFICIAL_STAGE_ORDER,WIRE_LABELS,mergeRecords,legacyRecords,stageForId,wireId} from '../assets/law-campaign.mjs';
+test('official campaign interleaves all 16 stable stage ids with unchanged group wire ids',()=>{
+ assert.equal(CAMPAIGN.length,16);assert.equal(CAMPAIGN[1].id,'c0');assert.equal(new Set(CAMPAIGN.map(l=>l.id)).size,16);
+ assert.deepEqual(OFFICIAL_STAGE_ORDER,[0,10,1,2,11,3,4,12,5,6,13,7,8,14,9,15]);assert.equal(WIRE_LABELS[1],'03 · 바뀌는 길');assert.equal(wireId(CAMPAIGN[1]),10);
+ const m=mergeRecords(legacyRecords({3:{moves:5,revisions:1}},'b'),legacyRecords({4:{moves:12,revisions:2}},'c'),{b3:{moves:20,revisions:1},invalid:{moves:1,revisions:1}});assert.deepEqual(m,{b3:{moves:5,revisions:1},c4:{moves:12,revisions:2}});assert.equal(stageForId('c4'),13);
+});
+
+import {normalizeClauses} from '../assets/law-campaign.mjs';
+test('already-composed IF condition and result swaps change mapping, whole-row reorder is free',()=>{
+ const l=CAMPAIGN[1],s=conditionalInitial(l),rows=l.conditions.map((condition,i)=>({condition,effect:s.rules[i]}));
+ const subjectSwap=[{...rows[0],condition:rows[1].condition},{...rows[1],condition:rows[0].condition}];
+ assert.deepEqual(normalizeClauses(l,subjectSwap),['open','lose']);assert.equal(arrange(l,s,normalizeClauses(l,subjectSwap)).revisions,1);
+ assert.equal(arrange(l,s,normalizeClauses(l,[rows[1],rows[0]])),s);assert.deepEqual(normalizeClauses(l,[rows[0],rows[0]]),[]);
+});
+
+test('IF cannot rearrange on ordinary cells or switches, but can on E',()=>{
+ const l=CONDITIONAL_LEVELS[5],first=conditionalInitial(l);
+ let a=arrange(l,first,['boost','lose','stop']);assert.ok(a);a=advance(l,a,'right');assert.equal(arrange(l,a,['lose','stop','boost']),null);a=advance(l,a,'right');assert.equal(l.tiles[a.pos],'A');assert.equal(arrange(l,a,['lose','stop','boost']),null);a=advance(l,a,'right');assert.equal(l.tiles[a.pos],'E');assert.ok(arrange(l,a,['lose','stop','boost']));
+});
