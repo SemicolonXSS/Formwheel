@@ -241,6 +241,7 @@ const catalogEntries=rankCatalogEntries();
 assert.equal(catalogEntries.length,evalIn("projects.filter(p=>!p.mergedInto).length"));
 assert.equal(new Set(catalogEntries.map(p=>p.id)).size,catalogEntries.length);
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/holdem.html"));
+assert.ok(catalogEntries.some(p=>p.route==="/formwheel/law.html"&&p.id==="law"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/echo.html"&&p.id==="echo"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/nexus.html"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel_form"));

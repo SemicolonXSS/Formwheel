@@ -8,10 +8,10 @@ const legacy=vm.runInNewContext('('+source.match(/const projectFwesLegacyReview 
 const hidden=['DAILY CHALLENGE','Game Festival','PLAY PASSPORT','TIME CAPSULE'];
 const merged=['ALARM','Animation','Atom','Battle','Decode','FORK LAB','IMPACT MAP','LOOP','PROJECT RUSH','PROMPT','Spotlight','Vote','Whiteboard'];
 const visible=Array.from(catalog.filter(p=>!p.mergedInto&&!p.retired&&!p.hubHidden),p=>p.name).sort();
-assert.equal(catalog.length,88);
+assert.equal(catalog.length,89);
 assert.deepEqual(Array.from(catalog.filter(p=>p.hubHidden),p=>p.name).sort(),hidden);
 assert.deepEqual(Array.from(catalog.filter(p=>p.mergedInto),p=>p.name).sort(),merged);
-assert.equal(visible.length,71);
+assert.equal(visible.length,72);
 const expectedScores=new Map(evidence.map(e=>[e.name,{score:e.scoreHundredths,date:e.reviewDate||'2026-12-27'}]));
 for(const [name,score] of Object.entries(legacy)){assert.ok(!expectedScores.has(name),name);expectedScores.set(name,{score,date:'2026-12-23'});}
 assert.equal(expectedScores.size,76);
@@ -31,22 +31,22 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
   const rows=await page.locator('#cards>.card').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
-  assert.equal(rows.length,71);
+  assert.equal(rows.length,72);
   assert.deepEqual(rows.map(r=>r.name).sort(),visible);
   for(const name of hidden.concat(merged))assert.ok(!rows.some(r=>r.name===name),'Integrated card must be hidden: '+name);
   for(const row of rows){
    const e=expectedScores.get(row.name);
-   if(!e){assert.equal(row.name,'FORM ECHO');assert.equal(row.value,null);continue;}
+   if(!e){assert.ok(['FORM LAW','FORM ECHO'].includes(row.name));assert.equal(row.value,null);continue;}
    assert.ok(row.caption.includes((e.score/100).toFixed(2)+'/10'),row.name);
    assert.ok(row.detail.includes('정적 부분평가 14% · 실행 미검증'),row.name);
    assert.equal(Number(row.value),e.score/10,row.name);
    assert.ok(row.title.includes(e.date),row.name);
   }
-  assert.deepEqual(rows.filter(r=>r.detail.includes('점수 없음')).map(r=>r.name),['FORM ECHO']);
+  assert.deepEqual(rows.filter(r=>r.detail.includes('점수 없음')).map(r=>r.name).sort(),['FORM ECHO','FORM LAW']);
   assert.ok(rows.find(r=>r.name==='Grid').detail.includes('정적 부분평가 14%'));
   assert.match(rows.find(r=>r.name==='Reflex').title,/2026-12-23/);
   assert.deepEqual(errors,[]);
-  console.log('PASS actual Hub 70 provisional scores + one pending ECHO; 17 integrated cards absent',width);
+  console.log('PASS actual Hub 70 provisional scores + two pending LAW/ECHO; 17 integrated cards absent',width);
   await context.close();
  }
  }finally{await browser.close();}

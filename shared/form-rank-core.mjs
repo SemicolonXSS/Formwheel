@@ -1,5 +1,6 @@
 // Shared route allowlist and deterministic, privacy-preserving scoring.
 export const ROUTES=Object.freeze({
+  "/formwheel/law.html": "law",
   "/formwheel/echo.html": "echo",
   // Stable catalog IDs: preserve existing PREDICT holdings and historical quotes.
   "/formwheel/predict.html": "auto-formwheel-predict-html-nlqyok",
