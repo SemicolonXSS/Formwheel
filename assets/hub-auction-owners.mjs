@@ -1,4 +1,4 @@
-import {routeOf,readAuctionOwners,fetchAuctionBoard} from './predict-ownership.mjs?v=1';
+import {routeOf,readAuctionOwners,fetchAuctionBoard} from './predict-ownership.mjs?v=2';
 // Small read-only caption, never changes project links, rank, or event handlers.
 export function mountAuctionOwners({root=document.getElementById('cards'),load=fetchAuctionBoard}={}){
  if(!root)return;

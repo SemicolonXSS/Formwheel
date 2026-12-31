@@ -50,7 +50,7 @@ export function valuation(ledger,market,now){
 }
 // Admin transaction callback. Atomic removal + sequence + receipt + ledger
 // guarantee a queued command can never pay twice even after retries/crashes.
-export function processAccount(raw,{market=null,now,alias,banned=false}){
+export function processAccount(raw,{market=null,auctionCatalog=null,now,alias,banned=false}){
  if(!isObject(raw))return undefined;
  let ledger=ledgerFrom(raw.ledger),changed=false;
  if(ledger&&market){
@@ -87,15 +87,16 @@ export function processAccount(raw,{market=null,now,alias,banned=false}){
   const bids={...ledger.auctionBids};delete bids[r.projectId];ledger={...ledger,auctionBids:bids,updatedAt:now};
   return finish('accepted','auction-cancelled');
  }
- if(!market)return finish('rejected','market-unavailable');
  if(r.kind==='auction'){
-  if(!market.rows.some(row=>row.id===r.projectId&&row.serverKnown===true))return finish('rejected','trade-unavailable');
+  if(!auctionCatalog&&!market)return finish('rejected','market-unavailable');
+  if(!(auctionCatalog?auctionCatalog.some(row=>row.id===r.projectId):market.rows.some(row=>row.id===r.projectId&&row.serverKnown===true)))return finish('rejected','trade-unavailable');
   if(r.stake>ledger.cash)return finish('rejected','insufficient-balance');
   const bids={...ledger.auctionBids},cents=(bids[r.projectId]?.cents??0)+r.stake;
   if(!integer(cents,1)||(!bids[r.projectId]&&Object.keys(bids).length>=500))return finish('rejected','balance-limit');
   bids[r.projectId]={cents,at:r.createdAt};ledger={...ledger,auctionBids:bids,cash:ledger.cash-r.stake,updatedAt:now};
   return finish('accepted','auction-bid');
  }
+ if(!market)return finish('rejected','market-unavailable');
  const tradeDay=dayKey(now),tradeCount=ledger.tradeDay===tradeDay?ledger.tradeCount:0;
  if(tradeCount>=TRADE_LIMIT)return finish('rejected','daily-trade-limit');
  try{
@@ -145,9 +146,9 @@ export function migrateApprovedPractice(raw,practice,{now,market,banned=false}){
 
 // All ranked users use the same fresh official quote; stale/unpriced rows
 // never appear with invented prices. No public UIDs, emails or holdings.
-export function buildLeaderboard(accounts,market,now,bannedUids=new Set(),previousOwners={}){
+export function buildLeaderboard(accounts,market,now,bannedUids=new Set(),previousOwners={},auctionCatalog=null){
  const active=Object.entries(isObject(accounts)?accounts:{}).filter(([uid])=>!bannedUids.has(uid)).map(([,a])=>ledgerFrom(a?.ledger)).filter(l=>l?.active);
- const base={schema:1,season:SEASON,updatedAt:now,activeCount:active.length,auctionVersion:1,...(market?{auctionOwners:buildAuctionOwners(active,market,previousOwners)}:{})};
+ const base={schema:1,season:SEASON,updatedAt:now,activeCount:active.length,auctionVersion:1,...(auctionCatalog?{auctionCatalogVersion:1,auctionCatalog,auctionOwners:buildAuctionOwners(active,market,previousOwners,auctionCatalog)}:market?{auctionOwners:buildAuctionOwners(active,market,previousOwners)}:{})};
  if(!market)return {...base,status:'quote-unavailable',rankedCount:0,excludedCount:active.length,rows:[]};
  const entries=active.map(l=>({alias:l.alias,...(l.nickname?{nickname:l.nickname}:{}),netCents:valuation(l,market,now)})).filter(r=>integer(r.netCents)).sort((a,b)=>b.netCents-a.netCents||a.alias.localeCompare(b.alias));
  let rank=0,prior;
@@ -157,10 +158,10 @@ export function buildLeaderboard(accounts,market,now,bannedUids=new Set(),previo
 
 // Owner projection reads only accepted, server-debited cumulative bids. In a tie,
 // the earlier time at which the total was reached wins; alias breaks exact timestamp ties.
-export function buildAuctionOwners(ledgers,market,previousOwners={}){
+export function buildAuctionOwners(ledgers,market,previousOwners={},auctionCatalog=null){
  const result={};
- for(const row of market?.rows||[]){
-  if(!validId(row.id)||!row.serverKnown||typeof row.url!=='string')continue;
+ for(const row of auctionCatalog||market?.rows||[]){
+  if(!validId(row.id)||(!auctionCatalog&&!row.serverKnown)||typeof row.url!=='string')continue;
   const contenders=ledgers.map(l=>({l,b:l.auctionBids?.[row.id]})).filter(x=>x.b)
     .sort((a,b)=>b.b.cents-a.b.cents||a.b.at-b.b.at||Number(b.l.alias===previousOwners?.[row.id]?.alias)-Number(a.l.alias===previousOwners?.[row.id]?.alias)||a.l.alias.localeCompare(b.l.alias));
   if(contenders.length){const {l,b}=contenders[0];result[row.id]={alias:l.alias,...(l.nickname?{nickname:l.nickname}:{}),cents:b.cents,url:row.url};}

@@ -17,6 +17,8 @@ export function updatePicks(old,at,signals){
 
 // Canonical catalog is the same source used by the live Hub.
 export const rankCatalogEntries=()=>structuredClone(vm.runInContext("formRankCatalogEntries()",ctx));
+// Same authoritative registry, independent of quote freshness; no alias or retired rows.
+export const auctionCatalogEntries=()=>structuredClone(vm.runInContext("formRankMarketCatalog().map(({id,name,url})=>({id,name,url}))",ctx));
 export const gameCatalogIds=()=>structuredClone(vm.runInContext("projects.filter(p=>!p.mergedInto&&!p.retired&&p.category==='game').map(formRankKey)",ctx));
 
 // Publish the exact Hub quote alongside its public aggregate, not a second

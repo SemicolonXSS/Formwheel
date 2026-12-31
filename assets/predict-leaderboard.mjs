@@ -1,6 +1,6 @@
 import {buyChipCents,MIN_BUY_CENTS,dayKey,groupPositions,groupQuote,portfolioSummary} from '../shared/rank-market-core.mjs?v=9';
 import {validNickname} from '../shared/predict-ranked-core.mjs?v=5';
-import {readAuctionOwners} from './predict-ownership.mjs?v=1';
+import {readAuctionOwners,readAuctionCatalog} from './predict-ownership.mjs?v=2';
 const BOARD_URL='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/predictRankedV1/publicLeaderboard.json';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e};
 const button=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b};
@@ -12,7 +12,9 @@ function validBoard(raw){
  const rows=raw.rows??[];
  if(!Array.isArray(rows)||rows.length>100||rows.some(r=>!r||!/^P-[A-F0-9]{12}$/.test(r.alias)||(r.nickname!==undefined&&(!r.nickname||!validNickname(r.nickname)))||!Number.isSafeInteger(r.rank)||r.rank<1||!Number.isSafeInteger(r.netCents)||r.netCents<0))return null;
  if(raw.status==='ready'&&!Number.isSafeInteger(raw.quoteAt))return null;
- return {...raw,rows,auctionOwners:readAuctionOwners(raw)};
+ const auctionCatalog=raw.auctionCatalogVersion===1?readAuctionCatalog(raw.auctionCatalog):null;
+ if(raw.auctionCatalogVersion!==undefined&&!auctionCatalog)return null;
+ return {...raw,rows,auctionCatalog,auctionOwners:readAuctionOwners(raw)};
 }
 const css=`
 #predict-leaderboard{border:1px solid #83c9b9!important;background:linear-gradient(160deg,#fff,#edf9f5)!important}
@@ -66,12 +68,12 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  const buy=button('공식 매수',()=>{let stake;try{stake=buyChipCents(amount.value)}catch(e){accountStatus.textContent=e.message;return}void submit('buy',select.value,stake)});
  const sell=button('공식 매도',()=>void submit('sell',select.value));
  const actions=el('div',null,'pl-actions');actions.append(buy,sell);
- const auction=el('section',null,'pl-section rm-auction-only'),auctionStatus=el('p','','pl-status'),auctionAmount=el('input'),auctionSelect=el('select'),auctionSelection=el('label','경매 프로젝트','pl-select');auctionSelect.setAttribute('aria-label','경매 프로젝트');auctionSelection.append(auctionSelect);
+ const auction=el('section',null,'pl-section rm-auction-only'),auctionStatus=el('p','','pl-status'),auctionAmount=el('input'),auctionSelect=el('select'),auctionSelection=el('label','경매 프로젝트','pl-select');auctionSelect.setAttribute('aria-label','경매 프로젝트');const auctionCount=el('p','','rm-caption');auctionSelection.append(auctionSelect);
  auction.id='predict-auction';auctionAmount.type='number';auctionAmount.min='0.01';auctionAmount.step='0.01';auctionAmount.value='10';auctionAmount.inputMode='decimal';auctionAmount.setAttribute('aria-label','경매 구매 칩');
  const auctionLabel=el('label','경매 구매 칩','pl-amount');auctionLabel.append(auctionAmount);
  const bid=button('프로젝트 구매',()=>{const value=String(auctionAmount.value).trim();if(!/^\d+(?:\.\d{1,2})?$/.test(value)){notice='0.01칩 이상, 소수 둘째 자리까지 입력하세요.';render();return}const stake=Math.round(Number(value)*100);if(!Number.isSafeInteger(stake)||stake<=0||stake>10000000000||stake>(account?.ledger?.cash??0)){notice='경매 칩 금액 또는 잔액을 확인하세요.';render();return}if(confirm(chips(stake)+'을 이 프로젝트에 추가 구매할까요? 이미 사용한 칩은 반환되지 않으며 실제 사이트 소유권은 아닙니다.'))void submit('auction',auctionSelect.value,stake)});
  const cancel=button('내 경매 취소',()=>{if(confirm('이 프로젝트의 내 누적 경매 기록을 취소할까요? 이미 구매에 사용한 칩은 반환되지 않습니다.'))void submit('auction-cancel',auctionSelect.value)});
- auction.append(el('h3','프로젝트 경매 · 소유주'),el('p','공식 칩으로 프로젝트를 구매하세요. 가장 높은 누적 구매액을 기록한 사람이 소유주가 됩니다. 주식 매수·매도와는 별개입니다. 동점은 먼저 해당 금액에 도달한 사람 유지. 빼앗겨도 구매 기록은 남으며 취소 시 소유권 기록만 사라집니다. 실제 사이트 운영권·재산권과 무관합니다.','rm-caption'),auctionSelection,auctionStatus,auctionLabel,bid,cancel);
+ auction.append(el('h3','프로젝트 경매 · 소유주'),el('p','공식 칩으로 프로젝트를 구매하세요. 가장 높은 누적 구매액을 기록한 사람이 소유주가 됩니다. 주식 매수·매도와는 별개입니다. 동점은 먼저 해당 금액에 도달한 사람 유지. 빼앗겨도 구매 기록은 남으며 취소 시 소유권 기록만 사라집니다. 실제 사이트 운영권·재산권과 무관합니다.','rm-caption'),auctionCount,auctionSelection,auctionStatus,auctionLabel,bid,cancel);
  const modPanel=el('section',null,'pl-section rm-auction-only');const modStatus=el('p','','pl-status'),modAlias=el('input'),modName=el('input'),modProject=el('select');modProject.setAttribute('aria-label','관리 대상 프로젝트');modProject.addEventListener('change',()=>{modAlias.value=board?.auctionOwners?.[modProject.value]?.alias||''});modAlias.placeholder='P-XXXXXXXXXXXX';modAlias.setAttribute('aria-label','관리 대상 고유 별칭');modName.placeholder='변경할 공개 닉네임';modName.maxLength=20;modName.setAttribute('aria-label','관리자 변경 닉네임');
  const modCancel=button('대상 경매 취소',()=>{if(confirm('선택 프로젝트의 대상 경매 기록을 취소할까요? 칩을 반환하지 않습니다.'))void moderate('cancel',modProject.value,'')});
  const modRename=button('대상 닉네임 변경',()=>{if(confirm('운영 목적으로 선택한 별칭의 공개 닉네임을 변경할까요?'))void moderate('rename','',modName.value.trim())});
@@ -113,13 +115,15 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
   const owned=(l?.positions||[]).some(p=>p.id===select.value);
   buy.textContent=owned?(unified?'추가 매수':'공식 추가 매수'):(unified?'매수':'공식 매수');sell.textContent=unified?'매도':'공식 매도';buy.disabled=select.disabled||!select.value||(l?.cash??0)<MIN_BUY_CENTS;sell.disabled=select.disabled||!owned;
   amount.disabled=buy.disabled;
-  const auctionSelected=auctionSelect.value;auctionSelect.replaceChildren(...[...candidates].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(r=>new Option(r.name,r.id)));if(candidates.some(r=>r.id===auctionSelected))auctionSelect.value=auctionSelected;
+  const auctionCandidates=board?.auctionCatalog||candidates;
+  const auctionSelected=auctionSelect.value;auctionSelect.replaceChildren(...[...auctionCandidates].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(r=>new Option(r.name,r.id)));if(auctionCandidates.some(r=>r.id===auctionSelected))auctionSelect.value=auctionSelected;
+  auctionCount.textContent=board?.auctionCatalog?'허브 원본 자동 등록 · '+auctionCandidates.length+'개 프로젝트 · 주식 순위와 별도':(candidates.length?'경매 '+candidates.length+'개 · 허브 목록 동기화 중':'허브 목록을 불러오는 중');
   const myBid=l?.auctionBids?.[auctionSelect.value]?.cents??0,owner=board?.auctionOwners?.[auctionSelect.value];
-  const auctionReady=usable&&board?.auctionVersion===1&&board?.status==='ready';auctionSelect.disabled=!auctionReady||!candidates.length;
+  const auctionReady=usable&&board?.auctionVersion===1&&Date.now()-board.updatedAt<=15*60*1000&&(!!board.auctionCatalog||board.status==='ready');auctionSelect.disabled=!auctionReady||!auctionCandidates.length;
   auctionStatus.textContent=auctionReady?(owner?'소유주: '+(owner.nickname||owner.alias)+' · '+chips(owner.cents):'현재 소유주 없음')+' · 내 누적 '+chips(myBid):'경매 서버 연결 대기 중';
   bid.disabled=!active||!identity||!accountLoaded||pending||sending||auctionSelect.disabled||!auctionSelect.value||(l?.cash??0)<=0;auctionAmount.disabled=bid.disabled;
   cancel.disabled=!identity||!active||pending||sending||!myBid||!auctionReady;
-  modPanel.hidden=!isAdmin;const priorMod=modProject.value;modProject.replaceChildren(...candidates.map(r=>new Option(r.name,r.id)));if(candidates.some(r=>r.id===priorMod))modProject.value=priorMod;
+  modPanel.hidden=!isAdmin;const priorMod=modProject.value;modProject.replaceChildren(...auctionCandidates.map(r=>new Option(r.name,r.id)));if(auctionCandidates.some(r=>r.id===priorMod))modProject.value=priorMod;
   modCancel.disabled=modRename.disabled=!isAdmin||modSending||!!modAccount?.request||!auctionReady;
   modStatus.textContent=modAccount?.request?'관리 요청 처리 대기':modAccount?.receipt?(messages[modAccount.receipt.code]||'관리 요청 처리 결과'):'운영 전용';
 

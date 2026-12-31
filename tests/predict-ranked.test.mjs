@@ -163,3 +163,35 @@ test('operator-approved legacy migration replaces prior official wallet, preserv
  assert.equal(updated.ledger.cash,9200);assert.equal(updated.ledger.legacyMigration.rev,7);
  const publicBoard=buildLeaderboard({uid:migrated},market(),now);assert.ok(!JSON.stringify(publicBoard).includes('legacyMigration'));assert.ok(!JSON.stringify(publicBoard).includes('sourceArchive'));
 });
+
+test('auction catalogue automatically uses every active canonical Hub project, no duplicate merger/retired entries',async()=>{
+ const {auctionCatalogEntries,rankCatalogEntries}=await import('../scripts/pick-book.mjs');
+ const {readAuctionCatalog}=await import('../assets/predict-ownership.mjs');
+ const catalog=readAuctionCatalog(auctionCatalogEntries());
+ assert.ok(catalog);assert.deepEqual(catalog.map(r=>r.id).sort(),rankCatalogEntries().map(r=>r.id).sort());
+ assert.ok(catalog.some(r=>r.name==='FORM GROUP'));assert.ok(catalog.some(r=>r.name==='FORM LAW'));
+ assert.ok(!catalog.some(r=>['PROMPT','LOOP','Duck'].includes(r.name)));
+ assert.equal(readAuctionCatalog([...catalog,catalog[0]]),null);
+ assert.equal(readAuctionCatalog([{id:'fake',name:'Fake',url:'https://example.org/Formwheel/fake.html'}]),null);
+ assert.equal(readAuctionCatalog([{id:'fake',name:'Fake',url:'https://someone@semicolonxss.github.io/Formwheel/fake.html'}]),null);
+});
+
+test('new Hub project accepted for auction before it has any stock rank; untrusted IDs and stock remain rejected',async()=>{
+ const {readAuctionOwners}=await import('../assets/predict-ownership.mjs');
+ const fresh={id:'new-hub-project',name:'New Hub Project',url:'https://semicolonxss.github.io/Formwheel/new-project.html'};
+ const catalog=[{id:'grid',name:'Grid',url:'https://semicolonxss.github.io/Formwheel/grid.html'},fresh];
+ let a=join();
+ a=processAccount({...a,request:req(2,'auction',fresh.id,123)},{market:null,auctionCatalog:catalog,now,alias});
+ assert.equal(a.receipt.code,'auction-bid');assert.equal(a.ledger.cash,9877);
+ const board=buildLeaderboard({privateUid:a},null,now,new Set(),{},catalog);
+ assert.equal(board.status,'quote-unavailable');assert.equal(board.rankedCount,0);
+ assert.equal(board.auctionCatalogVersion,1);assert.deepEqual(board.auctionCatalog,catalog);
+ assert.equal(readAuctionOwners(board)[fresh.id].cents,123);
+ assert.ok(!JSON.stringify(board).includes('privateUid'));
+ for(const [kind,id,expected] of [['auction','not-in-hub','trade-unavailable'],['buy',fresh.id,'market-unavailable']]){
+  const rejected=processAccount({...a,request:req(3,kind,id,300)},{market:null,auctionCatalog:catalog,now,alias});
+  assert.equal(rejected.receipt.code,expected);assert.equal(rejected.ledger.cash,9877);
+ }
+ const withoutNew=buildLeaderboard({a},null,now,new Set(),board.auctionOwners,catalog.slice(0,1));
+ assert.equal(withoutNew.auctionOwners[fresh.id],undefined);assert.equal(a.ledger.auctionBids[fresh.id].cents,123);
+});
