@@ -1,7 +1,7 @@
 import {WIDTH,HEIGHT,VEHICLES,rect,inside,initialState,step,score,customHazardStates,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT,hasParkingSpecial,activateParkingSpecial,readParkingKeyboard,saveParkingKeyboard,parkingKeyboardAction,parkingKeyboardHelp,parkingVehicleForState,parkingTargetForVehicle} from "../shared/parking-core.mjs?v=20261229-swap";
 import {createPlayerProof,recordPlayerGear,recordPlayerSpecial,recordPlayerTick,applyPlayerGear,playerProofInputs,verifyPlayerProof} from "../shared/parking-player-proof.mjs?v=20261229-swap";
 import {verifyPath,demoInputs} from "../shared/parking-solver.mjs?v=20261229-swap";
-import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261229-swap";
+import {defaultParkingMap,sanitizeParkingMap,buildParkingMap,importParkingMap,exportParkingMap,parkingMapLink,parseParkingMapLink,decodeParkingMap,encodeParkingMap} from "../shared/parking-editor-core.mjs?v=20261231-overlap";
 const $=id=>document.getElementById(id),canvas=$("preview"),ctx=canvas.getContext("2d");
 let map=defaultParkingMap(),undo=[],generation=0,worker=null,timeout=0,verified=null,run=null,mode="edit",input=new Set(),gear=1,last=0,acc=0;
 let validationRunning=false,validationAttempt=0,validationVisited=0,validationBase=0,validationStrategy=0,validationTerminal=false;

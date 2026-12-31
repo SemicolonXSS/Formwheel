@@ -1,5 +1,5 @@
 import {DRIFT_MAPS,DRIFT_ROUTES} from './parking-drift-maps.mjs?v=2';
-import {buildParkingMap} from '../shared/parking-editor-core.mjs?v=20261229-main-modes';
+import {buildParkingMap} from '../shared/parking-editor-core.mjs?v=20261231-overlap';
 import {createRun,advanceFreeRun,LOOP_GATES,readTrackSettings,saveTrackSettings} from './parking-free.mjs?v=4';
 import {buildStageLink,readStageLink,shareStageLink} from './stage-challenge.mjs?v=2';
 import "../shared/form-playback.js?v=20261222";

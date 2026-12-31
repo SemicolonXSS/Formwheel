@@ -1,6 +1,6 @@
 // A portable local-only arcade map. Import cannot change vehicle physics,
 // execute code, choose ranked stage IDs, set scores or publish any record.
-import {WIDTH,HEIGHT,VEHICLES,rect,corners,blocked,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-swap";
+import {WIDTH,HEIGHT,VEHICLES,rect,corners,traceCustomChaser,WAVE_DELAY_DEFAULT,WAVE_SPEED_DEFAULT} from "./parking-core.mjs?v=20261229-swap";
 export const EDITOR_VERSION=1,MAX_BYTES=24000;
 export const MAP_KINDS=["wall","pillar","parked","barrier","gate","slider","rotor","swap"], MAP_MODES=["normal","chase","wave","time"], WAVE_DIRECTIONS=["left","right","top","bottom"];
 const finite=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
@@ -73,9 +73,9 @@ export function buildParkingMap(raw){
   if(map.mode==="chase")stage.chaseHeadStart=Math.min(45,6+2*map.walls.length);
  }
 
- if(blocked(stage.start,stage))throw Error("출발 차량이 벽 또는 경계와 겹칩니다.");
- const possibleVehicles=[vehicle,...(stage.customSwaps||[]).map(m=>VEHICLES[m.vehicleIndex])];
- if(!possibleVehicles.some(v=>{const target=rect(tx,ty,v.length+28,v.width+22,angle(ta));return !blocked({...target,length:v.length,width:v.width},stage)&&corners(target).every(p=>p.x>=8&&p.x<=WIDTH-8&&p.y>=8&&p.y<=HEIGHT-8)}))throw Error("목표 주차 칸이 모든 차량에 대해 벽 또는 경계와 겹칩니다.");
+ // Start/goal footprints may overlap placed obstacles or the boundary in a
+ // custom design. A static overlap is not a solvability test: test play and
+ // replay still use the same collision physics and must genuinely clear.
  if(Math.hypot(x-tx,y-ty)<vehicle.length/2+10)throw Error("출발점과 목표점의 거리를 더 벌리세요.");
  if(map.mode==="chase"&&map.route.length&&stage.customSwaps?.length)throw Error("차량 변신 기계가 있는 추격 지도는 직접 주행 검증을 사용하세요.");
  if(map.mode==="chase"&&map.route.length){stage.chaserTrace=traceCustomChaser(stage,vehicle,map.route);if(!stage.chaserTrace)throw Error("추격 차량 AI 경로가 실제 지도에서 검증되지 않았어요.");}

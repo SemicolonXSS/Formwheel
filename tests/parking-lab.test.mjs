@@ -55,7 +55,7 @@ test("custom map import rejects unsupported fields, oversized input, invalid veh
  const map=defaultParkingMap();for(const bad of [{...map,record:true},{...map,vehicle:23},{...map,target:[NaN,1,2]},{...map,walls:[[10,10,100,100,45]]},{...map,walls:Array(3000).fill(map.walls[0])}]){
   assert.throws(()=>sanitizeParkingMap(bad));
  }
- assert.throws(()=>importParkingMap("x".repeat(24001)));assert.throws(()=>importParkingMap("alert(1)"));assert.throws(()=>buildParkingMap({...map,start:[270,280,0]}));
+ assert.throws(()=>importParkingMap("x".repeat(24001)));assert.throws(()=>importParkingMap("alert(1)"));assert.throws(()=>buildParkingMap({...map,start:[0,280,0]}));
 });
 
 test("portable Parking shared link preserves Unicode, fractional positions and legacy 48-wall maps",()=>{
@@ -70,7 +70,7 @@ test("portable Parking shared link preserves Unicode, fractional positions and l
 test("shared maps reject hostile URLs, malformed codes, injection and invalid geometry",()=>{
  const raw=defaultParkingMap(),link=parkingMapLink(raw),token=encodeParkingMap(raw);
  for(const s of ["javascript:alert(1)","https://attacker.invalid/Formwheel/parking-editor.html#map="+token,link.replace("#map=","?x=1#map="),link+"!",link+"A",link+"#x","https://semicolonxss.github.io/Formwheel/parking-editor.html#map=v1."+"a".repeat(2050)])assert.throws(()=>parseParkingMapLink(s));
- assert.throws(()=>encodeParkingMap({...raw,start:[270,280,0]}));
+ assert.throws(()=>encodeParkingMap({...raw,start:[0,280,0]}));
  assert.throws(()=>encodeParkingMap({...raw,score:1000}));
  const test=decodeParkingMap(encodeParkingMap({...raw,name:"<img src=x onerror=alert(1)>"}));assert.equal(test.name,"<img src=x onerror=alert(1)>");
 });
@@ -91,3 +91,23 @@ test("custom topology leads around alternating barriers instead of ignoring wall
  for(let i=0;i<20&&result.canContinue;i++)result=solver.advance({maxNodes:100,maxMs:12000});
  assert.ok(result.path,"real path around barriers");assert.ok(verifyPath(stage,vehicle,result.path)?.clear);
 });
+
+ test("overlapping start and goal footprints are valid custom designs, not automatic clears",()=>{
+ const map=defaultParkingMap(),fixtures=[
+  {...map,start:[270,280,0]},
+  {...map,target:[270,280,0]},
+  {...map,start:[10,470,0]},
+  {...map,target:[10,100,0]},
+  {...map,version:2,vehicle:18,walls:[[390,100,90,24,0],[400,360,64,64,22]],kinds:["wall","swap"],mode:"normal",direction:"left",route:[]}
+ ];
+ for(const fixture of fixtures){
+  const {stage,vehicle}=buildParkingMap(fixture);
+  assert.deepEqual(parseParkingMapLink(parkingMapLink(fixture)),fixture);
+  assert.equal(initialState(stage).clear,false);
+  const goal={...stage.target,length:vehicle.length,width:vehicle.width};
+  assert.ok(blocked(stage.start,stage)||blocked(goal,stage),fixture.name);
+ }
+ const {stage,vehicle}=buildParkingMap(fixtures[0]);
+ let state=initialState(stage);for(let i=0;i<120;i++)state=step(state,stage,vehicle,{},1/120);
+ assert.ok(state.hits>0);assert.equal(state.clear,false);
+ });
