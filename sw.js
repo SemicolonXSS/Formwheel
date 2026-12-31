@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v44-20261231-group-rank";
+const CACHE = "formwheel-hub-v45-20261231-wallet";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",

@@ -1,4 +1,4 @@
-import {buyChipCents,MIN_BUY_CENTS,dayKey,groupPositions} from '../shared/rank-market-core.mjs?v=9';
+import {buyChipCents,MIN_BUY_CENTS,dayKey,groupPositions,groupQuote,portfolioSummary} from '../shared/rank-market-core.mjs?v=9';
 import {validNickname} from '../shared/predict-ranked-core.mjs?v=5';
 import {readAuctionOwners} from './predict-ownership.mjs?v=1';
 const BOARD_URL='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/predictRankedV1/publicLeaderboard.json';
@@ -6,7 +6,7 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefine
 const button=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b};
 const chips=c=>Number.isSafeInteger(c)?(c/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+' 칩':'—';
 const date=t=>Number.isFinite(t)?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
-const messages={'auction-bid':'경매 구매 완료','auction-cancelled':'경매 소유권 신청 취소 완료','auction-not-owned':'해당 프로젝트의 경매 기록이 없습니다.',banned:'공식 참가가 제한된 계정입니다.',renamed:'공개 닉네임 변경 완료',joined:'공식 시즌 참가 완료',resumed:'기존 공식 계정으로 참가 재개',left:'리더보드 공개 참가 종료 (기록은 보존)',claimed:'일일 10칩 지급 완료','already-claimed':'오늘 보너스는 이미 받았어요.',bought:'공식 매수 완료',sold:'공식 매도 완료','insufficient-balance':'공식 보유 칩이 부족합니다.','minimum-buy':'최소 매수는 3칩입니다.','already-owned':'이미 보유한 프로젝트입니다.','not-owned':'보유 중인 프로젝트가 아닙니다.','market-unavailable':'공식 순위 집계가 오래되어 거래를 처리하지 못했습니다.','daily-trade-limit':'오늘 공식 거래 20회 한도에 도달했습니다.','join-required':'공식 시즌에 먼저 참가하세요.','invalid-or-expired':'잘못되었거나 만료된 요청입니다.','trade-unavailable':'현재 공식 가격으로 거래할 수 없습니다.','balance-limit':'공식 잔액 한도 초과','ledger-invalid':'공식 기록을 점검 중입니다.'};
+const messages={'legacy-migrated':'기존 칩과 보유 주식 이관 완료','auction-bid':'경매 구매 완료','auction-cancelled':'경매 소유권 신청 취소 완료','auction-not-owned':'해당 프로젝트의 경매 기록이 없습니다.',banned:'공식 참가가 제한된 계정입니다.',renamed:'공개 닉네임 변경 완료',joined:'공식 시즌 참가 완료',resumed:'기존 공식 계정으로 참가 재개',left:'리더보드 공개 참가 종료 (기록은 보존)',claimed:'일일 10칩 지급 완료','already-claimed':'오늘 보너스는 이미 받았어요.',bought:'공식 매수 완료',sold:'공식 매도 완료','insufficient-balance':'공식 보유 칩이 부족합니다.','minimum-buy':'최소 매수는 3칩입니다.','already-owned':'이미 보유한 프로젝트입니다.','not-owned':'보유 중인 프로젝트가 아닙니다.','market-unavailable':'공식 순위 집계가 오래되어 거래를 처리하지 못했습니다.','daily-trade-limit':'오늘 공식 거래 20회 한도에 도달했습니다.','join-required':'공식 시즌에 먼저 참가하세요.','invalid-or-expired':'잘못되었거나 만료된 요청입니다.','trade-unavailable':'현재 공식 가격으로 거래할 수 없습니다.','balance-limit':'공식 잔액 한도 초과','ledger-invalid':'공식 기록을 점검 중입니다.'};
 function validBoard(raw){
  if(!raw||raw.schema!==1||raw.season!=='2026-27-v1'||!Number.isSafeInteger(raw.updatedAt)||!['ready','quote-unavailable'].includes(raw.status)||!Number.isSafeInteger(raw.activeCount)||!Number.isSafeInteger(raw.rankedCount)||!Number.isSafeInteger(raw.excludedCount)||raw.activeCount<0||raw.rankedCount<0||raw.excludedCount<0)return null;
  const rows=raw.rows??[];
@@ -33,7 +33,7 @@ const css=`
 #predict-leaderboard select,#predict-leaderboard input{width:100%;min-width:0}
 #predict-leaderboard .pl-alias{display:block;color:#365e55;font-size:10px;font-weight:400;overflow-wrap:anywhere}
 #predict-leaderboard .pl-danger{color:#9b2950}
-#predict-leaderboard .pl-confirmed{font-size:16px;font-weight:800}
+#predict-leaderboard .pl-confirmed,#predict-leaderboard .pl-total{font-size:16px;font-weight:800}
 #predict-leaderboard :is(button,select,input)[hidden],#predict-leaderboard [hidden]{display:none!important}
 @media(max-width:720px){#predict-leaderboard .pl-grid{grid-template-columns:minmax(0,1fr)}}
 `;
@@ -44,7 +44,7 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  if(!root||document.getElementById('predict-leaderboard'))return;
  const panel=el('section',null,'rm-panel');panel.id='predict-leaderboard';panel.setAttribute('aria-label','공식 PREDICT 리더보드');
  const header=el('div',null,'pl-header'),heading=el('div'),title=el('h2','🏆 PREDICT 공식 리더보드','pl-title rm-investment-only');heading.append(el('h2','🏷 프로젝트 경매','pl-title rm-auction-only'));
- heading.append(title,el('p','공식 칩 지갑 · 주식 투자와 경매 공용','rm-caption'));
+ const walletCaption=el('p','공식 칩 지갑 · 주식 투자와 경매 공용','rm-caption');heading.append(title,walletCaption);
  const refreshButton=button('↻ 순위 새로고침',()=>void refresh());header.append(heading,refreshButton);
  const boardStatus=el('p','공식 시즌 상태 확인 중…','pl-status');boardStatus.setAttribute('role','status');
  const explanation=el('p','가상 칩 100개로 시작 · KST 하루 한 번 +10칩 받기 · 기존 순위별 수익률 적용. 공식 시즌은 대출 없이 순자산으로 경쟁하고, 로그인 계정당 한 기록만 유지합니다. 실물 상품·현금·Rapid와 무관합니다.','rm-caption rm-investment-only');
@@ -52,7 +52,7 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  leader.append(el('h3','순자산 TOP 100'),rows);
  const more=button('전체 순위 보기',()=>{showAll=!showAll;render()});leader.append(more);
  const accountStatus=el('p','계정 연결 전','pl-status');accountStatus.setAttribute('role','status');
- const ownBalance=el('p','공식 잔액 —','pl-confirmed'),ownHoldings=el('p','','pl-status rm-investment-only');
+ const ownBalance=el('p','공식 잔액 —','pl-confirmed'),ownHoldings=el('p','','pl-status rm-investment-only'),unifiedTotal=el('p','','pl-total'),unifiedLots=el('div',null,'pl-section rm-investment-only');unifiedTotal.hidden=unifiedLots.hidden=true;
  const login=button('Google 계정 연결',()=>void connect(true)),join=button('공식 시즌 참가',()=>void submit('join')),claim=button('오늘 +10칩 받기',()=>void submit('claim'));
  const leave=button('리더보드 참가 종료',()=>{if(confirm('별칭이 공개 순위에서 제외되며 기존 공식 기록은 보존됩니다. 종료할까요?'))void submit('leave')});leave.className='pl-danger';
  const namePanel=el('section',null,'pl-section'),nicknameLabel=el('label','공개 닉네임','pl-nickname'),nicknameInput=el('input');
@@ -78,7 +78,7 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  modPanel.append(el('h3','관리자 · 경매 운영'),el('p','공개 고유 별칭으로 대상 확인. 경매 취소는 이 목록의 프로젝트와 별칭을 사용합니다. 빈 닉네임은 기본 별칭으로 복구합니다.','rm-caption'),modProject,modAlias,modName,modCancel,modRename,modStatus);
  const memberControls=el('div',null,'pl-actions');memberControls.append(claim,leave);
  for(const item of [selection,amountLabel,actions])item.classList.add('rm-investment-only');
- profile.append(el('h3','내 공식 계정 · 공용 칩 지갑'),login,join,accountStatus,ownBalance,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,auction,modPanel,el('p','최소 매수 3칩 · 추가 매수는 거래별 가격 유지, 매도는 프로젝트 전체 정산 · 요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산과 경매 소유주·누적액입니다.','rm-caption rm-investment-only'),el('p','경매와 공식 주식은 같은 공식 칩 지갑을 사용합니다. 요청은 약 5분마다 처리되며 칩은 실제 돈과 무관합니다.','rm-caption rm-auction-only'));
+ const profileTitle=el('h3','내 공식 계정 · 공용 칩 지갑');profile.append(profileTitle,login,join,accountStatus,ownBalance,unifiedTotal,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,unifiedLots,auction,modPanel,el('p','최소 매수 3칩 · 추가 매수는 거래별 가격 유지, 매도는 프로젝트 전체 정산 · 요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산과 경매 소유주·누적액입니다.','rm-caption rm-investment-only'),el('p','경매와 공식 주식은 같은 공식 칩 지갑을 사용합니다. 요청은 약 5분마다 처리되며 칩은 실제 돈과 무관합니다.','rm-caption rm-auction-only'));
  grid.append(leader,profile);panel.append(el('style',css),header,boardStatus,explanation,grid);const featured=root.querySelector('.rm-featured');if(featured)featured.after(panel);else root.append(panel);
  let board=null,identity=false,isAdmin=false,modAccount=null,modSending=false,account=null,accountLoaded=false,transport=null,loadingClient=null,sending=false,refreshing=false,showAll=false,fetchFailed=false,notice='',nameKey=null;
  function render(){
@@ -92,7 +92,8 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
    if(!view.length)rows.append(el('p',board.status==='ready'?'아직 공개 참가자가 없습니다. 공식 시즌 첫 참가자가 되어 보세요.':'검증된 최신 공식 집계를 기다리고 있습니다.','rm-caption'));
   }
   more.hidden=!board||board.rows.length<=10;more.textContent=showAll?'TOP 10만 보기':'전체 순위 보기';
-  const l=account?.ledger,pending=!!account?.request,active=l?.active===true;
+  const l=account?.ledger,pending=!!account?.request,active=l?.active===true,unified=l?.legacyMigration?.rev>0;
+  const host=root.closest('#fw-rank-market');if(host)host.dataset.wallet=unified?'unified':'separate';walletCaption.textContent=unified?'공용 칩 지갑 · 주식과 경매':'공식 칩 지갑 · 주식 투자와 경매 공용';profileTitle.textContent=unified?'내 칩 지갑':'내 공식 계정 · 공용 칩 지갑';title.textContent=unified?'🏆 PREDICT 순위':'🏆 PREDICT 공식 리더보드';selection.firstChild.textContent=unified?'프로젝트':'공식 프로젝트';amountLabel.firstChild.textContent=unified?'매수 칩':'공식 매수 칩';select.setAttribute('aria-label',unified?'주식 프로젝트':'공식 시즌 프로젝트');amount.setAttribute('aria-label',unified?'매수 칩':'공식 매수 칩');unifiedTotal.hidden=unifiedLots.hidden=!unified;ownHoldings.hidden=unified;
   login.hidden=identity;login.disabled=!usable||!!loadingClient;
   join.hidden=!identity||active;join.disabled=!usable||!accountLoaded||pending||sending;
   claim.hidden=leave.hidden=!active;
@@ -110,7 +111,7 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
   if(candidates.some(r=>r.id===selected))select.value=selected;
   selection.hidden=amountLabel.hidden=actions.hidden=!active;select.disabled=!usable||pending||sending||!readyMarket||board?.status!=='ready';
   const owned=(l?.positions||[]).some(p=>p.id===select.value);
-  buy.textContent=owned?"공식 추가 매수":"공식 매수";buy.disabled=select.disabled||!select.value||(l?.cash??0)<MIN_BUY_CENTS;sell.disabled=select.disabled||!owned;
+  buy.textContent=owned?(unified?'추가 매수':'공식 추가 매수'):(unified?'매수':'공식 매수');sell.textContent=unified?'매도':'공식 매도';buy.disabled=select.disabled||!select.value||(l?.cash??0)<MIN_BUY_CENTS;sell.disabled=select.disabled||!owned;
   amount.disabled=buy.disabled;
   const auctionSelected=auctionSelect.value;auctionSelect.replaceChildren(...[...candidates].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(r=>new Option(r.name,r.id)));if(candidates.some(r=>r.id===auctionSelected))auctionSelect.value=auctionSelected;
   const myBid=l?.auctionBids?.[auctionSelect.value]?.cents??0,owner=board?.auctionOwners?.[auctionSelect.value];
@@ -122,9 +123,15 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
   modCancel.disabled=modRename.disabled=!isAdmin||modSending||!!modAccount?.request||!auctionReady;
   modStatus.textContent=modAccount?.request?'관리 요청 처리 대기':modAccount?.receipt?(messages[modAccount.receipt.code]||'관리 요청 처리 결과'):'운영 전용';
 
-  ownBalance.textContent=l?'공식 보유 칩 '+chips(l.cash)+' · '+(l.nickname?l.nickname+' ('+l.alias+')':l.alias):'공식 잔액 —';
+  ownBalance.textContent=l?(unified?'사용 가능 칩 ':'공식 보유 칩 ')+chips(l.cash)+' · '+(l.nickname?l.nickname+' ('+l.alias+')':l.alias):'공식 잔액 —';
   const myRank=board?.rows?.find(r=>r.alias===l?.alias),holdings=groupPositions(l?.positions||[]);
   ownHoldings.textContent=l?(myRank?'공식 '+myRank.rank+'위 · 순자산 '+chips(myRank.netCents)+' · ':'')+'보유 '+holdings.length+'개'+(holdings.length?' · '+holdings.map(p=>p.name+' '+chips(p.stake)+(p.lots.length>1?' ('+p.lots.length+'회 매수)':'')).join(' / '):''):'';
+  if(unified){
+   let total=null;try{total=portfolioSummary(l.positions||[],(l.cash+(l.positions||[]).reduce((n,p)=>n+p.stake,0))/100,readyMarket,Date.now()).total}catch{}
+   unifiedTotal.textContent='총 평가 칩 '+chips(total);
+   unifiedLots.replaceChildren(el('h3','보유 프로젝트'),...holdings.map(g=>{const row=el('div',null,'pl-row');row.style.gridTemplateColumns='minmax(0,1fr) auto';const quote=groupQuote(g,readyMarket,Date.now()),copy=el('span',g.name+' · 원금 '+chips(g.stake));copy.append(el('small',quote?chips(quote.value)+' · '+(quote.percent>0?'+':'')+quote.percent.toFixed(1)+'%':'평가 대기','pl-alias'));const go=button('매도',()=>{if(confirm(g.name+' 보유분 전체를 매도할까요?'))void submit('sell',g.id)});go.disabled=!usable||pending||sending||!active||!quote;row.append(copy,go);return row}));
+   if(!holdings.length)unifiedLots.append(el('p','보유 주식 없음','rm-caption'));
+  }
   if(notice)accountStatus.textContent=notice;
   else if(pending)accountStatus.textContent='요청 #'+account.request.seq+' 처리 대기 · 서버 확인 전에는 실제 잔액으로 반영되지 않습니다.';
   else if(account?.receipt)accountStatus.textContent=(messages[account.receipt.code]||'서버 처리 결과 확인')+' · '+date(account.receipt.processedAt)+' KST';

@@ -6,6 +6,7 @@ const fixture={schema:2,updatedAt:now,projects:{},league:{model:4,day,snapshotAt
 const adapter=`export async function createRankedClient({onIdentity,onAccount,onError,onModeration}){
  let a=null;onIdentity(false);
  window.__rankedIntents=[];
+ window.__pretendMigrated=()=>{a={...a,ledger:{...a.ledger,cash:2475,legacyMigration:{rev:18},positions:[{id:'grid',name:'Grid',entryRank:10,stake:500,model:4,quoteAt:1798365600000,boughtAt:1798365600000,status:'open'}]}};onAccount(a)};
  window.__officialAck=(kind)=>{const old=a?.ledger;let ledger=old;
  if(kind==='join')ledger={alias:'${alias}',active:true,cash:10000,claimDay:${day},positions:[]};
  if(kind==='buy')ledger={...old,cash:old.cash-a.request.stake,positions:[...(old.positions||[]),{id:a.request.projectId,name:'Grid',stake:a.request.stake,status:'open'}]};
@@ -101,6 +102,14 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    assert.equal(await ranked.locator('#predict-auction').isVisible(),false);
    assert.equal(await ranked.getByRole('button',{name:'공식 매수',exact:true}).isVisible(),true);
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/59 칩/);
+   await page.evaluate(()=>window.__pretendMigrated());assert.equal(await page.locator('#fw-rank-market').getAttribute('data-wallet'),'unified');
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/24.75 칩/);
+   assert.match(await ranked.locator('.pl-total').innerText(),/총 평가 칩/);
+   assert.equal(await page.getByRole('heading',{name:'프로젝트 마켓',exact:true}).isVisible(),false);
+   assert.equal(await ranked.getByRole('button',{name:'추가 매수',exact:true}).isVisible(),true);
+   assert.match(await ranked.locator('.pl-section.rm-investment-only').last().textContent(),/Grid · 원금 5 칩/);
+   await page.getByRole('button',{name:'🏷 프로젝트 경매',exact:true}).click();assert.match(await ranked.locator('.pl-confirmed').innerText(),/24.75 칩/);
+   await page.getByRole('button',{name:'📈 주식 투자',exact:true}).click();
    await ranked.getByRole('button',{name:'리더보드 참가 종료'}).click();await page.evaluate(()=>window.__officialAck('leave'));await ranked.getByRole('button',{name:'공식 시즌 참가'}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    online=false;await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();await ranked.getByText(/마지막 성공 데이터/).waitFor();assert.equal(await ranked.getByRole('button',{name:'공식 시즌 참가'}).isDisabled(),true);

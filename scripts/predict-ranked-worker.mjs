@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {currentPublishedMarket} from '../shared/rank-market-core.mjs';
-import {RANKED_PATH,processAccount,buildLeaderboard,MOD_PATH,moderateAuctionRoot} from '../shared/predict-ranked-core.mjs';
+import {RANKED_PATH,processAccount,buildLeaderboard,MOD_PATH,moderateAuctionRoot,migrateApprovedPractice} from '../shared/predict-ranked-core.mjs';
 
 export async function syncPredictRanked(db,now=Date.now()){
  const root=db.ref(RANKED_PATH),accountRef=root.child('accounts');
@@ -10,14 +10,16 @@ export async function syncPredictRanked(db,now=Date.now()){
  // Process queued requests in timestamp order; one command per account, fair bounded batches.
  const pending=uids.filter(uid=>initial[uid]?.request).sort((a,b)=>(initial[a].request.createdAt??0)-(initial[b].request.createdAt??0)).slice(0,150);
  const pendingSet=new Set(pending);
+ const migrations=uids.filter(uid=>initial[uid]?.legacyMigrationRequest).slice(0,30);const migrationSet=new Set(migrations);
  const lifecycle=uids.filter(uid=>{try{return !pendingSet.has(uid)&&!initial[uid]?.request&&initial[uid]?.ledger&&market&&processAccount(initial[uid],{market,now,alias:null})!==undefined}catch{return false}});
- const work=[...pending,...lifecycle].slice(0,300);
+ const work=[...migrations,...pending.filter(uid=>!migrationSet.has(uid)),...lifecycle.filter(uid=>!migrationSet.has(uid))].slice(0,300);
  let processed=0;
  for(let i=0;i<work.length;i+=8)await Promise.all(work.slice(i,i+8).map(async uid=>{
   const alias='P-'+randomBytes(6).toString('hex').toUpperCase();
   const account=accountRef.child(uid),banned=await isBanned(uid);
   await account.get(); // Prime authoritative account snapshot; null callback also retries safely.
-  const tx=await account.transaction(cur=>cur===null?null:processAccount(cur,{market,now,alias,banned}),undefined,false);
+  const practice=migrationSet.has(uid)?(await db.ref("formwheelV2/predictPracticeV1").child(uid).get()).val():null;
+  const tx=await account.transaction(cur=>cur===null?null:cur.legacyMigrationRequest&&migrationSet.has(uid)?migrateApprovedPractice(cur,practice,{market,now,banned}):processAccount(cur,{market,now,alias,banned}),undefined,false);
   if(tx.committed)processed++;
  }));
  // Moderator intents can only be created by the verified owner in Rules.

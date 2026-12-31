@@ -1,6 +1,7 @@
 // PREDICT official season — trusted server computation, never localStorage balances.
 // Virtual chips only: no currency, purchase, withdrawal, prizes or Rapid.
-import {STARTING_BALANCE,DAILY_VISIT_POINTS,MIN_BUY_CENTS,dayKey,portfolioBalance,portfolioSummary,buyPosition,sellPosition,settleLifecycle,validateOpenLots} from './rank-market-core.mjs?v=9';
+import {STARTING_BALANCE,DAILY_VISIT_POINTS,MIN_BUY_CENTS,dayKey,portfolioBalance,portfolioSummary,buyPosition,sellPosition,settleLifecycle,validateOpenLots,readPortfolio,readVisits,readForecasts,readLoan,summary,loanDebt} from './rank-market-core.mjs?v=9';
+import {practiceStorage,validatePracticeRecord} from './predict-practice-sync.mjs?v=2';
 export const RANKED_PATH='formwheelV2/predictRankedV1';
 export const SEASON='2026-27-v1', TRADE_LIMIT=20, REQUEST_TTL=24*60*60*1000, MAX_STAKE=10000000000, TOP_LIMIT=100;
 export const KINDS=['join','claim','buy','sell','leave','rename','auction','auction-cancel'];
@@ -112,6 +113,36 @@ export function processAccount(raw,{market=null,now,alias,banned=false}){
   return finish('accepted',r.kind==='buy'?'bought':'sold');
  }catch{return finish('rejected','trade-unavailable')}
 }
+// Admin-only migration approval resides under the private account. Clients cannot
+// write this path under RTDB Rules; an operator verifies the legacy revision and
+// requests replacement, not an additive credit. The previous official ledger and
+// receipt remain in the private migration archive, never in the public projection.
+export function migrateApprovedPractice(raw,practice,{now,market,banned=false}){
+ if(!isObject(raw)||!isObject(raw.legacyMigrationRequest))return undefined;
+ const request=raw.legacyMigrationRequest,previous=ledgerFrom(raw.ledger);
+ const reject=code=>({...raw,legacyMigrationRequest:null,legacyMigrationResult:{status:'rejected',code,at:now}});
+ if(banned||!previous?.active)return reject('inactive');
+ if(previous.legacyMigration)return reject('already-migrated');
+ if(raw.request||!integer(raw.seq)||request.expectedSeq!==raw.seq)return reject('account-changed');
+ if(Object.keys(request).length!==2||!integer(request.rev,1)||!integer(request.expectedSeq))return reject('invalid-approval');
+ if(Object.keys(previous.auctionBids||{}).length)return reject('active-auction');
+ try{
+  const record=validatePracticeRecord(practice);
+  if(!record||record.rev!==request.rev)return reject('practice-changed');
+  const storage=practiceStorage(record.payload),positions=readPortfolio(storage),visits=readVisits(storage),forecasts=readForecasts(storage),loan=readLoan(storage);
+  if(loanDebt(loan,now)>0||visits?.lostBonus||loan.penalties)return reject('loan-review-required');
+  if(!market||positions.some(p=>p.boughtAt>now||p.quoteAt>now))return reject('quote-unavailable');
+  const settled=settleLifecycle(positions,market,now),cash=portfolioBalance(settled,summary(forecasts,visits).points,loan),open=settled.filter(p=>p.status==='open');
+  validateOpenLots(open);
+  if(portfolioSummary(open,(cash+open.reduce((sum,p)=>sum+p.stake,0))/100,market,now).total===null)return reject('quote-unavailable');
+  const marker={rev:record.rev,sourceUpdatedAt:record.updatedAt,migratedAt:now,sourceArchive:record,previousLedger:raw.ledger,previousReceipt:raw.receipt??null};
+  // Preserve the public alias/nickname and join date. Keep legacy transaction
+  // bases untouched; already-used daily bonuses cannot be claimed again.
+  const ledger={...previous,cash,positions:open,claimDay:Math.max(previous.claimDay,visits?.lastDay??0),tradeDay:dayKey(now),tradeCount:Math.min(TRADE_LIMIT,settled.reduce((n,p)=>n+Number(dayKey(p.boughtAt)===dayKey(now))+Number(!!p.soldAt&&dayKey(p.soldAt)===dayKey(now)),0)),updatedAt:now,legacyMigration:marker};
+  return {...raw,ledger,legacyMigrationRequest:null,legacyMigrationResult:{status:'accepted',code:'legacy-migrated',at:now},receipt:receipt(raw.seq,'accepted','legacy-migrated',now)};
+ }catch{return reject('invalid-practice')}
+}
+
 // All ranked users use the same fresh official quote; stale/unpriced rows
 // never appear with invented prices. No public UIDs, emails or holdings.
 export function buildLeaderboard(accounts,market,now,bannedUids=new Set(),previousOwners={}){

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {initializeTestEnvironment,assertSucceeds} from '@firebase/rules-unit-testing';
+import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import {ref,set,get,serverTimestamp} from 'firebase/database';
 import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getDatabase} from 'firebase-admin/database';
@@ -51,10 +51,21 @@ test('actual Firebase Admin worker consumes immutable client queue, published qu
   await assertSucceeds(set(ref(admin,mod),{seq:2,kind:'cancel',alias,projectId:'grid',nickname:'',createdAt:serverTimestamp()}));
   await syncPredictRanked(db,nextNow());account=(await get(ref(client,path))).val();assert.equal(account.ledger.cash,6000);assert.equal(account.ledger.auctionBids,undefined);
   board=(await db.ref(RANKED_PATH+'/publicLeaderboard').get()).val();assert.equal(board.auctionOwners,undefined);
+  // Only a trusted administrator can queue a revision-bound wallet replacement.
+  const legacyAt=nextNow(),legacyLot={id:'grid',name:'Grid',entryRank:8,stake:2500,model:4,quoteAt:legacyAt,boughtAt:legacyAt,status:'open'};
+  const legacyPath='formwheelV2/predictPracticeV1/'+uid,approval={rev:1,expectedSeq:6};
+  await assertFails(set(ref(client,path+'/legacyMigrationRequest'),approval));
+  await db.ref(legacyPath).set({rev:1,updatedAt:legacyAt,payload:JSON.stringify({'fw:predict:portfolio:v2':JSON.stringify([legacyLot])})});
+  await db.ref(path+'/legacyMigrationRequest').set(approval);
+  await db.ref('formwheelV2/publicVisitorCounts/formRank').set(quote(legacyAt,8));
+  await syncPredictRanked(db,nextNow());account=(await get(ref(client,path))).val();
+  assert.equal(account.ledger.cash,7500);assert.equal(account.ledger.legacyMigration.rev,1);assert.equal(account.ledger.legacyMigration.previousLedger.cash,6000);
+  assert.equal(account.ledger.positions[0].stake,2500);assert.equal(account.legacyMigrationRequest,undefined);assert.equal(account.seq,6);
+  await syncPredictRanked(db,nextNow());assert.equal((await db.ref(path+'/ledger/cash').get()).val(),7500);
   // Enqueue while eligible, then ban before the trusted worker reads the request.
   await send(7,'buy','grid',1000);await db.ref('formwheelV2/bans/'+uid).set(true);await syncPredictRanked(db,nextNow());
-  account=(await get(ref(client,path))).val();assert.equal(account.receipt.code,'banned');assert.equal(account.ledger.cash,6000);
+  account=(await get(ref(client,path))).val();assert.equal(account.receipt.code,'banned');assert.equal(account.ledger.cash,7500);
   board=(await db.ref(RANKED_PATH+'/publicLeaderboard').get()).val();assert.equal(board.rankedCount,0);
   await send(8,'leave');await syncPredictRanked(db,nextNow());account=(await get(ref(client,path))).val();assert.equal(account.ledger.active,false);
- }finally{await db.ref(RANKED_PATH).set(null);await db.ref('formwheelV2/bans/'+uid).set(null);await marketRef.set(priorMarket);await deleteApp(app);await env.cleanup()}
+ }finally{await db.ref('formwheelV2/predictPracticeV1/'+uid).set(null);await db.ref(RANKED_PATH).set(null);await db.ref('formwheelV2/bans/'+uid).set(null);await marketRef.set(priorMarket);await deleteApp(app);await env.cleanup()}
 });

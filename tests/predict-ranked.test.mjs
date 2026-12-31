@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {dayKey} from '../shared/rank-market-core.mjs';
-import {SEASON,processAccount,valuation,buildLeaderboard,validRequest,TRADE_LIMIT} from '../shared/predict-ranked-core.mjs';
+import {SEASON,processAccount,valuation,buildLeaderboard,validRequest,TRADE_LIMIT,migrateApprovedPractice} from '../shared/predict-ranked-core.mjs';
 const now=Date.UTC(2026,11,27,10),alias='P-ABCDEF123456',other='P-000000000001';
 const market=(at=now,rank=10,model=4,lifecycle)=>({at,day:dayKey(at),model,rows:[{id:'grid',name:'Grid',rank,serverKnown:true},{id:'escape',name:'Escape',rank:1,serverKnown:true}],lifecycle});
 const req=(seq,kind,projectId='',stake=0,createdAt=now)=>({seq,kind,projectId,stake,createdAt});
@@ -143,4 +143,23 @@ test('moderation consumes exact intent atomically; cancellation and rename never
  root.auctionModeration.admin.request={seq:2,kind:'cancel',alias,projectId:'grid',nickname:'',createdAt:now};
  root=moderateAuctionRoot(root,'admin',now);assert.equal(root.accounts.target.ledger.auctionBids.grid,undefined);assert.equal(root.accounts.target.ledger.cash,5000);
  assert.equal(root.auctionModeration.admin.seq,2);assert.equal(root.accounts.target.seq,2);
+});
+
+test('operator-approved legacy migration replaces prior official wallet, preserves legacy lots and archives former ledger once',()=>{
+ const day=dayKey(now),legacyLot={id:'escape',name:'Escape',entryRank:1,stake:1500,model:4,quoteAt:now-86400000,boughtAt:now-86400000,status:'open'};
+ const practice={rev:7,updatedAt:now-1000,payload:JSON.stringify({'fw:predict:visits:v1':JSON.stringify({firstDay:day-1,lastDay:day,days:1,lostBonus:0}),'fw:predict:portfolio:v2':JSON.stringify([legacyLot])})};
+ const old=apply(join(),req(2,'buy','grid',3000)),approved={...old,legacyMigrationRequest:{rev:7,expectedSeq:2}};
+ const migrated=migrateApprovedPractice(approved,practice,{now,market:market()});
+ assert.equal(migrated.receipt.code,'legacy-migrated');assert.equal(migrated.ledger.cash,9500);
+ assert.deepEqual(migrated.ledger.positions,[legacyLot]);assert.equal(migrated.ledger.alias,old.ledger.alias);assert.equal(migrated.ledger.claimDay,day);
+ assert.deepEqual(migrated.ledger.legacyMigration.previousLedger,old.ledger);assert.deepEqual(migrated.ledger.legacyMigration.sourceArchive,practice);
+ assert.equal(valuation(migrated.ledger,market(),now),11225);
+ assert.equal(migrateApprovedPractice(migrated,practice,{now,market:market()}),undefined);
+ assert.equal(migrateApprovedPractice({...migrated,legacyMigrationRequest:{rev:7,expectedSeq:2}},practice,{now,market:market()}).legacyMigrationResult.code,'already-migrated');
+ assert.equal(migrateApprovedPractice(approved,{...practice,rev:8},{now,market:market()}).legacyMigrationResult.code,'practice-changed');
+ assert.equal(migrateApprovedPractice({...approved,seq:3},practice,{now,market:market()}).legacyMigrationResult.code,'account-changed');
+ assert.equal(migrateApprovedPractice({...approved,request:req(3,'buy','grid',300)},practice,{now,market:market()}).legacyMigrationResult.code,'account-changed');
+ const updated=apply(migrated,req(3,'auction','grid',300),market());
+ assert.equal(updated.ledger.cash,9200);assert.equal(updated.ledger.legacyMigration.rev,7);
+ const publicBoard=buildLeaderboard({uid:migrated},market(),now);assert.ok(!JSON.stringify(publicBoard).includes('legacyMigration'));assert.ok(!JSON.stringify(publicBoard).includes('sourceArchive'));
 });

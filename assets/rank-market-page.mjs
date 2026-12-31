@@ -58,6 +58,7 @@ const css=`
 #fw-rank-market .rm-view-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #fw-rank-market .rm-view-nav button{min-height:46px;font-weight:800}
 #fw-rank-market .rm-view-nav button[aria-pressed=true]{background:#155d51;color:white;border-color:#155d51}
+#fw-rank-market[data-wallet=unified] .rm-practice-only{display:none!important}
 #fw-rank-market[data-predict-view=auction] .rm-investment-only{display:none!important}
 #fw-rank-market:not([data-predict-view=auction]) .rm-auction-only{display:none!important}
 #fw-rank-market .rm-feature-section{display:grid;gap:6px;min-width:0}
@@ -149,7 +150,7 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
  const investmentTab=button("📈 주식 투자",()=>setView("investment")),auctionTab=button("🏷 프로젝트 경매",()=>setView("auction"));
  viewNav.append(investmentTab,auctionTab);
  function setView(view){dialog.dataset.predictView=view;investmentTab.setAttribute("aria-pressed",String(view==="investment"));auctionTab.setAttribute("aria-pressed",String(view==="auction"));const url=new URL(location.href);if(view==="auction")url.searchParams.set("view","auction");else url.searchParams.delete("view");try{window.history.replaceState(window.history.state,"",url)}catch{}}
- for(const item of [accountPanel,featured,notice,topBonus,metrics,info,body])item.classList.add("rm-investment-only");
+ for(const item of [accountPanel,featured,notice,topBonus,metrics,info,body])item.classList.add("rm-investment-only","rm-practice-only");
  main.append(viewNav,accountPanel,featured,notice,topBonus,metrics,info,body);
  dialog.append(style,head,main);root.append(dialog);
  setView(new URL(location.href).searchParams.get("view")==="auction"?"auction":"investment");

@@ -51,3 +51,7 @@ mode remains functional. Do not claim live operation before checking both.
   `FW_FULL_RULES_PATH` to both emulator tests. No tests should write to the live
   database. Real Google sign-in and production transactions require separate
   verification after the user authorizes and activates the Rules.
+
+## Administrator-approved legacy wallet replacement
+
+A verified operator may queue a one-time legacy replacement for an existing account after reviewing the exact private practice revision and official sequence. Only the Firebase Admin worker consumes the private approval; standard client Rules prohibit writing it. The server uses stored legacy positions and rewards to recompute cash and retains their original cost bases. The previous ledger, receipt and exact legacy source are archived privately under the migrated ledger marker. The prior official chip balance is replaced, never added. Stale revisions, pending commands, active auction bids, outstanding debt, bans and repeated migrations fail closed. The public leaderboard never includes the archives. A migrated account uses one visible wallet for stock and ownership auctions; legacy client storage is not authoritative afterward.
