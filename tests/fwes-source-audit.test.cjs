@@ -10,7 +10,7 @@ vm.runInContext(catalog+'\n'+scores+'\n'+cards+'\nglobalThis.active=projects.fil
 const weights={hierarchy:20,status:20,onboarding:36,scope:24,navigation:20,accessibility:20};
 test('new FWES source scores exactly match evidence, weighting and live card data',()=>{
  const valid=records.filter(x=>!x.error);
- assert.equal(valid.length,48);
+ assert.equal(valid.length,49);
  assert.equal(Object.keys(ctx.newScores).length,valid.length);
  assert.equal(new Set(valid.map(x=>x.name)).size,valid.length);
  for(const x of valid){
@@ -47,7 +47,7 @@ test('historical scores, uncertainty and redirected feature evidence remain expl
  assert.ok(ctx.card('Reflex').includes('2026-12-23'));
  const pending=ctx.active.filter(p=>!Object.hasOwn(ctx.scores,p.name)).map(p=>p.name);
  assert.deepEqual(Array.from(pending),["FORM LAW","FORM ECHO"]);
- assert.equal(ctx.active.length,76);
+ assert.equal(ctx.active.length,77);
  assert.ok(ctx.card('Grid').includes('2026-12-27'));
  assert.ok(ctx.card('Grid').includes('aria-valuenow='));
  assert.equal(records.find(x=>x.name==='Grid').revision,'f63206058ad97ca32c5687b0d2629a24098e0400');

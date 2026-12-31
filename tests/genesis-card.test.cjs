@@ -15,7 +15,9 @@ function fixture({saved=null,page=false,query='',blocked=false}={}){
 }
 test('GENESIS is registered once in the authoritative catalogue, not injected into hub',()=>{
  const app=read('assets/app.js'),hub=read('index.html'),page=read('genesis.html');
- const registry=vm.runInNewContext(app.slice(0,app.indexOf('window.FormwheelHubProjects = projects;'))+';projects');
+ const declaration=app.match(/\bconst projects\s*=\s*(\[[\s\S]*?\n\]);/);
+ assert.ok(declaration,'authoritative catalogue declaration');
+ const registry=vm.runInNewContext(declaration[1]);
  const entries=registry.filter(p=>/genesis/i.test(p.name)||new URL(p.url).pathname==='/Formwheel/genesis.html');
  assert.equal(entries.length,1);assert.equal(entries[0].category,'game');
  assert.equal(entries[0].url,'https://semicolonxss.github.io/Formwheel/genesis.html');
