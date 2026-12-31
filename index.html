@@ -80,7 +80,7 @@ window.addEventListener('error', function(event) {
 
 <link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
 <link rel="preload" href="./assets/app.js?v=20261230-law-workstation" as="script">
-<link rel="preload" href="./shared/settings-state.js?v=20261226-fixed-nav" as="script">
+<link rel="preload" href="./shared/settings-state.js?v=20261231-settings-day" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=rapid-queue-20261108-settings3"></script>
 <meta property="og:site_name" content="Formwheel">
@@ -259,7 +259,7 @@ main .heroButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 
 
 
-<script src="./shared/settings-state.js?v=20261226-fixed-nav"></script><!-- HUB policy: do not reintroduce the visible return-to-content button. Keep keyboard navigation intact. -->
+<script src="./shared/settings-state.js?v=20261231-settings-day"></script><!-- HUB policy: do not reintroduce the visible return-to-content button. Keep keyboard navigation intact. -->
 <style id="fw-hub-no-return-link">.fw-skip-link, a.skip-link, a.skip-to-content, #skip-link, #skip-to-content {display:none!important}</style><script id="fw-hub-skip-link-guard">(()=>{const labels=new Set(['본문으로 바로가기','본문으로 바로 가기','본문으로 돌아가기','본문 바로가기','본문 바로 가기','Skip to main content','Skip to content']);function clean(){document.querySelectorAll('a,button,[role="button"]').forEach(el=>{if(el.matches('.fw-skip-link,.skip-link,.skip-to-content,#skip-link,#skip-to-content')||labels.has(el.textContent.trim().replace(/\s+/g,' ')))el.remove()})}const selector='a,button,[role="button"]';const start=()=>{clean();new MutationObserver(records=>{const candidates=new Set();const addClosest=node=>{const el=node.nodeType===1?node:node.parentElement;const candidate=el?.closest(selector);if(candidate)candidates.add(candidate)};for(const record of records){addClosest(record.target);for(const node of record.addedNodes){addClosest(node);if(node.nodeType===1)node.querySelectorAll(selector).forEach(el=>candidates.add(el))}}for(const el of candidates){if(el.isConnected&&(el.matches('.fw-skip-link,.skip-link,.skip-to-content,#skip-link,#skip-to-content')||labels.has(el.textContent.trim().replace(/\s+/g,' '))))el.remove()}}).observe(document.body,{childList:true,subtree:true,characterData:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();</script><style id="fw-campaign-contrast">
 body #fw-a21,body #fw-project-rush-entry,
 body #fw-a21 strong,body #fw-a21 p,
@@ -1477,8 +1477,8 @@ function add(group,key,title,options){const label=document.createElement('label'
 specs.filter(s=>s[1]!=='smart').forEach(s=>add(...s));for(const [key,name] of Object.entries({achievement:'업적 알림',reward:'보상 알림',update:'업데이트 알림',event:'이벤트 알림'})){const label=document.createElement('label');label.textContent=name;const input=document.createElement('input');input.type='checkbox';input.checked=!!state.notifications?.[key];controls.set('notifications.'+key,input);input.addEventListener('change',()=>save({notifications:{[key]:input.checked}}));label.append(input);document.getElementById('fw21-convenience').append(label);}
 apply();status.textContent='기기 설정 준비 완료 (Firebase 동기화와 별도)';
 document.getElementById('fw21-export').onclick=()=>{const data={exportedAt:new Date().toISOString(),settings:window.FormwheelSettings.read(),smartReturn:smart(),activity:window.FormwheelSettings.activity(),note:'Local settings export only; not a complete Firebase account backup'};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='formwheel-settings-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-document.getElementById('fw21-reset').onclick=()=>{if(!confirm('화면·편의 설정만 초기화할까요? Rapid·업적·플레이 기록은 유지됩니다.'))return;try{localStorage.removeItem(KEY);localStorage.removeItem('fw-comfort-mode-v1');localStorage.setItem(SMART,'false');location.reload();}catch{status.textContent='설정을 초기화하지 못했어요. 사이트 저장 공간을 확인해 주세요.';}};
-document.getElementById('fw21-diagnostics').onclick=()=>{document.getElementById('fw21-errors').textContent='설정 버전: 2\n로컬 저장소 사용: '+(typeof localStorage!=='undefined')+'\nFirebase 저장/오류 로그는 이 페이지에서 조회하지 않습니다.\n개인정보 및 인증 토큰은 수집하지 않습니다.';};
+document.getElementById('fw21-reset').onclick=()=>{if(!confirm('화면·편의·알림·성능 설정과 허브 색상을 초기화할까요? 구매한 테마·계정·Rapid·업적·플레이 기록은 유지됩니다.'))return;if(window.FormwheelSettings.reset())location.reload();else status.textContent='설정을 초기화하지 못했어요. 사이트 저장 공간을 확인해 주세요.';};
+document.getElementById('fw21-diagnostics').onclick=()=>{document.getElementById('fw21-errors').textContent='설정 버전: 2\n로컬 저장소 사용: '+(window.FormwheelSettings.storageAvailable()?'가능':'제한됨 · 사이트 저장 권한 확인')+'\nFirebase 저장/오류 로그는 이 페이지에서 조회하지 않습니다.\n개인정보 및 인증 토큰은 수집하지 않습니다.';};
 function refreshActivity(){const data=window.FormwheelSettings.activity();document.getElementById('fw21-activity').textContent='이 기기의 프로젝트 열기 '+data.projectOpenCount+'회 · '+data.projectsOpened+'개 프로젝트 · 실제 플레이 시간·승패와 별도인 열기 기록입니다.';}refreshActivity();window.addEventListener('fw:hub:changed',refreshActivity);window.addEventListener('focus',refreshActivity);window.addEventListener('storage',e=>{if(e.key==='fw:hub:home:v1'||e.key===null)refreshActivity();});
 document.getElementById('fw21-logout').onclick=async()=>{if(!confirm('Formwheel에서 로그아웃할까요?'))return;try{if(typeof window.FormwheelCore?.logout!=='function')throw Error('auth-not-ready');await window.FormwheelCore.logout();alert('로그아웃 완료');location.href='./index.html';}catch(e){alert('로그아웃을 확인할 수 없습니다. 로그인 연결을 확인한 뒤 다시 시도해 주세요.');}};
 
@@ -1558,7 +1558,23 @@ document.addEventListener('input', function (event) {
 (()=>{const k='fw-micro-patch-polyrhythm-20261127';function render(){let seen=false;try{seen=localStorage.getItem(k)==='1'}catch{}document.getElementById('micro-patch-status').textContent=seen?'확인한 업데이트':'새 업데이트';document.getElementById('micro-patch-patch').open=!seen}document.getElementById('micro-patch-seen').onclick=()=>{try{localStorage.setItem(k,'1');render()}catch{document.getElementById('micro-patch-status').textContent='확인 상태를 저장할 수 없습니다'}};render();
 })();
 
-window.addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('settings');if(!q)return;const el=document.getElementById(q);const tab=el?.closest('.fw21-view');if(!tab)return;const panel=document.getElementById('fw-settings-panel');if(panel.hidden)document.getElementById('fw-settings-button').click();document.querySelector('[data-fw21="'+tab.id.replace('fw21-view-','')+'"]')?.click();if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'nearest'});});</script>
+window.addEventListener('load',()=>{
+ const q=new URLSearchParams(location.search).get('settings');if(!q)return;
+ const el=document.getElementById(q),tab=el?.closest('.fw21-view');if(!tab)return;
+ // A redirected legacy feature must be reachable by keyboard immediately.
+ // Do not steal focus if the user has already selected a control during loading.
+ const focusAvailable=document.activeElement===document.body||document.activeElement===document.documentElement;
+ const panel=document.getElementById('fw-settings-panel');
+ if(panel.hidden)document.getElementById('fw-settings-button').click();
+ const tabButton=document.querySelector('[data-fw21="'+tab.id.replace('fw21-view-','')+'"]');
+ tabButton?.click();
+ if(el.tagName==='DETAILS')el.open=true;
+ el.scrollIntoView({block:'nearest'});
+ if(focusAvailable){
+  const target=el.tagName==='DETAILS'?el.querySelector('summary'):tabButton;
+  target?.focus({preventScroll:true});
+ }
+});</script>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
  const source=document.getElementById('fw-total-visitor-count'), panel=document.getElementById('fw-a21'), api=window.FormRewind;

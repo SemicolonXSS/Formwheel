@@ -48,7 +48,34 @@ function activity(){
  const visits=Object.values(record(value.visits)).filter(v=>v&&Number.isFinite(v.count)&&v.count>0);
  return {projectsOpened:visits.length,projectOpenCount:visits.reduce((n,v)=>n+Math.min(100000,Math.floor(v.count)),0),lastOpenAt:visits.reduce((n,v)=>Number.isFinite(v.last)?Math.max(n,Math.min(Date.now(),v.last)):n,0)};
 }
-window.FormwheelSettings=Object.freeze({read,write,normalize,apply,activity});
+// Test actual read/write/remove access without modifying any saved preference.
+function storageAvailable(){
+ let key='fw-settings-probe-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+ let written=false;
+ try{
+  if(localStorage.getItem(key)!==null)return false;
+  localStorage.setItem(key,'1');written=true;
+  const readable=localStorage.getItem(key)==='1';
+  localStorage.removeItem(key);written=false;
+  return readable;
+ }catch{if(written)try{localStorage.removeItem(key);}catch{}return false;}
+}
+// Reset only the explicit local appearance/convenience keys, never account or play history.
+function reset(){
+ const keys=[KEY,'fw-comfort-mode-v1','fw.hub.palette.v1','fw.smartReturn.enabled.v1'];
+ let before;
+ try{
+  before=keys.map(key=>localStorage.getItem(key));
+  if(!storageAvailable())return false;
+  keys.slice(0,3).forEach(key=>localStorage.removeItem(key));
+  localStorage.setItem(keys[3],'false');
+  return true;
+ }catch{
+  if(before)keys.forEach((key,i)=>{try{if(before[i]===null)localStorage.removeItem(key);else localStorage.setItem(key,before[i]);}catch{}});
+  return false;
+ }
+}
+window.FormwheelSettings=Object.freeze({read,write,normalize,apply,activity,storageAvailable,reset});
 window.addEventListener('storage',event=>{if(event.key===KEY||event.key===null){apply();window.dispatchEvent(new Event('fw-settings-v2-changed'));}});
 window.addEventListener('focus',apply);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();

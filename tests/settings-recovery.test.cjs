@@ -102,3 +102,15 @@ test('unreadable current settings are not silently overwritten by a preference c
   assert.equal(h.data.get('fw.settings.v2'),raw);
  }
 });
+test('settings diagnostic actually probes storage and leaves no saved probe',()=>{
+ const h=setup({initial:{'fw.hub.palette.v1':'{"enabled":true}','unrelated':'keep'}});
+ const before=[...h.data];assert.equal(h.api.storageAvailable(),true);assert.deepEqual([...h.data],before);
+ assert.equal(setup({blocked:true}).api.storageAvailable(),false);
+ const quota=setup({quota:true,initial:{'unrelated':'keep'}});assert.equal(quota.api.storageAvailable(),false);assert.deepEqual([...quota.data],[['unrelated','keep']]);
+});
+test('reset clears only local settings and palette; storage failure preserves the old values',()=>{
+ const initial={'fw.settings.v2':'{"font":"large"}','fw-comfort-mode-v1':'{"motion":true}','fw.hub.palette.v1':'{"enabled":true}','fw.smartReturn.enabled.v1':'true','account':'preserve','fw:hub:home:v1':'{"visits":{}}','purchased-theme':'preserve'};
+ const h=setup({initial});assert.equal(h.api.reset(),true);
+ assert.deepEqual([...h.data],Object.entries({'fw.smartReturn.enabled.v1':'false','account':'preserve','fw:hub:home:v1':'{"visits":{}}','purchased-theme':'preserve'}));
+ for(const flag of ['blocked','quota']){const f=setup({initial,[flag]:true});assert.equal(f.api.reset(),false);assert.deepEqual([...f.data],Object.entries(initial));}
+});
