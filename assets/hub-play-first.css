@@ -220,3 +220,46 @@ html[data-fw-color-vision] #fw-hub-palette :is(button,input):disabled{opacity:.7
 html[data-fw-color-vision] :is(#fw-settings-panel,#fw-main-content) :is(a,button,input,select,summary):focus-visible{
  outline:3px dashed currentColor!important;outline-offset:2px!important;
 }
+
+/* Owned cosmetics are more than two colors. Keep geometry, text and controls unchanged.
+   The free palette, color-vision and high-contrast modes deliberately have no ornaments. */
+#fw-hub-palette .fw-hp-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+#fw-hub-palette .fw-hp-benefits p{display:grid;align-content:start;gap:4px;margin:0;padding:9px;border:1px solid var(--pf-line);border-radius:10px;overflow-wrap:anywhere}
+#fw-hub-palette .fw-hp-benefits a{font-size:12px;font-weight:750;color:inherit;text-decoration:underline;text-underline-offset:2px;min-height:24px;align-content:center}
+#fw-hub-palette .fw-hp-benefits strong{font-size:13px}
+@media(max-width:360px){#fw-hub-palette .fw-hp-benefits{grid-template-columns:1fr}}
+
+html:not([data-fw-hub-palette]) body[data-fw-global-theme][data-fw-theme-entitled]:not(.fw-v2-contrast){
+ --fw-hub-premium-frame:linear-gradient(112deg,var(--fw-theme-bg,#8067c5),var(--fw-theme-secondary,#b89fef),var(--fw-theme-bg,#8067c5));
+ --fw-hub-premium-art:radial-gradient(circle at 90% 12%,#ffffffb0 0 2px,transparent 3px),radial-gradient(circle at 82% 64%,#ffffffa0 0 1px,transparent 2px),repeating-linear-gradient(135deg,transparent 0 13px,#ffffff38 14px 15px,transparent 16px 24px);
+}
+html:not([data-fw-hub-palette]) body[data-fw-global-theme^="collection-"][data-fw-theme-entitled]:not(.fw-v2-contrast){
+ --fw-hub-premium-art:radial-gradient(circle at 85% 20%,#ffffff95 0 12%,transparent 13%),radial-gradient(circle at 97% 64%,#ffffff70 0 14%,transparent 15%),radial-gradient(circle at 70% 79%,#ffffff7a 0 4%,transparent 5%);
+}
+html:not([data-fw-hub-palette]) body:is([data-fw-global-theme^="level2-"],[data-fw-global-theme^="cosmic-"])[data-fw-theme-entitled]:not(.fw-v2-contrast){
+ --fw-hub-premium-art:radial-gradient(circle at 88% 50%,transparent 0 18%,#ffffff8a 19% 20%,transparent 21% 33%,#ffffff6b 34% 35%,transparent 36%),radial-gradient(circle at 72% 20%,white 0 1px,transparent 2px),radial-gradient(circle at 94% 76%,white 0 2px,transparent 3px);
+}
+html:not([data-fw-hub-palette]) body[data-fw-global-theme][data-fw-theme-entitled]:not(.fw-v2-contrast) #fw-playfirst-intro.hero {
+ position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(115deg,#fffaf5 0%,#fffaf5 54%,color-mix(in srgb,var(--fw-theme-secondary,#b89fef) 36%,#fffaf5) 100%)!important;
+ border-color:color-mix(in srgb,var(--fw-theme-secondary,#b89fef) 50%,#303038)!important;
+ box-shadow:0 3px 0 color-mix(in srgb,var(--fw-theme-bg,#8067c5) 35%,transparent)!important;
+}
+html:not([data-fw-hub-palette]) body[data-fw-global-theme][data-fw-theme-entitled]:not(.fw-v2-contrast) #fw-playfirst-intro.hero::after{
+ content:"";position:absolute;inset:0 0 0 auto;width:40%;z-index:-1;pointer-events:none;
+ background-image:var(--fw-hub-premium-art);background-repeat:no-repeat;
+ background-color:color-mix(in srgb,var(--fw-theme-secondary,#b89fef) 20%,transparent);
+ mask-image:linear-gradient(90deg,transparent,#000 70%);animation:fw-hub-owned-glint 12s ease-in-out infinite alternate;
+}
+@keyframes fw-hub-owned-glint{from{opacity:.5}to{opacity:.95}}
+html:not([data-fw-hub-palette]) body[data-fw-global-theme][data-fw-theme-entitled]:not(.fw-v2-contrast) #fw-playfirst-intro :is(h1,h2,p){color:#303038!important;text-shadow:none!important;-webkit-text-fill-color:#303038!important}
+html:not([data-fw-hub-palette]) body[data-fw-global-theme][data-fw-theme-entitled]:not(.fw-v2-contrast) #cards>.card{
+ background-image:var(--fw-hub-premium-frame),linear-gradient(155deg,#ffffff00 72%,color-mix(in srgb,var(--fw-theme-secondary,#b89fef) 20%,transparent) 100%)!important;
+ background-size:100% 4px,100% 100%!important;background-position:top left,center!important;background-repeat:no-repeat!important;
+ border-color:color-mix(in srgb,var(--fw-theme-secondary,#b89fef) 48%,#a5a1ab)!important;
+}
+html:not([data-fw-hub-palette]) body[data-fw-global-theme][data-fw-theme-entitled]:not(.fw-v2-contrast) #cards>.card .fw-card-thumbnail{
+ box-shadow:0 2px 0 color-mix(in srgb,var(--fw-theme-secondary,#b89fef) 58%,#aaa2ab);
+}
+@media(prefers-reduced-motion:reduce){#fw-playfirst-intro.hero::after{animation:none!important;opacity:.8}}
+body.fw-v2-reduced #fw-playfirst-intro.hero::after{animation:none!important;opacity:.8}

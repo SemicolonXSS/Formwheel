@@ -32,4 +32,33 @@ await page.goto(base+'index.html?settings=fw-color-vision&utm_source=chatgpt');a
 assert.equal(await vision.evaluate(e=>e===document.activeElement),true);
 await vision.selectOption('red-green');await page.evaluate(()=>{Storage.prototype.setItem=function(){throw new DOMException('blocked','QuotaExceededError')};});
 await vision.selectOption('mono');assert.equal(await vision.inputValue(),'red-green');assert.equal(await html.getAttribute('data-fw-color-vision'),'red-green');
-console.log('PASS color vision mode, contrast, selected markers, persistence, restore and blocked storage',width);await ctx.close();}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
+console.log('PASS color vision mode, contrast, selected markers, persistence, restore and blocked storage',width);await ctx.close();}
+ // Real Hub appearance: owned-only decorative layer, including free matching colors and unowned preview.
+ for(const [width,theme] of [[320,'collection-cotton-candy'],[390,'collection-semicolon'],[1280,'level2-astral-bloom']]){
+ const context=await browser.newContext({viewport:{width,height:800},isMobile:width<700,hasTouch:width<700,serviceWorkers:'block',reducedMotion:'reduce'});
+ await context.route('**/*',route=>{const url=route.request().url();if(url.startsWith(base))return route.continue();if(url.startsWith('https://semicolonxss.github.io/Formwheel/')){const f=fileFor(url);if(f)return route.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'});}return route.abort();});
+ const page=await context.newPage(),target=base+'index.html?utm_source=chatgpt';
+ await page.goto(target);
+ await page.locator('#cards>.card').first().waitFor({state:'visible'});
+ const styles=()=>page.evaluate(()=>{const body=document.body,hero=document.getElementById('fw-playfirst-intro'),card=document.querySelector('#cards>.card'),after=getComputedStyle(hero,'::after');return {theme:body.dataset.fwGlobalTheme||null,entitled:body.hasAttribute('data-fw-theme-entitled'),frame:getComputedStyle(body).getPropertyValue('--fw-hub-premium-frame').trim(),size:getComputedStyle(card).backgroundSize,art:after.content,motion:after.animationName,scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,contrast:body.classList.contains('fw-v2-contrast')}});
+ const check=async active=>{const s=await styles();assert.equal(Boolean(s.frame),active,JSON.stringify(s));if(active){assert.match(s.size,/100% 4px/);assert.equal(s.art,'""');assert.equal(s.motion,'none');}else{assert.doesNotMatch(s.size,/100% 4px/);}if(!s.contrast)assert.ok(s.scroll<=s.client+1,JSON.stringify(s));};
+ await check(false);
+ const wallet=JSON.stringify({purchases:[{theme,refunded:false}],equipped:theme});
+ await page.evaluate(wallet=>{localStorage.setItem('formwheel_rapid_shop_beta_v1',wallet);window.FormwheelTheme.apply()},wallet);
+ await page.waitForFunction(theme=>document.body.dataset.fwGlobalTheme===theme,theme);
+ await check(true);assert.equal((await styles()).entitled,true);
+ await page.locator('#fw-settings-button').click();await page.locator('#fw21-tab-appearance').click();
+ assert.ok(await page.locator('#fw-hub-palette .fw-hp-benefits').isVisible());
+ assert.equal(await page.locator('#fw-hub-palette .fw-hp-benefits a').getAttribute('href'),'https://semicolonxss.github.io/Formwheel_Clicker/rapid-shop.html');
+ await page.locator('#fw-hub-color-1').fill(theme==='collection-cotton-candy'?'#eab6fc':'#fffaf5');await page.locator('#fw-hub-color-2').fill(theme==='collection-cotton-candy'?'#b9dcff':'#ff63d6');
+ await check(false);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('formwheel_rapid_shop_beta_v1')),wallet);
+ await page.locator('[data-fw-hub-theme-choice="original"]').click();await check(true);
+ const vision=page.getByLabel('색각 보조 모드',{exact:true});await vision.selectOption('mono');await check(false);await vision.selectOption('off');await check(true);
+ const contrast=page.getByLabel('고대비 모드',{exact:true});await contrast.check();await page.waitForFunction(()=>document.body.classList.contains('fw-v2-contrast'));await check(false);await contrast.uncheck();await page.waitForFunction(()=>!document.body.classList.contains('fw-v2-contrast'));await check(true);
+ await page.keyboard.press('Escape');await page.reload();await page.waitForFunction(theme=>document.body.dataset.fwGlobalTheme===theme,theme);await check(true);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('formwheel_rapid_shop_beta_v1')),wallet);
+ await page.evaluate(theme=>{localStorage.setItem('formwheel_rapid_shop_beta_v1',JSON.stringify({purchases:[{theme,refunded:true}],equipped:theme}));window.FormwheelTheme.apply()},theme);await check(false);
+ await page.goto(target+'&fwTheme=level2-astral-bloom');await page.waitForFunction(()=>document.body.dataset.fwGlobalTheme==='level2-astral-bloom');await check(false);assert.equal((await styles()).entitled,false);
+ await context.close();console.log('PASS owned premium vs free palette, refund and preview',width,theme);
+ }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

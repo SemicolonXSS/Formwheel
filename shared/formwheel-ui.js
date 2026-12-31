@@ -761,6 +761,8 @@ function apply(){
  refresh();
  if(!document.body)return;
  document.body.toggleAttribute('data-fw-global-theme',Boolean(current));
+ // Visual preview links are not ownership. Hub-exclusive ornaments require the existing entitlement check.
+ document.body.toggleAttribute('data-fw-theme-entitled',Boolean(current && entitled(current)));
  if(current){
   document.body.dataset.fwGlobalTheme=current;
   // Price-weighted Level 2 effects, using the same speed curve as shop previews.
