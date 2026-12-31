@@ -98,3 +98,25 @@ test('nickname request only from active owner, immutable and exact schema; no di
  await env.withSecurityRulesDisabled(async c=>{await set(ref(c.database(),key),null);await set(ref(c.database(),'formwheelV2/bans/nick-owner'),true)});
  await assertFails(set(ref(owner,key),rename('MintPlayer')));
 });
+
+test('auction intents require active own member; moderator has narrowly scoped immutable queue',async()=>{
+ const own=dbFor('auction-owner'),other=dbFor('auction-other'),admin=dbFor('auction-admin',{...member,email:'not404spam@gmail.com'}),guest=env.unauthenticatedContext().database();
+ const key=path('auction-owner','request'),moderation=RANKED_PATH+'/auctionModeration/auction-admin/request';
+ await assertFails(set(ref(own,key),request(1,'auction','grid',100)));
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),path('auction-owner','ledger')),{active:true}));
+ await assertFails(set(ref(other,key),request(1,'auction','grid',100)));
+ await assertFails(set(ref(own,key),request(1,'auction','grid',0)));
+ await assertFails(set(ref(own,key),{...request(1,'auction','grid',100),owner:'admin'}));
+ await assertSucceeds(set(ref(own,key),request(1,'auction','grid',100)));
+ await assertFails(set(ref(own,key),request(1,'auction-cancel','grid',0)));
+ await assertFails(set(ref(own,path('auction-owner','ledger/auctionBids/grid')),{cents:1,at:1}));
+ await assertFails(set(ref(own,RANKED_PATH+'/publicLeaderboard/auctionOwners/grid'),{alias,cents:999}));
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),key),null));
+ await assertSucceeds(set(ref(own,key),request(1,'auction-cancel','grid',0)));
+ const cmd={seq:1,kind:'cancel',alias,projectId:'grid',nickname:'',createdAt:serverTimestamp()};
+ await assertFails(set(ref(own,moderation),cmd));await assertFails(set(ref(guest,moderation),cmd));
+ await assertFails(set(ref(own,RANKED_PATH+'/auctionModeration/auction-owner/request'),cmd));
+ await assertFails(set(ref(admin,moderation),{...cmd,cents:100}));await assertFails(set(ref(admin,moderation),{...cmd,seq:2}));
+ await assertSucceeds(set(ref(admin,moderation),cmd));await assertFails(set(ref(admin,moderation),null));await assertFails(get(ref(other,moderation)));
+ await assertFails(set(ref(admin,path('auction-owner','ledger/auctionBids/grid')),null));
+});

@@ -3,7 +3,7 @@
 import {STARTING_BALANCE,DAILY_VISIT_POINTS,MIN_BUY_CENTS,dayKey,portfolioBalance,portfolioSummary,buyPosition,sellPosition,settleLifecycle,validateOpenLots} from './rank-market-core.mjs?v=9';
 export const RANKED_PATH='formwheelV2/predictRankedV1';
 export const SEASON='2026-27-v1', TRADE_LIMIT=20, REQUEST_TTL=24*60*60*1000, MAX_STAKE=10000000000, TOP_LIMIT=100;
-export const KINDS=['join','claim','buy','sell','leave','rename'];
+export const KINDS=['join','claim','buy','sell','leave','rename','auction','auction-cancel'];
 const isObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),integer=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const validAlias=a=>typeof a==='string'&&/^P-[A-F0-9]{12}$/.test(a);
 const validId=s=>typeof s==='string'&&/^[a-z0-9-]{1,80}$/.test(s);
@@ -22,7 +22,8 @@ export function validRequest(r,seq,now){
  if(r.kind!=='leave'&&now-r.createdAt>REQUEST_TTL)return false;
  if(r.kind==='rename')return r.projectId===''&&r.stake===0&&validNickname(r.nickname);
  if(Object.hasOwn(r,'nickname'))return false;
- if(r.kind==='buy')return validId(r.projectId)&&r.stake>0;
+ if(r.kind==='buy'||r.kind==='auction')return validId(r.projectId)&&r.stake>0;
+ if(r.kind==='auction-cancel')return validId(r.projectId)&&r.stake===0;
  if(r.kind==='sell')return validId(r.projectId)&&r.stake===0;
  return r.projectId===''&&r.stake===0;
 }
@@ -31,6 +32,8 @@ function ledgerFrom(raw){
  const positions=raw.positions??[];
  if(!Array.isArray(positions))return null;
  try{validateOpenLots(positions);}catch{return null;}
+ const bids=raw.auctionBids??{};
+ if(!isObject(bids)||Object.keys(bids).length>500||Object.entries(bids).some(([id,b])=>!validId(id)||!isObject(b)||!integer(b.cents,1)||!integer(b.at)))return null;
  const {nickname,...rest}=raw;
  return {...rest,positions,...(validNickname(nickname)&&nickname?{nickname}:{})};
 }
@@ -78,7 +81,20 @@ export function processAccount(raw,{market=null,now,alias,banned=false}){
   if(!integer(ledger.cash+DAILY_VISIT_POINTS*100))return finish('rejected','balance-limit');
   ledger={...ledger,cash:ledger.cash+DAILY_VISIT_POINTS*100,claimDay:day,updatedAt:now};return finish('accepted','claimed');
  }
+ if(r.kind==='auction-cancel'){
+  if(!ledger.auctionBids?.[r.projectId])return finish('rejected','auction-not-owned');
+  const bids={...ledger.auctionBids};delete bids[r.projectId];ledger={...ledger,auctionBids:bids,updatedAt:now};
+  return finish('accepted','auction-cancelled');
+ }
  if(!market)return finish('rejected','market-unavailable');
+ if(r.kind==='auction'){
+  if(!market.rows.some(row=>row.id===r.projectId&&row.serverKnown===true))return finish('rejected','trade-unavailable');
+  if(r.stake>ledger.cash)return finish('rejected','insufficient-balance');
+  const bids={...ledger.auctionBids},cents=(bids[r.projectId]?.cents??0)+r.stake;
+  if(!integer(cents,1)||(!bids[r.projectId]&&Object.keys(bids).length>=500))return finish('rejected','balance-limit');
+  bids[r.projectId]={cents,at:r.createdAt};ledger={...ledger,auctionBids:bids,cash:ledger.cash-r.stake,updatedAt:now};
+  return finish('accepted','auction-bid');
+ }
  const tradeDay=dayKey(now),tradeCount=ledger.tradeDay===tradeDay?ledger.tradeCount:0;
  if(tradeCount>=TRADE_LIMIT)return finish('rejected','daily-trade-limit');
  try{
@@ -98,12 +114,45 @@ export function processAccount(raw,{market=null,now,alias,banned=false}){
 }
 // All ranked users use the same fresh official quote; stale/unpriced rows
 // never appear with invented prices. No public UIDs, emails or holdings.
-export function buildLeaderboard(accounts,market,now,bannedUids=new Set()){
+export function buildLeaderboard(accounts,market,now,bannedUids=new Set(),previousOwners={}){
  const active=Object.entries(isObject(accounts)?accounts:{}).filter(([uid])=>!bannedUids.has(uid)).map(([,a])=>ledgerFrom(a?.ledger)).filter(l=>l?.active);
- const base={schema:1,season:SEASON,updatedAt:now,activeCount:active.length};
+ const base={schema:1,season:SEASON,updatedAt:now,activeCount:active.length,auctionVersion:1,...(market?{auctionOwners:buildAuctionOwners(active,market,previousOwners)}:{})};
  if(!market)return {...base,status:'quote-unavailable',rankedCount:0,excludedCount:active.length,rows:[]};
  const entries=active.map(l=>({alias:l.alias,...(l.nickname?{nickname:l.nickname}:{}),netCents:valuation(l,market,now)})).filter(r=>integer(r.netCents)).sort((a,b)=>b.netCents-a.netCents||a.alias.localeCompare(b.alias));
  let rank=0,prior;
  const rows=entries.slice(0,TOP_LIMIT).map((r,i)=>{if(i===0||prior!==r.netCents)rank=i+1;prior=r.netCents;return {...r,rank}});
  return {...base,status:'ready',quoteAt:market.at,rankedCount:entries.length,excludedCount:active.length-entries.length,rows};
+}
+
+// Owner projection reads only accepted, server-debited cumulative bids. In a tie,
+// the earlier time at which the total was reached wins; alias breaks exact timestamp ties.
+export function buildAuctionOwners(ledgers,market,previousOwners={}){
+ const result={};
+ for(const row of market?.rows||[]){
+  if(!validId(row.id)||!row.serverKnown||typeof row.url!=='string')continue;
+  const contenders=ledgers.map(l=>({l,b:l.auctionBids?.[row.id]})).filter(x=>x.b)
+    .sort((a,b)=>b.b.cents-a.b.cents||a.b.at-b.b.at||Number(b.l.alias===previousOwners?.[row.id]?.alias)-Number(a.l.alias===previousOwners?.[row.id]?.alias)||a.l.alias.localeCompare(b.l.alias));
+  if(contenders.length){const {l,b}=contenders[0];result[row.id]={alias:l.alias,...(l.nickname?{nickname:l.nickname}:{}),cents:b.cents,url:row.url};}
+ }
+ return result;
+}
+export const MOD_PATH='auctionModeration';
+export function moderateAuctionRoot(raw,uid,now){
+ if(!isObject(raw))return undefined;
+ const m=raw[MOD_PATH]?.[uid],r=m?.request;
+ if(!r)return undefined;
+ const seq=(integer(m.seq,0,99999999)?m.seq:0)+1;
+ if(integer(r.createdAt)&&r.createdAt>now)return undefined;
+ const finish=(status,code,accounts=raw.accounts)=>({...raw,accounts,[MOD_PATH]:{...raw[MOD_PATH],[uid]:{seq,receipt:receipt(seq,status,code,now)}}});
+ if(!isObject(r)||Object.keys(r).length!==6||r.seq!==seq||!integer(r.createdAt,0,now)||now-r.createdAt>REQUEST_TTL||!validAlias(r.alias)||!['cancel','rename'].includes(r.kind))return finish('rejected','invalid-or-expired');
+ if(r.kind==='cancel'&&(!validId(r.projectId)||r.nickname!=='')||r.kind==='rename'&&(r.projectId!==''||!validNickname(r.nickname)))return finish('rejected','invalid-or-expired');
+ const matches=Object.entries(raw.accounts||{}).filter(([,a])=>a.ledger?.alias===r.alias);
+ if(matches.length!==1)return finish('rejected','auction-not-owned');
+ const [target,account]=matches[0],l=ledgerFrom(account.ledger);if(!l)return finish('rejected','ledger-invalid');
+ if(r.kind==='cancel'){
+  if(!l.auctionBids?.[r.projectId])return finish('rejected','auction-not-owned');
+  const bids={...l.auctionBids};delete bids[r.projectId];l.auctionBids=bids;
+ }else{delete l.nickname;if(r.nickname)l.nickname=r.nickname}
+ l.updatedAt=now;
+ return finish('accepted',r.kind==='cancel'?'auction-cancelled':'renamed',{...raw.accounts,[target]:{...account,ledger:l}});
 }

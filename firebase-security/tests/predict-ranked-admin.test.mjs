@@ -41,10 +41,20 @@ test('actual Firebase Admin worker consumes immutable client queue, published qu
   board=(await db.ref(RANKED_PATH+'/publicLeaderboard').get()).val();assert.equal(board.rows[0].nickname,'Sem;Colon');
   await send(5,'rename','',0,'');await syncPredictRanked(db,nextNow());
   account=(await get(ref(client,path))).val();assert.equal(account.ledger.nickname,undefined);assert.equal(account.ledger.cash,11000);
+  await send(6,'auction','grid',5000);await syncPredictRanked(db,nextNow());
+  account=(await get(ref(client,path))).val();assert.equal(account.ledger.cash,6000);assert.equal(account.ledger.auctionBids.grid.cents,5000);
+  board=(await db.ref(RANKED_PATH+'/publicLeaderboard').get()).val();assert.equal(board.auctionOwners.grid.alias,alias);
+  const admin=env.authenticatedContext('auction-test-admin',{...member,email:'not404spam@gmail.com'}).database();
+  const mod=RANKED_PATH+'/auctionModeration/auction-test-admin/request';
+  await assertSucceeds(set(ref(admin,mod),{seq:1,kind:'rename',alias,projectId:'',nickname:'AdminChanged',createdAt:serverTimestamp()}));
+  await syncPredictRanked(db,nextNow());board=(await db.ref(RANKED_PATH+'/publicLeaderboard').get()).val();assert.equal(board.auctionOwners.grid.nickname,'AdminChanged');
+  await assertSucceeds(set(ref(admin,mod),{seq:2,kind:'cancel',alias,projectId:'grid',nickname:'',createdAt:serverTimestamp()}));
+  await syncPredictRanked(db,nextNow());account=(await get(ref(client,path))).val();assert.equal(account.ledger.cash,6000);assert.equal(account.ledger.auctionBids,undefined);
+  board=(await db.ref(RANKED_PATH+'/publicLeaderboard').get()).val();assert.equal(board.auctionOwners,undefined);
   // Enqueue while eligible, then ban before the trusted worker reads the request.
-  await send(6,'buy','grid',1000);await db.ref('formwheelV2/bans/'+uid).set(true);await syncPredictRanked(db,nextNow());
-  account=(await get(ref(client,path))).val();assert.equal(account.receipt.code,'banned');assert.equal(account.ledger.cash,11000);
+  await send(7,'buy','grid',1000);await db.ref('formwheelV2/bans/'+uid).set(true);await syncPredictRanked(db,nextNow());
+  account=(await get(ref(client,path))).val();assert.equal(account.receipt.code,'banned');assert.equal(account.ledger.cash,6000);
   board=(await db.ref(RANKED_PATH+'/publicLeaderboard').get()).val();assert.equal(board.rankedCount,0);
-  await send(7,'leave');await syncPredictRanked(db,nextNow());account=(await get(ref(client,path))).val();assert.equal(account.ledger.active,false);
+  await send(8,'leave');await syncPredictRanked(db,nextNow());account=(await get(ref(client,path))).val();assert.equal(account.ledger.active,false);
  }finally{await db.ref(RANKED_PATH).set(null);await db.ref('formwheelV2/bans/'+uid).set(null);await marketRef.set(priorMarket);await deleteApp(app);await env.cleanup()}
 });

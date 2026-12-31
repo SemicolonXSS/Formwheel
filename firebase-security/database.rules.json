@@ -120,12 +120,12 @@
             ".write": false,
             "request": {
               ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && !data.exists() && newData.exists() && (newData.child('kind').val() === 'leave' || !root.child('formwheelV2/bans').child(auth.uid).exists())",
-              ".validate": "newData.hasChildren(['seq','kind','projectId','stake','createdAt']) && ((newData.child('kind').val() === 'rename' && newData.child('nickname').exists() && newData.child('projectId').val() === '' && newData.child('stake').val() === 0 && data.parent().child('ledger').child('active').val() === true) || (!newData.child('nickname').exists() && ((newData.child('kind').val() === 'buy' && newData.child('projectId').val().matches(/^[a-z0-9-]{1,80}$/) && newData.child('stake').val() > 0) || (newData.child('kind').val() === 'sell' && newData.child('projectId').val().matches(/^[a-z0-9-]{1,80}$/) && newData.child('stake').val() === 0) || ((newData.child('kind').val() === 'join' || newData.child('kind').val() === 'claim' || newData.child('kind').val() === 'leave') && newData.child('projectId').val() === '' && newData.child('stake').val() === 0))))",
+              ".validate": "newData.hasChildren(['seq','kind','projectId','stake','createdAt']) && ((newData.child('kind').val() === 'rename' && newData.child('nickname').exists() && newData.child('projectId').val() === '' && newData.child('stake').val() === 0 && data.parent().child('ledger').child('active').val() === true) || (!newData.child('nickname').exists() && (((newData.child('kind').val() === 'buy' || (newData.child('kind').val() === 'auction' && data.parent().child('ledger').child('active').val() === true)) && newData.child('projectId').val().matches(/^[a-z0-9-]{1,80}$/) && newData.child('stake').val() > 0) || ((newData.child('kind').val() === 'sell' || (newData.child('kind').val() === 'auction-cancel' && data.parent().child('ledger').child('active').val() === true)) && newData.child('projectId').val().matches(/^[a-z0-9-]{1,80}$/) && newData.child('stake').val() === 0) || ((newData.child('kind').val() === 'join' || newData.child('kind').val() === 'claim' || newData.child('kind').val() === 'leave') && newData.child('projectId').val() === '' && newData.child('stake').val() === 0))))",
               "seq": {
                 ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100000000 && newData.val() === (data.parent().parent().child('seq').exists() ? data.parent().parent().child('seq').val() + 1 : 1)"
               },
               "kind": {
-                ".validate": "newData.isString() && newData.val().matches(/^(join|claim|buy|sell|leave|rename)$/)"
+                ".validate": "newData.isString() && newData.val().matches(/^(join|claim|buy|sell|leave|rename|auction|auction-cancel)$/)"
               },
               "nickname": {
                 ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^[A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ_-][A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ_ ;-]{0,18}[A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ_-]$/))"
@@ -148,6 +148,37 @@
         "publicLeaderboard": {
           ".read": true,
           ".write": false
+        },
+        "auctionModeration": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email === 'not404spam@gmail.com'",
+            ".write": false,
+            "request": {
+              ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email === 'not404spam@gmail.com' && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['seq','kind','alias','projectId','nickname','createdAt']) && ((newData.child('kind').val() === 'cancel' && newData.child('projectId').val().matches(/^[a-z0-9-]{1,80}$/) && newData.child('nickname').val() === '') || (newData.child('kind').val() === 'rename' && newData.child('projectId').val() === ''))",
+              "seq": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100000000 && newData.val() === (data.parent().parent().child('seq').exists() ? data.parent().parent().child('seq').val() + 1 : 1)"
+              },
+              "kind": {
+                ".validate": "newData.isString() && newData.val().matches(/^(cancel|rename)$/)"
+              },
+              "alias": {
+                ".validate": "newData.isString() && newData.val().matches(/^P-[A-F0-9]{12}$/)"
+              },
+              "projectId": {
+                ".validate": "newData.isString() && newData.val().length <= 80"
+              },
+              "nickname": {
+                ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^[A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ_-][A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ_ ;-]{0,18}[A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ_-]$/))"
+              },
+              "createdAt": {
+                ".validate": "newData.isNumber() && newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
         }
       },
       "noticeResponseV1": {

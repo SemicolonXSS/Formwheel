@@ -1,17 +1,18 @@
 import {buyChipCents,MIN_BUY_CENTS,dayKey,groupPositions} from '../shared/rank-market-core.mjs?v=9';
-import {validNickname} from '../shared/predict-ranked-core.mjs?v=3';
+import {validNickname} from '../shared/predict-ranked-core.mjs?v=5';
+import {readAuctionOwners} from './predict-ownership.mjs?v=1';
 const BOARD_URL='https://formwheel-default-rtdb.firebaseio.com/formwheelV2/predictRankedV1/publicLeaderboard.json';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e};
 const button=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b};
 const chips=c=>Number.isSafeInteger(c)?(c/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+' 칩':'—';
 const date=t=>Number.isFinite(t)?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
-const messages={banned:'공식 참가가 제한된 계정입니다.',renamed:'공개 닉네임 변경 완료',joined:'공식 시즌 참가 완료',resumed:'기존 공식 계정으로 참가 재개',left:'리더보드 공개 참가 종료 (기록은 보존)',claimed:'일일 10칩 지급 완료','already-claimed':'오늘 보너스는 이미 받았어요.',bought:'공식 매수 완료',sold:'공식 매도 완료','insufficient-balance':'공식 보유 칩이 부족합니다.','minimum-buy':'최소 매수는 3칩입니다.','already-owned':'이미 보유한 프로젝트입니다.','not-owned':'보유 중인 프로젝트가 아닙니다.','market-unavailable':'공식 순위 집계가 오래되어 거래를 처리하지 못했습니다.','daily-trade-limit':'오늘 공식 거래 20회 한도에 도달했습니다.','join-required':'공식 시즌에 먼저 참가하세요.','invalid-or-expired':'잘못되었거나 만료된 요청입니다.','trade-unavailable':'현재 공식 가격으로 거래할 수 없습니다.','balance-limit':'공식 잔액 한도 초과','ledger-invalid':'공식 기록을 점검 중입니다.'};
+const messages={'auction-bid':'경매 투자 완료','auction-cancelled':'경매 소유권 신청 취소 완료','auction-not-owned':'해당 프로젝트의 경매 기록이 없습니다.',banned:'공식 참가가 제한된 계정입니다.',renamed:'공개 닉네임 변경 완료',joined:'공식 시즌 참가 완료',resumed:'기존 공식 계정으로 참가 재개',left:'리더보드 공개 참가 종료 (기록은 보존)',claimed:'일일 10칩 지급 완료','already-claimed':'오늘 보너스는 이미 받았어요.',bought:'공식 매수 완료',sold:'공식 매도 완료','insufficient-balance':'공식 보유 칩이 부족합니다.','minimum-buy':'최소 매수는 3칩입니다.','already-owned':'이미 보유한 프로젝트입니다.','not-owned':'보유 중인 프로젝트가 아닙니다.','market-unavailable':'공식 순위 집계가 오래되어 거래를 처리하지 못했습니다.','daily-trade-limit':'오늘 공식 거래 20회 한도에 도달했습니다.','join-required':'공식 시즌에 먼저 참가하세요.','invalid-or-expired':'잘못되었거나 만료된 요청입니다.','trade-unavailable':'현재 공식 가격으로 거래할 수 없습니다.','balance-limit':'공식 잔액 한도 초과','ledger-invalid':'공식 기록을 점검 중입니다.'};
 function validBoard(raw){
  if(!raw||raw.schema!==1||raw.season!=='2026-27-v1'||!Number.isSafeInteger(raw.updatedAt)||!['ready','quote-unavailable'].includes(raw.status)||!Number.isSafeInteger(raw.activeCount)||!Number.isSafeInteger(raw.rankedCount)||!Number.isSafeInteger(raw.excludedCount)||raw.activeCount<0||raw.rankedCount<0||raw.excludedCount<0)return null;
  const rows=raw.rows??[];
  if(!Array.isArray(rows)||rows.length>100||rows.some(r=>!r||!/^P-[A-F0-9]{12}$/.test(r.alias)||(r.nickname!==undefined&&(!r.nickname||!validNickname(r.nickname)))||!Number.isSafeInteger(r.rank)||r.rank<1||!Number.isSafeInteger(r.netCents)||r.netCents<0))return null;
  if(raw.status==='ready'&&!Number.isSafeInteger(raw.quoteAt))return null;
- return {...raw,rows};
+ return {...raw,rows,auctionOwners:readAuctionOwners(raw)};
 }
 const css=`
 #predict-leaderboard{border:1px solid #83c9b9!important;background:linear-gradient(160deg,#fff,#edf9f5)!important}
@@ -38,7 +39,7 @@ const css=`
 export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);
  try{const res=await fetch(BOARD_URL,{signal:c.signal,cache:'no-store',credentials:'omit'});if(!res.ok)throw Error('leaderboard unavailable');return await res.json()}finally{clearTimeout(timer)}
-},makeClient=async callbacks=>(await import('./predict-ranked-client.mjs?v=4')).createRankedClient(callbacks)}){
+},makeClient=async callbacks=>(await import('./predict-ranked-client.mjs?v=5')).createRankedClient(callbacks)}){
  if(!root||document.getElementById('predict-leaderboard'))return;
  const panel=el('section',null,'rm-panel');panel.id='predict-leaderboard';panel.setAttribute('aria-label','공식 PREDICT 리더보드');
  const header=el('div',null,'pl-header'),heading=el('div'),title=el('h2','🏆 PREDICT 공식 리더보드','pl-title');
@@ -64,10 +65,20 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  const buy=button('공식 매수',()=>{let stake;try{stake=buyChipCents(amount.value)}catch(e){accountStatus.textContent=e.message;return}void submit('buy',select.value,stake)});
  const sell=button('공식 매도',()=>void submit('sell',select.value));
  const actions=el('div',null,'pl-actions');actions.append(buy,sell);
+ const auction=el('section',null,'pl-section'),auctionStatus=el('p','','pl-status'),auctionAmount=el('input');
+ auction.id='predict-auction';auctionAmount.type='number';auctionAmount.min='0.01';auctionAmount.step='0.01';auctionAmount.value='10';auctionAmount.inputMode='decimal';auctionAmount.setAttribute('aria-label','경매 투자 칩');
+ const auctionLabel=el('label','경매 투자 칩','pl-amount');auctionLabel.append(auctionAmount);
+ const bid=button('경매 투자',()=>{const value=String(auctionAmount.value).trim();if(!/^\d+(?:\.\d{1,2})?$/.test(value)){notice='0.01칩 이상, 소수 둘째 자리까지 입력하세요.';render();return}const stake=Math.round(Number(value)*100);if(!Number.isSafeInteger(stake)||stake<=0||stake>10000000000||stake>(account?.ledger?.cash??0)){notice='경매 칩 금액 또는 잔액을 확인하세요.';render();return}if(confirm(chips(stake)+'을 이 프로젝트에 추가 투자할까요? 이미 사용한 칩은 반환되지 않으며 실제 사이트 소유권은 아닙니다.'))void submit('auction',select.value,stake)});
+ const cancel=button('내 경매 취소',()=>{if(confirm('이 프로젝트의 내 누적 경매 기록을 취소할까요? 이미 투자한 칩은 반환되지 않습니다.'))void submit('auction-cancel',select.value)});
+ auction.append(el('h3','프로젝트 경매 · 소유주'),el('p','위 프로젝트를 선택하세요. 공식 가상 칩을 원하는 만큼 누적 투자해 가장 많이 투자한 사람이 소유주가 됩니다. 동점은 먼저 해당 금액에 도달한 사람 유지. 빼앗겨도 투자 기록은 남으며 취소 시 소유권 기록만 사라집니다. 실제 사이트 운영권·재산권과 무관합니다.','rm-caption'),auctionStatus,auctionLabel,bid,cancel);
+ const modPanel=el('section',null,'pl-section');const modStatus=el('p','','pl-status'),modAlias=el('input'),modName=el('input'),modProject=el('select');modProject.setAttribute('aria-label','관리 대상 프로젝트');modProject.addEventListener('change',()=>{modAlias.value=board?.auctionOwners?.[modProject.value]?.alias||''});modAlias.placeholder='P-XXXXXXXXXXXX';modAlias.setAttribute('aria-label','관리 대상 고유 별칭');modName.placeholder='변경할 공개 닉네임';modName.maxLength=20;modName.setAttribute('aria-label','관리자 변경 닉네임');
+ const modCancel=button('대상 경매 취소',()=>{if(confirm('선택 프로젝트의 대상 경매 기록을 취소할까요? 칩을 반환하지 않습니다.'))void moderate('cancel',modProject.value,'')});
+ const modRename=button('대상 닉네임 변경',()=>{if(confirm('운영 목적으로 선택한 별칭의 공개 닉네임을 변경할까요?'))void moderate('rename','',modName.value.trim())});
+ modPanel.append(el('h3','관리자 · 경매 운영'),el('p','공개 고유 별칭으로 대상 확인. 경매 취소는 이 목록의 프로젝트와 별칭을 사용합니다. 빈 닉네임은 기본 별칭으로 복구합니다.','rm-caption'),modProject,modAlias,modName,modCancel,modRename,modStatus);
  const memberControls=el('div',null,'pl-actions');memberControls.append(claim,leave);
- profile.append(el('h3','내 공식 계정'),login,join,accountStatus,ownBalance,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,el('p','최소 매수 3칩 · 추가 매수는 거래별 가격 유지, 매도는 프로젝트 전체 정산 · 요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산뿐입니다.','rm-caption'));
+ profile.append(el('h3','내 공식 계정'),login,join,accountStatus,ownBalance,ownHoldings,memberControls,namePanel,selection,amountLabel,actions,auction,modPanel,el('p','최소 매수 3칩 · 추가 매수는 거래별 가격 유지, 매도는 프로젝트 전체 정산 · 요청은 약 5분 주기 서버에서 처리하며 GitHub Actions 지연 시 더 걸릴 수 있습니다. 매수·매도 가격은 처리 당시 공식 순위입니다. 공개 정보는 선택한 닉네임, 고유 별칭, 순자산과 경매 소유주·누적액입니다.','rm-caption'));
  grid.append(leader,profile);panel.append(el('style',css),header,boardStatus,explanation,grid);const featured=root.querySelector('.rm-featured');if(featured)featured.after(panel);else root.prepend(panel);
- let board=null,identity=false,account=null,accountLoaded=false,transport=null,loadingClient=null,sending=false,refreshing=false,showAll=false,fetchFailed=false,notice='',nameKey=null;
+ let board=null,identity=false,isAdmin=false,modAccount=null,modSending=false,account=null,accountLoaded=false,transport=null,loadingClient=null,sending=false,refreshing=false,showAll=false,fetchFailed=false,notice='',nameKey=null;
  function render(){
   const usable=!!board&&!fetchFailed;
   if(!board){boardStatus.textContent=fetchFailed?'공식 서버가 아직 열리지 않았거나 연결할 수 없습니다. 브라우저 연습 모드는 계속 사용할 수 있습니다.':'공식 시즌 상태 확인 중…';rows.replaceChildren(el('p','공식 순위를 불러오지 못했어요.','rm-caption'))}
@@ -99,6 +110,15 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
   const owned=(l?.positions||[]).some(p=>p.id===select.value);
   buy.textContent=owned?"공식 추가 매수":"공식 매수";buy.disabled=select.disabled||!select.value||(l?.cash??0)<MIN_BUY_CENTS;sell.disabled=select.disabled||!owned;
   amount.disabled=buy.disabled;
+  const myBid=l?.auctionBids?.[select.value]?.cents??0,owner=board?.auctionOwners?.[select.value];
+  auction.hidden=!active;const auctionReady=board?.auctionVersion===1&&board?.status==='ready';
+  auctionStatus.textContent=auctionReady?(owner?'소유주: '+(owner.nickname||owner.alias)+' · '+chips(owner.cents):'현재 소유주 없음')+' · 내 누적 '+chips(myBid):'경매 서버 연결 대기 중';
+  bid.disabled=select.disabled||!auctionReady||!select.value||(l?.cash??0)<=0;auctionAmount.disabled=bid.disabled;
+  cancel.disabled=!identity||!active||pending||sending||!myBid||!auctionReady;
+  modPanel.hidden=!isAdmin;const priorMod=modProject.value;modProject.replaceChildren(...candidates.map(r=>new Option(r.name,r.id)));if(candidates.some(r=>r.id===priorMod))modProject.value=priorMod;
+  modCancel.disabled=modRename.disabled=!isAdmin||modSending||!!modAccount?.request||!auctionReady;
+  modStatus.textContent=modAccount?.request?'관리 요청 처리 대기':modAccount?.receipt?(messages[modAccount.receipt.code]||'관리 요청 처리 결과'):'운영 전용';
+
   ownBalance.textContent=l?'공식 보유 칩 '+chips(l.cash)+' · '+(l.nickname?l.nickname+' ('+l.alias+')':l.alias):'공식 잔액 —';
   const myRank=board?.rows?.find(r=>r.alias===l?.alias),holdings=groupPositions(l?.positions||[]);
   ownHoldings.textContent=l?(myRank?'공식 '+myRank.rank+'위 · 순자산 '+chips(myRank.netCents)+' · ':'')+'보유 '+holdings.length+'개'+(holdings.length?' · '+holdings.map(p=>p.name+' '+chips(p.stake)+(p.lots.length>1?' ('+p.lots.length+'회 매수)':'')).join(' / '):''):'';
@@ -113,7 +133,7 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
  async function connect(signIn=false){
   if(!board||fetchFailed)return;
   try{
-   if(!transport){if(!loadingClient)loadingClient=makeClient({onIdentity:yes=>{identity=yes;account=null;accountLoaded=false;nameKey=null;notice='';render()},onAccount:value=>{account=value;accountLoaded=identity;notice='';render()},onError:msg=>{notice=msg;accountLoaded=false;render()}}).finally(()=>{loadingClient=null;render()});transport=await loadingClient}
+   if(!transport){if(!loadingClient)loadingClient=makeClient({onIdentity:(yes,admin)=>{identity=yes;isAdmin=!!admin;modAccount=null;account=null;accountLoaded=false;nameKey=null;notice='';render()},onAccount:value=>{account=value;accountLoaded=identity;notice='';render()},onModeration:value=>{modAccount=value;render()},onError:msg=>{notice=msg;accountLoaded=false;render()}}).finally(()=>{loadingClient=null;render()});transport=await loadingClient}
    if(signIn&&!identity){await transport.signIn()}
   }catch{notice='계정 연결에 실패했습니다. 다른 기능은 계속 이용할 수 있습니다.'}
   render();
@@ -124,6 +144,15 @@ export function mountPredictLeaderboard({root,market,fetchBoard=async()=>{
   try{await transport.submit(kind,id,stake,nickname);notice='요청이 등록되었습니다. 서버 처리 결과를 기다려 주세요.'}
   catch{notice='요청 등록에 실패했습니다. 다른 탭의 대기 요청 또는 서버 권한을 확인한 후 다시 시도하세요.'}
   finally{sending=false;render()}
+ }
+ async function moderate(kind,id,nickname){
+  if(!isAdmin||!transport?.moderate||modSending||modAccount?.request)return;
+  const alias=modAlias.value.trim().toUpperCase();
+  if(!/^P-[A-F0-9]{12}$/.test(alias)||kind==='rename'&&!validNickname(nickname)||kind==='cancel'&&!id){modStatus.textContent='대상 별칭, 프로젝트 또는 닉네임을 확인하세요.';return}
+  modSending=true;render();
+  try{await transport.moderate(kind,alias,id,nickname);modStatus.textContent='관리 요청 등록 완료';}
+  catch{modStatus.textContent='관리 요청을 등록하지 못했습니다.'}
+  finally{modSending=false;modCancel.disabled=modRename.disabled=!!modAccount?.request}
  }
  async function refresh(){
   if(refreshing)return;refreshing=true;refreshButton.disabled=true;

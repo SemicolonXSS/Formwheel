@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),base='https://semicolonxss.github.io/Formwheel/',mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
 const now=Date.UTC(2026,11,27,10),day=Math.floor((now+9*3600000)/86400000),alias='P-ABCDEF123456';
 const fixture={schema:2,updatedAt:now,projects:{},league:{model:4,day,snapshotAt:now,projects:{grid:{},escape:{}}},picks:{day},market:{at:now,day,model:4,rows:[{id:'grid',name:'Grid',icon:'🧩',description:'Grid challenge',url:base+'grid.html',score:30,rank:10,serverKnown:true,activityKnown:true,parts:[]},{id:'escape',name:'Escape',icon:'🏁',description:'Escape challenge',url:base+'escape.html',score:45,rank:1,serverKnown:true,activityKnown:true,parts:[]}]}};
-const adapter=`export async function createRankedClient({onIdentity,onAccount,onError}){
+const adapter=`export async function createRankedClient({onIdentity,onAccount,onError,onModeration}){
  let a=null;onIdentity(false);
  window.__rankedIntents=[];
  window.__officialAck=(kind)=>{const old=a?.ledger;let ledger=old;
@@ -11,17 +11,19 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
  if(kind==='buy')ledger={...old,cash:old.cash-a.request.stake,positions:[...(old.positions||[]),{id:a.request.projectId,name:'Grid',stake:a.request.stake,status:'open'}]};
  if(kind==='rename'){ledger={...old};if(a.request.nickname)ledger.nickname=a.request.nickname;else delete ledger.nickname;}
  if(kind==='sell')ledger={...old,cash:11000,positions:[]};
+ if(kind==='auction')ledger={...old,cash:old.cash-a.request.stake,auctionBids:{[a.request.projectId]:{cents:a.request.stake,at:Date.now()}}};
+ if(kind==='auction-cancel')ledger={...old,auctionBids:{}};
  if(kind==='leave')ledger={...old,active:false};
- a={seq:a.request.seq,ledger,receipt:{seq:a.request.seq,code:({join:'joined',buy:'bought',sell:'sold',leave:'left',rename:'renamed'})[kind],processedAt:Date.now()}};onAccount(a)};
- return {async signIn(){onIdentity(true);onAccount(a)},async submit(kind,projectId,stake,nickname){const request={seq:(a?.seq||0)+1,kind,projectId,stake,...(kind==='rename'?{nickname}:{})};window.__rankedIntents.push(request);a={...a,request};onAccount(a)},disconnect(){}}
+ a={seq:a.request.seq,ledger,receipt:{seq:a.request.seq,code:({join:'joined',buy:'bought',sell:'sold',leave:'left',rename:'renamed',auction:'auction-bid','auction-cancel':'auction-cancelled'})[kind],processedAt:Date.now()}};onAccount(a)};
+ return {async signIn(){onIdentity(true,window.__testAdmin);onAccount(a);onModeration?.(null)},async submit(kind,projectId,stake,nickname){const request={seq:(a?.seq||0)+1,kind,projectId,stake,...(kind==='rename'?{nickname}:{})};window.__rankedIntents.push(request);a={...a,request};onAccount(a)},async moderate(kind,alias,projectId,nickname){window.__moderateIntent={kind,alias,projectId,nickname};onModeration?.({request:{kind}})},disconnect(){}}
 }`;
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:['--no-sandbox']}:{})});
  try{
   for(const width of [320,390,1280]){
    const context=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
-   await context.addInitScript(t=>{const Native=Date;class FixedDate extends Native{constructor(...a){super(...(a.length?a:[t]))}static now(){return t}}window.Date=FixedDate;localStorage.setItem('fw:predict:portfolio:v2','[]')},now);
-   let online=true,board={schema:1,season:'2026-27-v1',updatedAt:now,quoteAt:now,status:'ready',activeCount:1,rankedCount:1,excludedCount:0,rows:[{alias:'P-000000000001',netCents:23000,rank:1}]};
+   await context.addInitScript(t=>{const Native=Date;class FixedDate extends Native{constructor(...a){super(...(a.length?a:[t]))}static now(){return t}}window.Date=FixedDate;localStorage.setItem('fw:predict:portfolio:v2','[]');window.__testAdmin=innerWidth===1280},now);
+   let online=true,board={schema:1,season:'2026-27-v1',updatedAt:now,quoteAt:now,status:'ready',activeCount:1,rankedCount:1,excludedCount:0,auctionVersion:1,auctionOwners:{grid:{alias:'P-000000000001',nickname:'MintPlayer',cents:5000,url:base+'grid.html'}},rows:[{alias:'P-000000000001',netCents:23000,rank:1}]};
    let writes=0;
    await context.route('**/*',route=>{
     const req=route.request(),url=new URL(req.url());
@@ -73,10 +75,34 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    await ranked.getByRole('button',{name:'기본 별칭으로'}).click();await page.evaluate(()=>window.__officialAck('rename'));
    assert.doesNotMatch(await ranked.locator('.pl-confirmed').innerText(),/Sem;Colon/);
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/110 칩/);
+   assert.match(await ranked.locator('#predict-auction').innerText(),/소유주: MintPlayer/);
+   await ranked.getByRole('spinbutton',{name:'경매 투자 칩'}).fill('51');
+   await ranked.getByRole('button',{name:'경매 투자',exact:true}).click();
+   assert.equal(await ranked.getByRole('button',{name:'경매 투자',exact:true}).isDisabled(),true);
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/110 칩/);
+   await page.evaluate(()=>window.__officialAck('auction'));
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/59 칩/);
+   assert.match(await ranked.locator('#predict-auction').innerText(),/내 누적 51 칩/);
+   board={...board,auctionOwners:{grid:{alias,cents:5100,url:base+'grid.html'}}};
+   await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();
+   await ranked.locator('#predict-auction').getByText(/소유주: P-ABCDEF123456/).waitFor();
+   await ranked.getByRole('button',{name:'내 경매 취소'}).click();await page.evaluate(()=>window.__officialAck('auction-cancel'));
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/59 칩/);
+   const mod=ranked.getByRole('heading',{name:'관리자 · 경매 운영'});
+   if(width===1280){await mod.waitFor();await ranked.getByLabel('관리 대상 프로젝트').selectOption('grid');await ranked.getByLabel('관리 대상 고유 별칭').fill(alias);await ranked.getByRole('button',{name:'대상 경매 취소'}).click();assert.equal(await page.evaluate(()=>window.__moderateIntent.kind),'cancel');}
+   else assert.equal(await mod.isVisible(),false);
    await ranked.getByRole('button',{name:'리더보드 참가 종료'}).click();await page.evaluate(()=>window.__officialAck('leave'));await ranked.getByRole('button',{name:'공식 시즌 참가'}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    online=false;await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();await ranked.getByText(/마지막 성공 데이터/).waitFor();assert.equal(await ranked.getByRole('button',{name:'공식 시즌 참가'}).isDisabled(),true);
-   assert.equal(writes,0);assert.deepEqual(errors,[]);
+   assert.deepEqual(errors,[]);
+   online=true;board={...board,auctionOwners:{grid:{alias,nickname:'MintPlayer',cents:5100,url:base+'grid.html'}}};
+   await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
+   const card=page.locator('#cards .card[data-discovery-name="Grid"]'),badge=card.locator('.fw-auction-owner');
+   await badge.waitFor({state:'visible'});assert.equal(await badge.textContent(),'소유주: MintPlayer');
+   assert.equal(await badge.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+   assert.equal(await badge.evaluate(e=>e.parentElement.lastElementChild===e),true);
+   assert.equal(await page.locator('#cards .fw-auction-owner').count(),1);
+   assert.equal(writes,0);
    await context.close();console.log('PASS '+width+'px: opt-in, pending/ack, verified balance, rank, opt-out and blocked server; practice untouched');
   }
  }finally{await browser.close()}

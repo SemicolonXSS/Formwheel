@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {currentPublishedMarket} from '../shared/rank-market-core.mjs';
-import {RANKED_PATH,processAccount,buildLeaderboard} from '../shared/predict-ranked-core.mjs';
+import {RANKED_PATH,processAccount,buildLeaderboard,MOD_PATH,moderateAuctionRoot} from '../shared/predict-ranked-core.mjs';
 
 export async function syncPredictRanked(db,now=Date.now()){
  const root=db.ref(RANKED_PATH),accountRef=root.child('accounts');
@@ -20,11 +20,20 @@ export async function syncPredictRanked(db,now=Date.now()){
   const tx=await account.transaction(cur=>cur===null?null:processAccount(cur,{market,now,alias,banned}),undefined,false);
   if(tx.committed)processed++;
  }));
+ // Moderator intents can only be created by the verified owner in Rules.
+ // The root transaction atomically consumes the intent and changes the target ledger.
+ const mods=(await root.child(MOD_PATH).get()).val()||{};
+ for(const uid of Object.keys(mods).filter(uid=>mods[uid]?.request).slice(0,5)){
+  await root.get();
+  await root.transaction(cur=>cur===null?null:moderateAuctionRoot(cur,uid,now),undefined,false);
+ }
  const accounts=(await accountRef.get()).val()||{};
  const bannedUids=new Set(),activeIds=Object.keys(accounts).filter(uid=>accounts[uid]?.ledger?.active===true);
  for(let i=0;i<activeIds.length;i+=12)await Promise.all(activeIds.slice(i,i+12).map(async uid=>{if(await isBanned(uid))bannedUids.add(uid)}));
- const board=buildLeaderboard(accounts,market,now,bannedUids);
- await root.child('publicLeaderboard').transaction(cur=>cur?.updatedAt>=now?undefined:board,undefined,false);
+ const boardRef=root.child('publicLeaderboard');
+ await boardRef.get();
+ const result=await boardRef.transaction(cur=>cur?.updatedAt>=now?undefined:buildLeaderboard(accounts,market,now,bannedUids,cur?.auctionOwners),undefined,false);
+ const board=result.snapshot.val()||buildLeaderboard(accounts,market,now,bannedUids);
  // Log only aggregate operational counts, never UIDs, positions, balances or requests.
  console.log(JSON.stringify({predictRankedSync:true,processed,active:board.activeCount,ranked:board.rankedCount,quote:board.status}));
  return board;

@@ -109,3 +109,38 @@ test('official additional buys retain separate rank bases and settle together wi
  a=apply(a,req(4,'sell','grid',0,now+2),market(now+2,6),now+2);assert.equal(a.receipt.code,'sold');assert.equal(a.ledger.cash,10800);assert.equal(a.ledger.positions.length,0);
  assert.equal(processAccount(a,{market:market(now+2,6),now:now+2,alias}),undefined);
 });
+
+test('auction debit is exact, cumulative and nonrefundable; tie keeps earlier owner, only higher total takes it',()=>{
+ const q=market();q.rows[0].url='https://semicolonxss.github.io/Formwheel/grid.html';
+ q.rows[1].url='https://semicolonxss.github.io/Formwheel/escape.html';
+ let a=join(alias),b=join(other);
+ a=apply(a,req(2,'auction','grid',5000),q);assert.equal(a.ledger.cash,5000);
+ b=apply(b,req(2,'auction','grid',5000,now+1),q,now+1,other);
+ const owners=()=>buildLeaderboard({a,b},q,now+3).auctionOwners;
+ assert.equal(owners().grid.alias,alias);
+ b=apply(b,req(3,'auction','grid',100,now+2),q,now+2,other);assert.equal(owners().grid.alias,other);
+ a=apply(a,req(3,'auction','grid',200,now+3),q,now+3);assert.equal(owners().grid.alias,alias);
+ assert.equal(a.ledger.auctionBids.grid.cents,5200);assert.equal(b.ledger.auctionBids.grid.cents,5100);
+ const bad=apply(a,req(4,'auction','grid',5000,now+3),q,now+3);assert.equal(bad.receipt.code,'insufficient-balance');assert.equal(bad.ledger.cash,4800);
+ const fake=apply(a,req(4,'auction','made-up',100,now+3),q,now+3);assert.equal(fake.receipt.code,'trade-unavailable');
+ assert.equal(valuation(a.ledger,q,now+3),4800);assert.equal(processAccount(a,{market:q,now:now+3,alias}),undefined);
+ a=apply(a,req(4,'auction-cancel','grid',0,now+4),q,now+4);assert.equal(a.ledger.cash,4800);assert.equal(a.ledger.auctionBids.grid,undefined);assert.equal(owners().grid.alias,other);
+ assert.ok(!JSON.stringify(owners()).includes('uid'));assert.ok(!JSON.stringify(owners()).includes('auctionBids'));
+});
+test('auction opt-out and ban hide ownership without erasing prior debit',()=>{
+ const q=market();q.rows[0].url='https://semicolonxss.github.io/Formwheel/grid.html';let a=join();
+ a=apply(a,req(2,'auction','grid',100),q);
+ assert.equal(buildLeaderboard({privateUid:a},q,now,new Set(['privateUid'])).auctionOwners.grid,undefined);
+ a=apply(a,req(3,'leave'),q);assert.equal(buildLeaderboard({a},q,now).auctionOwners.grid,undefined);
+ a=apply(a,req(4,'join'),q);assert.equal(a.ledger.cash,9900);assert.equal(buildLeaderboard({a},q,now).auctionOwners.grid.cents,100);
+});
+test('moderation consumes exact intent atomically; cancellation and rename never change cash',async()=>{
+ const {moderateAuctionRoot}=await import('../shared/predict-ranked-core.mjs');
+ const q=market();let a=apply(join(),req(2,'auction','grid',5000),q);
+ let root={accounts:{target:a},auctionModeration:{admin:{request:{seq:1,kind:'rename',alias,projectId:'',nickname:'세미콜론',createdAt:now}}}};
+ root=moderateAuctionRoot(root,'admin',now);assert.equal(root.accounts.target.ledger.nickname,'세미콜론');assert.equal(root.accounts.target.ledger.cash,5000);
+ assert.equal(moderateAuctionRoot(root,'admin',now),undefined);
+ root.auctionModeration.admin.request={seq:2,kind:'cancel',alias,projectId:'grid',nickname:'',createdAt:now};
+ root=moderateAuctionRoot(root,'admin',now);assert.equal(root.accounts.target.ledger.auctionBids.grid,undefined);assert.equal(root.accounts.target.ledger.cash,5000);
+ assert.equal(root.auctionModeration.admin.seq,2);assert.equal(root.accounts.target.seq,2);
+});
