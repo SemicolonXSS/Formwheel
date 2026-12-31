@@ -14,7 +14,8 @@ assert.deepEqual(Array.from(catalog.filter(p=>p.mergedInto),p=>p.name).sort(),me
 assert.equal(visible.length,72);
 const expectedScores=new Map(evidence.map(e=>[e.name,{score:e.scoreHundredths,date:e.reviewDate||'2026-12-27'}]));
 for(const [name,score] of Object.entries(legacy)){assert.ok(!expectedScores.has(name),name);expectedScores.set(name,{score,date:'2026-12-23'});}
-assert.equal(expectedScores.size,76);
+assert.equal(expectedScores.size,77);
+assert.deepEqual(expectedScores.get("FORM GROUP"),{score:914,date:"2026-12-31"});
 for(const name of hidden)assert.ok(expectedScores.has(name),'Hidden project evidence must be preserved: '+name);
 assert.equal(visible.filter(n=>expectedScores.has(n)).length,70);
 
@@ -30,7 +31,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
-  const group=page.locator('#cards>.card[data-hub-common]');assert.equal(await group.count(),1);assert.equal(await group.locator('.fw-maturity,.fw-rank-league').count(),2);assert.match(await group.locator('.fw-maturity-caption').textContent(),/9.14/);assert.equal(await group.locator('.fw-playfirst-pin').count(),1);
+  const group=page.locator('#cards>.card[data-hub-common]');assert.equal(await group.count(),1);assert.equal(await group.locator('.fw-maturity,.fw-rank-league').count(),2);const groupReview=expectedScores.get("FORM GROUP");assert.ok((await group.locator('.fw-maturity-caption').textContent()).includes((groupReview.score/100).toFixed(2)));assert.ok((await group.locator('.fw-maturity').getAttribute("title")).includes(groupReview.date));assert.equal(await group.locator('.fw-playfirst-pin').count(),1);
   const rows=await page.locator('#cards>.card:not([data-hub-common])').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
   assert.equal(rows.length,72);
   assert.deepEqual(rows.map(r=>r.name).sort(),visible);
