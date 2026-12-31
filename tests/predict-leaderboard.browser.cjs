@@ -75,10 +75,16 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    await ranked.getByRole('button',{name:'기본 별칭으로'}).click();await page.evaluate(()=>window.__officialAck('rename'));
    assert.doesNotMatch(await ranked.locator('.pl-confirmed').innerText(),/Sem;Colon/);
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/110 칩/);
+   assert.equal(await ranked.locator('#predict-auction').isVisible(),false);
+   await page.getByRole('button',{name:'🏷 프로젝트 경매',exact:true}).click();
+   assert.equal(await ranked.getByRole('button',{name:'공식 매수',exact:true}).isVisible(),false);
+   assert.equal(await page.getByRole('heading',{name:'프로젝트 마켓',exact:true}).isVisible(),false);
+   assert.match(page.url(),/view=auction/);
+   await ranked.getByRole('combobox',{name:'경매 프로젝트',exact:true}).selectOption('grid');
    assert.match(await ranked.locator('#predict-auction').innerText(),/소유주: MintPlayer/);
-   await ranked.getByRole('spinbutton',{name:'경매 투자 칩'}).fill('51');
-   await ranked.getByRole('button',{name:'경매 투자',exact:true}).click();
-   assert.equal(await ranked.getByRole('button',{name:'경매 투자',exact:true}).isDisabled(),true);
+   await ranked.getByRole('spinbutton',{name:'경매 구매 칩'}).fill('51');
+   await ranked.getByRole('button',{name:'프로젝트 구매',exact:true}).click();
+   assert.equal(await ranked.getByRole('button',{name:'프로젝트 구매',exact:true}).isDisabled(),true);
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/110 칩/);
    await page.evaluate(()=>window.__officialAck('auction'));
    assert.match(await ranked.locator('.pl-confirmed').innerText(),/59 칩/);
@@ -91,6 +97,10 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    const mod=ranked.getByRole('heading',{name:'관리자 · 경매 운영'});
    if(width===1280){await mod.waitFor();await ranked.getByLabel('관리 대상 프로젝트').selectOption('grid');await ranked.getByLabel('관리 대상 고유 별칭').fill(alias);await ranked.getByRole('button',{name:'대상 경매 취소'}).click();assert.equal(await page.evaluate(()=>window.__moderateIntent.kind),'cancel');}
    else assert.equal(await mod.isVisible(),false);
+   await page.getByRole('button',{name:'📈 주식 투자',exact:true}).click();
+   assert.equal(await ranked.locator('#predict-auction').isVisible(),false);
+   assert.equal(await ranked.getByRole('button',{name:'공식 매수',exact:true}).isVisible(),true);
+   assert.match(await ranked.locator('.pl-confirmed').innerText(),/59 칩/);
    await ranked.getByRole('button',{name:'리더보드 참가 종료'}).click();await page.evaluate(()=>window.__officialAck('leave'));await ranked.getByRole('button',{name:'공식 시즌 참가'}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    online=false;await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();await ranked.getByText(/마지막 성공 데이터/).waitFor();assert.equal(await ranked.getByRole('button',{name:'공식 시즌 참가'}).isDisabled(),true);

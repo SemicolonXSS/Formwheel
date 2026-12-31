@@ -55,6 +55,11 @@ const css=`
 #fw-rank-market .rm-visit{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:6px 10px;border:1px solid #a0c3bb;border-radius:10px;background:#fff;color:#155d51;font-size:12px;font-weight:750;text-decoration:none;overflow-wrap:anywhere;text-align:center}
 #fw-rank-market .rm-visit:focus-visible{outline:3px solid #0c7998;outline-offset:2px}
 #fw-rank-market .rm-featured{display:grid;gap:10px}
+#fw-rank-market .rm-view-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#fw-rank-market .rm-view-nav button{min-height:46px;font-weight:800}
+#fw-rank-market .rm-view-nav button[aria-pressed=true]{background:#155d51;color:white;border-color:#155d51}
+#fw-rank-market[data-predict-view=auction] .rm-investment-only{display:none!important}
+#fw-rank-market:not([data-predict-view=auction]) .rm-auction-only{display:none!important}
 #fw-rank-market .rm-feature-section{display:grid;gap:6px;min-width:0}
 #fw-rank-market .rm-feature-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
 #fw-rank-market .rm-feature-card{display:grid;gap:4px;padding:9px;border:1px solid #c6e2d9;border-radius:12px;background:#fff;min-width:0;overflow-wrap:anywhere}
@@ -91,7 +96,7 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
  const dialog=el("div");dialog.id="fw-rank-market";dialog.setAttribute("aria-labelledby","fw-rank-market-title");
  const style=el("style",css),head=el("div",null,"rm-head"),heading=el("div"),title=el("h1","PREDICT");
  title.id="fw-rank-market-title";
- heading.append(el("span","📈 FORM RANK · CHIP MARKET","rm-eyebrow"),title,el("p","실제 FormRank 순위로 가상 칩을 투자하고 수익률을 확인하세요."));
+ heading.append(el("span","📈 FORM RANK · CHIP MARKET","rm-eyebrow"),title,el("p","주식 투자와 프로젝트 경매를 한 곳에서 즐기세요."));
  const close=el("a","⌂ 허브","rm-close");const home=new URL("./",location.href);for(const key of ["utm_source","fwTheme"]){const value=new URL(location.href).searchParams.get(key);if(value!==null)home.searchParams.set(key,value);}close.href=home.href;close.setAttribute("aria-label","Formwheel 허브 돌아가기");head.append(heading,close);
  const main=el("div",null,"rm-main"),notice=el("p","최소 매수 3칩 · 100칩으로 시작 · 이후 KST 날짜별 첫 방문 기본 +10칩(연체 시 감소). 순위 한 칸 상승 +5%, 하락 −5% (투자 원금 기준, 최대 손실 100%). 1~3위 특별 수익률이 우선 적용됩니다. 실제 돈, Rapid, 구매, 현금화, 상품과 무관한 개인 모의 투자입니다. 계정 연결 시 기기 간 연습 기록이 동기화되며 공식 시즌과 별도입니다.","rm-notice");
  const accountPanel=el("section",null,"rm-panel"),accountStatus=el("p","계정 상태 확인 중…","rm-caption");
@@ -139,7 +144,15 @@ export function mountRankMarket({source,catalog=[],refresh,root,makePracticeClie
  const holdings=el("div",null,"rm-history"),history=el("div",null,"rm-history"),legacy=el("details",null,"rm-parts"),oldHistory=el("div",null,"rm-history");
  legacy.append(el("summary","기존 예측 기록 (이전 버전)"),oldHistory);
  personal.append(el("h3","투자 / 매도"),picked,inputWrap,actions,el("p","예: 10위에서 100칩 투자 → 8위 110칩 · 12위 90칩. 추가 매수는 매수 당시 순위와 시간이 따로 기록됩니다. 매도 시 해당 프로젝트의 모든 매수분을 정산합니다.","rm-caption"),message,loanPanel,el("h3","보유 프로젝트"),holdings,el("h3","거래 기록"),history,legacy);
- body.append(board,personal);main.append(accountPanel,featured,notice,topBonus,metrics,info,body);dialog.append(style,head,main);root.append(dialog);
+ body.append(board,personal);
+ const viewNav=el("nav",null,"rm-view-nav");viewNav.setAttribute("aria-label","PREDICT 메뉴");
+ const investmentTab=button("📈 주식 투자",()=>setView("investment")),auctionTab=button("🏷 프로젝트 경매",()=>setView("auction"));
+ viewNav.append(investmentTab,auctionTab);
+ function setView(view){dialog.dataset.predictView=view;investmentTab.setAttribute("aria-pressed",String(view==="investment"));auctionTab.setAttribute("aria-pressed",String(view==="auction"));const url=new URL(location.href);if(view==="auction")url.searchParams.set("view","auction");else url.searchParams.delete("view");try{window.history.replaceState(window.history.state,"",url)}catch{}}
+ for(const item of [accountPanel,featured,notice,topBonus,metrics,info,body])item.classList.add("rm-investment-only");
+ main.append(viewNav,accountPanel,featured,notice,topBonus,metrics,info,body);
+ dialog.append(style,head,main);root.append(dialog);
+ setView(new URL(location.href).searchParams.get("view")==="auction"?"auction":"investment");
  let saved=[],positions=[],loan=emptyLoan(),visits=null,persistence=true,storageBroken=false,market=null,selected=null;
  let storage=localStorage,accountUid=null,accountRecord=null,accountMode="guest",accountBusy=false,accountClient=null,accountConnecting=false,accountGeneration=0;
  const accountLocked=()=>accountBusy||accountMode==="loading"||accountMode==="error";
