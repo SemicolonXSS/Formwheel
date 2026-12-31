@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v45-20261231-wallet";
+const CACHE = "formwheel-hub-v46-20261231-settings-search";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -12,6 +12,7 @@ const APP_SHELL = [
   "/Formwheel/assets/styles.css",
   "/Formwheel/assets/app.js",
   "/Formwheel/assets/settings-lens.js?v=20261231-color-vision",
+  "/Formwheel/assets/settings-search.js?v=1",
   "/Formwheel/assets/hub-auction-owners.mjs?v=2",
   "/Formwheel/assets/predict-ownership.mjs?v=1",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",

@@ -17,6 +17,26 @@ await page.keyboard.press('ArrowRight');assert.equal(await selected(),'general')
 await page.keyboard.press('ArrowLeft');assert.equal(await selected(),'advanced');
 await page.keyboard.press('Home');assert.equal(await selected(),'general');
 await page.keyboard.press('Escape');assert.equal(await btn.evaluate(el=>el===document.activeElement),true);assert.equal(await btn.getAttribute('aria-expanded'),'false');
+// Search crosses tabs without toggling preferences or invoking actions.
+await btn.click();
+const finder=page.locator('#fw-settings-find'), results=page.locator('#fw-settings-find-results button'), findStatus=page.locator('#fw-settings-find-status');
+const prior=await page.evaluate(()=>localStorage.getItem('fw.settings.v2'));
+await finder.fill('색맹');assert.ok(await results.count()>=1);await finder.press('Enter');
+assert.equal(await selected(),'appearance');assert.equal(await page.locator('#fw-color-vision').evaluate(el=>document.activeElement===el),true);
+assert.equal(await finder.inputValue(),'');
+await finder.fill('백업');await results.first().click();
+assert.equal(await selected(),'data');assert.equal(await page.locator('#save-vault > summary').evaluate(el=>document.activeElement===el),true);
+assert.equal(await page.locator('#save-vault').evaluate(el=>el.open),true);
+await finder.fill('font');assert.ok(await results.count()>=1);await finder.press('Enter');
+assert.equal(await selected(),'appearance');assert.equal(await page.locator('[data-fw-setting-key="font"]').evaluate(el=>document.activeElement===el),true);
+let dismissed=0;const onUnexpectedDialog=d=>{dismissed++;d.dismiss()};page.on('dialog',onUnexpectedDialog);
+await finder.fill('설정 초기화');await finder.press('Enter');assert.equal(await selected(),'advanced');
+assert.equal(await page.locator('#fw21-reset').evaluate(el=>document.activeElement===el),true);assert.equal(dismissed,0);page.off('dialog',onUnexpectedDialog);
+assert.equal(await page.evaluate(()=>localStorage.getItem('fw.settings.v2')),prior);
+await finder.fill('zzzz없는설정');assert.match(await findStatus.textContent(),/검색 결과가 없어요/);assert.equal(await results.count(),0);
+await page.locator('#fw-settings-find-clear').click();assert.equal(await finder.inputValue(),'');assert.equal(await findStatus.textContent(),'');
+await finder.press('Escape');assert.equal(await btn.getAttribute('aria-expanded'),'false');assert.equal(await btn.evaluate(el=>el===document.activeElement),true);
+console.log('PASS settings search, keyboard focus, safe navigation and no storage mutation',width);
 // The existing aliases really redirect into the Hub and must hand off focus.
 for(const [id,section] of [['save-vault','data'],['signal-board','advanced'],['performance-dna','advanced'],['replay-trace','advanced'],['micro-patch','advanced']]){
  await page.goto(base+id+'.html?utm_source=chatgpt');
