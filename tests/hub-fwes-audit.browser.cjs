@@ -7,8 +7,8 @@ const catalog=vm.runInNewContext(source.match(/\bconst projects\s*=\s*(\[[\s\S]*
 const legacy=vm.runInNewContext('('+source.match(/const projectFwesLegacyReview = Object.freeze\((\{[\s\S]*?\n\})\);/)[1]+')');
 const hidden=['DAILY CHALLENGE','Game Festival','PLAY PASSPORT','TIME CAPSULE'];
 const merged=['ALARM','Animation','Atom','Battle','Decode','FORK LAB','IMPACT MAP','LOOP','PROJECT RUSH','PROMPT','Spotlight','Vote','Whiteboard'];
-const visible=Array.from(catalog.filter(p=>!p.mergedInto&&!p.retired&&!p.hubHidden),p=>p.name).sort();
-assert.equal(catalog.length,89);
+const visible=Array.from(catalog.filter(p=>!p.mergedInto&&!p.retired&&!p.hubHidden&&!p.hubCommon),p=>p.name).sort();
+assert.equal(catalog.length,90);
 assert.deepEqual(Array.from(catalog.filter(p=>p.hubHidden),p=>p.name).sort(),hidden);
 assert.deepEqual(Array.from(catalog.filter(p=>p.mergedInto),p=>p.name).sort(),merged);
 assert.equal(visible.length,72);
@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
-  const group=page.locator('#cards>.card[data-hub-common]');assert.equal(await group.count(),1);assert.equal(await group.locator('.fw-maturity,.fw-rank-league').count(),0);
+  const group=page.locator('#cards>.card[data-hub-common]');assert.equal(await group.count(),1);assert.equal(await group.locator('.fw-maturity,.fw-rank-league').count(),2);assert.match(await group.locator('.fw-maturity-caption').innerText(),/9.14/);assert.equal(await group.locator('.fw-playfirst-pin').count(),1);
   const rows=await page.locator('#cards>.card:not([data-hub-common])').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,caption:c.querySelector('.fw-maturity-caption')?.textContent||'',detail:c.querySelector('.fw-maturity')?.textContent||'',value:c.querySelector('.fw-maturity [role=progressbar]')?.getAttribute('aria-valuenow'),title:c.querySelector('.fw-maturity')?.title||''})));
   assert.equal(rows.length,72);
   assert.deepEqual(rows.map(r=>r.name).sort(),visible);

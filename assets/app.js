@@ -634,15 +634,13 @@ const projects = [
   // Restored standalone public pages; no new ranked/DAILY PICK or Awards eligibility.
   {"name":"CHAOS HOLD'EM","keywords":"Holdem 홀덤 카드 족보 연습 텍사스 홀덤","icon":"🃏","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"가상의 봇과 일반·변형·혼돈 카드 규칙을 체험하는 무료 1대1 시뮬레이션. 실제 돈이나 구매 기능 없이 연습용 칩만 사용합니다.","url":"https://semicolonxss.github.io/Formwheel/holdem.html","addedAt":"2026-12-27T03:42:37Z","recent":true,"pickExcluded":true},
 
+  {name:"FORM GROUP",hubCommon:true,keywords:"그룹 폼그룹 폼 그룹 친구 그룹 플레이 멀티플레이 방 코드 group formgroup",icon:"👥",className:"blue",category:"tool",mode:"multi",connection:"online",difficulty:"쉬움",description:"숫자 4자리 그룹 코드로 친구와 연결하고 15개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.",url:"https://semicolonxss.github.io/Formwheel/group.html",recent:false,addedAt:"2026-12-31T05:29:00Z",pickExcluded:true},
 ];
 
 
-// HUB common tools are visible cards, not independent projects, investments or ranking entries.
-const hubCommonCards = Object.freeze([
-  Object.freeze({name:"FORM GROUP",hubCommon:true,keywords:"그룹 폼그룹 폼 그룹 친구 그룹 플레이 멀티플레이 방 코드 group formgroup",icon:"👥",className:"blue",category:"tool",mode:"multi",connection:"online",difficulty:"쉬움",description:"숫자 4자리 그룹 코드로 친구와 연결하고 15개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.",url:"https://semicolonxss.github.io/Formwheel/group.html",recent:false})
-]);
-const hubDisplayProjects = [...projects,...hubCommonCards];
-window.FormwheelHubProjects = projects;
+// Common features remain separate from the independent project roster, but may have rank records.
+const hubDisplayProjects = projects;
+window.FormwheelHubProjects = projects.filter(p=>!p.hubCommon);
 /* Development maturity: editorial estimates, not test pass rates.
    2026-11-30: catalogue and score coverage audited (75 entries).
    Future reassessment rubric: core features 30%, reliability 25%, UI/UX 20%,
@@ -796,6 +794,7 @@ const projectFwesLegacyReview = Object.freeze({
 // The 14% subset and its evidence are documented in docs/FWES-SOURCE-AUDIT-2026-12-27.md.
 // Retain earlier reviews separately; new entries cannot overwrite a previously reviewed project.
 const projectFwesSourceReview = Object.freeze({
+  "FORM GROUP": 914,
   "PREDICT": 943,
   "FORM GENESIS": 806,
   "TWO": 834,
@@ -852,7 +851,7 @@ function projectProgressCard(name){
   if(reviewed != null){
     const percent = reviewed / 10;
     const score = (reviewed / 100).toFixed(2);
-    const reviewDate=name==="PREDICT"?"2026-12-28":Object.hasOwn(projectFwesLegacyReview,name)?"2026-12-23":"2026-12-27";
+    const reviewDate=name==="FORM GROUP"?"2026-12-31":name==="PREDICT"?"2026-12-28":Object.hasOwn(projectFwesLegacyReview,name)?"2026-12-23":"2026-12-27";
     return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="${reviewDate} FWES v1.0 정적 소스 평가 · 평가 배점 14% · 전체 품질 확정 점수 아님">
       <div class="fw-maturity-caption"><span>FWES 품질 <small>(잠정)</small></span><strong>${score}/10</strong></div>
       <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 잠정 품질" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${score}/10 · 검증 배점 14%"><div class="fw-maturity-fill" style="width:${percent}%"></div></div>
@@ -888,7 +887,7 @@ const sortElement =
   document.getElementById("sort");
 const sortDirectionButton = document.getElementById("sortDirection");
 // FORM RANK: default automatic recommendation; unknown metrics stay neutral.
-const formRankRoutes={"/formwheel/law.html":"law","/formwheel/echo.html":"echo","/formwheel/parking.html":"parking","/formwheel/ctf.html":"ctf","/formwheel/eokgga.html":"eokgga","/formwheel/escape.html":"escape","/formwheel/prompt.html":"prompt","/formwheel/two.html":"two","/formwheel/dual-orbit.html":"dual-orbit","/formwheel/loop.html":"loop","/formwheel/polyrhythm.html":"polyrhythm","/formwheel/pulse.html":"pulse","/formwheel/fork-lab.html":"fork-lab","/formwheel/impact-map.html":"impact-map","/formwheel/project-rush.html":"project-rush","/formwheel/unite.html":"unite","/formwheel/secol-lab.html":"secol-lab","/formwheel/afterbeat.html":"afterbeat","/formwheel/workshop":"workshop","/formwheel/typing.html":"typing","/formwheel/tycoon":"tycoon","/formwheel_ruletory":"ruletory","/formwheel/grid.html":"grid","/formwheel/pixel-war.html":"pixel-war","/formwheel/atom.html":"atom","/formwheel/optical-chaos-v4.html":"optical-chaos-v4","/formwheel/alarm.html":"alarm","/formwheel/random-lab.html":"random-lab","/formwheel/code.html":"code","/formwheel/daily-challenge.html":"daily-challenge","/formwheel/beta-lab.html":"beta-lab","/formwheel/festival.html":"festival","/formwheel/party.html":"party","/formwheel/sudoku.html":"sudoku","/formwheel/calendar.html":"calendar","/formwheel/edu.html":"edu","/formwheel/sports":"sports","/formwheel/board":"board","/formwheel_sync":"sync","/formwheel_scribble":"scribble","/formwheel_whiteboard":"whiteboard","/formwheel_paint":"paint","/formwheel_animation":"animation","/formwheel_mix":"mix","/formwheel_glitch":"glitch","/formwheel_maze":"maze","/formwheel_wheel":"wheel","/formwheel_quiz":"quiz","/formwheel_decode":"decode","/formwheel_edit":"edit","/formwheel_tool":"tool","/formwheel_vote":"vote","/formwheel_check":"check","/formwheel_ai":"ai","/formwheel_wiki":"wiki","/formwheel_aqs":"aqs","/formwheel_spotlight":"spotlight","/formwheel_story":"story","/formwheel_pvp":"pvp","/formwheel_territory":"territory","/formwheel_cook":"cook","/formwheel_battle":"battle","/formwheel_bomb":"bomb","/formwheel_reflex":"reflex","/formwheel_spy":"spy","/formwheel_clicker":"clicker","/formwheel_marble":"marble","/formwheel_gcrown":"gcrown","/formwheel_time":"time","/formwheel_music":"music","/formwheel_piano":"piano","/formwheel_balance":"balance","/formwheel_vault":"vault","/formwheel/optical-chaos.html":"optical-chaos-v4","/formwheel/optical-chaos-v2.html":"optical-chaos-v4","/formwheel/optical-chaos-v3.html":"optical-chaos-v4"};
+const formRankRoutes={"/formwheel/group.html":"group","/formwheel/law.html":"law","/formwheel/echo.html":"echo","/formwheel/parking.html":"parking","/formwheel/ctf.html":"ctf","/formwheel/eokgga.html":"eokgga","/formwheel/escape.html":"escape","/formwheel/prompt.html":"prompt","/formwheel/two.html":"two","/formwheel/dual-orbit.html":"dual-orbit","/formwheel/loop.html":"loop","/formwheel/polyrhythm.html":"polyrhythm","/formwheel/pulse.html":"pulse","/formwheel/fork-lab.html":"fork-lab","/formwheel/impact-map.html":"impact-map","/formwheel/project-rush.html":"project-rush","/formwheel/unite.html":"unite","/formwheel/secol-lab.html":"secol-lab","/formwheel/afterbeat.html":"afterbeat","/formwheel/workshop":"workshop","/formwheel/typing.html":"typing","/formwheel/tycoon":"tycoon","/formwheel_ruletory":"ruletory","/formwheel/grid.html":"grid","/formwheel/pixel-war.html":"pixel-war","/formwheel/atom.html":"atom","/formwheel/optical-chaos-v4.html":"optical-chaos-v4","/formwheel/alarm.html":"alarm","/formwheel/random-lab.html":"random-lab","/formwheel/code.html":"code","/formwheel/daily-challenge.html":"daily-challenge","/formwheel/beta-lab.html":"beta-lab","/formwheel/festival.html":"festival","/formwheel/party.html":"party","/formwheel/sudoku.html":"sudoku","/formwheel/calendar.html":"calendar","/formwheel/edu.html":"edu","/formwheel/sports":"sports","/formwheel/board":"board","/formwheel_sync":"sync","/formwheel_scribble":"scribble","/formwheel_whiteboard":"whiteboard","/formwheel_paint":"paint","/formwheel_animation":"animation","/formwheel_mix":"mix","/formwheel_glitch":"glitch","/formwheel_maze":"maze","/formwheel_wheel":"wheel","/formwheel_quiz":"quiz","/formwheel_decode":"decode","/formwheel_edit":"edit","/formwheel_tool":"tool","/formwheel_vote":"vote","/formwheel_check":"check","/formwheel_ai":"ai","/formwheel_wiki":"wiki","/formwheel_aqs":"aqs","/formwheel_spotlight":"spotlight","/formwheel_story":"story","/formwheel_pvp":"pvp","/formwheel_territory":"territory","/formwheel_cook":"cook","/formwheel_battle":"battle","/formwheel_bomb":"bomb","/formwheel_reflex":"reflex","/formwheel_spy":"spy","/formwheel_clicker":"clicker","/formwheel_marble":"marble","/formwheel_gcrown":"gcrown","/formwheel_time":"time","/formwheel_music":"music","/formwheel_piano":"piano","/formwheel_balance":"balance","/formwheel_vault":"vault","/formwheel/optical-chaos.html":"optical-chaos-v4","/formwheel/optical-chaos-v2.html":"optical-chaos-v4","/formwheel/optical-chaos-v3.html":"optical-chaos-v4"};
 // Score weights must exist before the first guest/default FormRank render.
 const pickWeights=[3,2,2,1];
 let formRankSnapshot=null;
@@ -1212,7 +1211,7 @@ const filterButtons =
 let currentFilter = "all";
 const favoriteStorageKey = "formwheel-hub-pinned-games-v1";
 function sanitizePinnedGames(value){
- const valid=new Set(projects.filter(p=>p.category==='game').map(p=>p.name));
+ const valid=new Set(projects.filter(p=>p.category==='game'||p.hubCommon).map(p=>p.name));
  return [...new Set((Array.isArray(value)?value:[]).filter(name=>typeof name==='string'&&valid.has(name)))];
 }
 function readPinnedGames(){try{return sanitizePinnedGames(JSON.parse(localStorage.getItem(favoriteStorageKey)||'[]'));}catch{return [];}}
@@ -1233,7 +1232,7 @@ function updateFavoriteControls(){
   });
 }
 if (favoriteToggle && favoritePanel && favoriteOptions) {
-  favoriteOptions.innerHTML = projects.filter(p => p.category === "game" && !p.mergedInto && !p.hubHidden && !p.retired)
+  favoriteOptions.innerHTML = projects.filter(p => (p.category === "game" || p.hubCommon) && !p.mergedInto && !p.hubHidden && !p.retired)
     .sort((a,b) => a.name.localeCompare(b.name,"ko"))
     .map(p => '<label><input type="checkbox" value="' + escapeHTML(p.name) + '"><span>' + escapeHTML(p.icon || "🎮") + ' ' + escapeHTML(p.name) + '</span></label>').join("");
   favoriteOptions.addEventListener("change", e => {
@@ -1582,7 +1581,7 @@ function render(){
   );
 
   if (sortElement.value === "formrank") {
-    list.sort((a,b)=>(a.hubCommon?-1:formRankView.get(a.url)?.displayOrder??Infinity)-(b.hubCommon?-1:formRankView.get(b.url)?.displayOrder??Infinity));
+    list.sort((a,b)=>(formRankView.get(a.url)?.displayOrder??Infinity)-(formRankView.get(b.url)?.displayOrder??Infinity));
   }
 
   /* SORT: creator-managed list with fallback for new projects. */
@@ -1759,8 +1758,8 @@ function render(){
 
 
 
-          ${project.hubCommon?"":projectProgressCard(project.name)}
-          ${project.category === "game" ? `<button class="fw-playfirst-pin" type="button" data-fw-pin="${escapeHTML(project.name)}" aria-pressed="${pinnedGames.includes(project.name)}" aria-label="${escapeHTML(project.name)} 즐겨찾기">${pinnedGames.includes(project.name)?"★":"☆"}</button>` : ""}
+          ${projectProgressCard(project.name)}
+          ${(project.category === "game" || project.hubCommon) ? `<button class="fw-playfirst-pin" type="button" data-fw-pin="${escapeHTML(project.name)}" aria-pressed="${pinnedGames.includes(project.name)}" aria-label="${escapeHTML(project.name)} 즐겨찾기">${pinnedGames.includes(project.name)?"★":"☆"}</button>` : ""}
 
           <div class="cardBottom">
             <a class="fw-card-keywords" href="${escapeHTML(project.url)}" data-fw-project="${escapeHTML(project.name)}" rel="noopener noreferrer" aria-label="${escapeHTML(project.name)} 열기" title="${escapeHTML(project.keywords || "")}" style="display:flex;flex-wrap:wrap;gap:5px;text-decoration:none;color:inherit;align-items:center">
@@ -1782,7 +1781,7 @@ function render(){
 bindFormRankPopup(cardsElement);
 cardsElement.addEventListener('click',event => {
   const pin=event.target.closest('[data-fw-pin]');
-  if(pin){const name=pin.dataset.fwPin;if(!projects.some(p=>p.category==='game'&&p.name===name))return;event.preventDefault();event.stopPropagation();pinnedGames=pinnedGames.includes(name)?pinnedGames.filter(n=>n!==name):[...pinnedGames,name];savePinnedGames();[...cardsElement.querySelectorAll('[data-fw-pin]')].find(b=>b.dataset.fwPin===name)?.focus({preventScroll:true});return;}
+  if(pin){const name=pin.dataset.fwPin;if(!projects.some(p=>(p.category==='game'||p.hubCommon)&&p.name===name))return;event.preventDefault();event.stopPropagation();pinnedGames=pinnedGames.includes(name)?pinnedGames.filter(n=>n!==name):[...pinnedGames,name];savePinnedGames();[...cardsElement.querySelectorAll('[data-fw-pin]')].find(b=>b.dataset.fwPin===name)?.focus({preventScroll:true});return;}
   const button=event.target.closest('.fw-category-toggle');
   if(!button||hubNormalize(searchElement.value))return;
   const category=button.dataset.category;
@@ -1912,7 +1911,7 @@ cardsElement.addEventListener("error", event => {
 window.addEventListener('formwheel-creator-sort-updated', render);
 window.addEventListener("formwheel:languagechange",()=>{if(hubNormalize(searchElement.value))render()});
 
-window.FormwheelHubProjects=projects;
+window.FormwheelHubProjects=projects.filter(p=>!p.hubCommon);
 window.FormwheelHubResetFilters=()=>resetFilters.click();
 restoreHubView();
 

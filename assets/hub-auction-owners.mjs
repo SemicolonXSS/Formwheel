@@ -10,7 +10,7 @@ export function mountAuctionOwners({root=document.getElementById('cards'),load=f
   for(const card of root.querySelectorAll('.card')){
    const row=owners.get(routeOf(card.querySelector('.cardBottom a[href]')?.getAttribute('href')));
    let label=card.querySelector('.fw-auction-owner');
-   if(!row||card.hasAttribute('data-hub-common')){label?.remove();continue}
+   if(!row){label?.remove();continue}
    const value='소유주: '+(row.nickname||row.alias);
    if(!label){label=document.createElement('small');label.className='fw-auction-owner';card.append(label);}
    if(label.textContent!==value){label.textContent=value;label.title=value+' · PREDICT 게임 내 소유권';}

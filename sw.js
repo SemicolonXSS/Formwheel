@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v43-20261231-auction-tabs";
+const CACHE = "formwheel-hub-v44-20261231-group-rank";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -12,11 +12,11 @@ const APP_SHELL = [
   "/Formwheel/assets/styles.css",
   "/Formwheel/assets/app.js",
   "/Formwheel/assets/settings-lens.js?v=20261231-color-vision",
-  "/Formwheel/assets/hub-auction-owners.mjs?v=1",
+  "/Formwheel/assets/hub-auction-owners.mjs?v=2",
   "/Formwheel/assets/predict-ownership.mjs?v=1",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
   "/Formwheel/assets/hub-play-first.css?v=20261231-color-vision",
-  "/Formwheel/assets/app.js?v=20261230-law-workstation",
+  "/Formwheel/assets/app.js?v=20261231-group-rank",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/home.css",
   "/Formwheel/assets/home.js",

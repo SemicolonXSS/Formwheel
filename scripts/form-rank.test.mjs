@@ -4,6 +4,7 @@ const now=Date.UTC(2026,11,19,10),day=dayKey(now),rec=(count,lastAt=now,engaged=
 assert.equal(Object.values(WEIGHTS).reduce((a,b)=>a+b),100);
 assert.equal(projectId("/Blitz/"),null);assert.equal(projectId("/IWannaGetTheFlag/"),null);assert.equal(projectId("/Formwheel_Casino/"),null);assert.equal(projectId("/Formwheel/holdem.html"),null);
 assert.equal(projectId("/Formwheel_Reflex/index.html"),"reflex");
+assert.equal(projectId("/Formwheel/group.html"),"group");
 assert.equal(advanceVisit(rec(1),now+1799999),undefined);assert.equal(advanceVisit(rec(1),now+1800000).count,2);
 const raw={};for(let i=0;i<10;i++)raw["u"+i]={reflex:{[day]:rec(i<8?2:1,now,i<6),[day-1]:rec(1,now-86400000)},escape:i<5?{[day]:rec(2)}:undefined};
 const a=aggregateRank(raw,now);assert.equal(a.projects.reflex.unique,10);assert.equal(a.projects.reflex.visits,28);assert.equal(a.projects.reflex.parts.returning,20);assert.equal(a.projects.escape.parts.returning,14.14);
@@ -172,7 +173,7 @@ ctx.dayOne=dayOne;ctx.dayTwo=dayTwo;
 assert.equal(evalIn("formRankSnapshot={picks:dayOne};var yesterday=JSON.stringify([...pickScores(kstDay(now))]);formRankSnapshot={picks:dayTwo};JSON.stringify([...pickScores(kstDay(now))])"),evalIn("yesterday"));
 // Rank history uses the same comparator and reconstructs yesterday's pick parts.
 ctx.signals={escape:{points:{growth:4}},parking:{points:{live:8}}};
-ctx.historyAt=Math.max(now,Date.UTC(2026,11,28));
+ctx.historyAt=Math.max(now,Date.UTC(2026,11,31,6));
 ctx.nextAt=ctx.historyAt+86400000;
 ctx.dayOne=updatePicks(null,ctx.historyAt,{});
 ctx.dayTwo=updatePicks(ctx.dayOne,ctx.nextAt,{});

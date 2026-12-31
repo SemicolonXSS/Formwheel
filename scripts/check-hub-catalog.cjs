@@ -110,7 +110,7 @@ for (const href of usedUrls) {
     const file = localFileForUrl(url);
     url.search = '';
     const canonical = url.href.replace(/\/index\.html?$/i, '/');
-    assert(indexed.has(canonical) || localRedirectTarget(file, href), 'Hub-hosted project missing from sitemap: ' + href);
+    assert(indexed.has(canonical) || localRedirectTarget(file, href) || (projects.some(p=>p.hubCommon&&p.url===href) && /<meta name="robots" content="noindex">/.test(fs.readFileSync(file,"utf8"))), 'Hub-hosted project missing from sitemap: ' + href);
   }
 }
 console.log('PASS Hub catalog: ' + projects.length + ' projects, ' + sitemapUrls.length + ' sitemap URLs; no duplicate names, broken local routes, or missing metadata; sibling URLs not fetched.');

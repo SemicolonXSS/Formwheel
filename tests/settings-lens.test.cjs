@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const lens=require('../assets/settings-lens.js');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../assets/app.js'),'utf8');
-const source=vm.runInNewContext(src.slice(src.indexOf('const projects = ['),src.indexOf('window.FormwheelHubProjects = projects;'))+';hubDisplayProjects');
+const source=vm.runInNewContext(src.slice(src.indexOf('const projects = ['),src.indexOf('window.FormwheelHubProjects = projects.filter'))+';hubDisplayProjects');
 test('catalog unique, live cards plus common systems, no merged aliases or invalid URLs',()=>{
  const rows=lens.catalog(source);assert.equal(rows.length,76);assert.equal(new Set(rows.map(x=>x.name)).size,rows.length);
  for(const n of ['HUB','FORM GROUP','PLAY PASSPORT','TIME CAPSULE','FORM LAW'])assert(rows.some(x=>x.name===n));
