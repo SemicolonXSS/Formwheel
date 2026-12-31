@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v38-20261230-law-streakchain";
+const CACHE = "formwheel-hub-v39-20261231-settings-lens";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -11,6 +11,7 @@ const APP_SHELL = [
   "/Formwheel/manifest.json",
   "/Formwheel/assets/styles.css",
   "/Formwheel/assets/app.js",
+  "/Formwheel/assets/settings-lens.js?v=20261231",
   "/Formwheel/assets/app.js?v=20261230-law-workstation",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/home.css",
