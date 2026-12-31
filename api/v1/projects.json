@@ -461,6 +461,11 @@
       "name": "CHAOS HOLD'EM",
       "category": "game",
       "url": "https://semicolonxss.github.io/Formwheel/holdem.html"
+    },
+    {
+      "name": "FORM GROUP",
+      "category": "tool",
+      "url": "https://semicolonxss.github.io/Formwheel/group.html"
     }
   ]
 }
