@@ -179,6 +179,7 @@ jobs:
           node tests/browser-smoke.cjs
           node tests/settings-lens.browser.cjs
           node tests/settings-navigation.browser.cjs
+          node tests/hub-color-vision.browser.cjs
       - name: Exercise AWARDS guest and member voting across viewports
         run: node tests/awards-guest.browser.cjs
       - name: Exercise Maker, Quest and Random Lab recovery and account transitions

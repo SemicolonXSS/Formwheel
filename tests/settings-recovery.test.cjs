@@ -114,3 +114,5 @@ test('reset clears only local settings and palette; storage failure preserves th
  assert.deepEqual([...h.data],Object.entries({'fw.smartReturn.enabled.v1':'false','account':'preserve','fw:hub:home:v1':'{"visits":{}}','purchased-theme':'preserve'}));
  for(const flag of ['blocked','quota']){const f=setup({initial,[flag]:true});assert.equal(f.api.reset(),false);assert.deepEqual([...f.data],Object.entries(initial));}
 });
+
+test("color vision preference validates allowed options and remains independent of existing palette",()=>{const h=setup({initial:{'fw.hub.palette.v1':'{"enabled":true}'}});assert.equal(h.api.read().colorVision,"off");assert.equal(h.api.write({colorVision:"red-green"}).state.colorVision,"red-green");assert.equal(h.api.read().colorVision,"red-green");assert.equal(h.api.write({colorVision:"bad"}).state.colorVision,"off");assert.equal(h.data.get("fw.hub.palette.v1"),'{"enabled":true}');});

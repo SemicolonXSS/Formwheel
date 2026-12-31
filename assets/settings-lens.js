@@ -4,6 +4,7 @@
 const fields={
  reducedMotion:['움직임 줄이기','허브 CSS의 움직임만 줄입니다. 게임 자체 움직임·판정에는 자동 적용되지 않습니다.',true,false],
  animation:['애니메이션 강도','끄기일 때 허브 CSS 움직임을 줄입니다. 게임 엔진에 자동 적용되는 것은 아닙니다.',true,false],
+ colorVision:['색각 보조 모드','허브의 색각 보조 팔레트, 선택 윤곽선 및 밑줄을 적용합니다. 게임 내부에는 적용되지 않습니다.',true,true],
  highContrast:['고대비 모드','허브 화면의 대비를 변경합니다.',true,false],
  largeControls:['큰 버튼과 조작 영역','허브 컨트롤 크기를 조정합니다.',true,false],
  font:['글자 크기','허브 문서의 기본 글자 크기를 조정합니다.',true,false],

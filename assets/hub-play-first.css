@@ -198,3 +198,25 @@ html[data-fw-hub-palette] body:not(.fw-v2-contrast) #search::placeholder{color:v
 html[data-fw-hub-palette] body:not(.fw-v2-contrast) footer,html[data-fw-hub-palette] body:not(.fw-v2-contrast) footer :is(.footerLogo,.fw-trace){color:var(--hp-muted)!important;border-color:var(--hp-line)!important}
 html[data-fw-hub-palette] body:not(.fw-v2-contrast) footer a{color:var(--hp-accent)!important}
 html[data-fw-hub-palette] body:not(.fw-v2-contrast) #fw-main-content>.fw-hub-fold{background:var(--hp-panel);color:var(--hp-ink);border-color:var(--hp-line)}
+
+/* Color-vision assistance uses shape and typography, not hue alone.
+   Keep normal rendering and each game's own artwork unchanged. */
+html[data-fw-color-vision] #fw-main-content > #fw-horizon-nav a[aria-current=page],
+html[data-fw-color-vision] #projects .filterButton.active,
+html[data-fw-color-vision] #fw-settings-panel [role=tab][aria-selected=true],
+html[data-fw-color-vision] #fw-settings-panel button[aria-pressed=true] {
+ outline:2px solid currentColor!important;outline-offset:-3px!important;
+ text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:3px!important;
+ font-weight:800!important;
+}
+html[data-fw-color-vision] #fw-main-content > #fw-horizon-nav a[aria-current=page] .fw4-icon{
+ border-bottom:2px solid currentColor;
+}
+html[data-fw-color-vision] #cards .cardCategory{
+ border-inline-start:3px solid currentColor;padding-inline-start:5px;
+}
+html[data-fw-color-vision] #fw-settings-panel input[type=checkbox]{accent-color:var(--hp-accent,#333)}
+html[data-fw-color-vision] #fw-hub-palette :is(button,input):disabled{opacity:.7;cursor:not-allowed}
+html[data-fw-color-vision] :is(#fw-settings-panel,#fw-main-content) :is(a,button,input,select,summary):focus-visible{
+ outline:3px dashed currentColor!important;outline-offset:2px!important;
+}
