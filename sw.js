@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v48-20261231-auction-catalog";
+const CACHE = "formwheel-hub-v49-20270101-profile-scope";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -25,6 +25,7 @@ const APP_SHELL = [
   "/Formwheel/assets/random-match.js",
   "/Formwheel/assets/id-core.js",
   "/Formwheel/assets/profile.js",
+  "/Formwheel/assets/profile.js?v=20270101-scope",
   "/Formwheel/assets/formwheel-favicon.svg"
 ];
 // Local game dependencies: cache exact versioned URLs so a first offline visit works.

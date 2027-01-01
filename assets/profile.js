@@ -76,6 +76,9 @@ onValue(ref(db,"formwheelV2/visitorStats/livePeak"),snap=>{communityPeak=snap.va
 onAuthStateChanged(auth,user=>{
  const ticket=++profileGeneration;
  authReady=true;currentUser=user&&!user.isAnonymous?user:null;
+ const scope=get("fw-profile-scope"),save=get("fw-profile-save");
+ if(scope)scope.textContent=currentUser?"계정 프로필 · 저장하면 로그인한 다른 기기에도 동기화할 수 있어요.":"게스트 프로필 · 이 브라우저에만 저장돼요. 로그인 없이 설정할 수 있어요.";
+ if(save)save.disabled=false;
  for(const off of [unsubscribe,badgeUnsubscribe,homeUnsubscribe,statsUnsubscribe,featuredUnsubscribe,visitorUnsubscribe])off?.();
  unsubscribe=badgeUnsubscribe=homeUnsubscribe=statsUnsubscribe=featuredUnsubscribe=visitorUnsubscribe=null;
  awards={};homeData=null;profileData=null;stats=null;visitorData=null;featuredId="";featuredDraft=null;profileDirty=false;profileEditVersion++;
