@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   assert.equal(await rapid.isVisible(),true);
   assert.equal(await page.locator('#fw-country-info-placeholder').isVisible(),false);
   assert.equal(await page.locator('#fw-country-notice').isVisible(),true);
-  assert.equal(await page.locator('#cards>.card').count(),73);
+  assert.equal(await page.locator('#cards>.card').count(),74);
   console.log('PASS delayed presence layout and Rapid link',width,theme||'default');
   assert.deepEqual(errors,[]);
   await context.close();

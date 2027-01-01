@@ -27,6 +27,7 @@ function localizedHubText(text,node){
 }
 
 const lex={
+ '원본 PDF 80단계 슬라이드 퍼즐. 열쇠·브레이크·함정을 이용해 탈출하세요. 모든 원본 열쇠를 모아 출구로 이동하세요.':"80 original PDF sliding puzzles. Escape using keys, brakes and traps; collect every key and reach the exit.",
  "숫자 4자리 그룹 코드로 친구와 연결하고 15개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.": "Connect with friends using a four-digit group code and play 15 supported projects together. When the host selects a game, members automatically join the same room. Signed-in users can also invite friends. This is a beta feature.",
  "⚔️ 빠른 대전":"⚔️ Quick Match","🎲 랜덤 플레이":"🎲 Random Play","공식 용어집":"Official Glossary",
  "오늘은 뭘 플레이할까?":"What will you play today?","편집":"Edit","순서 저장":"Save order","취소":"Cancel",

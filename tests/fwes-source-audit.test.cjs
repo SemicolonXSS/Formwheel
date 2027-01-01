@@ -46,8 +46,8 @@ test('historical scores, uncertainty and redirected feature evidence remain expl
  assert.equal(ctx.scores.Reflex,893);assert.equal(ctx.scores['FORM PARKING'],850);
  assert.ok(ctx.card('Reflex').includes('2026-12-23'));
  const pending=ctx.active.filter(p=>!Object.hasOwn(ctx.scores,p.name)).map(p=>p.name);
- assert.deepEqual(Array.from(pending),["FORM LAW","FORM ECHO"]);
- assert.equal(ctx.active.length,77);
+ assert.deepEqual(Array.from(pending),["FORM SLIDE","FORM LAW","FORM ECHO"]);
+ assert.equal(ctx.active.length,78);
  assert.ok(ctx.card('Grid').includes('2026-12-27'));
  assert.ok(ctx.card('Grid').includes('aria-valuenow='));
  assert.equal(records.find(x=>x.name==='Grid').revision,'f63206058ad97ca32c5687b0d2629a24098e0400');

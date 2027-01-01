@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v52-20270101-slide";
+const CACHE = "formwheel-hub-v53-20270101-slide-nohint";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -18,7 +18,7 @@ const APP_SHELL = [
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
   "/Formwheel/assets/hub-play-first.css?v=20261231-premium-hub",
   "/Formwheel/assets/app.js?v=20270101-slide",
-  "/Formwheel/shared/formwheel-i18n.js?v=20270101-slide",
+  "/Formwheel/shared/formwheel-i18n.js?v=20270101-slide-nohint",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
   "/Formwheel/shared/account-theme-sync.js?v=20270101-guest-scope",
@@ -38,7 +38,7 @@ const APP_SHELL = [
 const OFFLINE_ASSETS = [
   "/Formwheel/slide.html",
   "/Formwheel/assets/slide.css?v=1",
-  "/Formwheel/assets/slide-ui.mjs?v=1",
+  "/Formwheel/assets/slide-ui.mjs?v=2",
   "/Formwheel/assets/slide-core.mjs",
   "/Formwheel/assets/slide-levels.mjs",
   "/Formwheel/law.html",

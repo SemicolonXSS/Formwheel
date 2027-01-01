@@ -124,6 +124,8 @@ jobs:
         run: |
           node tests/law.browser.cjs
           node tests/law-conditional.browser.cjs
+      - name: FORM SLIDE no-hint browser gameplay
+        run: node tests/slide.browser.cjs
       - name: FORM ECHO browser gameplay
         run: node tests/echo.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports
