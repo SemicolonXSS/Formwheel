@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v50-20270101-account-guards";
+const CACHE = "formwheel-hub-v51-20270101-echo-legend";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -40,7 +40,7 @@ const OFFLINE_ASSETS = [
   "/Formwheel/echo.html",
   "/Formwheel/assets/echo-ui.mjs?v=20270101-realtime",
   "/Formwheel/assets/echo-core.mjs?v=20270101-realtime",
-  "/Formwheel/assets/echo.css?v=20270101-realtime",
+  "/Formwheel/assets/echo.css?v=20270101-legend",
   "/Formwheel/assets/law.css?v=20261230-workstation",
   "/Formwheel/assets/law-core.mjs?v=20261230-workstation",
   "/Formwheel/assets/law-ui.mjs?v=20261230-streakchain",

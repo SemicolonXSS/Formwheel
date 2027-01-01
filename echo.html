@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FORM ECHO | 시간을 되감는 무료 협력 퍼즐 · Formwheel</title>
 <meta name="description" content="실시간 8초를 되감아 과거의 자신과 협력하세요. 강화된 12개 스테이지에서 레이저, 발판, 박자에 맞춰 열리는 시간의 문을 돌파하는 시간 퍼즐.">
-<link rel="canonical" href="https://semicolonxss.github.io/Formwheel/echo.html"><meta property="og:title" content="FORM ECHO | 시간을 되감는 무료 협력 퍼즐 · Formwheel"><meta property="og:description" content="실시간 8초를 되감아 과거의 자신과 협력하세요. 강화된 12개 스테이지에서 레이저, 발판, 박자에 맞춰 열리는 시간의 문을 돌파하는 시간 퍼즐."><meta property="og:url" content="https://semicolonxss.github.io/Formwheel/echo.html"><meta name="theme-color" content="#100d23"><link rel="stylesheet" href="./assets/echo.css?v=20270101-realtime">
+<link rel="canonical" href="https://semicolonxss.github.io/Formwheel/echo.html"><meta property="og:title" content="FORM ECHO | 시간을 되감는 무료 협력 퍼즐 · Formwheel"><meta property="og:description" content="실시간 8초를 되감아 과거의 자신과 협력하세요. 강화된 12개 스테이지에서 레이저, 발판, 박자에 맞춰 열리는 시간의 문을 돌파하는 시간 퍼즐."><meta property="og:url" content="https://semicolonxss.github.io/Formwheel/echo.html"><meta name="theme-color" content="#100d23"><link rel="stylesheet" href="./assets/echo.css?v=20270101-legend">
 <meta property="og:image" content="https://semicolonxss.github.io/Formwheel/og-image.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,7 +21,22 @@
 <section class="arena" aria-labelledby="stage-name"><div class="stage-head"><div><p class="eyebrow" id="stage-number"></p><h2 id="stage-name"></h2></div><div class="clock"><strong id="clock">8.0</strong><span><b id="clock-mode">READY</b> · SEC LEFT</span></div></div>
 <div id="timeline" class="timeline" aria-label="16박 타임라인"></div>
 <div id="board" class="board" role="group" aria-label="퍼즐 게임판"></div>
-<div class="legend"><span><i class="dot player"></i>나</span><span><i class="dot echo"></i>메아리</span><span><i class="dot plate"></i>스위치</span><span><i class="dot gate"></i>문</span><span><i class="dot danger"></i>위험</span></div>
+<section class="legend-guide" aria-label="게임판 기호 설명"><h3>기호 설명</h3>
+<ul class="legend" aria-label="게임판 기호 목록">
+<li><i class="legend-key player" aria-hidden="true">◆</i>나</li>
+<li><i class="legend-key echo" aria-hidden="true">1</i>메아리 번호</li>
+<li><i class="legend-key start" aria-hidden="true">·</i>출발점</li>
+<li><i class="legend-key plate" aria-hidden="true">A–D</i>스위치</li>
+<li><i class="legend-key gate" aria-hidden="true">▥</i>일반 문</li>
+<li><i class="legend-key pulse" aria-hidden="true">▣</i>시간의 문</li>
+<li><i class="legend-key exit" aria-hidden="true">↗</i>출구</li>
+<li><i class="legend-key danger" aria-hidden="true">✳</i>레이저</li>
+<li><i class="legend-key danger" aria-hidden="true">≋</i>사라지는 발판</li>
+<li><i class="legend-key wall" aria-hidden="true"></i>벽</li>
+</ul>
+<p class="legend-notes"><strong>✳ 레이저:</strong> 4박 중 1박 켜짐 · <strong>≋ 발판:</strong> 4박 중 2박 사라짐 · 위험한 박에 닿으면 실패.</p>
+<p class="legend-notes"><i class="legend-key active" aria-hidden="true"></i>현재 위험 <i class="legend-key warning" aria-hidden="true"></i>다음 박 위험 <i class="legend-key open-warning" aria-hidden="true"></i>다음 박에 문 열림</p>
+</section>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <div class="keys"><button data-move="up" class="up" aria-label="위">↑</button><button data-move="left" aria-label="왼쪽">←</button><button data-move="wait" aria-label="대기">·</button><button data-move="right" aria-label="오른쪽">→</button><button data-move="down" class="down" aria-label="아래">↓</button></div>
 <div class="actions"><button id="start-loop" class="start-clock">▶ 기록 시작</button><button id="rewind" class="primary">↶ 되감기 <kbd>R</kbd></button><button id="retry">↻ 이번 기록 재시작</button><button id="undo">마지막 메아리 삭제</button><button id="reset">전체 재시작</button><button id="next" hidden>다음 스테이지 →</button></div>

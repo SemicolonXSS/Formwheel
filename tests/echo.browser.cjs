@@ -19,6 +19,11 @@ const server=http.createServer((req,res)=>{
   const awaitTick=async n=>{await page.waitForFunction(n=>document.querySelectorAll('.beat.spent').length>=n,n);assert.equal(await spent(),n);};
   const step=async a=>{const n=await spent();await press(a);await awaitTick(n+1);};
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const legend=page.getByRole('region',{name:'게임판 기호 설명'});
+  assert.ok(await legend.isVisible());
+  for(const name of ['레이저','사라지는 발판','시간의 문','스위치','출구','다음 박 위험','다음 박에 문 열림'])assert.ok((await legend.innerText()).includes(name),name);
+  for(const [glyph,name] of [['✳','레이저'],['≋','사라지는 발판'],['▣','시간의 문'],['▥','일반 문'],['↗','출구']])assert.ok((await legend.locator('li').filter({hasText:glyph}).innerText()).includes(name));
+  assert.ok(await legend.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   // True wall time: ready is stationary, no input still consumes time after start.
   await page.waitForTimeout(650);assert.equal(await clock(),'8.0');assert.equal(await spent(),0);
   await click('#start-loop');await awaitTick(2);assert.equal(await pos(),String(STAGES[0].start));assert.ok(Number(await clock())<=7);
