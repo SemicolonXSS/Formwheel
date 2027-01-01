@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v58-20270102-choice-tray";
+const CACHE = "formwheel-hub-v59-20270102-choice-tray-compact";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -16,9 +16,9 @@ const APP_SHELL = [
   "/Formwheel/assets/hub-auction-owners.mjs?v=4",
   "/Formwheel/assets/predict-ownership.mjs?v=2",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
-  "/Formwheel/assets/hub-play-first.css?v=20270102-choice-tray",
-  "/Formwheel/assets/app.js?v=20270102-choice-tray",
-  "/Formwheel/shared/formwheel-i18n.js?v=20270102-choice-tray",
+  "/Formwheel/assets/hub-play-first.css?v=20270102-choice-tray-compact",
+  "/Formwheel/assets/app.js?v=20270102-choice-tray-compact",
+  "/Formwheel/shared/formwheel-i18n.js?v=20270102-choice-tray-compact",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
   "/Formwheel/shared/account-theme-sync.js?v=20270101-guest-scope",

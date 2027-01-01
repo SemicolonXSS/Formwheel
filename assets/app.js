@@ -1685,6 +1685,7 @@ const hubChoice = (() => {
   }
  }
  function syncTray(){
+  tray.dataset.empty=String(!names.length);
   count.textContent=names.length+'/'+max;open.disabled=names.length<2;clear.disabled=!names.length;
   list.hidden=!names.length;
   list.replaceChildren(...names.map(name=>{
@@ -1744,6 +1745,11 @@ const hubChoice = (() => {
   else dialog.setAttribute('open','');
   close.focus({preventScroll:true});
  }
+ function emptyTrayFocus(){
+  const title=document.getElementById('fw-choice-title');
+  const target=title?.getClientRects().length?title:(cardsElement.querySelector('[data-fw-choice]:not(:disabled)')||document.getElementById('search'));
+  target?.focus({preventScroll:true});
+ }
  function restoreFocus(){const target=returnFocus?.isConnected&&!returnFocus.hidden&&!returnFocus.disabled?returnFocus:(!open.disabled?open:document.getElementById('fw-choice-title'));target?.focus({preventScroll:true});returnFocus=null;}
  function hide(){if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}}
  dialog.addEventListener('close',restoreFocus);
@@ -1751,8 +1757,8 @@ const hubChoice = (() => {
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof dialog.showModal!=='function'){e.preventDefault();hide();}});
  close.addEventListener('click',hide);
  open.addEventListener('click',()=>show(open));
- clear.addEventListener('click',()=>{names=[];changed();document.getElementById('fw-choice-title')?.focus({preventScroll:true});});
- list.addEventListener('click',e=>{const button=e.target.closest('[data-fw-choice-remove]');if(!button)return;const i=names.indexOf(button.dataset.fwChoiceRemove);toggle(button.dataset.fwChoiceRemove);(list.children[Math.min(i,names.length-1)]?.querySelector('button')||document.getElementById('fw-choice-title'))?.focus({preventScroll:true});});
+ clear.addEventListener('click',()=>{names=[];changed();emptyTrayFocus();});
+ list.addEventListener('click',e=>{const button=e.target.closest('[data-fw-choice-remove]');if(!button)return;const i=names.indexOf(button.dataset.fwChoiceRemove);toggle(button.dataset.fwChoiceRemove);const next=list.children[Math.min(i,names.length-1)]?.querySelector('button');if(next)next.focus({preventScroll:true});else emptyTrayFocus();});
  cardsElement.addEventListener('click',e=>{
   const select=e.target.closest('[data-fw-choice]');
   if(select){e.preventDefault();toggle(select.dataset.fwChoice);return;}

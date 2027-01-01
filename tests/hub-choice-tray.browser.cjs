@@ -25,6 +25,8 @@ async function scenario(browser,width,theme,listLayout){
   const open=tray.locator('#fw-choice-open'), clear=tray.locator('#fw-choice-clear'), count=tray.locator('#fw-choice-count');
   assert.equal(await open.isEnabled(),false);assert.equal(await clear.isEnabled(),false);
   assert.equal(await count.innerText(),'0/3');assert(!await dialog.isVisible());
+  assert.equal(await tray.isVisible(),width>=700);
+  if(width<700){const firstTop=await page.locator('#cards>.card').first().evaluate(e=>Math.round(e.getBoundingClientRect().top+scrollY));assert(firstTop<=1000,'first project within short phone scroll: '+firstTop);}
   if(listLayout){await page.locator('#fw-playfirst-layout').evaluate(el=>{el.value='list';el.dispatchEvent(new Event('change',{bubbles:true}));});await page.waitForFunction(()=>document.documentElement.dataset.fwHubLayout==='list');}
   const card=name=>page.locator('#cards>.card[data-discovery-name="'+name+'"]');
   const select=name=>card(name).locator('[data-fw-choice]');
@@ -32,7 +34,7 @@ async function scenario(browser,width,theme,listLayout){
   async function centerClick(el){await el.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));await el.click();}
   async function choose(name,query=name){await locate(name,query);await centerClick(select(name));assert.equal(await select(name).getAttribute('aria-pressed'),'true');}
   await choose('Board','오목');
-  assert.equal(await count.innerText(),'1/3');assert.equal(await open.isEnabled(),false);
+  assert.equal(await count.innerText(),'1/3');assert.equal(await open.isEnabled(),false);assert(await tray.isVisible());
   await choose('FORM PARKING','주차');
   assert.equal(await count.innerText(),'2/3');assert.equal(await open.isEnabled(),true);
   await choose('Wiki');
@@ -73,7 +75,7 @@ async function scenario(browser,width,theme,listLayout){
   assert(await open.evaluate(e=>e===document.activeElement),'focus returns to tray');
   await centerClick(tray.locator('[data-fw-choice-remove="Wiki"]'));assert.equal(await count.innerText(),'2/3');
   await centerClick(tray.locator('[data-fw-choice-remove="FORM PARKING"]'));assert.equal(await count.innerText(),'1/3');assert.equal(await open.isEnabled(),false);
-  await centerClick(clear);assert.equal(await count.innerText(),'0/3');assert.equal(await select('Board').getAttribute('aria-pressed'),'false');
+  await centerClick(clear);assert.equal(await count.innerText(),'0/3');assert.equal(await select('Board').getAttribute('aria-pressed'),'false');assert.equal(await tray.isVisible(),width>=700);assert(await page.evaluate(()=>document.activeElement!==document.body));
   await page.reload({waitUntil:'load'});assert.equal(await count.innerText(),'0/3');
   assert(await page.locator('#cards>.card[data-discovery-name="Board"] [data-fw-pin]').isVisible(),'existing favourite control retained');
   assert.deepEqual(errors,[]);

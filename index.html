@@ -85,7 +85,7 @@ window.addEventListener('error', function(event) {
 
 
 <link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
-<link rel="preload" href="./assets/app.js?v=20270102-choice-tray" as="script">
+<link rel="preload" href="./assets/app.js?v=20270102-choice-tray-compact" as="script">
 <link rel="preload" href="./shared/settings-state.js?v=20261231-color-vision" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=20261231-premium-hub"></script>
@@ -147,7 +147,7 @@ window.addEventListener('error', function(event) {
   main .heroBadge{display:inline-flex!important}
 }
 </style>
-<script defer src="./shared/formwheel-i18n.js?v=20270102-choice-tray"></script>
+<script defer src="./shared/formwheel-i18n.js?v=20270102-choice-tray-compact"></script>
 <style id="fw-hub-cleanup-20261019">
 /* Prioritize actual projects, not decorative panels. */
 main .hero{padding-bottom:18px!important}
@@ -474,7 +474,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
  body > header > nav > a,body > header > .fw-header-login-link,#fw-settings-button{font-size:11px!important;padding:7px 8px!important}
 }
 </style>
-<link rel="stylesheet" href="./assets/hub-play-first.css?v=20270102-choice-tray">
+<link rel="stylesheet" href="./assets/hub-play-first.css?v=20270102-choice-tray-compact">
 <style id="fw-mobile-catalog-first">
 @media(max-width:700px){
  #fw-mobile-home-discovery{box-sizing:border-box;width:100%;max-width:940px;margin:6px auto 8px;padding:0;border:1px solid currentColor;border-radius:12px;color:inherit;background:transparent}
@@ -776,7 +776,7 @@ window.FormwheelMobileDiscovery=Object.freeze({narrow,compactDiscovery});
 
 
 <!-- FORM CHOICE TRAY: compare projects without changing search, rank or favourites. -->
-<section id="fw-choice-tray" aria-labelledby="fw-choice-title">
+<section id="fw-choice-tray" data-empty="true" aria-labelledby="fw-choice-title">
   <div class="fw-choice-toolbar">
     <strong id="fw-choice-title" tabindex="-1"><span data-fw-i18n="프로젝트 비교">프로젝트 비교</span> <span id="fw-choice-count">0/3</span></strong>
     <div class="fw-choice-toolbar-actions">
@@ -1004,7 +1004,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
   });
 });
 </script>
-<script src="./assets/app.js?v=20270102-choice-tray" id="fw43-app"></script><script defer src="./assets/settings-lens.js?v=20270101-thumbnails"></script><script type="module" src="./assets/hub-auction-owners.mjs?v=4"></script>
+<script src="./assets/app.js?v=20270102-choice-tray-compact" id="fw43-app"></script><script defer src="./assets/settings-lens.js?v=20270101-thumbnails"></script><script type="module" src="./assets/hub-auction-owners.mjs?v=4"></script>
 <script>
 /* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
 (()=>{

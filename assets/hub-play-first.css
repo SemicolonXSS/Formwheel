@@ -328,3 +328,7 @@ body > header > nav > #fw-vk-toggle{display:none;box-sizing:border-box;align-ite
 #fw-main-content #cards .fw-choice-card-actions button:disabled{opacity:.55;cursor:default}
 /* A list card's tall content must not expand its screenshot across adjacent controls. */
 html[data-fw-hub-layout="list"] #fw-main-content #cards .fw-card-thumbnail{width:100%;max-width:100%;aspect-ratio:auto;min-height:0}
+
+/* Keep the first mobile card within the original short-scroll budget.
+   Empty selections are started directly on each card; expose the tray once selected. */
+@media(max-width:700px){#fw-choice-tray[data-empty="true"]{display:none}}
