@@ -2,6 +2,7 @@
 export const ROUTES=Object.freeze({
   "/formwheel/group.html": "group",
   "/formwheel/law.html": "law",
+  "/formwheel/slide.html": "slide",
   "/formwheel/echo.html": "echo",
   // Stable catalog IDs: preserve existing PREDICT holdings and historical quotes.
   "/formwheel/predict.html": "auto-formwheel-predict-html-nlqyok",

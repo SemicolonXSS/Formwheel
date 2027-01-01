@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v51-20270101-echo-legend";
+const CACHE = "formwheel-hub-v52-20270101-slide";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -17,8 +17,8 @@ const APP_SHELL = [
   "/Formwheel/assets/predict-ownership.mjs?v=2",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
   "/Formwheel/assets/hub-play-first.css?v=20261231-premium-hub",
-  "/Formwheel/assets/app.js?v=20270101-echo-realtime",
-  "/Formwheel/shared/formwheel-i18n.js?v=20270101-echo-realtime",
+  "/Formwheel/assets/app.js?v=20270101-slide",
+  "/Formwheel/shared/formwheel-i18n.js?v=20270101-slide",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
   "/Formwheel/shared/account-theme-sync.js?v=20270101-guest-scope",
@@ -36,6 +36,11 @@ const APP_SHELL = [
 ];
 // Local game dependencies: cache exact versioned URLs so a first offline visit works.
 const OFFLINE_ASSETS = [
+  "/Formwheel/slide.html",
+  "/Formwheel/assets/slide.css?v=1",
+  "/Formwheel/assets/slide-ui.mjs?v=1",
+  "/Formwheel/assets/slide-core.mjs",
+  "/Formwheel/assets/slide-levels.mjs",
   "/Formwheel/law.html",
   "/Formwheel/echo.html",
   "/Formwheel/assets/echo-ui.mjs?v=20270101-realtime",

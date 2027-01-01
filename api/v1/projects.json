@@ -5,6 +5,11 @@
   "source": "assets/app.js projects array",
   "projects": [
     {
+      "name": "FORM SLIDE",
+      "category": "game",
+      "url": "https://semicolonxss.github.io/Formwheel/slide.html"
+    },
+    {
       "name": "FORM LAW",
       "category": "game",
       "url": "https://semicolonxss.github.io/Formwheel/law.html"
