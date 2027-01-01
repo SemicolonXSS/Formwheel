@@ -164,16 +164,57 @@ test('operator-approved legacy migration replaces prior official wallet, preserv
  const publicBoard=buildLeaderboard({uid:migrated},market(),now);assert.ok(!JSON.stringify(publicBoard).includes('legacyMigration'));assert.ok(!JSON.stringify(publicBoard).includes('sourceArchive'));
 });
 
-test('auction catalogue automatically uses every active canonical Hub project, no duplicate merger/retired entries',async()=>{
- const {auctionCatalogEntries,rankCatalogEntries}=await import('../scripts/pick-book.mjs');
+test('auction catalogue automatically includes every active canonical Hub project and independent public entry links',async()=>{
+ const {auctionCatalogEntries,rankCatalogEntries,hubProjectEntryLinks}=await import('../scripts/pick-book.mjs');
  const {readAuctionCatalog}=await import('../assets/predict-ownership.mjs');
+ const {readFileSync}=await import('node:fs');
  const catalog=readAuctionCatalog(auctionCatalogEntries());
- assert.ok(catalog);assert.deepEqual(catalog.map(r=>r.id).sort(),rankCatalogEntries().map(r=>r.id).sort());
+ const rankIds=new Set(rankCatalogEntries().map(r=>r.id));
+ assert.ok(catalog);assert.deepEqual(catalog.filter(r=>rankIds.has(r.id)).map(r=>r.id).sort(),[...rankIds].sort());
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const links=new Set(hubProjectEntryLinks(html).map(r=>r.name));
+ const independent=catalog.filter(r=>!rankIds.has(r.id));
+ assert.deepEqual(independent.map(r=>r.name).sort(),[...links].sort());
+ for(const name of ['FORM WORLD','FORM REWIND','FORMAPI','FORM AWARDS','PROMOTION ENGINE'])assert.ok(independent.some(r=>r.name===name),name);
  assert.ok(catalog.some(r=>r.name==='FORM GROUP'));assert.ok(catalog.some(r=>r.name==='FORM LAW'));
- assert.ok(!catalog.some(r=>['PROMPT','LOOP','Duck'].includes(r.name)));
+ assert.ok(!catalog.some(r=>['PROMPT','LOOP','Duck','100120','WINTER FESTIVAL'].includes(r.name)));
  assert.equal(readAuctionCatalog([...catalog,catalog[0]]),null);
  assert.equal(readAuctionCatalog([{id:'fake',name:'Fake',url:'https://example.org/Formwheel/fake.html'}]),null);
  assert.equal(readAuctionCatalog([{id:'fake',name:'Fake',url:'https://someone@semicolonxss.github.io/Formwheel/fake.html'}]),null);
+});
+
+test('new Hub cards and marked public entry links register automatically without rank, merger or retired duplicates',async()=>{
+ const {auctionCatalogEntries,rankCatalogEntries}=await import('../scripts/pick-book.mjs');
+ const {readAuctionCatalog}=await import('../assets/predict-ownership.mjs');
+ const {readFileSync}=await import('node:fs');
+ const vm=await import('node:vm');
+ const source=readFileSync(new URL('../assets/app.js',import.meta.url),'utf8');
+ const projects=vm.runInNewContext(source.match(/\bconst projects\s*=\s*(\[[\s\S]*?\n\]);/)[1]);
+ const base='https://semicolonxss.github.io/Formwheel/';
+ const active={name:'Synthetic New Card',url:base+'future-card.html'};
+ const merged={name:'Synthetic Merge',url:base+'future-merged.html',mergedInto:'Grid'};
+ const retired={name:'Synthetic Retired',url:base+'future-retired.html',retired:true};
+ const sourceHtml=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const html=sourceHtml+`<a data-fw-project-entry="Synthetic New Link" href="./future-link.html">new</a>
+ <a href="./future-link.html" data-fw-project-entry="Synthetic New Link" title="a > b">duplicate</a>
+ <a data-fw-project-entry="Synthetic New Card" href="./future-card.html">card shortcut</a>
+ <a data-fw-project-entry="Synthetic Merge" href="./future-merged.html">merged shortcut</a>
+ <a data-fw-project-entry="Synthetic Retired" href="./future-retired.html">retired shortcut</a>
+ <a data-fw-project-entry="Retired Duck" href="./duck.html">old shortcut</a>
+ <a data-fw-project-entry="Grid duplicate" href="./grid.html">normal duplicate</a>
+ <a data-fw-project-entry="Old Optical" href="./optical-chaos-v2.html">known legacy id</a>
+ <a href="./settings.html">ordinary navigation, not a project</a>
+ <!-- <a data-fw-project-entry="Fake Comment" href="./fake-comment.html">ignore</a> -->
+ <script>const fake='<a data-fw-project-entry="Fake Script" href="./fake-script.html">ignore</a>';</script>`;
+ const original=auctionCatalogEntries();
+ const later=readAuctionCatalog(auctionCatalogEntries({projects:[...projects,active,merged,retired],html}));
+ assert.ok(later);
+ assert.deepEqual(later.filter(r=>original.some(old=>old.id===r.id)),original);
+ assert.deepEqual(later.filter(r=>!original.some(old=>old.id===r.id)).map(r=>r.name).sort(),['Synthetic New Card','Synthetic New Link']);
+ assert.equal(rankCatalogEntries().some(row=>row.id===later.find(r=>r.name==='Synthetic New Link').id),false);
+ assert.throws(()=>auctionCatalogEntries({projects,html:'<a data-fw-project-entry="Unsafe" href="https://example.org/Formwheel/x.html">x</a>'}),/Invalid Hub project URL/);
+ assert.throws(()=>auctionCatalogEntries({projects,html:'<a data-fw-project-entry="Unsafe" href="https://someone@semicolonxss.github.io/Formwheel/x.html">x</a>'}),/Invalid Hub project URL/);
+ assert.throws(()=>auctionCatalogEntries({projects,html:'<a data-fw-project-entry="Missing">x</a>'}),/Invalid Hub project link/);
 });
 
 test('new Hub project accepted for auction before it has any stock rank; untrusted IDs and stock remain rejected',async()=>{

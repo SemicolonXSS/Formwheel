@@ -1,7 +1,7 @@
 /* Minimal Hub visit state bridge for compact Hub layout. */
 (()=>{
 "use strict";
-const storageKey="fw:hub:home:v1",guestKey="fw:hub:guest:v1";
+const storageKey="fw:hub:home:v1",ownerKey="fw:hub:home-owner:v1";
 const valid=new Set((typeof projects!=="undefined"?projects:[]).map(p=>p.name.toLowerCase()));
 function clean(raw){
  const visits={};
@@ -17,7 +17,17 @@ let state=load();
 function emit(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{}window.dispatchEvent(new CustomEvent("fw:hub:changed",{detail:{state:read()}}))}
 function read(){return clean(state)}
 window.FormwheelHubHome={read,apply(remote){state=clean(remote);try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{}}};
-window.addEventListener("storage",event=>{if(event.key===storageKey){state=load();window.dispatchEvent(new CustomEvent("fw:hub:changed",{detail:{state:read()}}))}});
+window.addEventListener("storage",event=>{
+ if(event.key!==storageKey)return;
+ // A different account/tab can update the shared render cache before
+ // Firebase delivers the corresponding auth change. Do not adopt its data.
+ const current=window.FormwheelCore?.getUser?.();
+ const expected=current&&!current.anonymous?"member:"+current.uid:"guest";
+ let owner;try{owner=localStorage.getItem(ownerKey)}catch{return}
+ if(owner&&owner!==expected)return;
+ state=load();
+ window.dispatchEvent(new CustomEvent("fw:hub:changed",{detail:{state:read(),source:"storage"}}));
+});
 window.addEventListener("fw:project-open",event=>record(String(event.detail?.projectId||"").toLowerCase()));
 function record(id){
  if(!valid.has(id))return;

@@ -181,6 +181,8 @@ jobs:
           node tests/settings-navigation.browser.cjs
           node tests/hub-color-vision.browser.cjs
           node tests/profile-account-scope.browser.cjs
+          node tests/hub-auth-flow.browser.cjs
+          node tests/guest-member-home.browser.cjs
       - name: Exercise AWARDS guest and member voting across viewports
         run: node tests/awards-guest.browser.cjs
       - name: Exercise Maker, Quest and Random Lab recovery and account transitions

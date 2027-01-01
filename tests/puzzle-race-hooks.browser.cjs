@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
   const button=dir=>'['+dataAttr+'="'+dir+'"]';
   const click=sel=>mobile?page.locator(sel).tap():page.locator(sel).click();
   const key={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',wait:'q'};
-  const step=dir=>mobile?click(button(dir)):page.keyboard.press(key[dir]);
+  const step=async dir=>{const before=law?0:await page.locator('.beat.spent').count();if(mobile)await click(button(dir));else await page.keyboard.press(key[dir]);if(!law)await page.waitForFunction(n=>document.querySelectorAll('.beat.spent').length>n,before);};
   const get=()=>page.evaluate(()=>window.FormwheelPuzzleRace.getProgress());
   const setStage=i=>page.evaluate(i=>window.FormwheelPuzzleRace.setStage(i),i);
   const lock=value=>page.evaluate(value=>window.FormwheelPuzzleRace.setLocked(value),value);
@@ -48,6 +48,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{window.progressEvents=0;addEventListener('formwheel-puzzle-progress',()=>window.progressEvents++);});
   assert.equal(await lock(false),false);assert.equal(await page.locator(button('right')).isDisabled(),false);
   await step('right');assert.equal((await get()).moves,1);
+  if(!law){await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});const prior=await page.locator('.beat.spent').count();await page.waitForFunction(n=>document.querySelectorAll('.beat.spent').length>n,prior);assert.equal(await page.locator('#clock-mode').textContent(),'LIVE','group clock continues when hidden');await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});}
   await click('#reset');assert.equal((await get()).stage,0);
   assert.equal(await lock(true),true);await page.keyboard.press('ArrowRight');
   assert.equal(await setStage(0),true);assert.equal(await lock(false),false);

@@ -11,7 +11,7 @@ const dbMock=`
  const prefix='profile-test-db:',subscriptions=new Map();const snapshot=v=>({val:()=>v,exists:()=>v!==null});
  const read=p=>JSON.parse(localStorage.getItem(prefix+p)||'null');
  export const getDatabase=()=>({}),ref=(_,p)=>p,get=async p=>snapshot(read(p));
- export const onValue=(p,fn)=>{const list=subscriptions.get(p)||new Set();list.add(fn);subscriptions.set(p,list);queueMicrotask(()=>fn(snapshot(read(p))));return()=>list.delete(fn)};
+ export const onValue=(p,fn,error)=>{const list=subscriptions.get(p)||new Set();list.add(fn);subscriptions.set(p,list);const delay=p.includes('hubProfiles/member-a')?900:0;const t=setTimeout(()=>{if(p.includes('hubProfiles/member-a')&&localStorage.getItem('profile-test-fail')==='yes')return error?.({code:'PERMISSION_DENIED'});fn(snapshot(read(p)))},delay);return()=>{clearTimeout(t);list.delete(fn)}};
  export const set=async(p,v)=>{localStorage.setItem(prefix+p,JSON.stringify(v));for(const fn of subscriptions.get(p)||[])fn(snapshot(v))};
  export const runTransaction=async(p,fn)=>{const val=fn(read(p));await set(p,val);return {committed:true,snapshot:snapshot(val)}};
 `;
@@ -37,9 +37,15 @@ await link.focus();await p.keyboard.press('Enter');await p.waitForURL('**/index.
 assert.equal(await target.evaluate(el=>el===document.activeElement),true,'anchor receives keyboard focus');
 await p.waitForFunction(()=>!document.getElementById('fw-id-login').hidden);await p.keyboard.press('Tab');assert.equal(await p.locator('#fw-id-login').evaluate(el=>document.activeElement===el),true,'next tab is Google login');
 await p.goto(base+'profile.html?utm_source=chatgpt');await p.evaluate(()=>{localStorage.setItem('profile-test-member','yes');localStorage.setItem('profile-test-db:formwheelV2/hubProfiles/member-a',JSON.stringify({nickname:'MemberOriginal',icon:'🎮',color:'#123456'}))});
-await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.getElementById('fw-profile-nickname').value==='MemberOriginal');assert.match(await scope.textContent(),/계정/);assert.equal(await save.isEnabled(),true);
+await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.getElementById('fw-profile-scope').textContent.includes('기존 기록을 확인'));
+assert.equal(await save.isDisabled(),true);assert.equal(await nick.isDisabled(),true);
+await p.waitForFunction(()=>document.getElementById('fw-profile-nickname').value==='MemberOriginal');assert.match(await scope.textContent(),/계정/);assert.equal(await save.isEnabled(),true);
 await nick.fill('MemberUpdated');await save.click();await p.waitForFunction(()=>document.getElementById('fw-profile-status').textContent.includes('계정 프로필'));
 assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('profile-test-db:formwheelV2/hubProfiles/member-a')).nickname),'MemberUpdated');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('fw:profile:guest:v1')).nickname),'GuestDraft');
 await p.reload();await p.waitForFunction(()=>document.getElementById('fw-profile-nickname').value==='MemberUpdated');
 assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+await p.evaluate(()=>localStorage.setItem('profile-test-fail','yes'));await p.reload({waitUntil:'domcontentloaded'});
+await p.waitForFunction(()=>document.getElementById('fw-profile-scope').textContent.includes('조회 실패'));
+assert.equal(await save.isDisabled(),true);assert.equal(await nick.isDisabled(),true);
+assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('profile-test-db:formwheelV2/hubProfiles/member-a')).nickname),'MemberUpdated');
 console.log('PASS profile auth loading/member/guest scope, local and member reload, no merge, direct keyboard login route',width);await ctx.close();}}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

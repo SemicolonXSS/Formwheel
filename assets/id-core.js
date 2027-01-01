@@ -12,19 +12,45 @@ const authPersistenceReady=setPersistence(auth,browserLocalPersistence);
 // Wait for Firebase to restore persisted credentials before exposing login controls.
 const authInitializationReady=auth.authStateReady();
 const home=window.FormwheelHubHome, status=document.getElementById("fw-id-status"), login=document.getElementById("fw-id-login"), logout=document.getElementById("fw-id-logout");
-const show=t=>{if(status)status.textContent=t};
+let persistenceFailure=false;
+const persistenceMessage="브라우저에서 로그인 저장소를 사용할 수 없어요. 사이트 데이터/쿠키 저장 설정을 확인한 뒤 페이지를 새로 고침해 주세요.";
+const show=t=>{if(status)status.textContent=persistenceFailure&&["게스트 모드 · 기기에만 저장","로그인하면 다른 기기와 홈 설정이 동기화돼요."].includes(t)?persistenceMessage:t};
 let uid=null,unsubscribe=null,applying=false,ready=false,accountGeneration=0,writeQueue=Promise.resolve();
-const guestKey="fw:hub:guest:v1";
-const readGuest=()=>{try{return JSON.parse(localStorage.getItem(guestKey))}catch{return null}};
-const keepGuest=()=>{try{localStorage.setItem(guestKey,JSON.stringify(home.read()))}catch{}};
-let activeAccount=false;
+const guestKey="fw:hub:guest:v1", ownerKey="fw:hub:home-owner:v1";
+let guestSnapshot=null, homeOwner=null, activeAccount=false, guestReady=false;
+function readGuest(){
+ try{const raw=JSON.parse(localStorage.getItem(guestKey));if(raw&&typeof raw==="object"&&!Array.isArray(raw))guestSnapshot=clean(raw)}catch{}
+ return guestSnapshot;
+}
+function keepGuest(){
+ guestSnapshot=clean(home.read());
+ try{localStorage.setItem(guestKey,JSON.stringify(guestSnapshot))}catch{}
+}
+function readOwner(){try{return localStorage.getItem(ownerKey)||homeOwner}catch{return homeOwner}}
+function markOwner(owner){homeOwner=owner;try{localStorage.setItem(ownerKey,owner)}catch{}}
+function applyHome(state){applying=true;try{home.apply(clean(state))}finally{applying=false}}
+function preserveUnassigned(){
+ // Legacy releases used one render key for both guests and members. Keep
+ // unknown local history for manual recovery without attaching it to anyone.
+ try{const unknown=clean(home.read()),key="fw:hub:home-unassigned:v1";
+  if(!localStorage.getItem(key)&&(unknown.pinned.length||unknown.excluded.length||Object.keys(unknown.visits).length))localStorage.setItem(key,JSON.stringify(unknown));
+ }catch{}
+}
+function enterGuest(){
+ const saved=readGuest(),owner=readOwner();
+ // A reload or sign-out from another page may leave a member's cached home
+ // in the shared rendering key. Restore the guest snapshot, not that cache.
+ if(!activeAccount&&!owner&&!saved)preserveUnassigned();
+ if(activeAccount||owner!=="guest")applyHome(saved||{});
+ activeAccount=false;guestReady=true;markOwner("guest");keepGuest();
+}
 // Do not flash a signed-out state while Firebase restores the previous session.
 if(login){login.hidden=true;login.disabled=true}
 if(logout)logout.hidden=true;
 const clean=raw=>{
  const valid=new Set(homeIds());
  const ids=(list,max)=>[...new Set((Array.isArray(list)?list:[]).filter(x=>typeof x==="string"&&valid.has(x)))].slice(0,max);
- const visits={};Object.entries(raw?.visits||{}).forEach(([id,v])=>{if(!valid.has(id)||!v||typeof v!=="object")return;visits[id]={count:Math.max(0,Math.min(100000,Number(v.count)||0)),last:Math.max(0,Math.min(Date.now()+60000,Number(v.last)||0))}});
+ const visits={};Object.entries(raw?.visits||{}).forEach(([id,v])=>{if(!valid.has(id)||!v||typeof v!=="object")return;visits[id]={count:Math.max(0,Math.min(100000,Math.floor(Number(v.count)||0))),last:Math.max(0,Math.min(Date.now()+60000,Number(v.last)||0))}});
  return {version:1,pinned:ids(raw?.pinned,3),excluded:ids(raw?.excluded,100),visits};
 };
 function homeIds(){return (typeof projects==="undefined"?[]:projects).map(p=>p.name.toLowerCase())}
@@ -36,21 +62,36 @@ function merge(remote,local){
  return {version:1,pinned:a.pinned.length?a.pinned:b.pinned,excluded:[...new Set([...a.excluded,...b.excluded])],visits};
 }
 async function connect(user,ticket){
- if(!activeAccount)keepGuest();activeAccount=true;
+ if(!activeAccount){
+  const saved=readGuest();
+  // During persisted-auth restoration, the shared cache may belong to a
+  // previous member. Never overwrite a known guest snapshot with that cache.
+  const owner=readOwner();
+  if(guestReady||(!saved&&owner==="guest"))keepGuest();
+  if(!guestReady&&!owner&&!saved)preserveUnassigned();
+  if(!guestReady&&owner!=="member:"+user.uid)applyHome(readGuest()||{});
+ }
+ activeAccount=true;guestReady=false;markOwner("member:"+user.uid);
  uid=user.uid;ready=false;
  login.hidden=true;logout.hidden=false;show("Formwheel ID 연결 중…");
  const thisUid=uid;
  try{
-  const remote=(await get(path(uid))).val();
-  if(ticket!==accountGeneration||thisUid!==uid)return;
-  const local=home.read();
-  // Existing account settings take precedence. Merge only when no cloud settings exist.
-  const resolved=remote?clean(remote):clean(local);
-  applying=true;home.apply(resolved);applying=false;
-  if(!remote)await set(path(uid),resolved);
-  if(ticket!==accountGeneration||thisUid!==uid)return;
+  const remote=(await get(path(thisUid))).val();
+  if(ticket!==accountGeneration||thisUid!==uid||auth.currentUser?.uid!==thisUid)return;
+  // Existing account settings take precedence. Retain the established guest
+  // initialization only for a new cloud home, never seed it with member A.
+  let resolved=remote?clean(remote):clean(readGuest()||{});
+  if(!remote){
+   // Another tab/device may create this member's home after our read.
+   // A conditional initialization cannot overwrite an existing cloud home.
+   const initial=resolved,result=await runTransaction(path(thisUid),current=>current===null?initial:undefined,{applyLocally:false});
+   if(ticket!==accountGeneration||thisUid!==uid||auth.currentUser?.uid!==thisUid)return;
+   resolved=clean(result.snapshot.val());
+  }
+  applyHome(resolved);
+  if(ticket!==accountGeneration||thisUid!==uid||auth.currentUser?.uid!==thisUid)return;
   unsubscribe=onValue(path(uid),snapshot=>{
-   if(ticket!==accountGeneration||thisUid!==uid)return;
+   if(ticket!==accountGeneration||thisUid!==uid||auth.currentUser?.uid!==thisUid)return;
    const next=snapshot.val();if(!next||applying)return;
    const remoteState=clean(next);
    if(JSON.stringify(home.read())!==JSON.stringify(remoteState)){applying=true;home.apply(remoteState);applying=false}
@@ -59,9 +100,17 @@ async function connect(user,ticket){
  }catch(error){if(ticket!==accountGeneration)return;applying=false;show("로그인은 되었지만 설정 동기화 실패: "+(error.code||"네트워크 또는 Rules 오류"))}
 }
 window.addEventListener("fw:hub:changed",event=>{
- if(!ready||!uid||applying)return;
+ if(applying)return;
+ // Storage updates may originate in another tab during an account switch;
+ // only actual local interactions should trigger an account write.
+ if(event.detail?.source==="storage"){
+  if(guestReady&&readOwner()==="guest")keepGuest();
+  return;
+ }
+ if(guestReady&&!activeAccount){if(readOwner()==="guest")keepGuest();return}
+ if(!ready||!uid)return;
  const id=uid,ticket=accountGeneration,next=clean(event.detail?.state);
- writeQueue=writeQueue.then(async()=>{if(ticket!==accountGeneration||id!==uid)return;await set(path(id),next)}).catch(err=>{if(ticket===accountGeneration)show("저장 실패 · 로컬 설정은 유지됨: "+(err.code||"연결 오류"))});
+ writeQueue=writeQueue.then(async()=>{if(ticket!==accountGeneration||id!==uid||auth.currentUser?.uid!==id)return;await set(path(id),next)}).catch(err=>{if(ticket===accountGeneration)show("저장 실패 · 로컬 설정은 유지됨: "+(err.code||"연결 오류"))});
 });
 
 const headerAvatar=document.getElementById("fw-header-avatar");
@@ -124,9 +173,10 @@ function syncProfile(user){
  if(!user||user.isAnonymous){display(guestProfile());return}
  profileUnsubscribe=onValue(ref(db,"formwheelV2/hubProfiles/"+user.uid),snap=>{if(ticket===profileGeneration)display(snap.val())},()=>{if(ticket===profileGeneration)display({})});
 }
-authPersistenceReady.catch(error=>{console.warn("Formwheel auth persistence unavailable",error);show("로그인 저장소를 사용할 수 없어요. 브라우저의 사이트 데이터 저장 설정을 확인해 주세요.");});
-authInitializationReady.then(()=>{if(login)login.disabled=false}).catch(error=>{console.warn("Formwheel auth initialization failed",error);if(login)login.disabled=false;});
+authPersistenceReady.catch(error=>{persistenceFailure=true;console.warn("Formwheel auth persistence unavailable",error);if(!auth.currentUser||auth.currentUser.isAnonymous)show(persistenceMessage);});
+authInitializationReady.then(()=>{if(login)login.disabled=false}).catch(error=>{console.warn("Formwheel auth initialization failed",error);window.FormwheelAuthRecovery?.unavailable();});
 onAuthStateChanged(auth,user=>{
+ window.FormwheelAuthRecovery?.ready();
  const ticket=++accountGeneration;
  const switched=activeAccount&&uid&&user?.uid!==uid;
  if(switched){applying=true;try{home.apply(readGuest()||{pinned:[],excluded:[],visits:{}})}finally{applying=false}}
@@ -134,40 +184,50 @@ onAuthStateChanged(auth,user=>{
  syncFeatured(user);
  syncAvatarFrame(user);
  if(unsubscribe){unsubscribe();unsubscribe=null}ready=false;uid=null;
- if(!user||user.isAnonymous){if(activeAccount){applying=true;home.apply(readGuest()||{pinned:[],excluded:[],visits:{}});applying=false;activeAccount=false}login.hidden=false;logout.hidden=true;show(user?.isAnonymous?"게스트 모드 · 기기에만 저장":"로그인하면 다른 기기와 홈 설정이 동기화돼요.");return}
+ if(!user||user.isAnonymous){enterGuest();login.hidden=false;logout.hidden=true;show(user?.isAnonymous?"게스트 모드 · 기기에만 저장":"로그인하면 다른 기기와 홈 설정이 동기화돼요.");return}
  connect(user,ticket);
-});
+},error=>{console.warn("Formwheel auth state unavailable",error);window.FormwheelAuthRecovery?.unavailable()});
 /* GitHub Pages uses a different origin than Firebase Auth. Redirect login
    loses its result in browsers that partition cross-site storage.
    Keep sign-in in a user-initiated popup so Firebase can complete on this page. */
-const popupIssues=new Set(["auth/popup-blocked","auth/popup-closed-by-user","auth/cancelled-popup-request","auth/operation-not-supported-in-this-environment"]);
 login?.addEventListener("click",async()=>{
  if(login.disabled)return;
+ const ticket=accountGeneration;
  login.disabled=true;
  show("Google 로그인 창을 여는 중…");
  try{
   await authPersistenceReady;
   await authInitializationReady;
   await signInWithPopup(auth,new GoogleAuthProvider());
-  show("로그인 확인 중…");
+  // The auth observer may already have painted the final account/sync state.
+  if(ticket===accountGeneration)show("로그인 확인 중…");
  }catch(e){
   console.error("Formwheel Google popup sign-in failed",e);
+  if(ticket!==accountGeneration)return;
   const code=e?.code||"unknown";
-  if(popupIssues.has(code)){
-   show("로그인 팝업을 완료하지 못했어요 ("+code+"). 브라우저 주소창 옆 팝업 차단 표시에서 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요. 다른 사이트로 이동하는 로그인은 현재 지원하지 않아요.");
+  if(code==="auth/popup-closed-by-user"||code==="auth/cancelled-popup-request"){
+   show("로그인을 취소했어요. 원할 때 Google 로그인 / 회원가입을 다시 눌러 주세요.");
+  }else if(code==="auth/popup-blocked"){
+   show("브라우저가 로그인 팝업을 차단했어요. 주소창 옆 팝업 차단 표시에서 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.");
+  }else if(code==="auth/operation-not-supported-in-this-environment"){
+   show("현재 브라우저에서는 Google 로그인 창을 열 수 없어요. 팝업을 지원하는 일반 브라우저에서 다시 시도해 주세요.");
   }else if(code==="auth/unauthorized-domain"){
-   show("Firebase Authentication의 승인된 도메인에 semicolonxss.github.io를 등록해 주세요.");
+   show("이 사이트의 Google 로그인이 아직 허용되지 않았어요. 운영자에게 문의해 주세요. (auth/unauthorized-domain)");
   }else if(code==="auth/unsupported-persistence"||code==="auth/web-storage-unsupported"){
-   show("브라우저에서 로그인 저장소를 사용할 수 없어요. 시크릿 모드를 끄고 사이트 데이터/쿠키 차단 설정을 확인해 주세요.");
+   show(persistenceMessage);
   }else if(code==="auth/network-request-failed"){
-   show("네트워크 또는 브라우저 확장 프로그램이 인증 요청을 차단했어요.");
+   show("로그인 서버에 연결할 수 없어요. 인터넷 연결 상태를 확인한 뒤 다시 시도해 주세요.");
   }else{
-   show("로그인 실패: "+code);
+   show("로그인 실패 · 다시 시도해 주세요. ("+code+")");
   }
  }finally{login.disabled=false}
 });
 logout?.addEventListener("click",async()=>{
- try{await signOut(auth);show("로그아웃했어요.")}catch(e){show("로그아웃 실패: "+e.code)}
+ if(logout.disabled)return;
+ const ticket=accountGeneration;
+ logout.disabled=true;
+ show("로그아웃 중…");
+ try{await signOut(auth);if(ticket===accountGeneration)show("로그아웃 확인 중…")}catch(e){if(ticket===accountGeneration)show("로그아웃 실패 · 다시 시도해 주세요. ("+(e.code||"연결 오류")+")")}finally{logout.disabled=false}
 });
 
 window.FormwheelCore=Object.freeze({

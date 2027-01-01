@@ -183,6 +183,7 @@ Object.assign(lex,{"Optical Chaos와 Polyrhythm부터 GRID·DUAL ORBIT·FORM PAR
 Object.assign(lex, {
   "단어와 만일 조건 블록으로 법칙을 조립하는 공식 16단계 퍼즐입니다. 개정 횟수 안에서 위험한 법칙을 피해 보세요.": "Build laws with word and conditional blocks throughout sixteen official puzzles. Avoid harmful rules within a limited number of revisions.",
   "8초를 되감아 과거의 나와 협력하는 12단계 퍼즐. 메아리로 스위치를 누르고 문을 열어 탈출하세요.": "Rewind eight seconds and cooperate with your past selves in 12 puzzles. Use echoes to press switches and open the exit.",
+  "실시간 8초를 되감아 과거의 나와 협력하는 12단계 고난도 퍼즐. 레이저·발판·시간의 문을 돌파하세요.": "Rewind eight real-time seconds and cooperate with your past selves in 12 difficult puzzles. Master lasers, moving floors and timed gates.",
   "실제 FormRank 순위를 이용해 가상 칩으로 모의 투자하세요. 보유 종목·대출·일일 보너스와 계정 연동을 지원하며 실제 돈은 사용하지 않습니다.": "Simulate investing virtual chips using actual FormRank rankings. Track holdings, loans and daily bonuses with account sync; no real money.",
   "2~5개 게임을 연속으로 도전하세요. 앞 게임의 성과로 다음 게임의 목숨이나 난이도가 달라지는 연계 도전입니다.": "Link two to five games in a challenge where performance changes the lives or difficulty of the next game.",
   "23종 차량으로 일반 주차 55개, SHIFT 38개, 드리프트 10개를 도전하세요. 무한 트랙·자유 주차·커스텀 맵도 즐길 수 있습니다.": "Drive 23 vehicles through 55 parking stages, 38 SHIFT puzzles and 10 drift courses, plus endless track, free parking and custom maps.",

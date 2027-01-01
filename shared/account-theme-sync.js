@@ -14,6 +14,20 @@ const decodeKey=k=>{try{return decodeURIComponent(k)}catch{return k}};
 const fromRemote=x=>clean({...x,projects:Object.fromEntries(Object.entries(x?.projects||{}).map(([k,v])=>[decodeKey(k),v]))});
 const toRemote=x=>({selected:x.selected,projects:Object.fromEntries(Object.entries(x.projects).map(([k,v])=>[encodeKey(k),v]))});
 const local=()=>{try{return clean({selected:localStorage.getItem(MAIN),projects:JSON.parse(localStorage.getItem(BULK)||"{}")})}catch{return clean({})}};
+const GUEST="fw-theme-guest-preferences-v1",OWNER="fw-theme-preferences-owner-v1";
+let guestSnapshot=null,themeOwner=null;
+function readGuest(){
+ try{const raw=JSON.parse(localStorage.getItem(GUEST));if(raw&&typeof raw==="object"&&!Array.isArray(raw))guestSnapshot=clean(raw)}catch{}
+ return guestSnapshot;
+}
+function rememberGuest(){guestSnapshot=local();try{localStorage.setItem(GUEST,JSON.stringify(guestSnapshot))}catch{}}
+function readOwner(){try{return localStorage.getItem(OWNER)||themeOwner}catch{return themeOwner}}
+function markOwner(owner){themeOwner=owner;try{localStorage.setItem(OWNER,owner)}catch{}}
+function preserveUnassigned(){
+ try{const unknown=local(),key="fw-theme-preferences-unassigned-v1";
+  if(!localStorage.getItem(key)&&(unknown.selected||Object.keys(unknown.projects).length))localStorage.setItem(key,JSON.stringify(unknown));
+ }catch{}
+}
 let user=null,unsubscribe=null,loading=true,remoteValue=null,writeTimer=null,applying=false,session=0,pending={},writing=false,inFlight=null;
 const status=state=>window.dispatchEvent(new CustomEvent("formwheel-account-theme-sync",{detail:{state}}));
 function apply(data){const s=clean(data);applying=true;try{if(s.selected)localStorage.setItem(MAIN,s.selected);else localStorage.removeItem(MAIN);localStorage.setItem(BULK,JSON.stringify(s.projects));window.FormwheelTheme?.get?.();window.dispatchEvent(new Event("formwheel-theme-changed"));}finally{applying=false;}}
@@ -31,7 +45,7 @@ function overlay(data,patch){
  return next;
 }
 async function write(){
- if(!user||loading||writing||!Object.keys(pending).length)return;
+ if(!user||loading||writing||auth.currentUser?.uid!==user.uid||!Object.keys(pending).length)return;
  const ticket=session,patch={...pending},target=ref(db,"formwheelV2/themePreferences/"+user.uid);
  writing=true;inFlight=patch;
  try{
@@ -49,7 +63,7 @@ async function write(){
  finally{if(ticket===session){writing=false;inFlight=null;}}
  if(ticket===session&&Object.keys(pending).length)writeTimer=setTimeout(write,500);
 }
-function schedule(){if(applying||!user||loading)return;pending=changes(overlay(remoteValue||clean({}),inFlight||{}),local());clearTimeout(writeTimer);writeTimer=setTimeout(write,500);}
+function schedule(){if(applying||loading)return;if(!user){if(readOwner()==="guest"&&(!auth.currentUser||auth.currentUser.isAnonymous))rememberGuest();return;}if(auth.currentUser?.uid!==user.uid)return;pending=changes(overlay(remoteValue||clean({}),inFlight||{}),local());clearTimeout(writeTimer);writeTimer=setTimeout(write,500);}
 const originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem;
 Storage.prototype.setItem=function(k,v){originalSet.call(this,k,v);if(this===localStorage&&(k===MAIN||k===BULK))schedule();};
 Storage.prototype.removeItem=function(k){originalRemove.call(this,k);if(this===localStorage&&(k===MAIN||k===BULK))schedule();};
@@ -59,18 +73,38 @@ window.addEventListener("online",()=>{
  clearTimeout(writeTimer);writeTimer=setTimeout(write,500);
 });
 onAuthStateChanged(auth,async next=>{
- const ticket=++session;
+ const ticket=++session,prior=user,wasGuest=!loading&&!prior,owner=readOwner(),saved=readGuest();
+ if(wasGuest&&owner==="guest")rememberGuest();
  clearTimeout(writeTimer);unsubscribe?.();unsubscribe=null;user=next&&!next.isAnonymous?next:null;loading=true;remoteValue=null;pending={};writing=false;inFlight=null;
- if(!user){loading=false;status("guest");return;}
+ if(!user){
+  try{
+   // Sign-out must restore the guest's selection, not leave the account's
+   // synchronized theme in the shared rendering keys.
+   if(!prior&&!owner&&!saved)preserveUnassigned();
+   if(prior||owner!=="guest")apply(readGuest()||{});
+   markOwner("guest");rememberGuest();status("guest");
+  }catch(e){console.warn("Guest theme storage unavailable",e);status("error");}
+  finally{loading=false;}
+  return;
+ }
+ const memberOwner="member:"+next.uid;
+ // Move off the prior account's preference immediately. A first persisted
+ // login without a known guest snapshot has no trustworthy local seed.
+ if(owner!==memberOwner){
+  if(!prior&&!owner&&!saved)preserveUnassigned();
+  if(!saved&&owner==="guest")rememberGuest();
+  try{apply(readGuest()||{})}catch(e){console.warn("Theme storage unavailable",e);}
+ }
+ markOwner(memberOwner);
  const target=ref(db,"formwheelV2/themePreferences/"+next.uid);
  try{
   const first=await get(target);
   if(ticket!==session||auth.currentUser?.uid!==next.uid)return;
   if(first.exists())remoteValue=fromRemote(first.val());
   else {
-   const initial=local();
+   const initial=readGuest()||clean({});
    const result=await runTransaction(target,current=>current===null?toRemote(initial):undefined,{applyLocally:false});
-   if(ticket!==session)return;
+   if(ticket!==session||auth.currentUser?.uid!==next.uid)return;
    remoteValue=fromRemote(result.snapshot.val());
   }
   apply(remoteValue);loading=false;status("ready");

@@ -10,7 +10,11 @@ const get=id=>document.getElementById(id),message=get("fw-profile-status");
 const sanitize=p=>({nickname:typeof p?.nickname==="string"&&p.nickname.trim().length>=2?p.nickname.trim().slice(0,16):"게스트",icon:icons.includes(p?.icon)?p.icon:"🎡",color:/^#[0-9a-f]{6}$/i.test(p?.color||"")?p.color:"#6366f1"});
 const guest=()=>{try{return sanitize(JSON.parse(localStorage.getItem(guestKey)))}catch{return sanitize({})}};
 const path=uid=>ref(db,"formwheelV2/hubProfiles/"+uid);
-let profileDirty=false,profileEditVersion=0;
+let profileDirty=false,profileEditVersion=0,profileReady=false,profileSaving=false;
+function updateProfileControls(){
+ for(const id of ["fw-profile-nickname","fw-profile-icon","fw-profile-color"]){const el=get(id);if(el)el.disabled=!profileReady;}
+ const save=get("fw-profile-save");if(save)save.disabled=!profileReady||profileSaving;
+}
 get("fw-profile-form").addEventListener("input",()=>{profileDirty=true;profileEditVersion++;});
 function render(data,user){
  const p=sanitize(data);
@@ -75,10 +79,9 @@ showBadges();
 onValue(ref(db,"formwheelV2/visitorStats/livePeak"),snap=>{communityPeak=snap.val();showBadges()},()=>{});
 onAuthStateChanged(auth,user=>{
  const ticket=++profileGeneration;
- authReady=true;currentUser=user&&!user.isAnonymous?user:null;
- const scope=get("fw-profile-scope"),save=get("fw-profile-save");
- if(scope)scope.textContent=currentUser?"계정 프로필 · 저장하면 로그인한 다른 기기에도 동기화할 수 있어요.":"게스트 프로필 · 이 브라우저에만 저장돼요. 로그인 없이 설정할 수 있어요.";
- if(save)save.disabled=false;
+ authReady=true;currentUser=user&&!user.isAnonymous?user:null;profileReady=false;profileSaving=false;updateProfileControls();
+ const scope=get("fw-profile-scope");
+ if(scope)scope.textContent=currentUser?"계정 프로필 불러오는 중… 기존 기록을 확인한 후 수정할 수 있어요.":"게스트 프로필 · 이 브라우저에만 저장돼요. 로그인 없이 설정할 수 있어요.";
  for(const off of [unsubscribe,badgeUnsubscribe,homeUnsubscribe,statsUnsubscribe,featuredUnsubscribe,visitorUnsubscribe])off?.();
  unsubscribe=badgeUnsubscribe=homeUnsubscribe=statsUnsubscribe=featuredUnsubscribe=visitorUnsubscribe=null;
  awards={};homeData=null;profileData=null;stats=null;visitorData=null;featuredId="";featuredDraft=null;profileDirty=false;profileEditVersion++;
@@ -89,7 +92,7 @@ onAuthStateChanged(auth,user=>{
  if(user)visitorUnsubscribe=watch(ref(db,"formwheelV2/visitorStats/uniqueVisitors/"+user.uid),snap=>{visitorData=snap.val();showBadges();});
  if(!currentUser){
   try{homeData=JSON.parse(localStorage.getItem("fw:hub:home:v1"))}catch{}
-  profileData=guest();render(profileData,null);showBadges();get("fw-badges-status").textContent="로그인하면 계정의 획득 배지를 볼 수 있어요.";return;
+  profileData=guest();profileReady=true;updateProfileControls();render(profileData,null);showBadges();get("fw-badges-status").textContent="로그인하면 계정의 획득 배지를 볼 수 있어요.";return;
  }
  const owner=currentUser;
  render({nickname:owner.displayName||"게스트"},owner);
@@ -97,20 +100,32 @@ onAuthStateChanged(auth,user=>{
  statsUnsubscribe=watch(ref(db,"formwheelV2/achievementStats/"+owner.uid),snap=>{stats=snap.val()||{};showBadges();},e=>{get("fw-badges-status").textContent="게임 통계 조회 실패: "+(e.code||"권한 오류");});
  featuredUnsubscribe=watch(ref(db,"formwheelV2/featuredBadges/"+owner.uid),snap=>{featuredId=typeof snap.val()==="string"?snap.val():"";showBadges();},e=>{get("fw-featured-status").textContent="대표 업적 조회 실패: "+(e.code||"권한 오류");});
  homeUnsubscribe=watch(ref(db,"formwheelV2/hubHomes/"+owner.uid),snap=>{homeData=snap.val();showBadges();});
- unsubscribe=watch(path(owner.uid),snap=>{profileData=snap.val()||{nickname:owner.displayName||"게스트"};render(profileData,owner);showBadges();},e=>{message.textContent="프로필 불러오기 실패: "+e.code;});
+ unsubscribe=watch(path(owner.uid),snap=>{
+  profileData=snap.val()||{nickname:owner.displayName||"게스트"};
+  profileReady=true;updateProfileControls();if(scope)scope.textContent="계정 프로필 · 저장하면 로그인한 다른 기기에도 동기화할 수 있어요.";
+  render(profileData,owner);showBadges();
+ },e=>{
+  profileReady=false;updateProfileControls();
+  if(scope)scope.textContent="계정 프로필 조회 실패 · 기존 프로필을 보호하기 위해 저장을 잠갔어요. 페이지를 새로고침해 주세요.";
+  message.textContent="프로필 불러오기 실패: "+(e.code||"연결 오류");
+ });
 });
 get("fw-profile-form").addEventListener("submit",async event=>{
- event.preventDefault();if(!authReady){message.textContent="로그인 상태를 확인 중이에요.";return;}
+ event.preventDefault();
+ if(!authReady||!profileReady){message.textContent="기존 프로필을 확인한 후 저장할 수 있어요.";return;}
+ if(profileSaving)return;
  const nickname=get("fw-profile-nickname").value.trim();
  if(nickname.length<2||nickname.length>16){message.textContent="닉네임은 2~16자로 입력해 주세요.";return;}
  const profile=sanitize({nickname,icon:get("fw-profile-icon").value,color:get("fw-profile-color").value});
  const owner=currentUser,ticket=profileGeneration,edit=profileEditVersion;
+ profileSaving=true;updateProfileControls();
  try{
   if(owner)await set(path(owner.uid),profile);else localStorage.setItem(guestKey,JSON.stringify(profile));
   if(ticket!==profileGeneration)return;
   profileData=profile;if(edit===profileEditVersion)profileDirty=false;
   render(profile,owner);showBadges();message.textContent=owner?"계정 프로필을 저장했어요.":"게스트 프로필을 이 기기에 저장했어요.";
  }catch(e){if(ticket===profileGeneration)message.textContent="저장 실패: "+(e.code||"네트워크 또는 권한 오류");}
+ finally{if(ticket===profileGeneration){profileSaving=false;updateProfileControls();}}
 });
 
 /* Only explicit, badge-ID-only public snapshots are exposed by friend search. */

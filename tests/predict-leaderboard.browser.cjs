@@ -19,6 +19,9 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
  return {async signIn(){onIdentity(true,window.__testAdmin);onAccount(a);onModeration?.(null)},async submit(kind,projectId,stake,nickname){const request={seq:(a?.seq||0)+1,kind,projectId,stake,...(kind==='rename'?{nickname}:{})};window.__rankedIntents.push(request);a={...a,request};onAccount(a)},async moderate(kind,alias,projectId,nickname){window.__moderateIntent={kind,alias,projectId,nickname};onModeration?.({request:{kind}})},disconnect(){}}
 }`;
 (async()=>{
+ const {auctionCatalogEntries}=await import('../scripts/pick-book.mjs');
+ const sourceCatalog=auctionCatalogEntries(),world=sourceCatalog.find(r=>r.name==='FORM WORLD'),rewind=sourceCatalog.find(r=>r.name==='FORM REWIND');
+ assert(world&&rewind);
  const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM,args:['--no-sandbox']}:{})});
  try{
   for(const width of [320,390,1280]){
@@ -111,9 +114,11 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    await page.getByRole('button',{name:'🏷 프로젝트 경매',exact:true}).click();assert.match(await ranked.locator('.pl-confirmed').innerText(),/24.75 칩/);
    // A newly registered project appears in the auction before any stock quote exists.
    const fresh={id:'fresh-hub-project',name:'Fresh Hub Project',url:base+'new-fresh.html'};
-   board={...board,status:'quote-unavailable',rankedCount:0,excludedCount:1,rows:[],auctionCatalogVersion:1,auctionCatalog:[...fixture.market.rows.map(({id,name,url})=>({id,name,url})),fresh]};
+   board={...board,status:'quote-unavailable',rankedCount:0,excludedCount:1,rows:[],auctionCatalogVersion:1,auctionCatalog:[...sourceCatalog,fresh]};
    await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();
-   await ranked.getByText(/허브 원본 자동 등록 · 3개/).waitFor();
+   await ranked.getByText('허브 원본 자동 등록 · '+(sourceCatalog.length+1)+'개 프로젝트 · 주식 순위와 별도',{exact:true}).waitFor();
+   assert.equal(await ranked.getByLabel('경매 프로젝트',{exact:true}).locator('option').count(),sourceCatalog.length+1);
+   for(const name of ['FORM WORLD','FORM REWIND','FORMAPI','FORM AWARDS','PROMOTION ENGINE'])assert.equal(await ranked.getByLabel('경매 프로젝트',{exact:true}).locator('option').filter({hasText:name}).count(),1,name);
    await ranked.getByLabel('경매 프로젝트',{exact:true}).selectOption(fresh.id);
    assert.equal(await ranked.getByRole('button',{name:'프로젝트 구매',exact:true}).isEnabled(),true);
    await ranked.getByRole('spinbutton',{name:'경매 구매 칩'}).fill('1.23');await ranked.getByRole('button',{name:'프로젝트 구매',exact:true}).click();
@@ -126,13 +131,27 @@ const adapter=`export async function createRankedClient({onIdentity,onAccount,on
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    online=false;await ranked.getByRole('button',{name:'↻ 순위 새로고침'}).click();await ranked.getByText(/마지막 성공 데이터/).waitFor();assert.equal(await ranked.getByRole('button',{name:'공식 시즌 참가'}).isDisabled(),true);
    assert.deepEqual(errors,[]);
-   online=true;board={...board,auctionOwners:{grid:{alias,nickname:'MintPlayer',cents:5100,url:base+'grid.html'}}};
+   online=true;board={...board,auctionOwners:{grid:{alias,nickname:'MintPlayer',cents:5100,url:base+'grid.html'},[world.id]:{alias,nickname:'MintPlayer',cents:123,url:world.url},[rewind.id]:{alias,nickname:'MintPlayer',cents:456,url:rewind.url}}};
    await page.goto(base+'index.html?utm_source=chatgpt',{waitUntil:'load'});
    const card=page.locator('#cards .card[data-discovery-name="Grid"]'),badge=card.locator('.fw-auction-owner');
    await badge.waitFor({state:'visible'});assert.equal(await badge.textContent(),'소유주: MintPlayer');
    assert.equal(await badge.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
    assert.equal(await badge.evaluate(e=>e.parentElement.lastElementChild===e),true);
    assert.equal(await page.locator('#cards .fw-auction-owner').count(),1);
+   const knownNames=new Set(sourceCatalog.map(r=>r.name));
+   const names=()=>page.locator('#cards>.card').evaluateAll(cards=>cards.map(c=>c.dataset.discoveryName));
+   assert((await names()).length>0);
+   for(const name of await names())assert(knownNames.has(name),'Missing real Hub card '+name);
+   for(const view of ['game','create','tool','home']){
+    await page.locator('#fw-horizon-nav [data-horizon-view="'+view+'"]').click();
+    for(const name of await names())assert(knownNames.has(name),'Missing Hub '+view+' card '+name);
+   }
+   const worldLink=page.locator('a[data-fw-project-entry="FORM WORLD"]'),worldBadge=worldLink.locator('.fw-auction-owner-entry');
+   await worldBadge.waitFor({state:'attached'});assert.equal(await worldBadge.textContent(),'소유주: MintPlayer');
+   assert.equal(await worldLink.getAttribute('href'),'./world.html');
+   assert.equal(await worldBadge.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+   assert.equal(await page.locator('a[data-fw-project-entry="FORM REWIND"] .fw-auction-owner-entry').count(),await page.locator('a[data-fw-project-entry="FORM REWIND"]').count());
+   assert.equal(await page.locator('a[data-fw-project-entry="FORMAPI"] .fw-auction-owner-entry').count(),0);
    assert.equal(writes,0);
    await context.close();console.log('PASS '+width+'px: opt-in, pending/ack, verified balance, rank, opt-out and blocked server; practice untouched');
   }

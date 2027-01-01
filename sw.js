@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v49-20270101-profile-scope";
+const CACHE = "formwheel-hub-v50-20270101-account-guards";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -13,28 +13,34 @@ const APP_SHELL = [
   "/Formwheel/assets/app.js",
   "/Formwheel/assets/settings-lens.js?v=20261231-color-vision",
   "/Formwheel/assets/settings-search.js?v=1",
-  "/Formwheel/assets/hub-auction-owners.mjs?v=3",
+  "/Formwheel/assets/hub-auction-owners.mjs?v=4",
   "/Formwheel/assets/predict-ownership.mjs?v=2",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
   "/Formwheel/assets/hub-play-first.css?v=20261231-premium-hub",
-  "/Formwheel/assets/app.js?v=20261231-group-rank",
+  "/Formwheel/assets/app.js?v=20270101-echo-realtime",
+  "/Formwheel/shared/formwheel-i18n.js?v=20270101-echo-realtime",
   "/Formwheel/assets/hub-visit-bridge.js",
+  "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
+  "/Formwheel/shared/account-theme-sync.js?v=20270101-guest-scope",
   "/Formwheel/assets/home.css",
+  "/Formwheel/assets/home.css?v=20270101-auth-flow",
   "/Formwheel/assets/home.js",
   "/Formwheel/assets/spotlight.js",
   "/Formwheel/assets/random-match.js",
   "/Formwheel/assets/id-core.js",
+  "/Formwheel/assets/id-core.js?v=20270101-auth-flow",
+  "/Formwheel/assets/hub-play-first.js?v=20270101-auth-flow",
   "/Formwheel/assets/profile.js",
-  "/Formwheel/assets/profile.js?v=20270101-scope",
+  "/Formwheel/assets/profile.js?v=20270101-loadguard",
   "/Formwheel/assets/formwheel-favicon.svg"
 ];
 // Local game dependencies: cache exact versioned URLs so a first offline visit works.
 const OFFLINE_ASSETS = [
   "/Formwheel/law.html",
   "/Formwheel/echo.html",
-  "/Formwheel/assets/echo-ui.mjs?v=20261230-puzzle-race",
-  "/Formwheel/assets/echo-core.mjs",
-  "/Formwheel/assets/echo.css",
+  "/Formwheel/assets/echo-ui.mjs?v=20270101-realtime",
+  "/Formwheel/assets/echo-core.mjs?v=20270101-realtime",
+  "/Formwheel/assets/echo.css?v=20270101-realtime",
   "/Formwheel/assets/law.css?v=20261230-workstation",
   "/Formwheel/assets/law-core.mjs?v=20261230-workstation",
   "/Formwheel/assets/law-ui.mjs?v=20261230-streakchain",
