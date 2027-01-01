@@ -165,6 +165,7 @@ jobs:
       - name: Exercise Hub random game modal, review badges and all FWES cards
         run: |
           node tests/hub-random-modal.browser.cjs
+          node tests/hub-firstvisit.browser.cjs
           node tests/hub-review-status.browser.cjs
           node tests/root-audit-20261228.browser.cjs
           node tests/hub-fwes-audit.browser.cjs

@@ -854,13 +854,13 @@ function projectProgressCard(name){
     const score = (reviewed / 100).toFixed(2);
     const reviewDate=name==="FORM GROUP"?"2026-12-31":name==="PREDICT"?"2026-12-28":Object.hasOwn(projectFwesLegacyReview,name)?"2026-12-23":"2026-12-27";
     return `<div class="fw-maturity" data-band="${maturityBand(percent)}" title="${reviewDate} FWES v1.0 정적 소스 평가 · 평가 배점 14% · 전체 품질 확정 점수 아님">
-      <div class="fw-maturity-caption"><span>FWES 품질 <small>(잠정)</small></span><strong>${score}/10</strong></div>
+      <div class="fw-maturity-caption"><span>FWES 품질 <small>(자체 점검 · 잠정)</small></span><strong>${score}/10</strong></div>
       <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 잠정 품질" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${score}/10 · 검증 배점 14%"><div class="fw-maturity-fill" style="width:${percent}%"></div></div>
       <div style="font-size:11px;opacity:.8;margin-top:4px">정적 부분평가 14% · 실행 미검증</div>
     </div>`;
   }
   return `<div class="fw-maturity" data-band="pending" title="FWES v1.0 평가 대기 · 검증된 점수 없음">
-    <div class="fw-maturity-caption"><span>FWES 품질 <small>(평가 대기)</small></span><strong>점수 없음</strong></div>
+    <div class="fw-maturity-caption"><span>FWES 품질 <small>(자체 점검 · 평가 대기)</small></span><strong>점수 없음</strong></div>
     <div class="fw-maturity-track" role="progressbar" aria-label="${escapeHTML(name)} FWES 품질" aria-valuemin="0" aria-valuemax="100" aria-valuetext="평가 대기 · 점수 없음"><div class="fw-maturity-fill" style="width:0%"></div></div>
     <div style="font-size:11px;opacity:.8;margin-top:4px">검증 배점 미확정 · 전체 실행 미검증</div>
   </div>`;
@@ -1479,35 +1479,33 @@ function generatedThumbnail(project){
   </svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
+const hubGamePreviews={"FORM PARKING":"parking","Grid":"grid","Board":"board","FORM SLIDE":"slide"};
+const hubPreviewGenres={"FORM PARKING":"주차 퍼즐","Grid":"전략 미로","Board":"보드·턴 전략","FORM SLIDE":"공간 퍼즐"};
 function thumbnailURL(project){
-  // Unified Hub card design. Original thumbnail files remain untouched in their repositories.
-  return generatedThumbnail(project);
+  const preview=hubGamePreviews[project.name];
+  return preview?"./assets/game-previews/"+preview+".webp":generatedThumbnail(project);
 }
 
 function isRecent(project,now=Date.now()){const age=now-Date.parse(project.indexedAt||project.addedAt);return Number.isFinite(age)&&age>=0&&age<14*86400000;}
 function maturityBand(score){return score==null?"pending":score>=85?"stable":score>=70?"developing":score>=50?"beta":"early";}
-const hubViewStorageKey = "formwheel-hub-view-v2";
-function saveHubView(){
-  try { localStorage.setItem(hubViewStorageKey, JSON.stringify({
-    category: currentFilter, search: searchElement.value, mode: modeFilter.value,
-    connection: connectionFilter.value, difficulty: difficultyFilter.value, duration: durationFilter.value, firebase: firebaseFilter.value,
-    sort: sortElement.value, ascending: sortAscending
-  })); } catch (_) {}
+// Exploration belongs to this browser history entry, never the next fresh visit.
+const hubHistoryKey = "fwHubView";
+function captureHubView(){return {category:currentFilter,search:searchElement.value,mode:modeFilter.value,connection:connectionFilter.value,difficulty:difficultyFilter.value,duration:durationFilter.value,firebase:firebaseFilter.value,sort:sortElement.value,ascending:sortAscending};}
+function readHubView(){try{const state=history.state?.[hubHistoryKey];return state&&typeof state==="object"&&!Array.isArray(state)?state:null}catch(_){return null}}
+function saveHubView(){try{const value=captureHubView();if(JSON.stringify(readHubView())!==JSON.stringify(value))history.replaceState({...history.state,[hubHistoryKey]:value},"");}catch(_){}}
+function restoreHubView(state=readHubView()){
+  if(!state||typeof state!=="object"||Array.isArray(state))return;
+  for(const [el,value] of [[modeFilter,state.mode],[connectionFilter,state.connection],[difficultyFilter,state.difficulty],[durationFilter,state.duration],[firebaseFilter,state.firebase],[sortElement,state.sort]]){
+    if(typeof value==="string"&&[...el.options].some(option=>option.value===value))el.value=value;
+  }
+  if(typeof state.search==="string")searchElement.value=state.search.slice(0,200);
+  if(typeof state.ascending==="boolean")sortAscending=state.ascending;
+  if(filterButtons.some(b=>b.dataset.filter===state.category))currentFilter=state.category;
+  filterButtons.forEach(b=>{const active=b.dataset.filter===currentFilter;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});
+  updateSortDirectionButton();
 }
-function restoreHubView(){
-  try {
-    const state = JSON.parse(localStorage.getItem(hubViewStorageKey) || "null");
-    if (!state || typeof state !== "object" || Array.isArray(state)) return;
-    for (const [el, value] of [[modeFilter,state.mode],[connectionFilter,state.connection],[difficultyFilter,state.difficulty],[durationFilter,state.duration],[firebaseFilter,state.firebase],[sortElement,state.sort]]) {
-      if (typeof value === "string" && [...el.options].some(option => option.value === value)) el.value = value;
-    }
-    if (typeof state.search === "string") searchElement.value = state.search.slice(0,200);
-    if (typeof state.ascending === "boolean") sortAscending = state.ascending;
-    if (filterButtons.some(b => b.dataset.filter === state.category)) currentFilter = state.category;
-    filterButtons.forEach(b => { const active = b.dataset.filter === currentFilter; b.classList.toggle("active", active); b.setAttribute("aria-pressed",String(active)); });
-    updateSortDirectionButton();
-  } catch (_) {}
-}
+const initialHubView=readHubView();
+window.FormwheelHubView={capture:captureHubView,read:readHubView,apply:restoreHubView,initial:initialHubView};
 // DISCOVERY BALANCE: local, rolling seven-day qualified card impressions.
 const discoveryKey="fw-discovery-impressions-v1",discoveryDay=Math.floor(Date.now()/86400000);
 let discoveryHistory={};try{const v=JSON.parse(localStorage.getItem(discoveryKey)||"{}");if(v&&typeof v==="object"&&!Array.isArray(v))discoveryHistory=v}catch{}
@@ -1723,7 +1721,7 @@ function render(){
               </h3>
 
               <div class="cardCategory">
-                ${project.hubCommon?"공통 기능 · 베타":categoryLabel[project.category]}
+                ${project.hubCommon?"공통 기능 · 베타":categoryLabel[project.category]+(hubPreviewGenres[project.name]?" · "+hubPreviewGenres[project.name]:"")}
               </div>
               ${sortElement.value==="formrank"?formRankCard(project):""}
               ${review ? `<div role="note" title="${escapeHTML(constructionNotice)}" style="margin-top:5px;display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:7px;border:1px solid ${review.border};background:${review.bg};color:${review.ink};font-size:11px;line-height:1.4;white-space:normal">${review.label} · ${review.points}점</div><div style="font-size:11px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere;opacity:.85">${escapeHTML(constructionNotice)}</div>` : ""}
@@ -1765,7 +1763,7 @@ function render(){
 
           <div class="cardBottom">
             <a class="fw-card-keywords" href="${escapeHTML(project.url)}" data-fw-project="${escapeHTML(project.name)}" rel="noopener noreferrer" aria-label="${escapeHTML(project.name)} 열기" title="${escapeHTML(project.keywords || "")}" style="display:flex;flex-wrap:wrap;gap:5px;text-decoration:none;color:inherit;align-items:center">
-              ${project.hubCommon?'<strong>그룹 열기 →</strong>':""}
+              ${project.hubCommon?'<strong class="fw-card-start">그룹 열기 →</strong>':project.category==="game"?'<strong class="fw-card-start">게임 시작 →</strong>':'<strong class="fw-card-start">열기 →</strong>'}
               ${(project.keywords || "").split(/\s+/).filter(Boolean).slice(0,5).map(word => `<span style="font-size:11px;line-height:1.4;padding:3px 7px;border:1px solid currentColor;border-radius:999px;opacity:.8;overflow-wrap:anywhere;max-width:100%">#${escapeHTML(word)}</span>`).join("")}
             </a>
           </div>
@@ -1889,6 +1887,7 @@ sortElement.addEventListener(
 filterButtons.forEach(button => button.setAttribute("aria-pressed", String(button.classList.contains("active"))));
 resetFilters.addEventListener("click", () => {
   searchElement.value = "";
+  window.dispatchEvent(new Event("fw-hub-search-reset"));
   currentFilter = "all";
   [modeFilter, connectionFilter, difficultyFilter, durationFilter, firebaseFilter].forEach(select => select.value = "all");
   sortElement.value = "formrank";
@@ -1906,7 +1905,7 @@ cardsElement.addEventListener("error", event => {
   if (img.tagName !== "IMG") return;
   if (img.dataset.fallbackApplied) return;
   img.dataset.fallbackApplied = "true";
-  const name = img.closest(".card")?.querySelector("h3")?.textContent?.trim() || "Project";
+  const name = img.closest(".card")?.dataset.discoveryName || "Project";
   const project = projects.find(item => item.name === name) || { name, icon:"✦" };
   img.src = generatedThumbnail(project);
 }, true);

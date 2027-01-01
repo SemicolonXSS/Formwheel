@@ -27,6 +27,8 @@ function localizedHubText(text,node){
 }
 
 const lex={
+ "게임 둘러보기 →":"Browse games →","게임 · 주차 퍼즐":"Game · Parking puzzle","게임 · 전략 미로":"Game · Strategy maze","게임 · 보드·턴 전략":"Game · Turn-based board","게임 · 공간 퍼즐":"Game · Spatial puzzle","(자체 점검 · 잠정)":"(Self-assessed · provisional)","(자체 점검 · 평가 대기)":"(Self-assessment pending)","모든 게임 포함 · 실시간 연결 중":"All games · Connecting live data","🎲 랜덤 게임":"🎲 Random game","게임 시작 →":"Play →","열기 →":"Open →","🪙 Rapid 상점":"🪙 Rapid Shop","검색 중":"Searching","🎉 무작위 추천 게임":"🎉 Random game suggestion","무작위로 선택된 게임 · 혼자 플레이 가능.":"Randomly selected · Solo play available.","게임을 시작하거나 다시 뽑을 수 있어요.":"Play this game or draw another.","검색 지우기":"Clear search",
+
  '원본 PDF 80단계 슬라이드 퍼즐. 열쇠·브레이크·함정을 이용해 탈출하세요. 모든 원본 열쇠를 모아 출구로 이동하세요.':"80 original PDF sliding puzzles. Escape using keys, brakes and traps; collect every key and reach the exit.",
  "숫자 4자리 그룹 코드로 친구와 연결하고 15개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.": "Connect with friends using a four-digit group code and play 15 supported projects together. When the host selects a game, members automatically join the same room. Signed-in users can also invite friends. This is a beta feature.",
  "⚔️ 빠른 대전":"⚔️ Quick Match","🎲 랜덤 플레이":"🎲 Random Play","공식 용어집":"Official Glossary",

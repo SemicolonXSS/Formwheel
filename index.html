@@ -85,7 +85,7 @@ window.addEventListener('error', function(event) {
 
 
 <link rel="stylesheet" href="./assets/styles.css?v=20261023-sortdirection1">
-<link rel="preload" href="./assets/app.js?v=20270101-catalog-fix" as="script">
+<link rel="preload" href="./assets/app.js?v=20270101-firstvisit" as="script">
 <link rel="preload" href="./shared/settings-state.js?v=20261231-color-vision" as="script">
 <link rel="stylesheet" href="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.css?v=20261103-error-popup1">
 <script defer src="https://semicolonxss.github.io/Formwheel/shared/formwheel-ui.js?v=20261231-premium-hub"></script>
@@ -147,7 +147,7 @@ window.addEventListener('error', function(event) {
   main .heroBadge{display:inline-flex!important}
 }
 </style>
-<script defer src="./shared/formwheel-i18n.js?v=20270101-catalog-fix"></script>
+<script defer src="./shared/formwheel-i18n.js?v=20270101-firstvisit"></script>
 <style id="fw-hub-cleanup-20261019">
 /* Prioritize actual projects, not decorative panels. */
 main .hero{padding-bottom:18px!important}
@@ -474,7 +474,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
  body > header > nav > a,body > header > .fw-header-login-link,#fw-settings-button{font-size:11px!important;padding:7px 8px!important}
 }
 </style>
-<link rel="stylesheet" href="./assets/hub-play-first.css?v=20261231-premium-hub">
+<link rel="stylesheet" href="./assets/hub-play-first.css?v=20270101-firstvisit">
 
 <style id="fw-discovery-1b-style">
 #fw-first-trials,#fw-rediscover{box-sizing:border-box;width:100%;max-width:940px;margin:12px auto;padding:12px;border:1px solid currentColor;border-radius:14px;color:inherit;background:transparent}
@@ -542,12 +542,12 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
   autocapitalize="none"
   placeholder="🔎 이름 · 기능 · 키워드 검색..."
   autocomplete="off"
-></div>
+><button type="button" id="fw-search-clear" aria-label="검색 지우기" hidden>×</button></div>
 
 
 <nav aria-label="메인 메뉴">
 <a href="#" id="fw-nav-quick" title="모르는 상대와 자동으로 매칭">⚔️ 빠른 대전 · 자동 매칭</a>
-<a href="https://semicolonxss.github.io/Formwheel_Clicker/rapid-shop.html" id="fw-nav-rapid" title="Rapid 상점 · 계정 거래 서버 처리" aria-label="Rapid 상점 열기">🪙 Rapid</a>
+<a href="https://semicolonxss.github.io/Formwheel_Clicker/rapid-shop.html" id="fw-nav-rapid" title="Rapid 상점 · 계정 거래 서버 처리" aria-label="Rapid 상점 열기">🪙 Rapid 상점</a>
 <a href="#" id="fw-nav-friend" title="친구와 코드를 공유하고 랜덤 게임을 함께 선택">🎲 친구와 랜덤 플레이</a>
 <a href="#" id="fw-nav-solo" title="혼자 할 수 있는 게임을 랜덤으로 추천받기">🌀 혼자 랜덤 게임</a>
 <a href="#projects" id="fw48-search-link">🔎 찾기</a>
@@ -599,8 +599,8 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 
 <main id="fw-main-content" tabindex="-1">
 <nav id="fw-horizon-nav" aria-label="HUB 화면 선택"><a href="#horizon-home" data-horizon-view="home"><span class="fw4-icon" aria-hidden="true">⌂</span><span>홈</span></a><a href="#horizon-game" data-horizon-view="game"><span class="fw4-icon" aria-hidden="true">◇</span><span>게임</span></a><a href="#horizon-create" data-horizon-view="create"><span class="fw4-icon" aria-hidden="true">✎</span><span>창작</span></a><a href="#horizon-tool" data-horizon-view="tool"><span class="fw4-icon" aria-hidden="true">▦</span><span>도구</span></a><a href="#horizon-events" data-horizon-view="events"><span class="fw4-icon" aria-hidden="true">☆</span><span>이벤트</span></a><a href="./more.html" id="fw49-more-link"><span class="fw4-icon" aria-hidden="true">⋯</span><span>더보기</span></a></nav>
-<section class="hero" id="fw-playfirst-intro"><div class="fw-playfirst-intro-copy"><div class="heroBadge"><span class="heroDot"></span> PLAY FIRST · FORMWHEEL · HUB 5.0</div><h1>오늘 뭐 할까?</h1><h2 class="fw-brand-slogan">Formwheel (폼휠) · 설치 없는 무료 게임과 창작</h2><p class="fw-brand-subtitle">설치 없이, 원하는 게임부터 바로 시작!</p></div><button id="fw-playfirst-random" type="button">🎲 랜덤 게임</button></section>
-<div id="fw-presence-slot"><div id="fw-live-presence" aria-live="polite"><span aria-hidden="true"></span><strong>전체 동시 접속 <span id="fw-live-count">—</span></strong><small id="fw-live-note">모든 게임 포함 · Firebase 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>최고 동시 접속 <span id="fw-live-peak">—</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>누적 방문자 <span id="fw-total-visitor-count">—</span></strong><small id="fw-total-visitor-note">집계 시작 이후</small></div><div id="fw-country-info-placeholder"><a href="./privacy.html">방문자 통계 · 개인정보 안내</a></div></div>
+<section class="hero" id="fw-playfirst-intro"><div class="fw-playfirst-intro-copy"><div class="heroBadge"><span class="heroDot"></span> PLAY FIRST · FORMWHEEL · HUB 5.0</div><h1>오늘 뭐 할까?</h1><h2 class="fw-brand-slogan">Formwheel (폼휠) · 설치 없는 무료 게임과 창작</h2><p class="fw-brand-subtitle">설치 없이, 원하는 게임부터 바로 시작!</p></div><div class="fw-playfirst-actions"><button id="fw-playfirst-browse" type="button">게임 둘러보기 →</button><button id="fw-playfirst-random" type="button" aria-label="랜덤 게임 추천 받기" title="무작위 게임을 확인하고 시작하거나 다시 뽑을 수 있어요.">🎲 랜덤 게임</button></div></section>
+<div id="fw-presence-slot"><div id="fw-live-presence" aria-live="polite"><span aria-hidden="true"></span><strong>전체 동시 접속 <span id="fw-live-count">—</span></strong><small id="fw-live-note">모든 게임 포함 · 실시간 연결 중</small><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>최고 동시 접속 <span id="fw-live-peak">—</span></strong><span aria-hidden="true" style="color:#d0d5e2">│</span><strong>누적 방문자 <span id="fw-total-visitor-count">—</span></strong><small id="fw-total-visitor-note">집계 시작 이후</small></div><div id="fw-country-info-placeholder"><a href="./privacy.html">방문자 통계 · 개인정보 안내</a></div></div>
 
 <section id="fw-horizon-events" hidden aria-labelledby="fw-horizon-events-title"><h2 id="fw-horizon-events-title">이벤트</h2><div id="fw-horizon-event-content"></div><article style="margin:16px 0;padding:20px;border-radius:16px;background:#123d35;color:#fff"><h3 style="margin:0 0 8px">🏆 FORM AWARDS 2026</h3><p style="margin:0 0 12px;color:#d8f8ec">올해 최고의 프로젝트를 직접 뽑아 주세요. 84개 후보 · 12월 31일까지</p><a href="./awards.html" data-fw-project-entry="FORM AWARDS" style="display:inline-block;background:#b6f5df;color:#123d35;padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none">후보 검색 및 투표 / 결과 보기</a></article><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0"><a href="./100120.html" style="padding:18px;border-radius:12px;background:#682b37;color:white;text-decoration:none;font-weight:700">🌀 100120 · FORM RUSH ›</a><a href="./winter.html" style="padding:18px;border-radius:12px;background:#245c72;color:white;text-decoration:none;font-weight:700">🎄 WINTER FESTIVAL ›</a></div><p><a href="./calendar.html">글로벌 이벤트 캘린더</a></p></section>
 <section id="fw4-featured" aria-labelledby="fw-focus-heading"><div class="fw-playfirst-heading"><h2 id="fw-focus-heading">처음이라면 이 게임부터</h2><span>혼자서 바로 즐겨요</span></div><details id="fw-first-trials" class="fw-hub-fold" open aria-labelledby="fw-first-trials-summary"><summary id="fw-first-trials-summary">⚡ 처음인가요? 30초 맛보기 3개</summary><p>추천 초반 과제예요. 완료 시간 제한이나 클리어 보장은 없습니다.</p><div class="fw-discovery-links"><a href="https://semicolonxss.github.io/Formwheel_Reflex/" data-fw-project="Reflex"><strong>Reflex</strong><span>GO 신호에 반응하기 · 3라운드</span></a><a href="./random-lab.html#start" data-fw-project="Random Lab"><strong>Random Lab</strong><span>10초 MINI ARCADE 원 누르기</span></a><a href="https://semicolonxss.github.io/Formwheel_Clicker/" data-fw-project="Clicker"><strong>Clicker</strong><span>처음 20번 눌러 점수 모으기</span></a></div></details><div class="fw-playfirst-featured">
@@ -632,7 +632,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
   <button type="button" id="fw-next-clear" style="padding:5px 8px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#333;font-size:12px">최근 기록 초기화</button>
  </div>
 </section></section>
-<section id="projects">
+<section id="projects" tabindex="-1"><p id="fw-search-status" role="status" aria-live="polite" hidden></p>
 
 
 <!-- TOOLBAR -->
@@ -943,7 +943,7 @@ document.querySelectorAll(".categoryButtons .filterButton").forEach(button=>{
   });
 });
 </script>
-<script src="./assets/app.js?v=20270101-catalog-fix" id="fw43-app"></script><script defer src="./assets/settings-lens.js?v=20261231-color-vision"></script><script type="module" src="./assets/hub-auction-owners.mjs?v=4"></script>
+<script src="./assets/app.js?v=20270101-firstvisit" id="fw43-app"></script><script defer src="./assets/settings-lens.js?v=20261231-color-vision"></script><script type="module" src="./assets/hub-auction-owners.mjs?v=4"></script>
 <script>
 /* SECRET SEARCH 1.0 — explicit Enter only; local discovery state, no account changes. */
 (()=>{
@@ -1040,7 +1040,7 @@ timer=setTimeout(unavailable,8000);
  }
  setTimeout(async()=>{
   await Promise.all(targets.map(([key,id,path])=>fallback(key,id,path)));
-  if(note?.textContent.includes("Firebase 연결 중"))note.textContent="실시간 연결 지연 · 공개 집계만 표시될 수 있습니다.";
+  if(/Firebase 연결 중|실시간 연결 중/.test(note?.textContent||""))note.textContent="실시간 연결 지연 · 공개 집계만 표시될 수 있습니다.";
  },8000);
 })();</script>
 <script type="module" src="./assets/live-broadcast.js?v=20261227-inline-notice"></script>
@@ -1113,6 +1113,7 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
   }
   function navigate() {
     if (!target) return;
+    window.FormwheelHubSavePosition?.();
     clearTimers();
     window.location.assign(target.url);
   }
@@ -1127,9 +1128,10 @@ document.getElementById("fw-share-hub")?.addEventListener("click",async function
   function reveal() {
     if (!target || revealed) return;
     clearTimers(); revealed = true;
-    title.textContent = "🎉 오늘의 추천 게임";
+    title.textContent = "🎉 무작위 추천 게임";
     choice.textContent = (target.icon || "🎮") + " " + target.name;
-    hint.textContent = target.description || "게임을 시작하거나 다시 뽑을 수 있어요.";
+    const tr=key=>window.FormwheelI18n?.t(key)||key;
+    hint.textContent = tr("무작위로 선택된 게임 · 혼자 플레이 가능.")+" "+tr(target.description || "게임을 시작하거나 다시 뽑을 수 있어요.");
     skip.textContent = "▶ 플레이하기";
     reroll.hidden = false;
   }
@@ -1716,28 +1718,29 @@ function compactDiscovery(view){
   if(target&&discoveryBody.contains(target))discoveryFold.open=true;
  }
 }
-function apply(){
+function apply(restoreState=null){
 const key=location.hash.slice(9);const view=location.hash.startsWith('#horizon-')&&views.includes(key)?key:'home';
 document.body.dataset.horizonView=view;
 compactDiscovery(view);
 for(const a of nav.querySelectorAll('a')){if(a.dataset.horizonView===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
 for(const child of main.children){if(child===nav)continue;child.classList.toggle('fw-horizon-off',view==='events'?child!==events:view==='home'?child===events:child!==projects&&child!==library)}
 events.hidden=view!=='events';
-const activeFilter=document.querySelector('.categoryButtons [data-filter="'+(['game','create','tool'].includes(view)?view:'all')+'"]');const filterChanged=activeFilter&&!activeFilter.classList.contains('active');if(filterChanged)activeFilter.click();
+const activeFilter=document.querySelector('.categoryButtons [data-filter="'+(['game','create','tool'].includes(view)?view:'all')+'"]');const filterChanged=!restoreState&&activeFilter&&!activeFilter.classList.contains('active');if(filterChanged)activeFilter.click();if(restoreState)window.FormwheelHubView?.apply(restoreState);
 for(const {node,marker} of original){if(view==='events')document.getElementById('fw-horizon-event-content').append(node);else marker.after(node);node.classList.toggle('fw-horizon-off',view!=='home'&&view!=='events')}
 if(!filterChanged&&typeof render==='function')render();
 }
 window.FormwheelHorizonFilter=function(p){const v=document.body.dataset.horizonView;if(v==='game')return p.category==='game';if(v==='create')return p.category==='create';if(v==='tool')return p.category==='tool';return true};
 nav.addEventListener('click',e=>{const a=e.target.closest('[data-horizon-view]');if(!a)return;e.preventDefault();const hash=a.getAttribute('href');if(location.hash!==hash)history.pushState(null,'',hash);apply();window.scrollTo(0,0)});
 document.querySelectorAll('[data-fw4-jump]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();nav.querySelector('[data-horizon-view="'+a.dataset.fw4Jump+'"]').click()}));
-window.addEventListener('popstate',apply);window.addEventListener('hashchange',apply);
-if(narrow.addEventListener)narrow.addEventListener('change',apply);else narrow.addListener(apply);
+window.FormwheelHorizonApply=apply;
+window.addEventListener('popstate',()=>apply(window.FormwheelHubView?.read()));window.addEventListener('hashchange',()=>apply(window.FormwheelHubView?.read()));
+if(narrow.addEventListener)narrow.addEventListener('change',()=>apply(window.FormwheelHubView?.capture()));else narrow.addListener(()=>apply(window.FormwheelHubView?.capture()));
 library.addEventListener('click',e=>{const b=e.target.closest('button[data-horizon]');if(!b)return;if(b.dataset.horizon==='favorites'){const t=document.getElementById('fw-favorites-toggle'),p=document.getElementById('fw-favorites-panel');if(p.hidden)t.click();p.scrollIntoView({block:'center'})}else{location.hash='horizon-home';apply();const t=document.getElementById('fw-next-expand');if(t.getAttribute('aria-expanded')!=='true')t.click();document.getElementById('fw-next-recent').scrollIntoView({block:'center'})}});
-apply();
+apply(window.FormwheelHubView?.initial);
 })();
 </script>
 <script id="fw43-state">(function(){const cards=document.getElementById('cards'),empty=document.getElementById('empty'),status=document.getElementById('fw43-load'),count=document.getElementById('count');let ready=false,failed=false;function check(){if(!/^\d+$/.test(count.textContent.trim()))return;if(!cards.children.length&&!empty.classList.contains('show'))return;ready=true;cards.setAttribute('aria-busy','false');status.hidden=true;observer.disconnect();document.body.dataset.fwCatalogReady='true';}function fail(){if(ready||failed)return;failed=true;cards.setAttribute('aria-busy','false');status.hidden=false;status.textContent=navigator.onLine?'프로젝트 목록을 불러오지 못했습니다. ':'오프라인 상태입니다. ';const b=document.createElement('button');b.type='button';b.textContent='다시 시도';b.onclick=()=>location.reload();status.append(b);const a=document.createElement("a");a.href="./catalogue.html";a.textContent=" 기본 프로젝트 목록 열기";status.append(a);}const observer=new MutationObserver(check);observer.observe(cards,{childList:true});observer.observe(count,{childList:true,characterData:true,subtree:true});observer.observe(empty,{attributes:true,attributeFilter:['class']});window.addEventListener('load',()=>{check();if(!ready)setTimeout(()=>{check();if(!ready)fail()},5000)});window.addEventListener('offline',()=>{if(!ready)fail()});check();})();</script><script id="fw48-interaction">(function(){const link=document.getElementById('fw48-search-link'),search=document.getElementById('search'),nav=document.getElementById('fw-horizon-nav');link.addEventListener('click',e=>{e.preventDefault();if(document.body.dataset.horizonView==='events')nav.querySelector('[data-horizon-view="home"]').click();search.scrollIntoView({block:'center'});search.focus({preventScroll:true});});const tabs=[...document.querySelectorAll('.fw21-tabs [role="tab"]')];tabs.forEach(t=>{t.setAttribute('aria-controls','fw21-view-'+t.dataset.fw21);t.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;let i=tabs.indexOf(t);if(e.key==='ArrowRight')i=(i+1)%tabs.length;else if(e.key==='ArrowLeft')i=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')i=0;else if(e.key==='End')i=tabs.length-1;else return;e.preventDefault();tabs[i].click();tabs[i].focus();});});})();</script><script id="fw49-more-fix">(function(){const a=document.getElementById('fw49-more-link');a.addEventListener('click',function(e){if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation();window.location.assign(a.href);},true);})();</script><script id="fw-ecosystem-map">(function(){const groups={"EDU":["FORMWHEEL CTF","Typing Lab","Atom","CODE","EDU","Quiz","Decode"],"CREATE":["PROMPT","LOOP","Workshop","RULETORY","Whiteboard","Paint","Animation","Form","Edit","Music"],"PLAY":["CHAOS HOLD'EM","억까 맞추기.io","Escape","DUAL ORBIT","Polyrhythm","Pulse","AFTERBEAT","CITY TYCOON","Grid","Optical Chaos","Sudoku","Sports","Mix","Glitch","Maze","Story","PVP","Territory","Cook","Button","Reflex","Clicker","Marble","GCrown","Fate","Time","Vault"],"CONNECT":["TWO","명예의 전당","PIXEL WAR","Formwheel SNS","Party","Board","SYNC","Scribble","Vote","Chat","Battle","Bomb","Wheel Battle","Spy","Dice Duel","Piano","Balance","Risk"],"LAB":["FORK LAB","IMPACT MAP","SECOL LAB","Random Lab","BETA LAB","AI"],"SYSTEM":["TIME CAPSULE","PROJECT RUSH","UNITE FINALE","PLAY PASSPORT","ALARM","DAILY CHALLENGE","Rapid 2.0","Game Festival","Calendar","Wheel","Tool","Check","Note","Wiki","AQS","Spotlight"]};function init(){if(typeof projects==='undefined'||!Array.isArray(projects))return;const lookup=new Map(Object.entries(groups).flatMap(([k,ns])=>ns.map(n=>[n,k])));const counts={};for(const p of projects){const k=lookup.get(p.name)||(p.category==='game'?'PLAY':p.category==='create'?'CREATE':'SYSTEM');const list=document.querySelector('[data-fw-eco-list="'+k+'"]');if(!list)continue;const a=document.createElement('a');a.href=p.url;a.textContent=p.name;a.title=p.description||p.name;list.append(a);counts[k]=(counts[k]||0)+1;}for(const k of Object.keys(groups)){document.querySelector('[data-fw-eco-count="'+k+'"]').textContent=(counts[k]||0)+'개';}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();</script>
-<script src="./assets/hub-play-first.js?v=20270101-auth-flow"></script><script type="module" src="./assets/awards-hub-badges.mjs"></script><style id="fw-hub-experience-style">
+<script src="./assets/hub-play-first.js?v=20270101-firstvisit"></script><script type="module" src="./assets/awards-hub-badges.mjs"></script><style id="fw-hub-experience-style">
 #cards .fw-resume-stage{display:inline-flex;min-height:36px;align-items:center;justify-content:center;padding:6px 9px;border:1px solid currentColor;border-radius:9px;font-size:12px;font-weight:750;text-decoration:none;white-space:normal;overflow-wrap:anywhere;margin:2px}
 #fw-theme-contrast-audit{margin:8px 0;font-size:12px;text-align:left}#fw-theme-contrast-audit summary,#fw-a21-behavior summary{cursor:pointer;font-weight:750}#fw-theme-contrast-audit ul{padding-left:16px}
 #fw-a21-behavior{margin-top:9px;text-align:left;font-size:12px}#fw-a21-behavior dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:10px 0}#fw-a21-behavior dd{margin:0;font-weight:750;overflow-wrap:anywhere}#fw-a21-behavior small{display:block;line-height:1.4}

@@ -35,10 +35,63 @@ if(typeof ResizeObserver==='function'){
 window.addEventListener('resize',measureChrome);
 window.addEventListener('fw-hub-display-changed',measureChrome);
 window.addEventListener('fw-settings-v2-changed',measureChrome);
-// Header search is global (like FormLab); the regular catalogue filter controls still work.
-const search=$('search'),nav=document.getElementById('fw-horizon-nav');let globalSearch=false;
-function searchState(){document.body.dataset.fwHubSearching=String(!!search?.value.trim());}
-searchState();
-search?.addEventListener('input',()=>{const query=search.value.trim();if(query){if(document.body.dataset.horizonView!=='home')nav?.querySelector('[data-horizon-view="home"]')?.click();if(!globalSearch){document.querySelector('.categoryButtons [data-filter="all"]')?.click();globalSearch=true;}}else if(globalSearch){globalSearch=false;if(document.body.dataset.horizonView==='home')document.querySelector('.categoryButtons [data-filter="all"]')?.click();}searchState();},true);
-nav?.addEventListener('click',searchState);window.addEventListener('popstate',searchState);window.addEventListener('hashchange',searchState);
+// Search and back navigation share history-entry state, not persistent preferences.
+const search=$('search'),nav=$('fw-horizon-nav'),clear=$('fw-search-clear'),status=$('fw-search-status'),catalog=$('projects');
+if(search&&nav){
+ const api=window.FormwheelHubView;
+ const readState=()=>{try{return history.state||{}}catch{return {}}};
+ const writeState=(patch,url)=>{try{history.replaceState({...readState(),...patch},'',url??location.href)}catch{}};
+ const view=()=>api?.capture();
+ const position=()=>{
+  const y=window.scrollY||0,top=header?.getBoundingClientRect().bottom||0;
+  const anchor=[...document.querySelectorAll('#cards>.card[data-discovery-name]')].find(e=>{const r=e.getBoundingClientRect();return r.bottom>top&&r.top<window.innerHeight;});
+  return {y,anchor:anchor?.dataset.discoveryName||null,offset:anchor?anchor.getBoundingClientRect().top:null};
+ };
+ function savePosition(){writeState({fwHubPosition:position()})}
+ function restorePosition(pos){if(!pos||!Number.isFinite(pos.y))return;requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const anchor=pos.anchor&&[...document.querySelectorAll('#cards>.card[data-discovery-name]')].find(e=>e.dataset.discoveryName===pos.anchor&&e.getClientRects().length);
+  const y=anchor&&Number.isFinite(pos.offset)?window.scrollY+anchor.getBoundingClientRect().top-pos.offset:pos.y;
+  window.scrollTo({top:Math.max(0,y),behavior:'instant'});
+ }));}
+ try{history.scrollRestoration='manual'}catch{}
+ window.FormwheelHubSavePosition=savePosition;
+ let previousQuery=search.value.trim(),idleY=window.scrollY||0,focusPosition=null;
+ // Track only a number while scrolling. Measuring every card on scroll forces
+ // an expensive layout on mobile; capture the anchor only on deliberate navigation.
+ window.addEventListener('scroll',()=>{if(!previousQuery&&document.activeElement!==search)idleY=window.scrollY||0},{passive:true});
+ search.addEventListener('pointerdown',()=>{if(!previousQuery)focusPosition=position()});
+ search.addEventListener('focus',()=>{if(!previousQuery&&!focusPosition)focusPosition={y:idleY}});
+ search.addEventListener('blur',()=>{if(!previousQuery)focusPosition=null});
+ function searchState(){const q=search.value.trim();document.body.dataset.fwHubSearching=String(!!q);if(clear)clear.hidden=!q;if(status){status.hidden=!q;status.textContent=q?(window.FormwheelI18n?.t('검색 중')||'검색 중')+': '+q:'';}}
+ function clearPrevious(){writeState({fwHubPreSearch:null});previousQuery='';focusPosition=null;searchState();}
+ searchState();
+ search.addEventListener('input',()=>{
+  const q=search.value.trim(),pre=readState().fwHubPreSearch;
+  if(q&&!previousQuery){
+   const snapshot=view();if(snapshot){snapshot.search='';writeState({fwHubPreSearch:{view:snapshot,hash:location.hash,pos:focusPosition||{y:idleY}}});}
+   if(document.body.dataset.horizonView!=='home'){
+    writeState({},location.pathname+location.search+'#horizon-home');window.FormwheelHorizonApply?.();
+   }else document.querySelector('.categoryButtons [data-filter="all"]')?.click();
+   searchState();requestAnimationFrame(()=>catalog?.scrollIntoView({block:'start',behavior:'instant'}));
+  }else if(!q&&previousQuery&&pre?.view){
+   writeState({fwHubPreSearch:null},location.pathname+location.search+(typeof pre.hash==='string'?pre.hash:''));
+   window.FormwheelHorizonApply?.({...pre.view,...view(),category:pre.view.category,search:''});searchState();focusPosition=null;idleY=pre.pos?.y||0;restorePosition(pre.pos);
+  }else searchState();
+  previousQuery=q;
+ },true);
+ clear?.addEventListener('click',()=>{search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));search.focus({preventScroll:true})});
+ window.addEventListener('fw-hub-search-reset',clearPrevious);window.addEventListener('formwheel:languagechange',searchState);
+ nav.addEventListener('click',savePosition,true);
+ // Capture when following a project link (includes keyboard Enter) and before unload.
+ document.addEventListener('click',e=>{if(e.target.closest?.('a[href]'))savePosition()},true);
+ window.addEventListener('pagehide',savePosition);
+ function historicalView(){previousQuery=search.value.trim();searchState();restorePosition(readState().fwHubPosition);}
+ window.addEventListener('popstate',historicalView);window.addEventListener('hashchange',()=>{previousQuery=search.value.trim();searchState()});
+ window.addEventListener('pageshow',historicalView);
+ if(api?.initial)restorePosition(readState().fwHubPosition);
+ $('fw-playfirst-browse')?.addEventListener('click',()=>{
+  nav.querySelector('[data-horizon-view="game"]')?.click();
+  catalog?.focus({preventScroll:true});catalog?.scrollIntoView({block:'start',behavior:'instant'});
+ });
+}
 })();

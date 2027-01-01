@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v54-20270101-catalog-fix";
+const CACHE = "formwheel-hub-v55-20270101-firstvisit";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -16,9 +16,9 @@ const APP_SHELL = [
   "/Formwheel/assets/hub-auction-owners.mjs?v=4",
   "/Formwheel/assets/predict-ownership.mjs?v=2",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
-  "/Formwheel/assets/hub-play-first.css?v=20261231-premium-hub",
-  "/Formwheel/assets/app.js?v=20270101-catalog-fix",
-  "/Formwheel/shared/formwheel-i18n.js?v=20270101-catalog-fix",
+  "/Formwheel/assets/hub-play-first.css?v=20270101-firstvisit",
+  "/Formwheel/assets/app.js?v=20270101-firstvisit",
+  "/Formwheel/shared/formwheel-i18n.js?v=20270101-firstvisit",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
   "/Formwheel/shared/account-theme-sync.js?v=20270101-guest-scope",
@@ -29,7 +29,7 @@ const APP_SHELL = [
   "/Formwheel/assets/random-match.js",
   "/Formwheel/assets/id-core.js",
   "/Formwheel/assets/id-core.js?v=20270101-auth-flow",
-  "/Formwheel/assets/hub-play-first.js?v=20270101-auth-flow",
+  "/Formwheel/assets/hub-play-first.js?v=20270101-firstvisit",
   "/Formwheel/assets/profile.js",
   "/Formwheel/assets/profile.js?v=20270101-loadguard",
   "/Formwheel/assets/formwheel-favicon.svg"
