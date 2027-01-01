@@ -13,8 +13,8 @@ const css=document.createElement('style');css.textContent=`
 @media(min-width:850px) and (hover:hover) and (pointer:fine){#fw-vk-toggle,#fw-vk{display:none!important}}
 `;document.head.append(css);
 const logo=document.querySelector('.fw-hub-logo');if(!logo)return;
-const toggle=document.createElement('button');toggle.type='button';toggle.id='fw-vk-toggle';toggle.textContent='⌨';toggle.setAttribute('aria-label','단축키 패널 열기');toggle.setAttribute('aria-expanded','false');logo.insertAdjacentElement('afterend',toggle);
-function placeToggle(){const bar=document.getElementById('fw-beta-switch');if(document.body.classList.contains('fw-beta-simple')&&bar)bar.append(toggle);else logo.insertAdjacentElement('afterend',toggle);}
+const existingToggle=document.getElementById('fw-vk-toggle');const toggle=existingToggle||document.createElement('button');toggle.type='button';toggle.id='fw-vk-toggle';toggle.textContent='⌨';toggle.setAttribute('aria-label','단축키 패널 열기');toggle.setAttribute('aria-expanded','false');if(!existingToggle)logo.insertAdjacentElement('afterend',toggle);
+function placeToggle(){const bar=document.getElementById('fw-beta-switch');if(document.body.classList.contains('fw-beta-simple')&&bar)bar.append(toggle);else if(existingToggle){const nav=logo.parentElement?.querySelector('nav');if(nav&&toggle.parentElement!==nav)nav.prepend(toggle);}else logo.insertAdjacentElement('afterend',toggle);}
 window.addEventListener('fw-hub-display-changed',placeToggle);
 if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',placeToggle,{once:true});else placeToggle();
 const panel=document.createElement('section');panel.id='fw-vk';panel.setAttribute('aria-label','Formwheel 단축키 모음');

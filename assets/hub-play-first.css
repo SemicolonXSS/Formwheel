@@ -290,3 +290,7 @@ body.fw-v2-contrast #fw-playfirst-browse{color:#000;background:#fff}body.fw-v2-c
 .fw-playfirst-art.fw-preview-box{aspect-ratio:1200/630}
 .fw-playfirst-art .fw-playfirst-play{z-index:1}
 html[data-fw-hub-layout="list"] .fw-preview-box{aspect-ratio:1200/630}
+
+/* Reserve the touch shortcut position from the first paint; its handler attaches later. */
+body > header > nav > #fw-vk-toggle{display:none;box-sizing:border-box;align-items:center;justify-content:center;padding:7px;cursor:pointer}
+@media(hover:none) and (pointer:coarse){body > header > nav > #fw-vk-toggle{display:inline-flex}}

@@ -474,7 +474,16 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
  body > header > nav > a,body > header > .fw-header-login-link,#fw-settings-button{font-size:11px!important;padding:7px 8px!important}
 }
 </style>
-<link rel="stylesheet" href="./assets/hub-play-first.css?v=20270101-all-thumbnails">
+<link rel="stylesheet" href="./assets/hub-play-first.css?v=20270101-cls">
+<style id="fw-mobile-catalog-first">
+@media(max-width:700px){
+ #fw-mobile-home-discovery{box-sizing:border-box;width:100%;max-width:940px;margin:6px auto 8px;padding:0;border:1px solid currentColor;border-radius:12px;color:inherit;background:transparent}
+ #fw-mobile-home-discovery>summary{box-sizing:border-box;min-height:44px;padding:11px 12px;font-size:13px;font-weight:750;cursor:pointer;line-height:1.45}
+ #fw-mobile-home-discovery>div{padding:8px;min-width:0}
+ body[data-fw-hub-searching="true"] #fw-mobile-home-discovery{display:none!important}
+ body[data-horizon-view="home"] #fw-main-content #fw-playfirst-intro{padding-block:10px!important;margin-bottom:4px!important}
+}
+</style>
 
 <style id="fw-discovery-1b-style">
 #fw-first-trials,#fw-rediscover{box-sizing:border-box;width:100%;max-width:940px;margin:12px auto;padding:12px;border:1px solid currentColor;border-radius:14px;color:inherit;background:transparent}
@@ -546,6 +555,7 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
 
 
 <nav aria-label="메인 메뉴">
+<button type="button" id="fw-vk-toggle" aria-label="단축키 패널 열기" aria-expanded="false">⌨</button>
 <a href="#" id="fw-nav-quick" title="모르는 상대와 자동으로 매칭">⚔️ 빠른 대전 · 자동 매칭</a>
 <a href="https://semicolonxss.github.io/Formwheel_Clicker/rapid-shop.html" id="fw-nav-rapid" title="Rapid 상점 · 계정 거래 서버 처리" aria-label="Rapid 상점 열기">🪙 Rapid 상점</a>
 <a href="#" id="fw-nav-friend" title="친구와 코드를 공유하고 랜덤 게임을 함께 선택">🎲 친구와 랜덤 플레이</a>
@@ -632,6 +642,35 @@ body > header > nav > a:focus-visible,#fw-settings-button:focus-visible{outline:
   <button type="button" id="fw-next-clear" style="padding:5px 8px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#333;font-size:12px">최근 기록 초기화</button>
  </div>
 </section></section>
+<script id="fw-mobile-discovery-first-paint">
+(()=>{
+// Keep all discovery functions, but collapse their combined height on phones.
+const narrow=matchMedia('(max-width:700px)');
+const discoveryIds=['fw4-featured','fw-daily-pick','fw-rediscover','fw-playfirst-events','fw-horizon-library'];
+const discoveryNodes=discoveryIds.map(id=>document.getElementById(id)).filter(Boolean).map(node=>{
+ const marker=document.createComment('mobile-discovery-origin');node.before(marker);return {node,marker};
+});
+const discoveryFold=document.createElement('details');discoveryFold.id='fw-mobile-home-discovery';
+const discoverySummary=document.createElement('summary');discoverySummary.textContent='⭐ 추천 · 이벤트 · 내 보관함 펼치기';
+const discoveryBody=document.createElement('div');discoveryFold.append(discoverySummary,discoveryBody);
+function compactDiscovery(view){
+ const compact=narrow.matches&&view==='home';
+ if(compact && !discoveryFold.isConnected){
+  discoveryNodes[0].marker.before(discoveryFold);
+  for(const {node} of discoveryNodes){node.classList.remove('fw-horizon-off');discoveryBody.append(node)}
+ }else if(!compact && discoveryFold.isConnected){
+  for(const {node,marker} of discoveryNodes)marker.after(node);
+  discoveryFold.remove();
+ }
+ if(compact&&location.hash.length>1){
+  const target=document.getElementById(location.hash.slice(1));
+  if(target&&discoveryBody.contains(target))discoveryFold.open=true;
+ }
+}
+compactDiscovery(document.body.dataset.horizonView);
+window.FormwheelMobileDiscovery=Object.freeze({narrow,compactDiscovery});
+})();
+</script>
 <section id="projects" tabindex="-1"><p id="fw-search-status" role="status" aria-live="polite" hidden></p>
 
 
@@ -1519,7 +1558,7 @@ function refreshActivity(){const data=window.FormwheelSettings.activity();docume
 document.getElementById('fw21-logout').onclick=async()=>{if(!confirm('Formwheel에서 로그아웃할까요?'))return;try{if(typeof window.FormwheelCore?.logout!=='function')throw Error('auth-not-ready');await window.FormwheelCore.logout();alert('로그아웃 완료');location.href='./index.html';}catch(e){alert('로그아웃을 확인할 수 없습니다. 로그인 연결을 확인한 뒤 다시 시도해 주세요.');}};
 
 })();
-</script><!-- Haunted Night 2026 archived: source kept for next season; no runtime activation. --><script defer src="./assets/null-hub-entry.js?v=20261030"></script><script defer src="./assets/formwheel-devtools.js?v=20261217-dedupe"></script><script defer src="./assets/formwheel-virtual-keyboard.js?v=20261110-fw12"></script><div id="fw-horizon-hall-entry" style="text-align:center;padding:14px"><a href="./hall-of-fame.html" style="display:inline-block;margin:8px;padding:9px 14px;border-radius:12px;background:#36205b;color:#fff;text-decoration:none;font-weight:700">🏆 명예의 전당</a></div><script defer src="./assets/hub-command-palette.js?v=20261227-catalog-restore"></script>
+</script><!-- Haunted Night 2026 archived: source kept for next season; no runtime activation. --><script defer src="./assets/null-hub-entry.js?v=20261030"></script><script defer src="./assets/formwheel-devtools.js?v=20261217-dedupe"></script><script defer src="./assets/formwheel-virtual-keyboard.js?v=20270101-cls"></script><div id="fw-horizon-hall-entry" style="text-align:center;padding:14px"><a href="./hall-of-fame.html" style="display:inline-block;margin:8px;padding:9px 14px;border-radius:12px;background:#36205b;color:#fff;text-decoration:none;font-weight:700">🏆 명예의 전당</a></div><script defer src="./assets/hub-command-palette.js?v=20261227-catalog-restore"></script>
 <a id="fw-horizon-wish-entry" href="./request.html" style="display:flex;align-items:center;gap:14px;max-width:920px;margin:16px auto;padding:18px;border:1px solid #c8b5ef;border-radius:18px;background:#f4efff;color:#39216b;text-decoration:none"><span aria-hidden="true" style="font-size:30px">✨</span><span><strong style="display:block;font-size:18px">MAKE A WISH · 이런 거 만들어 주세요!</strong><span>무료 게임·도구 제작 요청 및 아이디어 공감</span></span></a>
 
 
@@ -1680,44 +1719,14 @@ document.addEventListener("DOMContentLoaded",()=>{
 })();
 </script>
 
-<style id="fw-mobile-catalog-first">
-@media(max-width:700px){
- #fw-mobile-home-discovery{box-sizing:border-box;width:100%;max-width:940px;margin:6px auto 8px;padding:0;border:1px solid currentColor;border-radius:12px;color:inherit;background:transparent}
- #fw-mobile-home-discovery>summary{box-sizing:border-box;min-height:44px;padding:11px 12px;font-size:13px;font-weight:750;cursor:pointer;line-height:1.45}
- #fw-mobile-home-discovery>div{padding:8px;min-width:0}
- body[data-fw-hub-searching="true"] #fw-mobile-home-discovery{display:none!important}
- body[data-horizon-view="home"] #fw-main-content #fw-playfirst-intro{padding-block:10px!important;margin-bottom:4px!important}
-}
-</style>
+
 <script id="fw-horizon-script">
 (function(){
 const nav=document.getElementById('fw-horizon-nav'),main=document.getElementById('fw-main-content'),projects=document.getElementById('projects'),events=document.getElementById('fw-horizon-events'),library=document.getElementById('fw-horizon-library');
 const eventNodes=['fw-a21','fw-project-rush-entry','fw-rewind-banner','fw-horizon-home-banners','fw-notice-response','fw-hub-shortcuts'].map(id=>document.getElementById(id)).filter(Boolean);
 const original=eventNodes.map(node=>{const marker=document.createComment('horizon-event-origin');node.before(marker);return {node,marker}});
 const views=['home','game','create','tool','events'];
-// Keep all discovery functions, but collapse their combined height on phones.
-const narrow=matchMedia('(max-width:700px)');
-const discoveryIds=['fw4-featured','fw-daily-pick','fw-rediscover','fw-playfirst-events','fw-horizon-library'];
-const discoveryNodes=discoveryIds.map(id=>document.getElementById(id)).filter(Boolean).map(node=>{
- const marker=document.createComment('mobile-discovery-origin');node.before(marker);return {node,marker};
-});
-const discoveryFold=document.createElement('details');discoveryFold.id='fw-mobile-home-discovery';
-const discoverySummary=document.createElement('summary');discoverySummary.textContent='⭐ 추천 · 이벤트 · 내 보관함 펼치기';
-const discoveryBody=document.createElement('div');discoveryFold.append(discoverySummary,discoveryBody);
-function compactDiscovery(view){
- const compact=narrow.matches&&view==='home';
- if(compact && !discoveryFold.isConnected){
-  discoveryNodes[0].marker.before(discoveryFold);
-  for(const {node} of discoveryNodes){node.classList.remove('fw-horizon-off');discoveryBody.append(node)}
- }else if(!compact && discoveryFold.isConnected){
-  for(const {node,marker} of discoveryNodes)marker.after(node);
-  discoveryFold.remove();
- }
- if(compact&&location.hash.length>1){
-  const target=document.getElementById(location.hash.slice(1));
-  if(target&&discoveryBody.contains(target))discoveryFold.open=true;
- }
-}
+const {narrow,compactDiscovery}=window.FormwheelMobileDiscovery;
 function apply(restoreState=null){
 const key=location.hash.slice(9);const view=location.hash.startsWith('#horizon-')&&views.includes(key)?key:'home';
 document.body.dataset.horizonView=view;
