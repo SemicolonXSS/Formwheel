@@ -86,6 +86,19 @@ for (const route of restored) {
   assert(project.rankExcluded !== true, 'Standalone public project must join the rank catalog: ' + route);
   assert(fallbackCatalog.includes('href="' + href + '"'), 'Fallback catalog missing: ' + route);
 }
+// Independent public Hub links must also be discoverable without JavaScript.
+const hubHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+const publicLinks = new Set();
+for (const tag of hubHtml.matchAll(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)) {
+  const attrs = Object.fromEntries([...tag[0].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1].toLowerCase(), m[2] ?? m[3]]));
+  if (attrs['data-fw-project-entry'] && attrs.href) publicLinks.add(new URL(attrs.href, 'https://semicolonxss.github.io/Formwheel/').href);
+}
+for (const project of projects.filter(p => p.hubCommon && !p.mergedInto && !p.retired)) publicLinks.add(project.url);
+for (const href of publicLinks) assert(fallbackCatalog.includes('href="' + href + '"'), 'Independent Hub entry missing in fallback catalog: ' + href);
+const boardModes = JSON.parse(fs.readFileSync(path.join(root, 'board/online-modes.json'), 'utf8'));
+const board = projects.find(p => p.name === 'Board');
+assert(board && board.description.includes(boardModes.length + '가지 모드'), 'Board card mode count differs from the online registry');
+assert(fallbackCatalog.includes(board.description), 'Board fallback description is stale');
 // The owner confirmed Duck is retired; a surviving historical page is not an active project.
 assert(!projects.some(p => /\/duck\.html$/i.test(p.url)), 'Retired Duck must not reappear in the Hub');
 assert(!fallbackCatalog.includes('href="https://semicolonxss.github.io/Formwheel/duck.html"'), 'Retired Duck must not reappear in the fallback catalog');
