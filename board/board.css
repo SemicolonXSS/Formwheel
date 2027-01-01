@@ -131,6 +131,11 @@ body:not([data-fw-global-theme]) #board button:focus-visible{outline:3px solid #
 #board .dot16-link.right{left:50%;top:calc(50% - 3px);width:100%;height:6px}
 #board .dot16-link.down{top:50%;left:calc(50% - 3px);height:100%;width:6px}
 #board .dot16-link.blue{background:#2563b6}#board .dot16-link.orange{background:#bd5725}
+#board .dot16-cell.dot16-available .dot16-mark{outline:2px solid #9c7930;outline-offset:5px}
+#board .dot16-cell.dot16-preview .dot16-mark, #board .dot16-cell.dot16-preview:not(:disabled):hover .dot16-mark{outline:3px solid #22674d;outline-offset:5px}
+#board .dot16-cell.dot16-invalid{box-shadow:inset 0 0 0 3px #a52d35;border-radius:12px}
+#board .dot16-link.dot16-preview-link{background:repeating-linear-gradient(90deg,#25684c 0 10px,transparent 10px 16px);opacity:.85}
+#board .dot16-link.dot16-preview-link.down{background:repeating-linear-gradient(0deg,#25684c 0 10px,transparent 10px 16px)}
 #board .dot16-cell.selected{box-shadow:inset 0 0 0 3px #d0a838;border-radius:12px}
 #board .dot16-cell:not(:disabled):hover .dot16-mark{outline:3px solid #d0a838;outline-offset:5px}
 .dot16-controls{margin-top:10px}

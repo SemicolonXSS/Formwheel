@@ -246,6 +246,7 @@ function marker(val){return val===1?"흑":"백";}
 function pushScore(parts){scoreEl.replaceChildren();parts.forEach(s=>{const span=document.createElement("span");span.textContent=s;scoreEl.append(span);});}
 function render(){
  if(replaying)return;
+ dots16CancelDrag(true);
  if(botEnabled&&online()?.isOnline())botModeOff();
  botSchedule();
  undoBtn.disabled=history.length===0||!!online()?.isOnline()||(game==="dots16"&&state.fair&&state.moves.length===0);
@@ -599,24 +600,90 @@ function dots16Move(from,to){
 function dots16Select(i){
  if(game!=="dots16"||state.done||onlineBlocked()||state.mask&(1<<i))return;
  if(state.fair&&state.setup<2){selected=i;notice="";render();return;}
- if(selected<0){selected=i;notice="다른 점을 누르면 직선, 같은 점을 다시 누르면 X.";render();return;}
+ if(selected<0){selected=i;notice="밝게 표시된 점을 누르거나 드래그하면 직선, 같은 점을 다시 누르면 X.";render();return;}
  dots16Move(selected,i);
 }
-let dots16Pointer=null,dots16SuppressClick=false;
+// A drag is a provisional input only. The engine and online adapter still
+// validate every committed segment, including its interior points.
+let dots16Pointer=null,dots16SuppressClick=false,dots16ClickTimer=null;
+function dots16CellAt(e){
+ const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-dot16]");
+ return cell&&boardEl.contains(cell)?Number(cell.dataset.dot16):-1;
+}
+function dots16ClearPreview(){
+ boardEl.querySelectorAll(".dot16-preview-link").forEach(el=>el.remove());
+ boardEl.querySelectorAll(".dot16-preview,.dot16-invalid").forEach(el=>el.classList.remove("dot16-preview","dot16-invalid"));
+}
+function dots16CancelDrag(suppress=false){
+ const pointer=dots16Pointer;
+ dots16Pointer=null;
+ if(pointer){
+  if(suppress||pointer.dragged){clearTimeout(dots16ClickTimer);dots16SuppressClick=true;dots16ClickTimer=setTimeout(()=>dots16SuppressClick=false,400);}
+  dots16ClearPreview();
+  if(boardEl.hasPointerCapture?.(pointer.id))boardEl.releasePointerCapture(pointer.id);
+  if(pointer.dragged&&game==="dots16")tip.textContent=pointer.tip;
+ }
+}
+function dots16LegalPreview(from,to){
+ const seg=dots16Segment(from,to);
+ return seg&&from!==to&&!(state.mask&seg.mask)?seg:null;
+}
+function dots16ShowPreview(pointer,to){
+ if(pointer.to===to)return;
+ pointer.to=to;
+ dots16ClearPreview();
+ const cells=boardEl.children;
+ cells[pointer.from]?.classList.add("dot16-preview");
+ if(to<0||to===pointer.from){tip.textContent="다른 빈 점으로 끌어 직선을 그으세요. 판 밖에서 놓으면 취소됩니다.";return;}
+ const seg=dots16LegalPreview(pointer.from,to);
+ if(!seg){
+  cells[to]?.classList.add("dot16-invalid");
+  tip.textContent="가로·세로의 아직 사용하지 않은 점만 연결할 수 있어요. 놓아도 착수되지 않습니다.";
+  return;
+ }
+ const stride=Math.floor(seg.from/4)===Math.floor(seg.to/4)?1:4;
+ for(let i=seg.from;i<=seg.to;i+=stride){
+  cells[i].classList.add("dot16-preview");
+  if(i<seg.to)cells[i].append(node("span","dot16-link dot16-preview-link "+(stride===1?"right":"down")+" "+(state.t===1?"blue":"orange")));
+ }
+ tip.textContent=((seg.to-seg.from)/stride+1)+"개 점 연결 · 손을 떼면 선을 확정합니다.";
+}
 boardEl.addEventListener("pointerdown",e=>{
  if(game!=="dots16"||state.done||(state.fair&&state.setup<2)||onlineBlocked()||!e.isPrimary||e.button!==0)return;
  const cell=e.target.closest("[data-dot16]");if(!cell||cell.disabled)return;
- dots16Pointer={id:e.pointerId,from:Number(cell.dataset.dot16)};
+ // Reset suppression on each new gesture; keyboard-generated clicks are
+ // never suppressed. Capture only after motion, so normal taps still click.
+ dots16CancelDrag(true);
+ clearTimeout(dots16ClickTimer);dots16SuppressClick=false;
+ dots16Pointer={id:e.pointerId,from:Number(cell.dataset.dot16),x:e.clientX,y:e.clientY,dragged:false,to:null,initialState:state,tip:tip.textContent};
 });
-boardEl.addEventListener("pointercancel",()=>{dots16Pointer=null;});
+window.addEventListener("pointermove",e=>{
+ const pointer=dots16Pointer;if(!pointer||pointer.id!==e.pointerId)return;
+ if(game!=="dots16"||state!==pointer.initialState||onlineBlocked()){dots16CancelDrag(true);return;}
+ if(!pointer.dragged&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<6)return;
+ if(!pointer.dragged){pointer.dragged=true;try{boardEl.setPointerCapture(e.pointerId);}catch{}}
+ dots16ShowPreview(pointer,dots16CellAt(e));
+ if(e.cancelable)e.preventDefault();
+},{passive:false});
+window.addEventListener("pointercancel",e=>{if(dots16Pointer?.id===e.pointerId)dots16CancelDrag(true);});
+boardEl.addEventListener("lostpointercapture",e=>{if(e.target===boardEl&&dots16Pointer?.id===e.pointerId)dots16CancelDrag(true);});
+window.addEventListener("blur",()=>dots16CancelDrag(true));
 window.addEventListener("pointerup",e=>{
- if(!dots16Pointer||dots16Pointer.id!==e.pointerId)return;
- const from=dots16Pointer.from;dots16Pointer=null;
- if(game!=="dots16")return;
- const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-dot16]");
- if(!cell||!boardEl.contains(cell))return;
- const to=Number(cell.dataset.dot16);
- if(from!==to){dots16SuppressClick=true;setTimeout(()=>dots16SuppressClick=false,0);selected=-1;dots16Move(from,to);}
+ const pointer=dots16Pointer;if(!pointer||pointer.id!==e.pointerId)return;
+ const to=dots16CellAt(e),dragged=pointer.dragged||to>=0&&to!==pointer.from;
+ dots16CancelDrag();
+ if(!dragged)return;
+ // A drag ending on its start or outside the board cancels, rather than
+ // accidentally acting like a tap. Touch-generated clicks are also ignored.
+ clearTimeout(dots16ClickTimer);dots16SuppressClick=true;dots16ClickTimer=setTimeout(()=>dots16SuppressClick=false,400);
+ if(game!=="dots16"||state!==pointer.initialState||onlineBlocked()||to<0||to===pointer.from)return;
+ if(!dots16LegalPreview(pointer.from,to)){
+  notice="가로·세로의 아직 사용하지 않은 점만 연결할 수 있어요.";render();return;
+ }
+ selected=-1;dots16Move(pointer.from,to);
+});
+boardEl.addEventListener("keydown",e=>{
+ if(game==="dots16"&&e.key==="Escape"&&dots16Pointer){e.preventDefault();dots16CancelDrag(true);}
 });
 $("dots16-cross").addEventListener("click",()=>{if(game==="dots16"&&selected>=0)dots16Move(selected,selected);});
 $("dots16-cancel").addEventListener("click",()=>{if(game==="dots16"){selected=-1;notice="";render();}});
@@ -637,18 +704,18 @@ function renderDots16(){
  $("dots16-secret").hidden=!setup;
  for(const sign of [0,1])$("dots16-sign-"+sign).disabled=locked||selected<0;
  $("dots16-cross").hidden=setup;$("dots16-cross").disabled=setup||locked||selected<0;$("dots16-cancel").disabled=locked||selected<0;
- tip.textContent=notice||(state.fair&&state.setup<2?"상대가 화면을 보지 않게 하세요. 점 하나를 선택하고 ○ 또는 ×를 눌러 확정한 뒤 기기를 넘겨주세요. 두 선택을 모두 확정하면 공개합니다.":"점을 선택하고 X 버튼을 누르거나, 두 점을 이어 직선을 그으세요. 터치·마우스 드래그도 가능해요.");
+ tip.textContent=notice||(state.fair&&state.setup<2?"상대가 화면을 보지 않게 하세요. 점 하나를 선택하고 ○ 또는 ×를 눌러 확정한 뒤 기기를 넘겨주세요. 두 선택을 모두 확정하면 공개합니다.":"한 점에서 다른 점까지 드래그하고 손을 떼면 직선이 확정됩니다. 두 점을 차례로 누르거나, 같은 점을 두 번 눌러 X 표시도 할 수 있어요.");
  const mark=Array(16).fill(null),links=Array.from({length:16},()=>[]);
  for(const m of state.moves){
   const seg=dots16Segment(m.from,m.to);const stride=m.from===m.to?1:Math.floor(m.from/4)===Math.floor(m.to/4)?1:4;
   for(let i=m.from;i<=m.to;i+=stride){mark[i]=m;if(i<m.to)links[i].push({dir:stride===1?"right":"down",who:m.who});}
  }
  appendGrid(4,i=>{
-  const blocked=!!(state.fair&&(state.blocks&(1<<i))),used=!!mark[i],b=node("button","dot16-cell"+(selected===i?" selected":""));b.type="button";b.dataset.dot16=i;b.disabled=locked||used||blocked;
+  const blocked=!!(state.fair&&(state.blocks&(1<<i))),used=!!mark[i],available=!setup&&!locked&&selected>=0&&!!dots16LegalPreview(selected,i),b=node("button","dot16-cell"+(selected===i?" selected":"")+(available?" dot16-available":""));b.type="button";b.dataset.dot16=i;b.disabled=locked||used||blocked;
   b.setAttribute("aria-label",(Math.floor(i/4)+1)+"행 "+(i%4+1)+"열 "+(blocked?"장애물":used?"사용됨":selected===i?"선택됨":"빈 점"));
   for(const l of links[i])b.append(node("span","dot16-link "+l.dir+" "+(l.who===1?"blue":"orange")));
   const m=mark[i],dot=node("span","dot16-mark"+(blocked?" blocked":m?" used "+(m.who===1?"blue":"orange"):""),blocked?"□":m&&m.from===m.to?"×":"");
-  b.append(dot);b.onclick=()=>{if(!dots16SuppressClick)dots16Select(i);};return b;
+  b.append(dot);b.onclick=e=>{if(!dots16SuppressClick||e.detail===0)dots16Select(i);};return b;
  });
 }
 

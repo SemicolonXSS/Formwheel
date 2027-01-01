@@ -11,6 +11,7 @@ const fields={
  density:['화면 밀도','허브 카드 간격을 변경합니다.',true,true],
  hubTheme:['허브 테마 · 색 1 / 색 2','허브 전용 팔레트입니다. 구매한 테마와 게임 자체 테마는 별개입니다.',true,true],
  hubLayout:['프로젝트 보기 방식','허브 프로젝트 목록에만 적용합니다.',true,true],
+ hubThumbnailStyle:['프로젝트 썸네일','허브의 프로젝트 및 추천 카드 썸네일에만 적용합니다.',true,true],
  hubNavLayout:['메뉴 바 방향','허브 메뉴 바에만 적용합니다.',true,true],
  language:['언어','허브 번역 기능에 적용합니다. 프로젝트별 지원 여부는 별도로 확인해야 합니다.',true,false],
  fullKorean:['완전 한국어 모드','허브 프로젝트 이름과 메뉴에만 적용합니다.',true,true],

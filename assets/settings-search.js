@@ -8,6 +8,7 @@ const key=k=>'[data-fw-setting-key="'+k+'"]';
 const items=[
  ['언어','Language','일반','#fw-settings-language select','한국어 영어 한글 번역 완전 한국어 모드 language korean english'],
  ['프로젝트 보기 방식','Project layout','화면','#fw-playfirst-layout','그리드 카드 리스트 목록 grid list layout'],
+ ['프로젝트 썸네일','Project thumbnail','화면','#fw-hub-thumbnail-style','사진 이미지 실제 화면 기존 디자인 screenshot thumbnail classic'],
  ['메뉴 바 방향','Navigation direction','화면','#fw-playfirst-nav-layout','세로 가로 하단 왼쪽 내비 navigation menu sidebar'],
  ['허브 테마','Hub theme','화면','#fw-hub-palette button','색깔 색상 색 1 색 2 배경 포인트 민트 파스텔 밤 다크 theme color palette dark'],
  ['색각 보조 모드','Color vision assistance','화면','#fw-color-vision','색맹 색약 적록 청황 흑백 명암 colorblind color blindness monochrome'],

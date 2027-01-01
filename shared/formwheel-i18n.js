@@ -27,6 +27,7 @@ function localizedHubText(text,node){
 }
 
 const lex={
+ "프로젝트 썸네일":"Project thumbnails","실제 화면 (기본)":"Actual screenshots (default)","기존 디자인":"Classic design","선택한 썸네일 방식은 이 기기에 저장됩니다.":"Your thumbnail preference is saved on this device.","이 기기에 썸네일 방식 저장 완료":"Thumbnail preference saved on this device.","실제 화면 불러오는 중…":"Loading real screenshot…","썸네일 사진을 준비 중입니다.":"Thumbnail is being prepared.",
  "게임 둘러보기 →":"Browse games →","게임 · 주차 퍼즐":"Game · Parking puzzle","게임 · 전략 미로":"Game · Strategy maze","게임 · 보드·턴 전략":"Game · Turn-based board","게임 · 공간 퍼즐":"Game · Spatial puzzle","(자체 점검 · 잠정)":"(Self-assessed · provisional)","(자체 점검 · 평가 대기)":"(Self-assessment pending)","모든 게임 포함 · 실시간 연결 중":"All games · Connecting live data","🎲 랜덤 게임":"🎲 Random game","게임 시작 →":"Play →","열기 →":"Open →","🪙 Rapid 상점":"🪙 Rapid Shop","검색 중":"Searching","🎉 무작위 추천 게임":"🎉 Random game suggestion","무작위로 선택된 게임 · 혼자 플레이 가능.":"Randomly selected · Solo play available.","게임을 시작하거나 다시 뽑을 수 있어요.":"Play this game or draw another.","검색 지우기":"Clear search",
 
  '원본 PDF 80단계 슬라이드 퍼즐. 열쇠·브레이크·함정을 이용해 탈출하세요. 모든 원본 열쇠를 모아 출구로 이동하세요.':"80 original PDF sliding puzzles. Escape using keys, brakes and traps; collect every key and reach the exit.",

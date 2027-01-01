@@ -1446,6 +1446,7 @@ function renderRediscovery(picks,day){
 }
 // END HUB DISCOVERY 1B
 
+// Verified guest-screen captures. Newly registered projects have a truthful pending state until captured.
 function generatedThumbnail(project){
   const colors = {
     AQS:["#241b58","#8065f6"], Spotlight:["#3d237b","#e49b39"],
@@ -1479,13 +1480,116 @@ function generatedThumbnail(project){
   </svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
-const hubGamePreviews={"FORM PARKING":"parking","Grid":"grid","Board":"board","FORM SLIDE":"slide"};
+const hubGamePreviews=Object.freeze({
+  "FORM SLIDE": "slide",
+  "FORM LAW": "p02-form-law",
+  "FORM ECHO": "p03-form-echo",
+  "PREDICT": "p04-predict",
+  "FORM GENESIS": "p05-form-genesis",
+  "FORM PARKING": "parking",
+  "FORM NEXUS": "p07-form-nexus",
+  "FORMWHEEL CTF": "p08-formwheel-ctf",
+  "억까 맞추기.io": "p09-io",
+  "Escape": "p10-escape",
+  "TWO": "p11-two",
+  "DUAL ORBIT": "p12-dual-orbit",
+  "Polyrhythm": "p13-polyrhythm",
+  "Pulse": "p14-pulse",
+  "UNITE FINALE": "p15-unite-finale",
+  "SECOL LAB": "p16-secol-lab",
+  "명예의 전당": "p17-",
+  "AFTERBEAT": "p18-afterbeat",
+  "Workshop": "p19-workshop",
+  "Typing Lab": "p20-typing-lab",
+  "CITY TYCOON": "p21-city-tycoon",
+  "RULETORY": "p22-ruletory",
+  "Grid": "grid",
+  "PIXEL WAR": "p24-pixel-war",
+  "Optical Chaos": "p25-optical-chaos",
+  "Random Lab": "p26-random-lab",
+  "CODE": "p27-code",
+  "Formwheel SNS": "p28-formwheel-sns",
+  "BETA LAB": "p29-beta-lab",
+  "Rapid 2.0": "p30-rapid-2-0",
+  "Party": "p31-party",
+  "Sudoku": "p32-sudoku",
+  "Calendar": "p33-calendar",
+  "EDU": "p34-edu",
+  "Sports": "p35-sports",
+  "Board": "board",
+  "SYNC": "p37-sync",
+  "Scribble": "p38-scribble",
+  "Paint": "p39-paint",
+  "Mix": "p40-mix",
+  "Glitch": "p41-glitch",
+  "Maze": "p42-maze",
+  "Form": "p43-form",
+  "Wheel": "p44-wheel",
+  "Quiz": "p45-quiz",
+  "Edit": "p46-edit",
+  "Tool": "p47-tool",
+  "Check": "p48-check",
+  "Note": "p49-note",
+  "Chat": "p50-chat",
+  "AI": "p51-ai",
+  "Wiki": "p52-wiki",
+  "AQS": "p53-aqs",
+  "Story": "p54-story",
+  "PVP": "p55-pvp",
+  "Territory": "p56-territory",
+  "Cook": "p57-cook",
+  "Bomb": "p58-bomb",
+  "Wheel Battle": "p59-wheel-battle",
+  "Reflex": "p60-reflex",
+  "Spy": "p61-spy",
+  "Clicker": "p62-clicker",
+  "Dice Duel": "p63-dice-duel",
+  "Marble": "p64-marble",
+  "GCrown": "p65-gcrown",
+  "Fate": "p66-fate",
+  "Time": "p67-time",
+  "Music": "p68-music",
+  "Piano": "p69-piano",
+  "Balance": "p70-balance",
+  "Vault": "p71-vault",
+  "Risk": "p72-risk",
+  "CHAOS HOLD'EM": "p73-chaos-hold-em",
+  "FORM GROUP": "p74-form-group"
+});
 const hubPreviewGenres={"FORM PARKING":"주차 퍼즐","Grid":"전략 미로","Board":"보드·턴 전략","FORM SLIDE":"공간 퍼즐"};
-function thumbnailURL(project){
-  const preview=hubGamePreviews[project.name];
-  return preview?"./assets/game-previews/"+preview+".webp":generatedThumbnail(project);
-}
+function thumbnailURL(project){const preview=Object.hasOwn(hubGamePreviews,project.name)?hubGamePreviews[project.name]:null;return preview?"./assets/game-previews/"+preview+".webp":null;}
+const thumbnailSelect=document.getElementById("fw-hub-thumbnail-style");
+function readThumbnailStyle(){return window.FormwheelSettings?.read?.().hubThumbnailStyle==="classic"?"classic":"actual";}
+let thumbnailStyle=readThumbnailStyle();
+function thumbnailMarkup(project){if(thumbnailStyle==="classic")return `<div class="fw-card-thumbnail"><img src="${generatedThumbnail(project)}" alt="" loading="lazy" decoding="async" width="1200" height="630"></div>`;const url=thumbnailURL(project);return url?`<div class="fw-card-thumbnail fw-preview-box" data-preview-status="loading"><span class="fw-preview-status" aria-hidden="true">실제 화면 불러오는 중…</span><img data-fw-preview="${escapeHTML(url)}" alt="" loading="lazy" decoding="async" width="1200" height="630"></div>`:`<div class="fw-card-thumbnail fw-preview-box" data-preview-status="pending"><span class="fw-preview-status">썸네일 사진을 준비 중입니다.</span></div>`;}
+// Load only on proximity to the viewport; keep exact card geometry and never disguise missing assets.
+const previewLoaded=new Set();
+function activatePreview(img){if(!img?.dataset?.fwPreview||img.getAttribute('src'))return;img.src=img.dataset.fwPreview;}
+const previewObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){previewObserver.unobserve(entry.target);activatePreview(entry.target)}},{rootMargin:"120px",threshold:0}):null;
+function observePreviews(){previewObserver?.disconnect();if(thumbnailStyle==="classic")return;for(const img of document.querySelectorAll('img[data-fw-preview]:not([src])')){if(!previewObserver||previewLoaded.has(img.dataset.fwPreview))activatePreview(img);else previewObserver.observe(img);}}
+document.addEventListener('load',event=>{const img=event.target;if(img?.tagName==='IMG'&&img.dataset.fwPreview){previewLoaded.add(img.dataset.fwPreview);img.closest('.fw-preview-box')?.setAttribute('data-preview-status','ready');}},true);
+document.addEventListener('error',event=>{const img=event.target;if(img?.tagName==='IMG'&&img.dataset.fwPreview){const box=img.closest('.fw-preview-box');if(!box)return;previewLoaded.delete(img.dataset.fwPreview);img.removeAttribute('data-fw-preview');img.removeAttribute('src');box.dataset.previewStatus='pending';const label=box.querySelector('.fw-preview-status');if(label){label.textContent='썸네일 사진을 준비 중입니다.';label.removeAttribute('aria-hidden');}}},true);
 
+const featuredPreviews=[...document.querySelectorAll("#fw4-featured .fw-preview-box")].map(box=>({box,actual:box.innerHTML,classic:box.querySelector("template.fw-classic-preview")?.innerHTML||""}));
+if(thumbnailSelect)thumbnailSelect.value=thumbnailStyle;
+if(thumbnailStyle==="classic")for(const {box,classic} of featuredPreviews){if(classic){box.innerHTML=classic;box.dataset.previewStatus="ready";}}
+function syncThumbnailStyle(value=readThumbnailStyle(),force=false){
+ if(thumbnailSelect)thumbnailSelect.value=value;
+ if(!force&&thumbnailStyle===value)return;
+ thumbnailStyle=value;
+ for(const {box,actual,classic} of featuredPreviews){
+  box.innerHTML=value==="classic"&&classic?classic:actual;
+  box.dataset.previewStatus=value==="classic"?"ready":"loading";
+ }
+ render();
+}
+thumbnailSelect?.addEventListener("change",()=>{
+ const value=thumbnailSelect.value==="classic"?"classic":"actual";
+ const result=window.FormwheelSettings?.write?.({hubThumbnailStyle:value});
+ syncThumbnailStyle(value);
+ document.getElementById("fw-hub-thumbnail-status").textContent=result?.ok?"이 기기에 썸네일 방식 저장 완료":"저장할 수 없어 이번 방문에만 적용됩니다.";
+});
+window.addEventListener("fw-settings-v2-changed",()=>syncThumbnailStyle());
 function isRecent(project,now=Date.now()){const age=now-Date.parse(project.indexedAt||project.addedAt);return Number.isFinite(age)&&age>=0&&age<14*86400000;}
 function maturityBand(score){return score==null?"pending":score>=85?"stable":score>=70?"developing":score>=50?"beta":"early";}
 // Exploration belongs to this browser history entry, never the next fresh visit.
@@ -1704,9 +1808,7 @@ function render(){
           ${newBadge}
           ${pinnedGames.includes(project.name) ? '<span class="fw-pin-mark">📌 고정됨</span>' : ""}
 
-          <div class="fw-card-thumbnail">
-            <img src="${thumbnailURL(project)}" alt="" loading="lazy" decoding="async" width="1200" height="630">
-          </div>
+          ${thumbnailMarkup(project)}
           <div class="cardTop">
 
             <div class="icon">
@@ -1774,6 +1876,7 @@ function render(){
 
     }).join("");
   discoveryObserve();
+  observePreviews();
 
 }
 
@@ -1900,15 +2003,7 @@ resetFilters.addEventListener("click", () => {
   });
   render();
 });
-cardsElement.addEventListener("error", event => {
-  const img = event.target;
-  if (img.tagName !== "IMG") return;
-  if (img.dataset.fallbackApplied) return;
-  img.dataset.fallbackApplied = "true";
-  const name = img.closest(".card")?.dataset.discoveryName || "Project";
-  const project = projects.find(item => item.name === name) || { name, icon:"✦" };
-  img.src = generatedThumbnail(project);
-}, true);
+
 window.addEventListener('formwheel-creator-sort-updated', render);
 window.addEventListener("formwheel:languagechange",()=>{if(hubNormalize(searchElement.value))render()});
 
