@@ -87,7 +87,7 @@ function codeLobby(){
   box.append(btn("그룹 나가기",async()=>{await cleanupRace(record);await remove(codeRef(code));remember(user.uid,"");watch("");show("그룹을 종료했어요.")},show));
  }
  function watch(code){const ticket=++generation;off?.();off=null;active=code;record=null;render();if(!code||!user)return;
-  off=onValue(codeRef(code),snap=>{if(ticket!==generation)return;record=snap.val();if(!record||(record.hostUid!==user.uid&&record.guestUid!==user.uid)){remember(user.uid,"");watch("");show("그룹이 종료됐어요.");return}show("코드 그룹에 연결됐어요.");render()},e=>{if(ticket===generation){remember(user.uid,"");watch("");show("그룹을 열 수 없어요: "+(e.code||e.message));}});
+  off=onValue(codeRef(code),snap=>{if(ticket!==generation)return;record=snap.val();if(!record||(record.hostUid!==user.uid&&record.guestUid!==user.uid)){remember(user.uid,"");watch("");show("그룹이 종료됐어요.");return}show("코드 그룹에 연결됐어요.");render()},e=>{if(ticket===generation){remember(user.uid,"");watch("");$("code-input").value=displayCode(code);show("그룹을 열 수 없어요: "+(e.code||e.message)+" · 연결을 확인한 뒤 코드로 다시 참가하거나 새 그룹을 만들어 주세요.");}});
  }
  async function identity(){await auth.authStateReady();if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser;}
  async function action(fn){if(busy)return;busy=true;$("code-create").disabled=$("code-join").disabled=true;try{const u=await identity();if(active&&record)throw Error("기존 그룹에서 나간 뒤 새 그룹을 이용해 주세요.");await fn(u);}catch(e){show("실패: "+(e.code||e.message)+" · 코드와 그룹 상태를 확인해 주세요.")}finally{busy=false;$("code-create").disabled=$("code-join").disabled=false}}
@@ -203,34 +203,52 @@ function widget(){
  const target=isCode?codeRef(groupCode):pair(guest,host),groupKey=isCode?"code:"+groupCode:"friend:"+guest+":"+host;
  const a=adapters[game],box=elem("aside","");box.style.cssText="position:relative;z-index:99;margin:10px auto;max-width:760px;padding:12px;border:2px solid #648eaa;border-radius:12px;background:#edf6fc;color:#223b58;font:15px system-ui";
  const label=elem("p","그룹 연결 확인 중…"),actions=elem("div","");const say=t=>label.textContent=t;box.append(elem("strong","FORM GROUP · "+game),label,actions,link("그룹으로 돌아가기","/Formwheel/group.html"));document.body.prepend(box);
- let off=null,record=null,user=null,attempt="",busy=false,generation=0;
+ let off=null,record=null,user=null,attempt="",busy=false,generation=0,pendingHost=null;
  const valid=()=>user&&record&&(isCode?record.guestUid&&user.uid===(side==="host"?record.hostUid:record.guestUid):record.status==="accepted"&&user.uid===(side==="host"?host:guest));
- const publish=async room=>{if(!valid()||side!=="host"||!a.pattern.test(room))throw Error("그룹 또는 방이 변경되었습니다.");const previous=record;await update(target,{game,room,updatedAt:serverTimestamp()});if(previous?.game!==game||previous?.room!==room)await cleanupRace(previous);};
+ const roomStamp=rec=>JSON.stringify([rec?.game,rec?.room,rec?.updatedAt]);
+ const publish=async room=>{if(!valid()||side!=="host"||!a.pattern.test(room))throw Error("그룹 또는 방이 변경되었습니다.");const previous=record,gen=generation;await update(target,{game,room,updatedAt:serverTimestamp()});if(gen===generation&&valid()&&(previous?.game!==game||previous?.room!==room))await cleanupRace(previous);};
  const redirect=next=>{markFollowed(groupKey,next);location.href=isCode?codeGameUrl(next.game,groupCode,"guest","",next.room):gameUrl(next.game,guest,host,"guest","",next.room);};
  async function hostAuto(){
-  if(busy||!valid())return;busy=true;const gen=generation,start=p.get("fwGroupStart")||"";
+  if(busy||!valid())return;busy=true;const gen=generation,start=p.get("fwGroupStart")||"",who=user.uid,baseline=roomStamp(record);
   try{
-   const prior=readSession(hostAttemptKey);
-   if(prior?.start===start&&prior.key===groupKey&&prior.game===game&&record.game===game&&record.room===prior.room){
+   const prior=pendingHost||readSession(hostAttemptKey);
+   const sameAttempt=prior?.start===start&&prior.key===groupKey&&prior.game===game&&roomOK(game,prior.room)&&(prior.uid===who||(prior.uid===undefined&&prior.published!==false));
+   if(sameAttempt&&record.game===game&&record.room===prior.room){
     say("이미 그룹에 공유한 방입니다. 같은 방을 사용합니다.");
-    if((game==="Board"||nativeGames.has(game))&&a.activeCode?.()!==prior.room){await autoJoin(a,prior.room,groupKey,game);say("공유한 방에 다시 연결됐어요.");}
+    if((game==="Board"||nativeGames.has(game))&&a.activeCode?.()!==prior.room){await autoJoin(a,prior.room,groupKey,game);if(gen!==generation||!valid())return;say("공유한 방에 다시 연결됐어요.");}
+    if(gen!==generation||!valid())return;
+    writeSession(hostAttemptKey,{...prior,uid:who,published:true});writeSession(currentRoomKey,{key:groupKey,game,room:prior.room});pendingHost=null;
     return;
    }
-   say("온라인 방을 자동으로 만들고 있어요…");
-   const room=await autoCreate(a,groupKey,game);if(gen!==generation||!valid())return;
-   await publish(room);writeSession(hostAttemptKey,{start,key:groupKey,game,room});writeSession(currentRoomKey,{key:groupKey,game,room});say("방을 공유했어요. 조원이 자동으로 참가합니다.");
+   let room;
+   if(sameAttempt&&prior.published===false){
+    if(prior.baseline!==baseline)throw Error("다른 게임방이 공유되었습니다. 그룹으로 돌아가 주세요.");
+    // Creating a game room and publishing it to the group are separate writes.
+    // Reuse the already-created room instead of getting stuck in it on retry.
+    if(a.activeCode?.()===prior.room)room=prior.room;
+    else if(game==="Board"||nativeGames.has(game)){await autoJoin(a,prior.room,groupKey,game);room=prior.room;}
+   }
+   if(!room){say("온라인 방을 자동으로 만들고 있어요…");room=await autoCreate(a,groupKey,game);}
+   if(gen!==generation||!valid())return;
+   if(roomStamp(record)!==baseline&&!(record.game===game&&record.room===room))throw Error("다른 게임방이 공유되었습니다. 그룹으로 돌아가 주세요.");
+   pendingHost={start,key:groupKey,game,room,uid:who,baseline,published:false};
+   writeSession(hostAttemptKey,pendingHost);writeSession(currentRoomKey,{key:groupKey,game,room});
+   await publish(room);if(gen!==generation||!valid())return;
+   writeSession(hostAttemptKey,{...pendingHost,published:true});pendingHost=null;say("방을 공유했어요. 조원이 자동으로 참가합니다.");
   }catch(e){if(gen===generation)say("자동 방 연결 실패: "+(e.message||e.code)+" · 다시 시도하거나 기존 버튼을 사용해 주세요.");}
-  finally{busy=false}
+  finally{if(gen===generation)busy=false}
  }
  async function guestAuto(room){
   if(busy||!valid()||record.game!==game||record.room!==room)return;busy=true;const gen=generation;
   try{say("친구 방에 자동 참가 중…");await autoJoin(a,room,groupKey,game);if(gen===generation&&valid()&&record.game===game&&record.room===room){writeSession(currentRoomKey,{key:groupKey,game,room});say("친구와 같은 방에 연결됐어요.");}}
-  catch(e){if(gen===generation)say("자동 참가 실패: "+(e.message||e.code)+" · 다시 시도해 주세요.");}finally{busy=false}
+  catch(e){if(gen===generation)say("자동 참가 실패: "+(e.message||e.code)+" · 다시 시도해 주세요.");}finally{if(gen===generation)busy=false}
  }
  onAuthStateChanged(auth,u=>{
-  generation++;off?.();clear(actions);user=u;record=null;attempt="";busy=false;
+  generation++;off?.();clear(actions);user=u;record=null;attempt="";busy=false;pendingHost=null;
   if(!u||(!isCode&&(u.isAnonymous||u.uid!==(side==="host"?host:guest)))){say("그룹에서 사용한 계정으로 로그인 후 다시 열어 주세요.");return}
+  const gen=generation;
   off=onValue(target,snap=>{
+   if(gen!==generation)return;
    record=snap.val();clear(actions);if(!valid()){say("활성 그룹이 없습니다.");return}
    if(side==="host"){
     if(automatic){
@@ -251,7 +269,7 @@ function widget(){
      actions.append(btn("친구 방 참가",async()=>{if(!valid()||record?.game!==game)throw Error("그룹이 변경됐습니다.");if(a.autoJoin&&nativeGames.has(game)){await autoJoin(a,record.room,groupKey,game);say("친구와 같은 방에 연결됐어요.");return;}a.prep?.();a.joinPrep?.();const field=$(a.input);if(!field)throw Error("게임 참가 화면을 준비해 주세요.");field.value=record.room;if(a.go)a.go();else if($(a.join))$(a.join).click();else throw Error("게임 참가 버튼을 찾지 못했습니다.");say("참가를 요청했어요. 게임 대기실에서 실제 참가 여부를 확인해 주세요.")},say));
     }
    }
-  },e=>say("그룹 연결 실패: "+e.code));
+  },e=>{if(gen===generation)say("그룹 연결 실패: "+e.code);});
  });
 }
 if($("groups")){groupPage();codeLobby()}else widget();

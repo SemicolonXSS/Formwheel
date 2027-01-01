@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v56-20270101-all-thumbnails";
+const CACHE = "formwheel-hub-v57-20270101-stability";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -16,9 +16,9 @@ const APP_SHELL = [
   "/Formwheel/assets/hub-auction-owners.mjs?v=4",
   "/Formwheel/assets/predict-ownership.mjs?v=2",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
-  "/Formwheel/assets/hub-play-first.css?v=20270101-all-thumbnails",
-  "/Formwheel/assets/app.js?v=20270101-all-thumbnails",
-  "/Formwheel/shared/formwheel-i18n.js?v=20270101-all-thumbnails",
+  "/Formwheel/assets/hub-play-first.css?v=20270101-cls",
+  "/Formwheel/assets/app.js?v=20270101-pc-catalog-stable",
+  "/Formwheel/shared/formwheel-i18n.js?v=20270101-card-accuracy",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
   "/Formwheel/shared/account-theme-sync.js?v=20270101-guest-scope",
@@ -59,7 +59,7 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/code-blocks-core.mjs?v=4",
   "/Formwheel/assets/code-blocks-world.mjs?v=4",
   "/Formwheel/assets/code-blocks-account.mjs?v=3",
-  "/Formwheel/assets/grid-signal-ui.mjs?v=20261230-puzzle-race",
+  "/Formwheel/assets/grid-signal-ui.mjs?v=20270101-group-recovery",
   "/Formwheel/assets/stage-challenge.mjs?v=2",
   "/Formwheel/assets/form-result-card.mjs?v=2",
   "/Formwheel/assets/grid-expedition.mjs?v=20261229-grid-free-layout",

@@ -207,6 +207,6 @@ $('name').addEventListener('change',()=>{try{localStorage.setItem('formwheel.par
 if(groupLaunch){
  const ensureGroupNick=()=>{if(!nick())$('name').value='그룹 플레이어';};
  window.FormwheelPartyGroup=Object.freeze({ready:()=>!!uid&&!restoring&&!busy,activeCode:()=>mine()&&code?code:null,createRoom:()=>{ensureGroupNick();return guarded(create)},joinRoom:c=>{ensureGroupNick();return guarded(()=>join(c));},leaveRoom:leaveParty});
- import('./shared/group-beta.js?v=20261230-group07').catch(()=>message('그룹 연결 모듈을 불러오지 못했어요. 기존 방 코드로 참가하세요.'));
+ import('./shared/group-beta.js?v=20270101-group-recovery').catch(()=>message('그룹 연결 모듈을 불러오지 못했어요. 기존 방 코드로 참가하세요.'));
 }
 </script><script type="module" src="./shared/form-rank-tracker.mjs"></script></body></html>

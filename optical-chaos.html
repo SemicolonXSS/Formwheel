@@ -169,7 +169,7 @@ if(groupRace){
  window.FormwheelPuzzleRace=Object.freeze({stageCount:specs.length,ready:()=>raceReady,getProgress:raceProgress,
  setStage(index){if(!Number.isInteger(index)||index<0||index>=specs.length)return false;level=index;load();return true},
  setLocked:setRaceLocked});
- import('./shared/puzzle-race-group.mjs?v=20261230-puzzle-race').then(()=>import('./shared/group-beta.js?v=20261230-puzzle-race')).catch(()=>{setRaceLocked(true);$('status').textContent='그룹 연결을 불러오지 못했습니다. 그룹으로 돌아가 다시 시도해 주세요.'});
+ import('./shared/puzzle-race-group.mjs?v=20261230-puzzle-race').then(()=>import('./shared/group-beta.js?v=20270101-group-recovery')).catch(()=>{setRaceLocked(true);$('status').textContent='그룹 연결을 불러오지 못했습니다. 그룹으로 돌아가 다시 시도해 주세요.'});
 }
 
 }else{

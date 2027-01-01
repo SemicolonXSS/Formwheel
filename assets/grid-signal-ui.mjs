@@ -199,6 +199,6 @@ if(groupRace){
   setStage(n){if(!Number.isInteger(n)||n<0||n>=STAGES.length)return false;index=n;startStage(STAGES[index],groupLocked?'상대와 동시에 시작할 때까지 기다려 주세요.':'그룹 스테이지 시작 · 먼저 탈출하세요!');return true},
   setLocked(value){const next=value!==false;if(groupLocked===next)return true;groupLocked=next;render();message.textContent=groupLocked?'그룹 대전 연결 대기 · 이동이 잠겨 있어요.':'그룹 대전 진행 중 · 같은 스테이지 먼저 탈출하기';return true}
  });
- if(validGroupLink)import('../shared/puzzle-race-group.mjs?v=20261230-puzzle-race').then(()=>import('../shared/group-beta.js?v=20261230-puzzle-race')).catch(()=>{window.FormwheelPuzzleRace.setLocked(true);message.textContent='그룹 연결을 불러오지 못했어요. 그룹으로 돌아가 다시 시도하세요.'});
+ if(validGroupLink)import('../shared/puzzle-race-group.mjs?v=20261230-puzzle-race').then(()=>import('../shared/group-beta.js?v=20270101-group-recovery')).catch(()=>{window.FormwheelPuzzleRace.setLocked(true);message.textContent='그룹 연결을 불러오지 못했어요. 그룹으로 돌아가 다시 시도하세요.'});
  else message.textContent='잘못된 그룹 링크입니다. 그룹으로 돌아가 다시 참가하세요.';
 }else if(genesis||challenge){for(const n of ['campaign','boss','decoy','editor'])$('mode-'+n).disabled=true;if(genesis)startGenesis();else{const back=document.createElement('a');back.href='./grid.html';back.textContent='일반 캠페인으로 돌아가기';$('grid-stage-share').after(back);startChallenge()}}else if(new URLSearchParams(location.search).get('mode')==='decoy')chooseDecoy(decoyIndex);else chooseStage(selectedStage(progress,storage));

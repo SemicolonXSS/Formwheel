@@ -21,6 +21,14 @@ for(const [width,mode] of [[320,'actual'],[390,'actual'],[390,'classic'],[1280,'
   if(mobile){assert(Math.abs(after.top-before.top)<20,JSON.stringify({width,mode,before,after}));assert(Math.abs(after.nav-before.nav)<2,JSON.stringify({before,after}));assert.equal(await p.locator('#fw-mobile-home-discovery').count(),1);await p.locator('#fw-vk-toggle').click();assert(await p.locator('#fw-vk').isVisible());await p.locator('#fw-vk .fw-vk-close').click();await p.locator('#fw-mobile-home-discovery>summary').click();assert(await p.locator('#fw4-featured').isVisible());await p.locator('#fw-mobile-home-discovery>summary').click();}
   else assert.equal(after.fold,false);
   assert.equal(await p.locator('#fw-vk-toggle').count(),1);
+  // A no-op curator/rank refresh must not replace the existing grid nodes.
+  // The DOM retains lazy image state and active controls across unchanged renders.
+  assert.equal(await p.evaluate(()=>{
+   const card=document.querySelector('#cards>.card');if(!card)return false;
+   window.dispatchEvent(new Event('formwheel-creator-sort-updated'));
+   return card===document.querySelector('#cards>.card')&&card.isConnected;
+  }),true);
+
   const image=p.locator('#cards>.card .fw-card-thumbnail img').first();if(mode==='classic')assert.match(await image.getAttribute('src'),/^data:image\/svg/);else assert.match(await image.getAttribute('data-fw-preview'),/game-previews\//);
   console.log('PASS',width,mode,{before,after,shifts:await p.evaluate(()=>window.fwLayoutShifts)});
  }finally{release();await ctx.close();}

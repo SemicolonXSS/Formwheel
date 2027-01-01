@@ -34,22 +34,22 @@ IMPORTANT:
 
 const projects = [
   {"name":"FORM SLIDE","keywords":"slide 슬라이드 미끄러짐 열쇠 출구 미로 경로 퍼즐","icon":"◆","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"원본 PDF 80단계 슬라이드 퍼즐. 열쇠·브레이크·함정을 이용해 탈출하세요. 모든 원본 열쇠를 모아 출구로 이동하세요.","url":"https://semicolonxss.github.io/Formwheel/slide.html","addedAt":"2027-01-01","recent":true},
-  {"name":"FORM LAW","keywords":"law 로 법칙 물리 단어 블록 주어 서술어 재배열 토큰 작동 개정 공간 경로 퍼즐","icon":"≡","className":"blue","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"단어와 만일 조건 블록으로 법칙을 조립하는 공식 16단계 퍼즐입니다. 개정 횟수 안에서 위험한 법칙을 피해 보세요.","url":"https://semicolonxss.github.io/Formwheel/law.html","addedAt":"2026-12-30","recent":true},
-  {"name":"FORM ECHO","keywords":"echo 에코 메아리 시간 되감기 협력 퍼즐 스위치","icon":"◉","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"실시간 8초를 되감아 과거의 나와 협력하는 12단계 고난도 퍼즐. 레이저·발판·시간의 문을 돌파하세요.","url":"https://semicolonxss.github.io/Formwheel/echo.html","addedAt":"2026-12-29","recent":true},
-  {"name":"PREDICT","keywords":"predict 프레딕트 예측 FormRank 폼랭크 가상 칩 모의 투자 순위 시뮬레이션","icon":"📈","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"보통","description":"실제 FormRank 순위를 이용해 가상 칩으로 모의 투자하세요. 보유 종목·대출·일일 보너스와 계정 연동을 지원하며 실제 돈은 사용하지 않습니다.","url":"https://semicolonxss.github.io/Formwheel/predict.html","addedAt":"2026-12-28","recent":true,"pickExcluded":true},
+  {"name":"FORM LAW","keywords":"law 로 법칙 물리 단어 블록 주어 서술어 재배열 토큰 작동 개정 공간 경로 퍼즐","icon":"≡","className":"blue","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"보통","description":"단어와 만일 조건 블록으로 법칙을 조립하는 공식 16단계 퍼즐입니다. 혼자 풀거나 FORM GROUP에서 같은 퍼즐로 경쟁하세요.","url":"https://semicolonxss.github.io/Formwheel/law.html","addedAt":"2026-12-30","recent":true},
+  {"name":"FORM ECHO","keywords":"echo 에코 메아리 시간 되감기 협력 퍼즐 스위치","icon":"◉","className":"purple","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"어려움","description":"실시간 8초를 되감아 과거의 나와 협력하는 12단계 고난도 퍼즐. 혼자 풀거나 FORM GROUP에서 같은 스테이지로 경쟁하세요.","url":"https://semicolonxss.github.io/Formwheel/echo.html","addedAt":"2026-12-29","recent":true},
+  {"name":"PREDICT","keywords":"predict 프레딕트 예측 FormRank 폼랭크 가상 칩 모의 투자 순위 시뮬레이션","icon":"📈","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"보통","description":"실제 FormRank 순위로 가상 칩을 투자하거나 프로젝트 경매에 참여하세요. 일일 보너스와 계정 연동을 지원하며 실제 돈은 사용하지 않습니다.","url":"https://semicolonxss.github.io/Formwheel/predict.html","addedAt":"2026-12-28","recent":true,"pickExcluded":true},
   {"name":"FORM GENESIS","keywords":"genesis 제네시스 연계 도전 Optical Chaos Polyrhythm 광학 리듬","icon":"🔗","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"2~5개 게임을 연속으로 도전하세요. 앞 게임의 성과로 다음 게임의 목숨이나 난이도가 달라지는 연계 도전입니다.","url":"https://semicolonxss.github.io/Formwheel/genesis.html","addedAt":"2026-12-27","recent":true,"pickExcluded":true},
-  {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"23종 차량으로 일반 주차 55개, SHIFT 38개, 드리프트 10개를 도전하세요. 무한 트랙·자유 주차·커스텀 맵도 즐길 수 있습니다.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
+  {"name":"FORM PARKING","keywords":"주차 평행주차 후진 차량 자동차 parking 주차게임","icon":"🚗","className":"green","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"보통","description":"23종 차량으로 일반 주차 55개, SHIFT 38개, 드리프트 10개에 도전하세요. 무한 트랙·자유 주차·커스텀 맵·실시간 멀티플레이도 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/parking.html","addedAt":"2026-12-20T02:00:00Z","recent":true},
   {"name":"FORM NEXUS","keywords":"nexus 통합 에너지 코어 합성 퀘스트 개인 세계 FormRank","icon":"✦","className":"green","category":"game","mode":"solo","connection":"online","difficulty":"쉬움","description":"게임·학습 성과로 8종 에너지를 모으고 코어를 합성해 나만의 세계와 8개 구역을 성장시키세요. 개인 기록 기반이며 공개 순위는 베타입니다.","url":"https://semicolonxss.github.io/Formwheel/nexus.html","addedAt":"2026-12-19T10:15:00Z","recent":true},
   {"name":"FORMWHEEL CTF","keywords":"ctf capture the flag 보안 교육 암호 비트 논리 기록 분석 디지털 안전 EDU Code 퍼즐","icon":"🔐","className":"green","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"실제 서비스와 연결되지 않는 가상 웹사이트 7곳에서 21개 교육용 미션을 해결하고 FLAG와 CTF 포인트를 획득하세요.","url":"https://semicolonxss.github.io/Formwheel/CTF.html","addedAt":"2026-12-19T06:00:00Z","recent":true},
   {"name":"억까 맞추기.io","keywords":"억까 맞추기 퀴즈 반전 상식 함정 넌센스 eokgga quiz","icon":"🤯","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"사진·시계·도형·말장난 등 140개의 주관식 문제에서 상식적인 답 대신 출제자가 고른 황당한 답을 찾아보세요.","url":"https://semicolonxss.github.io/Formwheel/eokgga.html","addedAt":"2026-12-18T04:00:00Z","recent":true},
   {"name":"Escape","keywords":"이스케이프 탈출 이상현상 관찰 VEXOL LAND escape anomaly","icon":"🧭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"반복되는 3D 공간을 자세히 살펴 달라진 점을 찾고 올바른 길을 선택하는 비공포 탈출 게임입니다.","url":"https://semicolonxss.github.io/Formwheel/escape.html","addedAt":"2026-12-15T01:21:00Z","recent":true},
   {"name":"PROMPT","mergedInto":"AI","keywords":"프롬프트 최적화 명령어 AI GPT prompt optimizer","icon":"✨","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"쉬움","description":"문장을 브라우저에서 직접 다듬거나 외부 AI에 붙여넣을 최적화 요청을 생성하는 도구입니다.","url":"https://semicolonxss.github.io/Formwheel/Prompt.html","addedAt":"2026-12-09T00:00:00Z","recent":true},
   {"name":"TWO","keywords":"투 투투 twotwo two 두글자 두 글자 채팅 대화 턴 로컬","icon":"💬","className":"purple","category":"tool","mode":"multi","connection":"online","difficulty":"쉬움","description":"정확히 두 글자씩 번갈아 대화하는 게임. 한 기기에서 역할을 바꾸거나 온라인 방 코드로 친구와 협동 미션을 즐기세요.","url":"https://semicolonxss.github.io/Formwheel/two.html","addedAt":"2026-12-05T00:00:00Z","recent":true},
-  {"name":"DUAL ORBIT","keywords":"얼불춤 두 행성 회전 리듬게임 dual orbit 듀얼오빗 박자 타이밍","icon":"🪐","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"두 행성을 회전시키며 음악의 박자에 맞춰 타일을 밟는 리듬 게임. 다양한 레벨과 연습 모드에 도전하세요.","url":"https://semicolonxss.github.io/Formwheel/dual-orbit.html","addedAt":"2026-12-03T00:00:00Z","recent":true},
+  {"name":"DUAL ORBIT","keywords":"얼불춤 두 행성 회전 리듬게임 dual orbit 듀얼오빗 박자 타이밍","icon":"🪐","className":"purple","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"어려움","description":"두 행성을 회전시키며 박자에 맞춰 타일을 밟는 리듬 게임. 다양한 레벨·연습 모드와 온라인 레이스를 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/dual-orbit.html","addedAt":"2026-12-03T00:00:00Z","recent":true},
   // Newly indexed public projects (existing links and cards remain unchanged).
   {"name":"LOOP","mergedInto":"Music","keywords":"순환 음악 32개 리듬 네모 반복 루프 샌드박스 비트 작곡","icon":"🔁","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"쉬움","description":"서로 다른 박자의 32개 리듬 박스를 켜고 끄며 반복 음악을 만들고 독립 트랙·스텝 편곡으로 확장하세요.","url":"https://semicolonxss.github.io/Formwheel/loop.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"Polyrhythm","keywords":"폴리리듬 회전 타일 리듬 역방향 정방향 맵 박자 타이밍","icon":"🌀","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"회전하는 아이콘이 목표 타일에 닿는 순간 입력하는 리듬 게임. 랜덤·공식 맵·맵 제작을 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/polyrhythm.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
-  {"name":"Pulse","keywords":"펄스 지오메트리 대시 리듬 플랫포머 점프 가시 맵 제작 2인 온라인 지메 geometry dash 장애물","icon":"⚡","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"자동으로 전진하는 캐릭터를 점프시켜 장애물을 넘으세요. 공식 레벨·연습·로컬 2인·맵 제작과 온라인 베타를 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/pulse.html","addedAt":"2026-12-02T00:00:00Z","recent":true},
+  {"name":"Pulse","keywords":"펄스 지오메트리 대시 리듬 플랫포머 점프 가시 맵 제작 2인 온라인 지메 geometry dash 장애물","icon":"⚡","className":"purple","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"어려움","description":"자동으로 전진하는 캐릭터를 점프시켜 장애물을 넘으세요. 공식 레벨 12개·연습·로컬 2인·맵 제작과 온라인 베타를 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/pulse.html","addedAt":"2026-12-02T00:00:00Z","recent":true},
   {"name":"TIME CAPSULE","hubHidden":true,"keywords":"타임캡슐 메시지 봉인 미래 공개 편지 예약","icon":"⏳","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"쉬움","description":"미래에 열어볼 메시지를 작성하고 개봉 시간을 정해 보관하는 타임캡슐입니다.","url":"https://semicolonxss.github.io/Formwheel/time-capsule.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"FORK LAB","mergedInto":"Check","keywords":"포크랩 A/B 테스트 비교 실험 선택 비교분석","icon":"🧪","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"두 가지 개선 아이디어를 A/B 실험으로 비교해 결과를 살피는 실험 도구입니다.","url":"https://semicolonxss.github.io/Formwheel/fork-lab.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
   {"name":"IMPACT MAP","mergedInto":"Check","keywords":"임팩트맵 영향도 시각화 연결 프로젝트 관계도","icon":"🗺️","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"프로젝트·파일 사이의 연관성과 변경 영향을 지도로 살펴보는 분석 도구입니다.","url":"https://semicolonxss.github.io/Formwheel/impact-map.html","addedAt":"2026-11-21T00:00:00Z","recent":true},
@@ -64,11 +64,11 @@ const projects = [
   {"name":"CITY TYCOON","keywords":"Formwheel tycoon city 도시 타이쿤 경영 건설 자동수익 업그레이드 오프라인 시티타이쿤 도시경영","icon":"🏙️","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"쉬움","description":"빈 땅에 사업장을 배치하고 인접 업종·업그레이드·부지 확장으로 도시 수익을 키우는 경영 게임입니다.","url":"https://semicolonxss.github.io/Formwheel/tycoon/","addedAt":"2026-11-17T03:51:00Z","recent":true},
   {"name":"RULETORY","keywords":"Formwheel Ruletory 룰토리 공장 자동화 규칙 변경 컨베이어 물류 저장고 샌드박스 생산","icon":"🏭","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"채굴기·제련기·발전기·컨베이어를 배치해 자원을 생산하고 운송하는 공장 자동화 시뮬레이터입니다.","url":"https://semicolonxss.github.io/Formwheel_Ruletory/","addedAt":"2026-11-17T00:00:00Z","recent":true},
 
-  {"name":"Grid","keywords":"Formwheel Grid SIGNAL RUN 격자 전략 미로 몬스터 센티널 추격 레이저 타이밍 포션 열쇠 탈출 퍼즐","icon":"🧩","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"턴마다 이동하며 센티널과 레이저를 피해 열쇠와 게이트를 공략하세요. 캠페인 30개·보스 3개·신호 유인 6개와 맵 제작을 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/grid.html","addedAt":"2026-11-16T00:00:00Z","recent":true},
+  {"name":"Grid","keywords":"Formwheel Grid SIGNAL RUN 격자 전략 미로 몬스터 센티널 추격 레이저 타이밍 포션 열쇠 탈출 퍼즐","icon":"🧩","className":"purple","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"어려움","description":"턴마다 이동하며 센티널과 레이저를 피해 탈출하세요. 캠페인 30개·보스 3개·신호 유인 6개·맵 제작과 FORM GROUP 퍼즐 경쟁을 지원합니다.","url":"https://semicolonxss.github.io/Formwheel/grid.html","addedAt":"2026-11-16T00:00:00Z","recent":true},
   {"name":"PIXEL WAR","keywords":"픽셀 전쟁 r/place 그림 협동 멀티 실시간 픽셀워 픽셀아트","icon":"🎨","className":"purple","category":"game","mode":"multi","connection":"online","difficulty":"쉬움","description":"30초마다 한 픽셀씩 배치해 여러 이용자와 거대한 그림을 함께 만드는 온라인 캔버스입니다.","url":"https://semicolonxss.github.io/Formwheel/pixel-war.html","addedAt":"2026-11-15T00:00:00Z","recent":true},
   {"name":"Atom","mergedInto":"EDU","keywords":"원소 주기율표 원자번호 주기 자연원소 인공원소 발견자 원소비교 혼합물 화합물 합금 화학 atom periodic table 아톰 과학","icon":"⚛️","className":"purple","category":"tool","mode":"solo","connection":"online","difficulty":"쉬움","description":"118개 원소의 주기율표와 전자껍질 모형을 살피고 원소 비교·퀴즈·복습으로 과학을 학습하세요.","url":"https://semicolonxss.github.io/Formwheel/atom.html","addedAt":"2026-11-14T00:00:00Z","recent":true},
 
-  {"name":"Optical Chaos","keywords":"광학 빛 거울 반사 굴절 프리즘 레이저 퍼즐 optical chaos 옵티컬카오스 광학퍼즐","icon":"🌈","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"거울·프리즘 등 광학 장치의 각도를 조절해 빛을 목표 지점에 보내는 퍼즐입니다.","url":"https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html","addedAt":"2026-11-09T00:00:00Z","recent":true},
+  {"name":"Optical Chaos","keywords":"광학 빛 거울 반사 굴절 프리즘 레이저 퍼즐 optical chaos 옵티컬카오스 광학퍼즐","icon":"🌈","className":"purple","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"보통","description":"거울·프리즘 등 광학 장치를 조절해 빛을 목표에 보내세요. 혼자 풀거나 FORM GROUP에서 같은 퍼즐로 경쟁할 수 있습니다.","url":"https://semicolonxss.github.io/Formwheel/optical-chaos-v4.html","addedAt":"2026-11-09T00:00:00Z","recent":true},
   {"name":"ALARM","mergedInto":"Tool","keywords":"알람 시계 시간 알람시계 알림 alarm","icon":"⏰","className":"purple","category":"tool","mode":"solo","connection":"offline","difficulty":"보통","description":"알람과 함께 게임 미션을 설정하고 체험하세요. 페이지가 열린 상태에서 작동하며 백그라운드 알람은 보장되지 않습니다.","url":"https://semicolonxss.github.io/Formwheel/alarm.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
   {"name":"Random Lab","keywords":"랜덤 무작위 실험 랜덤랩 확률 random","icon":"🎲","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"날짜별 8종 규칙 미니게임·5문제 믹스와 DAILY CHALLENGE의 일일 추천 및 탐험 미션을 즐기세요.","url":"https://semicolonxss.github.io/Formwheel/random-lab.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
   {"name":"CODE","keywords":"코드 프로그래밍 코딩 개발 FW 언어 coding","icon":"💻","className":"purple","category":"create","mode":"solo","connection":"offline","difficulty":"보통","description":"자유 코딩·기초 문제·블록 코딩으로 HTML·JavaScript·Python·C·C++·Java 등을 작성하고 실행하세요. 일부 언어는 서버 연결이 필요합니다.","url":"https://semicolonxss.github.io/Formwheel/code.html","indexedAt":"2026-12-02T05:06:13Z","addedAt":"2026-12-02T05:06:13Z","recent":false},
@@ -84,7 +84,7 @@ const projects = [
   {name:"Sports",keywords:"운동 축구 농구 공 슛 스포츠 풋볼 basketball",icon:"⚽",className:"green",category:"game",mode:"both",connection:"offline",difficulty:"쉬움",description:"축구와 농구에서 슛·킥·점프를 조작해 CPU 또는 같은 기기의 친구와 대결하세요.",url:"https://semicolonxss.github.io/Formwheel/sports/",addedAt:"2026-10-24T06:45:00Z",recent:true},
   {name:"Board",keywords:"체스 바둑 오목 오델로 보드게임 보드",icon:"♟️",className:"purple",category:"game",mode:"both",connection:"online",difficulty:"보통",description:"체스·바둑·오목·오델로·16점 게임·울트라 틱택토 등 11가지 모드를 로컬, AI 봇 또는 온라인 방에서 즐기세요.",url:"https://semicolonxss.github.io/Formwheel/board/",addedAt:"2026-10-24T05:30:00Z",recent:true},
   {name:"SYNC",keywords:"텔레파시 같은답 파티 싱크 같은 답",icon:"🧠",className:"purple",category:"game",mode:"both",connection:"online",difficulty:"쉬움",description:"친구와 같은 답을 고르는 6라운드 텔레파시 파티 게임. 한 기기 또는 온라인 방 코드로 참여하세요.",url:"https://semicolonxss.github.io/Formwheel_Sync/",addedAt:"2026-10-22T06:00:00Z",recent:true},
-  {name:"Scribble",keywords:"그림 릴레이 낙서 전달 스크리블",icon:"🎨",className:"purple",category:"game",mode:"multi",connection:"online",difficulty:"쉬움",description:"문장과 그림을 번갈아 전달하고 완성된 앨범을 확인하는 낙서 릴레이. 2~8인 방 코드를 지원합니다.",url:"https://semicolonxss.github.io/Formwheel_Scribble/",addedAt:"2026-10-22T04:00:00Z",recent:true},
+  {name:"Scribble",keywords:"그림 릴레이 낙서 전달 스크리블",icon:"🎨",className:"purple",category:"game",mode:"both",connection:"online",difficulty:"쉬움",description:"혼자 낙서를 연습하거나 문장과 그림을 번갈아 전달하는 2~8인 온라인 릴레이에 참여하세요.",url:"https://semicolonxss.github.io/Formwheel_Scribble/",addedAt:"2026-10-22T04:00:00Z",recent:true},
   {name:"Whiteboard",mergedInto:"Paint",keywords:"화이트보드 협업 그림 공유 칠판 공동작업",icon:"🖌️",className:"purple",category:"create",mode:"multi",connection:"online",difficulty:"쉬움",description:"친구와 공동 캔버스에 그림을 그리는 협업 도구입니다. 방 코드·초대 링크 및 그림 저장을 제공합니다.",url:"https://semicolonxss.github.io/Formwheel_Whiteboard/",addedAt:"2026-10-22T06:00:00Z",recent:true},
   {name:"Paint",keywords:"그림판 드로잉 페인트 그림 그리기 브러시 Whiteboard 화이트보드 협업 공동작업 Animation 애니메이션 GIF WebM 프레임",icon:"🎨",className:"purple",category:"create",mode:"both",connection:"online",difficulty:"쉬움",description:"혼자 그림을 그리거나 Whiteboard로 협업하고 Animation 프레임을 제작하세요. PNG·GIF·WebM 내보내기를 지원합니다.",url:"https://semicolonxss.github.io/Formwheel_Paint/",addedAt:"2026-10-21T04:26:00Z",recent:true},
   {name:"Animation",mergedInto:"Paint",keywords:"애니메이션 움직이는그림 GIF 움짤 프레임",icon:"🎬",className:"purple",category:"create",mode:"solo",connection:"offline",difficulty:"보통",description:"프레임과 타임라인에 그림을 배치해 움직이는 작품을 만들고 GIF나 WebM으로 내보내세요.",url:"https://semicolonxss.github.io/Formwheel_Animation/",addedAt:"2026-10-21T04:15:00Z",recent:true},
@@ -101,8 +101,8 @@ const projects = [
 
   {
     name:"Maze",keywords:"미로 탈출 길찾기 메이즈 미로찾기", icon:"🌀", className:"purple", category:"game", mode:"both",
-    connection:"offline", difficulty:"어려움",
-    description:"함정과 방해 봇을 피해 미로에서 탈출하세요. 한 기기에서 미로를 조작하는 2인 대전도 가능합니다.",
+    connection:"online","offlineSupported":true, difficulty:"어려움",
+    description:"함정과 방해 봇을 피해 미로에서 탈출하세요. 한 기기 2인 대전과 FORM GROUP 미로 레이스도 지원합니다.",
     url:"https://semicolonxss.github.io/Formwheel_Maze/",
     addedAt:"2026-10-19T04:40:00Z", recent:true
   },
@@ -133,7 +133,7 @@ const projects = [
     icon:"🎡",
     className:"blue",
     category:"tool",
-    mode:"multi",
+    mode:"both",
     connection:"online",
     difficulty:"쉬움",
     description:"항목을 입력하고 돌림판을 회전시켜 무작위로 추첨하세요. 당첨 기록·링크 공유와 Wheel Battle 대결 모드를 지원합니다.",
@@ -148,7 +148,7 @@ const projects = [
     icon:"🧠",
     className:"purple",
     category:"create",
-    mode:"multi",
+    mode:"both",
     connection:"online",
     difficulty:"보통",
     description:"퀴즈를 제작하거나 직접 풀고, 8문제 대결과 클래식 Battle의 1대1·팀전으로 친구와 경쟁하세요.",
@@ -224,10 +224,10 @@ const projects = [
     icon:"✅",
     className:"green",
     category:"tool",
-    mode:"solo",
+    mode:"both",
     connection:"online",
     difficulty:"쉬움",
-    description:"개선 작업을 체크리스트로 관리하고 IMPACT MAP으로 변경 영향을 살피며 FORK LAB에서 A/B 실험을 비교하세요.",
+    description:"개선 작업을 개인·공유 체크리스트로 관리하고 IMPACT MAP으로 변경 영향을 살피며 FORK LAB에서 A/B 실험을 비교하세요.",
     url:"https://semicolonxss.github.io/Formwheel_Check/",
     addedAt:"2026-10-04T05:19:59Z",
     recent:false
@@ -364,7 +364,7 @@ const projects = [
     className:"blue",
     category:"game",
     mode:"both",
-    connection:"offline",
+    connection:"online","offlineSupported":true,
     difficulty:"보통",
     description:"각자 비밀리에 명령을 선택한 뒤 동시에 결과를 처리하는 영토 점령 전략 게임. AI·2인·4인 로컬 및 온라인 모드를 제공합니다.",
     url:"https://semicolonxss.github.io/Formwheel_Territory/",
@@ -446,7 +446,7 @@ const projects = [
     mode:"both",
     connection:"online",
     difficulty:"쉬움",
-    description:"GO 신호가 나타나면 최대한 빠르게 화면을 눌러 반응속도를 측정하세요. 여러 라운드의 개인 도전과 대결 모드를 지원합니다.",
+    description:"GO 신호에 화면을 눌러 반응속도를 측정하세요. 솔로 3·5·10라운드와 온라인 5라운드 대결을 지원합니다.",
     url:"https://semicolonxss.github.io/Formwheel_Reflex/",
     addedAt:"2026-09-10T11:26:35Z",
     recent:false
@@ -488,7 +488,7 @@ const projects = [
     icon:"🎲",
     className:"blue",
     category:"game",
-    mode:"multi",
+    mode:"both",
     connection:"online",
     difficulty:"보통",
     description:"10가지 속성 주사위로 최대 5라운드 대결을 즐기고 별도의 공간 도형 논리 퍼즐 12개에 도전하세요.",
@@ -533,8 +533,8 @@ const projects = [
     icon:"🎡",
     className:"purple",
     category:"game",
-    mode:"multi",
-    connection:"online",
+    mode:"both",
+    connection:"online","offlineSupported":true,
     difficulty:"보통",
     description:"최대 6명의 선택이 다음 돌림판에 영향을 미치는 6라운드 운명 게임. 오프라인 연습이 가능하며 공식 순위는 갱신하지 않습니다.",
     url:"https://semicolonxss.github.io/Formwheel_Fate/",
@@ -593,8 +593,8 @@ const projects = [
     icon:"⚖️",
     className:"green",
     category:"game",
-    mode:"multi",
-    connection:"online",
+    mode:"both",
+    connection:"online","offlineSupported":true,
     difficulty:"어려움",
     description:"점수와 위험도를 조절하는 라운드제 전략 게임. 친구와 대결하거나 오프라인에서 10라운드 전략을 연습하세요.",
     url:"https://semicolonxss.github.io/Formwheel_Balance/",
@@ -608,7 +608,7 @@ const projects = [
     icon:"🔒",
     className:"gray",
     category:"game",
-    mode:"multi",
+    mode:"both",
     connection:"online",
     difficulty:"보통",
     description:"공용 금고에서 열쇠와 보물을 모아 개인 금고를 성장시키세요. 별도의 세 자리 숫자 추리 퍼즐 10개도 제공합니다.",
@@ -623,10 +623,10 @@ const projects = [
     icon:"🎲",
     className:"green",
     category:"game",
-    mode:"multi",
+    mode:"both",
     connection:"online",
     difficulty:"어려움",
-    description:"7라운드 동안 방 안의 가상 점수로 위험과 보상 사이의 선택을 겨루는 친선 게임입니다. 실제 돈과 환전 기능은 없습니다.",
+    description:"7라운드 동안 방 안의 가상 점수로 위험과 보상을 겨루거나 경로 전략 퍼즐을 풀어 보세요. 실제 돈과 환전 기능은 없습니다.",
     url:"https://semicolonxss.github.io/Formwheel_Risk/",
     addedAt:"2026-09-10T04:38:03Z",
     recent:false
@@ -635,7 +635,7 @@ const projects = [
   // Restored standalone public pages; no new ranked/DAILY PICK or Awards eligibility.
   {"name":"CHAOS HOLD'EM","keywords":"Holdem 홀덤 카드 족보 연습 텍사스 홀덤","icon":"🃏","className":"purple","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"가상의 봇과 일반·변형·혼돈 카드 규칙을 체험하는 무료 1대1 시뮬레이션. 실제 돈이나 구매 기능 없이 연습용 칩만 사용합니다.","url":"https://semicolonxss.github.io/Formwheel/holdem.html","addedAt":"2026-12-27T03:42:37Z","recent":true,"pickExcluded":true},
 
-  {name:"FORM GROUP",hubCommon:true,keywords:"그룹 폼그룹 폼 그룹 친구 그룹 플레이 멀티플레이 방 코드 group formgroup",icon:"👥",className:"blue",category:"tool",mode:"multi",connection:"online",difficulty:"쉬움",description:"숫자 4자리 그룹 코드로 친구와 연결하고 15개 지원 프로젝트를 함께 플레이하세요. 방장이 게임을 선택하면 조원은 같은 방에 자동 참가합니다. 친구 초대는 로그인으로도 가능하며 베타 기능입니다.",url:"https://semicolonxss.github.io/Formwheel/group.html",recent:false,addedAt:"2026-12-31T05:29:00Z",pickExcluded:true},
+  {name:"FORM GROUP",hubCommon:true,keywords:"그룹 폼그룹 폼 그룹 친구 그룹 플레이 멀티플레이 방 코드 group formgroup",icon:"👥",className:"blue",category:"tool",mode:"multi",connection:"online",difficulty:"쉬움",description:"숫자 4자리 그룹 코드로 친구 1명과 연결해 15개 지원 프로젝트를 플레이하세요. 그룹을 열어 둔 조원은 방장이 게임으로 이동하면 자동 참가합니다. 로그인 친구 초대도 지원하는 베타 기능입니다.",url:"https://semicolonxss.github.io/Formwheel/group.html",recent:false,addedAt:"2026-12-31T05:29:00Z",pickExcluded:true},
 ];
 
 
@@ -1318,6 +1318,36 @@ const hubDurationLabels = {quick:"약 1분 체험",short:"약 5분 체험",long:
 // Confirmed by play controls/markup in the named project's current source. Unlisted is
 // explicitly unknown rather than assuming touchscreen or keyboard support.
 const hubControlHints = {
+  "Board":["키보드","터치","마우스"],
+  "Escape":["키보드","터치"],
+  "DUAL ORBIT":["키보드","터치"],
+  "Pulse":["키보드","터치"],
+  "Sports":["키보드","터치"],
+  "Glitch":["키보드","터치"],
+  "Time":["키보드","터치"],
+  "Optical Chaos":["마우스","터치"],
+  "CITY TYCOON":["마우스","터치"],
+  "RULETORY":["마우스","터치"],
+  "PIXEL WAR":["마우스","터치"],
+  "억까 맞추기.io":["키보드","터치","마우스"],
+  "TWO":["키보드","터치","마우스"],
+  "Territory":["터치","마우스"],
+  "Spy":["터치","마우스"],
+  "Bomb":["터치","마우스"],
+  "Dice Duel":["터치","마우스"],
+  "GCrown":["터치","마우스"],
+  "Fate":["터치","마우스"],
+  "Piano":["터치","마우스"],
+  "Balance":["터치","마우스"],
+  "Vault":["터치","마우스"],
+  "Risk":["터치","마우스"],
+  "CHAOS HOLD'EM":["터치","마우스"],
+  "Party":["터치","마우스"],
+  "Marble":["터치","마우스"],
+  "Mix":["터치","마우스"],
+  "Cook":["터치","마우스"],
+  "FORM GENESIS":["터치","마우스"],
+  "FORM NEXUS":["터치","마우스"],
   "FORM PARKING":["키보드","터치"],
   "Grid":["키보드","터치","마우스"],
   "FORM LAW":["키보드","터치","마우스"],
@@ -1340,7 +1370,10 @@ function hubDuration(project){
 }
 function hubNormalize(value){return String(value??"").normalize("NFKC").toLocaleLowerCase("ko-KR").trim()}
 function hubTokens(query){return [...new Set(hubNormalize(query).split(/\s+/).filter(Boolean))].slice(0,20)}
-function hubSearchText(project){return hubNormalize([project.name,typeof window!=="undefined"?window.FormwheelI18n?.koreanName(project.name):"",project.description,project.keywords,categoryLabel[project.category],modeLabel[project.mode],connectionLabel[project.connection],project.difficulty,...(hubControlHints[project.name]||[])].filter(Boolean).join(" "))}
+// Online support does not negate an existing local/solo play mode. Offline describes gameplay after the page loads, not installation-free caching.
+function hubConnectionLabel(project){return project.connection==="online"&&project.offlineSupported===true?"온라인 · 오프라인":connectionLabel[project.connection]}
+function hubConnectionMatches(project,filter){return filter==="all"||project.connection===filter||(filter==="offline"&&project.offlineSupported===true)}
+function hubSearchText(project){return hubNormalize([project.name,typeof window!=="undefined"?window.FormwheelI18n?.koreanName(project.name):"",project.description,project.keywords,categoryLabel[project.category],modeLabel[project.mode],hubConnectionLabel(project),project.difficulty,...(hubControlHints[project.name]||[])].filter(Boolean).join(" "))}
 function hubSearchMatches(project,tokens){const haystack=hubSearchText(project);return tokens.every(token=>haystack.includes(token))}
 // Exact shortcuts use the same normalization and bilingual names as search.
 function hubExactName(project,query){
@@ -1582,6 +1615,8 @@ function syncThumbnailStyle(value=readThumbnailStyle(),force=false){
   box.dataset.previewStatus=value==="classic"?"ready":"loading";
  }
  render();
+ // Featured previews change even when the current filter has no cards.
+ observePreviews();
 }
 thumbnailSelect?.addEventListener("change",()=>{
  const value=thumbnailSelect.value==="classic"?"classic":"actual";
@@ -1618,6 +1653,7 @@ function discoveryCount(name){const day=Math.floor(Date.now()/86400000);return O
 function discoveryRecord(name){if(discoverySeen.has(name))return;discoverySeen.add(name);const day=Math.floor(Date.now()/86400000);for(const k of Object.keys(discoveryHistory))if(Number(k)<=day-7||Number(k)>day)delete discoveryHistory[k];const bucket=discoveryHistory[day]??={};bucket[name]=Math.min(100,(Number(bucket[name])||0)+1);try{localStorage.setItem(discoveryKey,JSON.stringify(discoveryHistory))}catch{}}
 const discoveryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const e of entries){clearTimeout(discoveryTimers.get(e.target));discoveryTimers.delete(e.target);if(e.isIntersecting&&e.intersectionRatio>=.5&&!document.hidden){const name=e.target.dataset.discoveryName;discoveryTimers.set(e.target,setTimeout(()=>{discoveryTimers.delete(e.target);if(e.target.isConnected&&!document.hidden)discoveryRecord(name)},1000))}}},{threshold:.5}):null;
 function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]:not([data-hub-common])"))discoveryObserver?.observe(card)}
+let lastCatalogMarkup=null;
 function render(){
   if(sortElement.value==="formrank"){
     try{formRankView=formRankBuildView();}
@@ -1678,7 +1714,7 @@ function render(){
 
   list = list.filter(project =>
     (modeFilter.value === "all" || project.mode === modeFilter.value || (project.mode === "both" && modeFilter.value !== "both")) &&
-    (connectionFilter.value === "all" || project.connection === connectionFilter.value) &&
+    hubConnectionMatches(project,connectionFilter.value) &&
     (difficultyFilter.value === "all" || project.difficulty === difficultyFilter.value) &&
     (durationFilter.value === "all" || hubDuration(project) === durationFilter.value) &&
     matchesReview(project.name,firebaseFilter.value)
@@ -1772,7 +1808,7 @@ function render(){
     {sectionCategory:category,sectionCount:list.filter(project => project.category === category).length},
     ...(!keyword && collapsedCategories[category] ? [] : list.filter(project => project.category === category))
   ]);
-  cardsElement.innerHTML =
+  const catalogMarkup =
     groupedList.map(project => {
       if(project.sectionCategory){
         const emoji = {game:'🎮',tool:'🛠️',create:'🎨'}[project.sectionCategory] || '📁';
@@ -1844,9 +1880,9 @@ function render(){
             </span>
 
             <span
-              class="tag ${project.connection}"
+              class="tag ${project.connection}" title="오프라인은 페이지를 연 뒤 로컬 게임을 플레이할 수 있다는 뜻입니다."
             >
-              ${connectionLabel[project.connection]}
+              ${hubConnectionLabel(project)}
             </span>
 
             <span class="tag difficulty">
@@ -1875,8 +1911,14 @@ function render(){
       `;
 
     }).join("");
-  discoveryObserve();
-  observePreviews();
+  // Rank/view updates may compute identical output. Retain existing nodes,
+  // decoded previews, observer state, and focus instead of rebuilding the grid.
+  if(catalogMarkup!==lastCatalogMarkup){
+    cardsElement.innerHTML=catalogMarkup;
+    lastCatalogMarkup=catalogMarkup;
+    discoveryObserve();
+    observePreviews();
+  }
 
 }
 
