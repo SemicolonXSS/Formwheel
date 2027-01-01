@@ -291,6 +291,46 @@ Object.assign(lex, {
   "가상의 봇과 일반·변형·혼돈 카드 규칙을 체험하는 무료 1대1 시뮬레이션. 실제 돈이나 구매 기능 없이 연습용 칩만 사용합니다.": "Try standard, variant and chaos card rules against fictional bots in a free one-on-one simulation. Practice chips only, no purchases or real money."
 });
 const extra={"설정":["Settings","Ajustes","Paramètres","Einstellungen","Configurações"],"⚙️ 설정":["⚙️ Settings","⚙️ Ajustes","⚙️ Paramètres","⚙️ Einstellungen","⚙️ Configurações"],"일반":["General","General","Général","Allgemein","Geral"],"화면":["Display","Pantalla","Affichage","Anzeige","Tela"],"편의":["Preferences","Preferencias","Préférences","Komfort","Preferências"],"데이터":["Data","Datos","Données","Daten","Dados"],"고급":["Advanced","Avanzado","Avancé","Erweitert","Avançado"],"🌐 언어":["🌐 Language","🌐 Idioma","🌐 Langue","🌐 Sprache","🌐 Idioma"],"홈":["Home","Inicio","Accueil","Startseite","Início"],"게임":["Games","Juegos","Jeux","Spiele","Jogos"],"창작":["Create","Crear","Créer","Kreativ","Criar"],"도구":["Tools","Herramientas","Outils","Werkzeuge","Ferramentas"],"이벤트":["Events","Eventos","Événements","Events","Eventos"],"전체":["All","Todo","Tout","Alle","Todos"],"설치 없는 무료 게임과 창작":["Free games and creation without installation","Juegos gratis y creación sin instalación","Jeux gratuits et création sans installation","Kostenlose Spiele und Kreativität ohne Installation","Jogos grátis e criação sem instalação"],"열기 →":["Open →","Abrir →","Ouvrir →","Öffnen →","Abrir →"],"온라인":["Online","En línea","En ligne","Online","Online"],"오프라인":["Offline","Sin conexión","Hors ligne","Offline","Offline"],"쉬움":["Easy","Fácil","Facile","Einfach","Fácil"],"보통":["Normal","Normal","Normal","Normal","Normal"],"어려움":["Hard","Difícil","Difficile","Schwer","Difícil"],"취소":["Cancel","Cancelar","Annuler","Abbrechen","Cancelar"],"로그아웃":["Sign out","Cerrar sesión","Déconnexion","Abmelden","Sair"]};
+// FORM CHOICE TRAY uses the same human-readable catalogue fields.
+Object.assign(extra,{
+ "프로젝트 비교":["Compare projects","Comparar proyectos","Comparer les projets","Projekte vergleichen","Comparar projetos"],
+ "카드에서 2~3개를 선택해 비교하세요.":["Select 2–3 project cards to compare.","Selecciona 2–3 tarjetas para comparar.","Sélectionnez 2 à 3 cartes à comparer.","Wähle 2–3 Projektkarten zum Vergleichen.","Selecione 2–3 cartões para comparar."],
+ "비교 열기":["Open comparison","Ver comparación","Voir la comparaison","Vergleich öffnen","Abrir comparação"],
+ "비교":["Compare","Comparar","Comparer","Vergleichen","Comparar"],
+ "✓ 선택됨":["✓ Selected","✓ Seleccionado","✓ Sélectionné","✓ Ausgewählt","✓ Selecionado"],
+ "비교 선택":["Select for comparison","Seleccionar para comparar","Sélectionner pour comparer","Zum Vergleich wählen","Selecionar para comparar"],
+ "비교 선택 해제":["Remove from comparison","Quitar de la comparación","Retirer de la comparaison","Aus Vergleich entfernen","Remover da comparação"],
+ "전체 해제":["Clear all","Quitar todo","Tout effacer","Alle entfernen","Limpar tudo"],
+ "최대 3개":["Max 3","Máx. 3","Max. 3","Max. 3","Máx. 3"],
+ "최대 3개까지 선택할 수 있습니다.":["Select up to 3 projects.","Selecciona hasta 3 proyectos.","Sélectionnez jusqu’à 3 projets.","Wähle bis zu 3 Projekte.","Selecione até 3 projetos."],
+ "최대 3개 선택됨":["3 projects selected","3 proyectos seleccionados","3 projets sélectionnés","3 Projekte ausgewählt","3 projetos selecionados"],
+ "비교 목록 변경됨":["Comparison selection updated","Selección actualizada","Sélection mise à jour","Auswahl aktualisiert","Seleção atualizada"],
+ "닫기":["Close","Cerrar","Fermer","Schließen","Fechar"],
+ "종류":["Category","Categoría","Catégorie","Kategorie","Categoria"],
+ "인원":["Players","Jugadores","Joueurs","Spieler","Jogadores"],
+ "연결":["Connection","Conexión","Connexion","Verbindung","Conexão"],
+ "난이도":["Difficulty","Dificultad","Difficulté","Schwierigkeit","Dificuldade"],
+ "예상 시간":["Estimated time","Tiempo estimado","Durée estimée","Geschätzte Zeit","Tempo estimado"],
+ "조작":["Controls","Controles","Commandes","Steuerung","Controles"],
+ "미분류":["Not classified","Sin clasificar","Non classé","Nicht klassifiziert","Não classificado"],
+ "공통 기능 · 베타":["Common feature · Beta","Función común · Beta","Fonction commune · Bêta","Gemeinsame Funktion · Beta","Função comum · Beta"],
+ "1인":["Solo","Individual","Solo","Einzelspieler","Solo"],
+ "다인":["Multiplayer","Multijugador","Multijoueur","Mehrspieler","Multijogador"],
+ "1인 · 다인":["Solo & multiplayer","Individual y multijugador","Solo et multijoueur","Einzel- und Mehrspieler","Solo e multijogador"],
+ "온라인 · 오프라인":["Online & offline","En línea y sin conexión","En ligne et hors ligne","Online und offline","Online e offline"],
+ "약 1분 체험":["About 1 min","Aprox. 1 min","Environ 1 min","Ca. 1 Min.","Cerca de 1 min"],
+ "약 5분 체험":["About 5 min","Aprox. 5 min","Environ 5 min","Ca. 5 Min.","Cerca de 5 min"],
+ "10분+ 여유롭게":["10+ min","10+ min","10+ min","10+ Min.","10+ min"],
+ "자유 이용":["Flexible","Flexible","Flexible","Flexibel","Flexível"],
+ "시간 미분류":["Time not classified","Duración sin clasificar","Durée non classée","Zeit nicht klassifiziert","Tempo não classificado"],
+ "키보드":["Keyboard","Teclado","Clavier","Tastatur","Teclado"],
+ "터치":["Touch","Táctil","Tactile","Touch","Toque"],
+ "마우스":["Mouse","Ratón","Souris","Maus","Rato"],
+ "4자리 그룹 코드":["4-digit group code","Código de grupo de 4 dígitos","Code de groupe à 4 chiffres","4-stelliger Gruppencode","Código de grupo de 4 dígitos"],
+ "조작 미확인":["Controls not verified","Controles sin verificar","Commandes non vérifiées","Steuerung nicht geprüft","Controles não verificados"],
+ "게임 시작 →":["Play →","Jugar →","Jouer →","Spielen →","Jogar →"],
+ "시간은 첫 체험 예상이며 실제 측정이 아닙니다. 오프라인은 페이지를 연 뒤 로컬 플레이를 뜻합니다.":["Time is an estimate for a first try, not measured. Offline means local play after loading the page.","El tiempo es una estimación inicial, no una medición. Sin conexión significa jugar localmente después de cargar la página.","La durée est estimée pour un premier essai, non mesurée. Hors ligne signifie jouer localement après le chargement.","Die Zeit ist eine Schätzung für den ersten Versuch, keine Messung. Offline bedeutet lokales Spielen nach dem Laden der Seite.","O tempo é uma estimativa inicial, não uma medição. Offline significa jogar localmente após carregar a página."]
+});
 const translate=(key,lang)=>extra[key]?.[supported.indexOf(lang)-1]||(lang==="en"?lex[key]:null)||key;
 const placeholders={"🔎 프로젝트 검색...":"🔎 Search projects...","친구 코드 6자리":"6-digit friend code"};
 const dynamicOriginals=new WeakMap();

@@ -168,6 +168,7 @@ jobs:
           node tests/hub-firstvisit.browser.cjs
           node tests/hub-firstpaint.browser.cjs
           node tests/hub-thumbnails.browser.cjs
+          node tests/hub-choice-tray.browser.cjs
           node tests/hub-review-status.browser.cjs
           node tests/root-audit-20261228.browser.cjs
           node tests/hub-fwes-audit.browser.cjs

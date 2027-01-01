@@ -1653,6 +1653,117 @@ function discoveryCount(name){const day=Math.floor(Date.now()/86400000);return O
 function discoveryRecord(name){if(discoverySeen.has(name))return;discoverySeen.add(name);const day=Math.floor(Date.now()/86400000);for(const k of Object.keys(discoveryHistory))if(Number(k)<=day-7||Number(k)>day)delete discoveryHistory[k];const bucket=discoveryHistory[day]??={};bucket[name]=Math.min(100,(Number(bucket[name])||0)+1);try{localStorage.setItem(discoveryKey,JSON.stringify(discoveryHistory))}catch{}}
 const discoveryObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const e of entries){clearTimeout(discoveryTimers.get(e.target));discoveryTimers.delete(e.target);if(e.isIntersecting&&e.intersectionRatio>=.5&&!document.hidden){const name=e.target.dataset.discoveryName;discoveryTimers.set(e.target,setTimeout(()=>{discoveryTimers.delete(e.target);if(e.target.isConnected&&!document.hidden)discoveryRecord(name)},1000))}}},{threshold:.5}):null;
 function discoveryObserve(){discoveryObserver?.disconnect();for(const timer of discoveryTimers.values())clearTimeout(timer);discoveryTimers.clear();if(sortElement.value!=="formrank")return;for(const card of cardsElement.querySelectorAll("[data-discovery-name]:not([data-hub-common])"))discoveryObserver?.observe(card)}
+// FORM CHOICE TRAY: use the same card facts and local-only selection.
+// No ranking, recommendation, account or Firebase writes.
+const hubChoice = (() => {
+ const tray=document.getElementById('fw-choice-tray'), dialog=document.getElementById('fw-choice-dialog');
+ const count=document.getElementById('fw-choice-count'), list=document.getElementById('fw-choice-selected');
+ const open=document.getElementById('fw-choice-open'), clear=document.getElementById('fw-choice-clear');
+ const close=document.getElementById('fw-choice-close'), tableHost=document.getElementById('fw-choice-table'), status=document.getElementById('fw-choice-status');
+ const ready=Boolean(tray&&dialog&&count&&list&&open&&clear&&close&&tableHost&&status);
+ if(!ready)return {ready:false,syncCards(){}};
+ const key='fw-hub-choice-v1', max=3;
+ const catalog=new Map(hubDisplayProjects.filter(p=>!p.mergedInto&&!p.retired&&!p.hubHidden).map(p=>[p.name,p]));
+ let names=[];
+ try{const saved=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(saved))names=[...new Set(saved.filter(n=>typeof n==='string'&&catalog.has(n)))].slice(0,max);}catch{}
+ let returnFocus=null;
+ const t=value=>window.FormwheelI18n?.t(value)||value;
+ const displayName=name=>window.FormwheelI18n?.fullKorean?.()?window.FormwheelI18n.koreanName(name):name;
+ const node=(tag,txt)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;return el;};
+ function localize(el,label){el.setAttribute('data-fw-i18n',label);const translated=t(label);if(el.textContent!==translated)el.textContent=translated;}
+ function persist(){try{sessionStorage.setItem(key,JSON.stringify(names));}catch{}}
+ function syncCards(){
+  for(const button of cardsElement.querySelectorAll('[data-fw-choice]')){
+   const name=button.dataset.fwChoice, selected=names.includes(name);
+   if(button.getAttribute('aria-pressed')!==String(selected))button.setAttribute('aria-pressed',String(selected));
+   const limited=!selected&&names.length===max;
+   button.disabled=limited;
+   localize(button,selected?'✓ 선택됨':limited?'최대 3개':'비교');
+   button.setAttribute('aria-label',displayName(name)+' · '+t(selected?'비교 선택 해제':limited?'최대 3개까지 선택할 수 있습니다.':'비교 선택'));
+   const view=button.parentElement.querySelector('[data-fw-choice-open]');
+   if(view)view.hidden=!selected||names.length<2;
+  }
+ }
+ function syncTray(){
+  count.textContent=names.length+'/'+max;open.disabled=names.length<2;clear.disabled=!names.length;
+  list.hidden=!names.length;
+  list.replaceChildren(...names.map(name=>{
+   const li=node('li'), button=node('button',displayName(name)+' ×');
+   button.type='button';button.dataset.fwChoiceRemove=name;button.setAttribute('aria-label',displayName(name)+' · '+t('비교 선택 해제'));
+   li.append(button);return li;
+  }));
+ }
+ function info(project){
+  return [
+   project.hubCommon?'공통 기능 · 베타':categoryLabel[project.category]||'미분류',
+   modeLabel[project.mode]||'미분류',
+   hubConnectionLabel(project)||'미분류',
+   project.difficulty||'미분류',
+   hubDurationLabels[hubDuration(project)]||'시간 미분류',
+   project.hubCommon?['4자리 그룹 코드']:(hubControlHints[project.name]||['조작 미확인'])
+  ];
+ }
+ function buildTable(){
+  const selected=names.map(n=>catalog.get(n));
+  const table=node('table');table.className='fw-choice-table';
+  const head=node('thead'), row=node('tr');
+  selected.forEach((project,i)=>{
+   const th=node('th',displayName(project.name));th.id='fw-choice-col-'+i;th.scope='col';row.append(th);
+  });
+  head.append(row);table.append(head);
+  const values=selected.map(info);
+  ['종류','인원','연결','난이도','예상 시간','조작'].forEach((field,r)=>{
+   const body=node('tbody'), labelrow=node('tr'), th=node('th',t(field));
+   th.id='fw-choice-field-'+r;th.colSpan=selected.length;th.scope='rowgroup';labelrow.append(th);body.append(labelrow);
+   const valueRow=node('tr');
+   selected.forEach((_,i)=>{
+    const td=node('td');
+    td.setAttribute('headers',th.id+' fw-choice-col-'+i);
+    const value=values[i][r];
+    td.textContent=Array.isArray(value)?value.map(t).join(' · '):t(value);
+    valueRow.append(td);
+   });
+   body.append(valueRow);table.append(body);
+  });
+  const foot=node('tfoot'), actions=node('tr');
+  selected.forEach((project,i)=>{
+   const td=node('td');td.setAttribute('headers','fw-choice-col-'+i);
+   const a=node('a',t(project.category==='game'?'게임 시작 →':'열기 →'));
+   a.href=project.url;a.dataset.fwProject=project.name;a.setAttribute('aria-label',displayName(project.name)+' · '+t('열기 →'));
+   a.rel='noopener noreferrer';td.append(a);actions.append(td);
+  });
+  foot.append(actions);table.append(foot);tableHost.replaceChildren(table);
+ }
+ function announce(label){status.textContent='';status.textContent=t(label);}
+ function changed(){persist();syncCards();syncTray();announce(names.length===max?'최대 3개 선택됨':'비교 목록 변경됨');}
+ function toggle(name){if(!catalog.has(name))return;if(names.includes(name))names=names.filter(n=>n!==name);else if(names.length<max)names.push(name);else{announce('최대 3개까지 선택할 수 있습니다.');return;}changed();}
+ function show(trigger){
+  if(names.length<2)return;
+  returnFocus=trigger;buildTable();
+  if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}
+  else dialog.setAttribute('open','');
+  close.focus({preventScroll:true});
+ }
+ function restoreFocus(){const target=returnFocus?.isConnected&&!returnFocus.hidden&&!returnFocus.disabled?returnFocus:(!open.disabled?open:document.getElementById('fw-choice-title'));target?.focus({preventScroll:true});returnFocus=null;}
+ function hide(){if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');restoreFocus();}}
+ dialog.addEventListener('close',restoreFocus);
+ dialog.addEventListener('click',e=>{if(e.target===dialog)hide();});
+ dialog.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof dialog.showModal!=='function'){e.preventDefault();hide();}});
+ close.addEventListener('click',hide);
+ open.addEventListener('click',()=>show(open));
+ clear.addEventListener('click',()=>{names=[];changed();document.getElementById('fw-choice-title')?.focus({preventScroll:true});});
+ list.addEventListener('click',e=>{const button=e.target.closest('[data-fw-choice-remove]');if(!button)return;const i=names.indexOf(button.dataset.fwChoiceRemove);toggle(button.dataset.fwChoiceRemove);(list.children[Math.min(i,names.length-1)]?.querySelector('button')||document.getElementById('fw-choice-title'))?.focus({preventScroll:true});});
+ cardsElement.addEventListener('click',e=>{
+  const select=e.target.closest('[data-fw-choice]');
+  if(select){e.preventDefault();toggle(select.dataset.fwChoice);return;}
+  const compare=e.target.closest('[data-fw-choice-open]');
+  if(compare){e.preventDefault();show(compare);}
+ });
+ window.addEventListener('formwheel:languagechange',()=>{syncCards();syncTray();if(dialog.open)buildTable();});
+ syncTray();
+ return {ready:true,syncCards};
+})();
+
 let lastCatalogMarkup=null;
 function render(){
   if(sortElement.value==="formrank"){
@@ -1904,6 +2015,7 @@ function render(){
               ${project.hubCommon?'<strong class="fw-card-start">그룹 열기 →</strong>':project.category==="game"?'<strong class="fw-card-start">게임 시작 →</strong>':'<strong class="fw-card-start">열기 →</strong>'}
               ${(project.keywords || "").split(/\s+/).filter(Boolean).slice(0,5).map(word => `<span style="font-size:11px;line-height:1.4;padding:3px 7px;border:1px solid currentColor;border-radius:999px;opacity:.8;overflow-wrap:anywhere;max-width:100%">#${escapeHTML(word)}</span>`).join("")}
             </a>
+            ${hubChoice.ready?`<div class="fw-choice-card-actions"><button type="button" data-fw-choice="${escapeHTML(project.name)}" aria-pressed="false" aria-label="${escapeHTML(project.name)} · 비교 선택">비교</button><button type="button" data-fw-choice-open hidden data-fw-i18n="비교 열기">비교 열기</button></div>`:""}
           </div>
 
         </article>
@@ -1916,6 +2028,7 @@ function render(){
   if(catalogMarkup!==lastCatalogMarkup){
     cardsElement.innerHTML=catalogMarkup;
     lastCatalogMarkup=catalogMarkup;
+    hubChoice.syncCards();
     discoveryObserve();
     observePreviews();
   }
@@ -2060,7 +2173,7 @@ for (const event of ["pointerdown","keydown","scroll","pointermove"]) {
   window.addEventListener(event, () => { rankLastInteraction = Date.now(); }, {passive:true});
 }
 function refreshFormRank() {
-  if (sortElement.value !== "formrank" || document.hidden || document.getElementById("fw-rank-dialog") ||
+  if (sortElement.value !== "formrank" || document.hidden || document.getElementById("fw-rank-dialog") || document.getElementById("fw-choice-dialog")?.open ||
       Date.now() - rankLastInteraction < 15000 ||
       cardsElement.contains(document.activeElement)) return;
   render();
