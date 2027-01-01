@@ -14,14 +14,17 @@ assert(settings&&panel&&skip&&search,'Production UI scripts must be found');
 const shared=read('shared/formwheel-ui.js'),keyboardStart=shared.indexOf('/* Hub keyboard shortcuts'),keyboardEnd=shared.indexOf('/* Global live broadcast',keyboardStart);
 assert(keyboardStart>=0&&keyboardEnd>keyboardStart,'Production keyboard shortcut code must be found');
 const keyboard=shared.slice(keyboardStart,keyboardEnd);
-const fixture=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>',[
+// Preserve parser-time initialization in its original DOM positions.
+const fixture=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,tag=>/^<script id="fw-(?:horizon-first-paint|mobile-discovery-first-paint)">/.test(tag)?tag:'').replace('</body>',[
  inline(skip),inline(read('shared/settings-state.js')),inline(read('assets/app.js')),inline(read('assets/smart-return.js')),inline(panel),inline(settings),inline(keyboard),inline(search),inline(read('assets/formwheel-virtual-keyboard.js')),inline(read('assets/formwheel-devtools.js')),inline(read('assets/hub-play-first.js')),'</body>'
 ].join('\n'));
 const horizon=scripts.find(s=>s.includes('const eventNodes=')&&s.includes('FormwheelHorizonFilter'));
 const firstPaint=scripts.find(s=>s.includes('document.body.dataset.horizonView=location.hash.startsWith'));
-assert(horizon&&firstPaint,'Production Horizon scripts must be found');
+const discoveryFirstPaint=scripts.find(s=>s.includes('window.FormwheelMobileDiscovery=Object.freeze'));
+assert(horizon&&firstPaint&&discoveryFirstPaint,'Production Horizon scripts must be found');
+assert(fixture.includes(firstPaint)&&fixture.includes(discoveryFirstPaint),'Fixture must preserve parser-time Horizon initialization');
 assert(!original.includes('src="./assets/edu-hub-beta.js'),'Retired EDU BETA banner must not load');
-const horizonFixture=fixture.replace('</body>',[inline(firstPaint),inline(horizon),inline(read('shared/form-rewind.js')),inline(read('assets/rewind-hub.js')),'</body>'].join('\n'));
+const horizonFixture=fixture.replace('</body>',[inline(horizon),inline(read('shared/form-rewind.js')),inline(read('assets/rewind-hub.js')),'</body>'].join('\n'));
 const types={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.html':'text/html'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
