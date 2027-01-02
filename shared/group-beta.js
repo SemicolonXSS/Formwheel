@@ -37,7 +37,7 @@ function launchParams(u,side,mode,room){
  else if(room)u.searchParams.set("fwGroupRoom",room);
  return u.href;
 }
-function codeGameUrl(game,code,side,mode="",room=""){writeSession(launchKey,{game,code,side});const u=new URL(games[game],location.origin);u.searchParams.set("fwGroupGuest","code");u.searchParams.set("fwGroupSide",side);return launchParams(u,side,mode,room);}
+function codeGameUrl(game,code,side,mode="",room=""){writeSession(launchKey,{game,code,side});const u=new URL(games[game],location.origin);u.searchParams.set("fwGroupGuest","code");u.searchParams.set("fwGroupSide",side);if(game==="LAW"&&(($("law-direct-lobby")&&p.get("fwGroupAuto")!=="1")||p.get("fwLawDirect")==="1"))u.searchParams.set("fwLawDirect","1");return launchParams(u,side,mode,room);}
 function roomOK(game,room){return !!adapters[game]?.pattern.test(room||"");}
 function followRecord(key,record,url){
  if(!record||!Object.hasOwn(games,record.game)||!roomOK(record.game,record.room)||!Number.isFinite(record.updatedAt)||Date.now()-record.updatedAt>600000||record.updatedAt>Date.now()+60000)return false;
@@ -55,7 +55,7 @@ function gamePicker(key,initial,onMove,say){
  for(const [label,entries] of [["보드·턴 전략",["Board","Piano","GCrown","Balance","Territory"]],["친구·파티",["Spy","SYNC","Bomb","Party"]],["공간·경로 퍼즐",["Parking","Grid","Maze","OpticalChaos","ECHO","LAW"]]]){const group=elem("optgroup","");group.label=label;for(const game of entries){const o=elem("option",gameNames[game]||game);o.value=game;group.append(o);}select.append(group);}
 const playerHint=elem("small","");playerHint.className="muted";
  const choice=gameChoices.get(key)||{game:Object.hasOwn(games,initial)?initial:"Board",mode:"chess"};select.value=choice.game;
- const fill=async()=>{playerHint.textContent=select.value==="Spy"?"Spy는 원래 최소 3명입니다. 그룹 2명 참가 후 게임방 코드로 한 명 이상 더 참가해야 시작할 수 있어요.":select.value==="Party"?"기존 온라인 파티 방을 열어 함께 플레이 순서를 정합니다.":select.value==="Parking"?"기존 온라인 주차 대결을 함께 엽니다.":puzzleRaces.has(select.value)?"같은 원본 스테이지를 각자 풀면서 첫 클리어를 겨룹니다.":"";sub.hidden=select.value!=="Board";go.disabled=false;if(sub.hidden)return;
+ const fill=async()=>{playerHint.textContent=select.value==="Spy"?"Spy는 원래 최소 3명입니다. 그룹 2명 참가 후 게임방 코드로 한 명 이상 더 참가해야 시작할 수 있어요.":select.value==="Party"?"기존 온라인 파티 방을 열어 함께 플레이 순서를 정합니다.":select.value==="Parking"?"기존 온라인 주차 대결을 함께 엽니다.":select.value==="LAW"?"같은 단계에서 개정·이동 횟수를 비교합니다.":puzzleRaces.has(select.value)?"같은 원본 스테이지를 각자 풀면서 첫 클리어를 겨룹니다.":"";sub.hidden=select.value!=="Board";go.disabled=false;if(sub.hidden)return;
   go.disabled=true;sub.replaceChildren(elem("option","종목 불러오는 중…"));sub.options[0].value="";
   const modes=await loadBoardModes();if(!wrapper.isConnected||select.value!=="Board")return;
   sub.replaceChildren();if(!modes){const o=elem("option","목록 다시 불러오기 필요");o.value="";sub.append(o);go.disabled=false;return;}
@@ -66,10 +66,10 @@ const playerHint=elem("small","");playerHint.className="muted";
  sub.onchange=()=>{choice.mode=sub.value;gameChoices.set(key,choice);};
  wrapper.append(select,sub,go,playerHint);queueMicrotask(fill);return wrapper;
 }
-function codeLobby(){
+function codeLobby(directGame=""){
  let user=null,off=null,active="",generation=0,busy=false,record=null;
  const show=t=>$("code-status").textContent=t;
- const savedKey=uid=>"fw:group-code:v1:"+uid;
+ const savedKey=uid=>(directGame?"fw:law-direct-code:v1:":"fw:group-code:v1:")+uid;
  const remember=(uid,code)=>{try{if(code)localStorage.setItem(savedKey(uid),code);else localStorage.removeItem(savedKey(uid));}catch{}};
  const restore=uid=>{try{const c=localStorage.getItem(savedKey(uid));return codePattern.test(c||"")?c:""}catch{return ""}};
  function render(){
@@ -80,9 +80,9 @@ function codeLobby(){
   box.append(elem("p",record.guestUid?"2명 참가 · 그룹 유지 중":"1명 참가 · 친구가 코드로 들어오길 기다리고 있어요."));
   if(shortCodePattern.test(code)&&!record.guestUid)box.append(elem("p","새 코드는 5분 동안 참가할 수 있어요. 시간이 지나면 그룹을 나가 새 코드를 만드세요."));
   if(record.guestUid){
-   if(host){box.append(gamePicker("code:"+code,record.game,(game,mode)=>{location.href=codeGameUrl(game,code,"host",mode)},show));if(Object.hasOwn(games,record.game))box.append(elem("p","공유된 게임: "+record.game));}
-   else if(Object.hasOwn(games,record.game)&&record.room!=="-"){box.append(btn(record.game+" 참가",()=>{markFollowed("code:"+code,record);location.href=codeGameUrl(record.game,code,"guest","",record.room)},show));followRecord("code:"+code,record,codeGameUrl(record.game,code,"guest","",record.room));}
-   else box.append(elem("p","방장이 게임을 열고 방을 공유할 때까지 기다려 주세요."));
+   if(host){if(directGame)box.append(btn("LAW 대결 열기",()=>{location.href=codeGameUrl(directGame,code,"host")},show));else box.append(gamePicker("code:"+code,record.game,(game,mode)=>{location.href=codeGameUrl(game,code,"host",mode)},show));if(Object.hasOwn(games,record.game))box.append(elem("p","공유된 게임: "+record.game));}
+   else if(Object.hasOwn(games,record.game)&&record.room!=="-"&&(!directGame||record.game===directGame)){box.append(btn(record.game+" 참가",()=>{markFollowed("code:"+code,record);location.href=codeGameUrl(record.game,code,"guest","",record.room)},show));followRecord("code:"+code,record,codeGameUrl(record.game,code,"guest","",record.room));}
+   else box.append(elem("p",directGame?"방장이 LAW 대결을 열면 자동 참가합니다.":"방장이 게임을 열고 방을 공유할 때까지 기다려 주세요."));
   }
   box.append(btn("그룹 나가기",async()=>{await cleanupRace(record);await remove(codeRef(code));remember(user.uid,"");watch("");show("그룹을 종료했어요.")},show));
  }
@@ -92,7 +92,7 @@ function codeLobby(){
  async function identity(){await auth.authStateReady();if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser;}
  async function action(fn){if(busy)return;busy=true;$("code-create").disabled=$("code-join").disabled=true;try{const u=await identity();if(active&&record)throw Error("기존 그룹에서 나간 뒤 새 그룹을 이용해 주세요.");await fn(u);}catch(e){show("실패: "+(e.code||e.message)+" · 코드와 그룹 상태를 확인해 주세요.")}finally{busy=false;$("code-create").disabled=$("code-join").disabled=false}}
  $("code-create").onclick=()=>action(async u=>{let code;for(let i=0;i<10;i++){const c=generateCode();try{await set(codeRef(c),{hostUid:u.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),game:"none",room:"-"});code=c;break}catch(e){if(i===9)throw e}}remember(u.uid,code);user=u;watch(code);});
- $("code-join").onclick=()=>action(async u=>{const code=cleanCode($("code-input").value);if(!codePattern.test(code))throw Error("숫자 4자리 또는 기존 16자리 코드를 입력해 주세요.");try{const current=await read(codeBase+"/"+code);if(current?.hostUid===u.uid||current?.guestUid===u.uid){remember(u.uid,code);user=u;watch(code);return}}catch{}await set(r(codeBase+"/"+code+"/guestUid"),u.uid);remember(u.uid,code);user=u;watch(code);});
+ $("code-join").onclick=()=>action(async u=>{const code=cleanCode($("code-input").value);if(!(directGame?shortCodePattern:codePattern).test(code))throw Error(directGame?"숫자 4자리 코드를 입력해 주세요.":"숫자 4자리 또는 기존 16자리 코드를 입력해 주세요.");try{const current=await read(codeBase+"/"+code);if(current?.hostUid===u.uid||current?.guestUid===u.uid){remember(u.uid,code);user=u;watch(code);return}}catch{}await set(r(codeBase+"/"+code+"/guestUid"),u.uid);remember(u.uid,code);user=u;watch(code);});
  onAuthStateChanged(auth,u=>{user=u;watch(u?restore(u.uid):"");if(!active)show(u?(u.isAnonymous?"게스트 준비 완료":"로그인 계정 준비 완료"):"로그인 없이 그룹을 만들거나 참가할 수 있어요.");});
 }
 
@@ -202,7 +202,7 @@ function widget(){
  if((isCode?(!codePattern.test(groupCode||"")||launch.game!==game||launch.side!==side):(!keyOk(guest)||!keyOk(host)))||!["host","guest"].includes(side)||!game)return;
  const target=isCode?codeRef(groupCode):pair(guest,host),groupKey=isCode?"code:"+groupCode:"friend:"+guest+":"+host;
  const a=adapters[game],box=elem("aside","");box.style.cssText="position:relative;z-index:99;margin:10px auto;max-width:760px;padding:12px;border:2px solid #648eaa;border-radius:12px;background:#edf6fc;color:#223b58;font:15px system-ui";
- const label=elem("p","그룹 연결 확인 중…"),actions=elem("div","");const say=t=>label.textContent=t;box.append(elem("strong","FORM GROUP · "+game),label,actions,link("그룹으로 돌아가기","/Formwheel/group.html"));document.body.prepend(box);
+ const label=elem("p","그룹 연결 확인 중…"),actions=elem("div","");const say=t=>label.textContent=t;box.append(elem("strong","FORM GROUP · "+game),label,actions,link(p.get("fwLawDirect")==="1"?"LAW 방으로 돌아가기":"그룹으로 돌아가기",p.get("fwLawDirect")==="1"?"/Formwheel/law.html":"/Formwheel/group.html"));document.body.prepend(box);
  let off=null,record=null,user=null,attempt="",busy=false,generation=0,pendingHost=null;
  const valid=()=>user&&record&&(isCode?record.guestUid&&user.uid===(side==="host"?record.hostUid:record.guestUid):record.status==="accepted"&&user.uid===(side==="host"?host:guest));
  const roomStamp=rec=>JSON.stringify([rec?.game,rec?.room,rec?.updatedAt]);
@@ -272,4 +272,4 @@ function widget(){
   },e=>{if(gen===generation)say("그룹 연결 실패: "+e.code);});
  });
 }
-if($("groups")){groupPage();codeLobby()}else widget();
+if($("groups")){groupPage();codeLobby()}else if($("law-direct-lobby")&&p.get("fwGroupAuto")!=="1")codeLobby("LAW");else widget();
