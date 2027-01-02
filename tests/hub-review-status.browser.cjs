@@ -1,4 +1,5 @@
 'use strict';
+const {hubVisibleCount}=require('./fixtures/catalog-expectations.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 function localFile(url){const pathname=new URL(url).pathname;if(!pathname.startsWith('/Formwheel/'))return null;let file=path.resolve(root,decodeURIComponent(pathname.slice('/Formwheel/'.length)));if(!file.startsWith(root+path.sep)&&file!==root)return null;if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return fs.existsSync(file)&&fs.statSync(file).isFile()?file:null;}
@@ -18,7 +19,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   await page.locator('#cards>.card').first().waitFor({state:'visible'});
   const read=()=>page.locator('#cards>.card:visible').evaluateAll(cards=>cards.map(c=>({name:c.dataset.discoveryName,notice:c.querySelector('[role=note]')?.textContent||''})));
   let rows=await read();
-  assert.equal(rows.length,75);
+  assert.equal(rows.length,hubVisibleCount);
   const red=[];
   const teal=[];
   const verified=['Time','Dice Duel','Quiz','Wheel Battle','Piano','Risk','GCrown','Vault','Chat','Fate','Spy','PVP','Scribble','Music'];
@@ -30,8 +31,8 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   if(!await filter.isVisible())await page.locator('#fw-filter-toggle').click();
   await filter.selectOption('red');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),red.sort());
   await filter.selectOption('test');rows=await read();assert.deepEqual(rows.map(x=>x.name).sort(),teal.sort());
-  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,75);
-  await filter.selectOption('all');assert.equal((await read()).length,75);
+  await filter.selectOption('clear');rows=await read();assert.ok(rows.some(x=>x.name==='Marble'));assert.equal(rows.length,hubVisibleCount);
+  await filter.selectOption('all');assert.equal((await read()).length,hubVisibleCount);
   const restored=[["Holdem","CHAOS HOLD'EM","holdem.html","game"],["predict","PREDICT","predict.html","game"]];
   const search=page.locator('#search');
   for(const [query,name,route,category] of restored){

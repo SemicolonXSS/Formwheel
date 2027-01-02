@@ -1,4 +1,5 @@
 'use strict';
+const {hubVisibleCount}=require('./fixtures/catalog-expectations.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 function localFile(url){const pathname=new URL(url).pathname;if(!pathname.startsWith('/Formwheel/'))return null;let file=path.resolve(root,decodeURIComponent(pathname.slice('/Formwheel/'.length)));if(!file.startsWith(root+path.sep)&&file!==root)return null;if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return fs.existsSync(file)&&fs.statSync(file).isFile()?file:null;}
@@ -46,7 +47,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
   }
   await page.locator('#fw-horizon-nav [data-horizon-view="game"]').click();assert.equal(await page.locator('#fw-horizon-nav [data-horizon-view="game"]').getAttribute('aria-current'),'page');
   await page.locator('#fw-horizon-nav [data-horizon-view="home"]').click();assert.equal(await page.locator('#fw-horizon-nav [data-horizon-view="home"]').getAttribute('aria-current'),'page');
-  const total=await page.locator('#cards>.card:visible').count();assert.equal(total,75);
+  const total=await page.locator('#cards>.card:visible').count();assert.equal(total,hubVisibleCount);
   await page.locator('#fw-settings-button').click();await page.locator('[data-fw21="appearance"]').click();
   const select=page.getByLabel('메뉴 바 방향',{exact:true});assert.equal(await select.inputValue(),'horizontal');await select.selectOption('vertical');await page.keyboard.press('Escape');
   await page.evaluate(()=>window.scrollTo({top:1000,behavior:'instant'}));await page.waitForTimeout(100);let actual=await read();assert.equal(actual.navPosition,'fixed');assert.ok(actual.navLeft<=6&&actual.navRight<=actual.mainLeft+1&&actual.navTop>=actual.headerBottom-1,JSON.stringify(actual));assert.ok(actual.scrollWidth<=actual.clientWidth+1,JSON.stringify(actual));
