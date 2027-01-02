@@ -89,8 +89,8 @@ for(const l of CONDITIONAL_LEVELS)test('conditional proof: '+l.name,()=>{const p
 test('conditional loss evaluates when condition happens and true alternate rule opens gate',()=>{const l=CONDITIONAL_LEVELS[0];let s=conditionalInitial(l);s=advance(l,s,'right');assert.ok(!s.lost);s=advance(l,s,'right');assert.ok(s.lost);s=arrange(l,conditionalInitial(l),['open','lose']);s=advance(l,s,'right');s=advance(l,s,'right');assert.equal(s.mask&1,1);assert.ok(!s.lost);assert.equal(arrange(l,s,['lose','open']),null);});
 import {CAMPAIGN,OFFICIAL_STAGE_ORDER,WIRE_LABELS,mergeRecords,legacyRecords,stageForId,wireId} from '../assets/law-campaign.mjs';
 test('official campaign interleaves all 16 stable stage ids with unchanged group wire ids',()=>{
- assert.equal(CAMPAIGN.length,16);assert.equal(CAMPAIGN[1].id,'c0');assert.equal(new Set(CAMPAIGN.map(l=>l.id)).size,16);
- assert.deepEqual(OFFICIAL_STAGE_ORDER,[0,10,1,2,11,3,4,12,5,6,13,7,8,14,9,15]);assert.equal(WIRE_LABELS[1],'03 · 바뀌는 길');assert.equal(wireId(CAMPAIGN[1]),10);
+ assert.equal(CAMPAIGN.length,32);assert.equal(CAMPAIGN[1].id,'c0');assert.equal(new Set(CAMPAIGN.map(l=>l.id)).size,32);
+ assert.deepEqual(OFFICIAL_STAGE_ORDER,[0,10,1,2,11,3,4,12,5,6,13,7,8,14,9,15,...Array.from({length:16},(_,i)=>i+16)]);assert.equal(WIRE_LABELS[1],'03 · 바뀌는 길');assert.equal(wireId(CAMPAIGN[1]),10);
  const m=mergeRecords(legacyRecords({3:{moves:5,revisions:1}},'b'),legacyRecords({4:{moves:12,revisions:2}},'c'),{b3:{moves:20,revisions:1},invalid:{moves:1,revisions:1}});assert.deepEqual(m,{b3:{moves:5,revisions:1},c4:{moves:12,revisions:2}});assert.equal(stageForId('c4'),13);
 });
 
@@ -151,3 +151,7 @@ test('right slide checks intermediate hazards and collects keys, does not self-t
  const l3={...l2,conditions:['activated','switch'],effects:['rightMax','boost']};
  const stopped=advance(l3,conditionalInitial(l3),'right');assert.equal(stopped.pos,13);assert.equal(stopped.mask&1,0);assert.equal(stopped.won,false);
 });
+
+import {compareLawDuel} from '../shared/law-duel-result.mjs';
+test('LAW duel scoring: revisions, moves, then server finish timestamp; exact timestamp tie',()=>{const a={revisions:1,moves:8,finishedAt:101},b={...a,finishedAt:100};assert.equal(compareLawDuel(a,b),1);assert.equal(compareLawDuel(b,a),-1);assert.equal(compareLawDuel(a,a),0);assert.equal(compareLawDuel({...a,moves:7},b),-1);assert.equal(compareLawDuel({...a,revisions:0,moves:99},b),-1);});
+for(const l of CAMPAIGN.slice(16))test('archive II actual solution: '+l.name,()=>{const result=l.conditional?solveConditional(l):solveBlocks(l),s=result?.s||result?.final;assert.ok(s?.won);assert.ok(s.moves>=10);assert.ok(s.revisions<= (l.conditional?l.budget:l.revisionBudget));assert.equal(s.keys,(1<<l.keys.length)-1);assert.equal(wireId(l),16+Number(l.id.slice(1)));});

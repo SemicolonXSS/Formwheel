@@ -1,4 +1,4 @@
-const CACHE = "formwheel-hub-v60-20270102-stack";
+const CACHE = "formwheel-hub-v61-20270102-law-archive2";
 const APP_SHELL = [
   "/Formwheel/assets/rank-timeline-analysis-ui.mjs",
   "/Formwheel/shared/rank-timeline-analysis.mjs",
@@ -17,7 +17,7 @@ const APP_SHELL = [
   "/Formwheel/assets/predict-ownership.mjs?v=2",
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
   "/Formwheel/assets/hub-play-first.css?v=20270102-choice-tray-compact",
-  "/Formwheel/assets/app.js?v=20270102-stack",
+  "/Formwheel/assets/app.js?v=20270102-law-archive2",
   "/Formwheel/shared/formwheel-i18n.js?v=20270102-stack",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
@@ -51,11 +51,12 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/echo-ui.mjs?v=20270101-realtime",
   "/Formwheel/assets/echo-core.mjs?v=20270101-realtime",
   "/Formwheel/assets/echo.css?v=20270101-legend",
-  "/Formwheel/assets/law.css?v=20261230-workstation",
+  "/Formwheel/assets/law.css?v=20270102-law-duel",
   "/Formwheel/assets/law-core.mjs?v=20261230-workstation",
-  "/Formwheel/assets/law-ui.mjs?v=20261230-streakchain",
+  "/Formwheel/assets/law-ui.mjs?v=20270102-archive2",
   "/Formwheel/assets/law-conditional-core.mjs?v=20261230-streakchain",
-  "/Formwheel/assets/law-campaign.mjs?v=20261230-streakchain",
+  "/Formwheel/assets/law-campaign.mjs?v=20270102-archive2",
+  "/Formwheel/assets/law-expansion.mjs?v=20270102-archive2",
   "/Formwheel/shared/form-rank-tracker.mjs?v=20261230-law",
   "/Formwheel/code-blocks.html",
   "/Formwheel/assets/code-blocks.css?v=5",

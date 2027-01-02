@@ -2,6 +2,7 @@
 import{initializeApp,getApps}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getDatabase,ref,get,set,remove,onValue,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import{compareLawDuel}from "./law-duel-result.mjs?v=20270102-archive2";
 const q=new URLSearchParams(location.search),side=q.get("fwGroupSide");
 const routes={"/Formwheel/grid.html":"Grid","/Formwheel_Maze/":"Maze","/Formwheel_Maze/index.html":"Maze","/Formwheel/optical-chaos.html":"OpticalChaos","/Formwheel/echo.html":"ECHO","/Formwheel/law.html":"LAW"};
 const game=routes[location.pathname],lawDuel=game==="LAW";
@@ -22,7 +23,7 @@ function init(){
  const title=elem("h2","그룹 · 퍼즐 레이스"),status=elem("p","그룹 연결 준비 중…"),scores=elem("div",""),tools=elem("div",""),choice=elem("select",""),prepare=elem("button","새 라운드 준비"),start=elem("button","두 명 준비 후 시작");
  status.id="fw-puzzle-race-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");choice.setAttribute("aria-label","그룹 스테이지");prepare.type=start.type="button";
  tools.style.cssText="display:flex;gap:8px;flex-wrap:wrap";[choice,prepare,start].forEach(el=>el.style.cssText="font:inherit;padding:8px;min-height:44px;max-width:100%;border:1px solid #648eaa;border-radius:8px;background:white;color:#223b58");
- tools.append(choice,prepare,start);box.append(title,elem("p",lawDuel?"같은 스테이지를 각자 풉니다. 두 명 모두 클리어하면 개정이 적은 사람, 동점이면 이동이 적은 사람이 이깁니다. 모두 같으면 무승부입니다. 되돌리기·재시작은 허용하며 최종 클리어 경로의 수치를 비교합니다. 공식 개인 기록·순위에는 반영되지 않아요.":"같은 스테이지를 각자 풀고 먼저 클리어하는 사람이 승리합니다. 그룹 친선 결과이며 공식 개인 기록·순위에는 반영되지 않아요."),status,scores,tools);document.body.prepend(box);
+ tools.append(choice,prepare,start);box.append(title,elem("p",lawDuel?"같은 스테이지를 각자 풉니다. 두 명 모두 클리어하면 개정이 적은 사람, 동점이면 이동이 적은 사람이 이깁니다. 개정·이동 수가 같으면 서버에 먼저 클리어가 기록된 사람이 승리합니다. 동일 기록 시각만 무승부입니다. 되돌리기·재시작은 허용하며 최종 클리어 경로의 수치를 비교합니다. 공식 개인 기록·순위에는 반영되지 않아요.":"같은 스테이지를 각자 풀고 먼저 클리어하는 사람이 승리합니다. 그룹 친선 결과이며 공식 개인 기록·순위에는 반영되지 않아요."),status,scores,tools);document.body.prepend(box);
  let active="",meta=null,identity=null,off=null,clockOff=null,roundSeen="",generation=0,timer=0,countdown=0,writing=false,queued=false,applying=false,lastSent="",offset=0,locked=null;
  const lock=value=>{if(!ready()||locked===value)return;locked=value;api().setLocked(value);};
  const generateCode=()=>{const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",bytes=crypto.getRandomValues(new Uint8Array(6));return Array.from(bytes,b=>chars[b%chars.length]).join("")};
@@ -59,7 +60,7 @@ function init(){
   scores.replaceChildren(...results.map(({label,current})=>elem("p",label+" · "+(current?(current.won?"클리어!":round.phase==="waiting"?"준비 완료":"도전 중")+" · 이동 "+current.moves+" · 개정 "+current.revisions:"참가 대기"))));
   const finished=results.filter(x=>x.current?.won&&Number.isFinite(x.current.finishedAt)).sort((a,b)=>a.current.finishedAt-b.current.finishedAt);
   if(lawDuel){
-   if(finished.length===2){const [a,b]=finished;const cmp=(a.current.revisions-b.current.revisions)||(a.current.moves-b.current.moves);scores.append(elem("strong",cmp===0?"무승부! 새 라운드로 재대결하세요.":(cmp<0?a:b).label+" 승리!"));}
+   if(finished.length===2){const [a,b]=finished;const cmp=compareLawDuel(a.current,b.current);scores.append(elem("strong",cmp===0?"무승부! 새 라운드로 재대결하세요.":(cmp<0?a:b).label+" 승리!"));}
    else if(finished.length===1)scores.append(elem("strong","상대방 클리어를 기다리는 중…"));
   }else if(finished.length)scores.append(elem("strong",finished.length===2&&finished[0].current.finishedAt===finished[1].current.finishedAt?"동시 클리어!":finished[0].label+" 승리!"));
   tools.style.display=side==="host"?"flex":"none";

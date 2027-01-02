@@ -1,5 +1,5 @@
 import{LAWS,createState,isActive,isEditor,moveBlocks as move,word,turnWords,makeBlockLayout,placeWord,analyzeBlocks,applyLawBlocks}from './law-core.mjs?v=20261230-workstation';
-import{CAMPAIGN as LEVELS,stageForId,OFFICIAL_STORE,mergeRecords,legacyRecords,wireId,OFFICIAL_STAGE_ORDER,WIRE_LABELS,normalizeClauses}from './law-campaign.mjs?v=20261230-streakchain';
+import{CAMPAIGN as LEVELS,stageForId,OFFICIAL_STORE,mergeRecords,legacyRecords,wireId,OFFICIAL_STAGE_ORDER,WIRE_LABELS,normalizeClauses}from './law-campaign.mjs?v=20270102-archive2';
 import{CONDITIONS,EFFECTS,initial as conditionalInitial,arrange as conditionalArrange,advance as conditionalAdvance}from './law-conditional-core.mjs?v=20261230-streakchain';
 const $=id=>document.getElementById(id);
 const STORE=OFFICIAL_STORE,q=new URLSearchParams(location.search),raceMode=q.get('fwGroupAuto')==='1';

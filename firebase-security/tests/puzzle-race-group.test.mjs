@@ -4,7 +4,7 @@ import {test,before,beforeEach,after} from "node:test";
 import {initializeTestEnvironment,assertFails,assertSucceeds} from "@firebase/rules-unit-testing";
 import {ref,set,update,get,remove,runTransaction,serverTimestamp} from "firebase/database";
 const G="formwheelV2/groupCodeBeta/0042",F="formwheelV2/groupBeta/b/a",R="formwheelV2/puzzleRaceRoomsV1/ABCDEF";
-let env;const limits={Grid:30,Maze:16,OpticalChaos:12,ECHO:12,LAW:16};
+let env;const limits={Grid:30,Maze:16,OpticalChaos:12,ECHO:12,LAW:32};
 before(async()=>env=await initializeTestEnvironment({projectId:"demo-formwheel",database:{host:"127.0.0.1",port:9000,rules:await readFile(new URL("../live-database.rules.json",import.meta.url),"utf8")}}));
 beforeEach(async()=>env.clearDatabase());after(async()=>env?.cleanup());
 const db=(uid,anon=true)=>uid?env.authenticatedContext(uid,{firebase:{sign_in_provider:anon?"anonymous":"password"}}).database():env.unauthenticatedContext().database();

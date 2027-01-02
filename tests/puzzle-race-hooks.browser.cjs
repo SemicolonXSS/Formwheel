@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
  try{for(const width of [390,1280])for(const game of ['law','echo']){
   const mobile=width<700,context=await browser.newContext({viewport:{width,height:850},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  const solo=base+game+'.html',law=game==='law',stageCount=law?16:STAGES.length;
+  const solo=base+game+'.html',law=game==='law',stageCount=law?32:STAGES.length;
   const storage=law?{'formwheel-law-prototype-1':'{"3":{"moves":99,"revisions":8}}','formwheel-law-prototype-1-stage':'3'}:{'formwheel.echo.progress.v1':'{"index":0,"completed":[]}'};
   const dataAttr=law?'data-dir':'data-move';
   const button=dir=>'['+dataAttr+'="'+dir+'"]';
@@ -74,7 +74,7 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await get(),{stage:stageCount-1,moves:0,revisions:0,won:false});assert.equal(await page.locator(button('right')).isDisabled(),true);
   assert.deepEqual(await readStorage(),storage);
   if(law){
-   assert.deepEqual(await page.evaluate(()=>window.FormwheelPuzzleRace.stageOrder),[0,10,1,2,11,3,4,12,5,6,13,7,8,14,9,15]);
+   assert.deepEqual(await page.evaluate(()=>window.FormwheelPuzzleRace.stageOrder),[0,10,1,2,11,3,4,12,5,6,13,7,8,14,9,15,...Array.from({length:16},(_,i)=>i+16)]);
    await setStage(1);assert.equal(await page.locator('#stage-name').textContent(),'바뀌는 길');assert.equal((await get()).stage,1);
    await setStage(10);assert.equal(await page.locator('#stage-name').textContent(),'추진판을 밟으면');assert.equal(await page.locator('[data-effect="0"]').isDisabled(),true);
    await page.keyboard.press('ArrowRight');assert.equal((await get()).moves,0);

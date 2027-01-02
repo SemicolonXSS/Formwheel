@@ -51,11 +51,11 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
   assert.ok(await page.locator('#status').evaluate(el=>el.classList.contains('win')));assert.equal(await val('progress'),(i+1)+'/'+LEVELS.length+' 완료');
   if(i===0){await click('#next');assert.equal(await val('stage-name'),LEVELS[1].name);assert.match(await page.locator('#law-list').textContent(),/만일/);await step('right');await step('right');assert.match(await val('status'),/패배/);await click('#undo');assert.equal(await page.locator('[data-dir="right"]').isDisabled(),false);}
  }
- await page.reload();await page.waitForFunction(()=>document.querySelector('#stage-name').textContent==='모든 결과의 역설');assert.equal(await val('progress'),'16/16 완료');assert.equal(await val('move-count'),'0');
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#stage-name').textContent==='제2법전의 종결');assert.equal(await val('progress'),'32/32 완료');assert.equal(await val('move-count'),'0');
  assert.deepEqual(errors,[]);
  await page.evaluate(()=>{let stored=JSON.parse(localStorage.getItem('formwheel-law-official-v1'));stored.b0={moves:123,revisions:7};localStorage.setItem('formwheel-law-official-v1',JSON.stringify(stored));});
- await page.reload();await page.waitForFunction(()=>document.querySelector('#stage-name').textContent==='모든 결과의 역설');
- assert.equal(await val('progress'),'16/16 완료');assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('formwheel-law-official-v1')).b0),{moves:123,revisions:7});console.log('PASS FORM LAW all 16 real browser solutions, controls, undo, persistence, no overflow',width);await context.close();
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#stage-name').textContent==='제2법전의 종결');
+ assert.equal(await val('progress'),'32/32 완료');assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('formwheel-law-official-v1')).b0),{moves:123,revisions:7});console.log('PASS FORM LAW all 32 real browser solutions, controls, undo, persistence, no overflow',width);await context.close();
  }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
