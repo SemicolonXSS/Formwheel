@@ -370,6 +370,9 @@
     <loc>https://semicolonxss.github.io/Formwheel/share.html</loc>
   </url>
   <url>
+    <loc>https://semicolonxss.github.io/Formwheel/slide.html</loc>
+  </url>
+  <url>
     <loc>https://semicolonxss.github.io/Formwheel/sns.html</loc>
   </url>
   <url>
@@ -764,8 +767,5 @@
   </url>
   <url>
     <loc>https://semicolonxss.github.io/semicolon/timeline/</loc>
-  </url>
-  <url>
-    <loc>https://semicolonxss.github.io/Formwheel/slide.html</loc>
   </url>
 </urlset>
