@@ -4,7 +4,7 @@ import{getAuth}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"
 import{getDatabase,ref,get,set,remove,onValue,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 const q=new URLSearchParams(location.search),side=q.get("fwGroupSide");
 const routes={"/Formwheel/grid.html":"Grid","/Formwheel_Maze/":"Maze","/Formwheel_Maze/index.html":"Maze","/Formwheel/optical-chaos.html":"OpticalChaos","/Formwheel/echo.html":"ECHO","/Formwheel/law.html":"LAW"};
-const game=routes[location.pathname];
+const game=routes[location.pathname],lawDuel=game==="LAW";
 if(game&&q.get("fwGroupAuto")==="1"&&q.get("fwGroupGuest")&&["host","guest"].includes(side))init();
 function init(){
  const config={apiKey:"AIzaSyBreTSe1m0-xlbF4aupnU5isRZCihR25IE",authDomain:"formwheel.firebaseapp.com",databaseURL:"https://formwheel-default-rtdb.firebaseio.com",projectId:"formwheel",appId:"1:431583088241:web:74e0e34ea1e3e1170c55d0"};
@@ -22,7 +22,7 @@ function init(){
  const title=elem("h2","그룹 · 퍼즐 레이스"),status=elem("p","그룹 연결 준비 중…"),scores=elem("div",""),tools=elem("div",""),choice=elem("select",""),prepare=elem("button","새 라운드 준비"),start=elem("button","두 명 준비 후 시작");
  status.id="fw-puzzle-race-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");choice.setAttribute("aria-label","그룹 스테이지");prepare.type=start.type="button";
  tools.style.cssText="display:flex;gap:8px;flex-wrap:wrap";[choice,prepare,start].forEach(el=>el.style.cssText="font:inherit;padding:8px;min-height:44px;max-width:100%;border:1px solid #648eaa;border-radius:8px;background:white;color:#223b58");
- tools.append(choice,prepare,start);box.append(title,elem("p","같은 스테이지를 각자 풀고 먼저 클리어하는 사람이 승리합니다. 그룹 친선 결과이며 공식 개인 기록·순위에는 반영되지 않아요."),status,scores,tools);document.body.prepend(box);
+ tools.append(choice,prepare,start);box.append(title,elem("p",lawDuel?"같은 스테이지를 각자 풉니다. 두 명 모두 클리어하면 개정이 적은 사람, 동점이면 이동이 적은 사람이 이깁니다. 모두 같으면 무승부입니다. 되돌리기·재시작은 허용하며 최종 클리어 경로의 수치를 비교합니다. 공식 개인 기록·순위에는 반영되지 않아요.":"같은 스테이지를 각자 풀고 먼저 클리어하는 사람이 승리합니다. 그룹 친선 결과이며 공식 개인 기록·순위에는 반영되지 않아요."),status,scores,tools);document.body.prepend(box);
  let active="",meta=null,identity=null,off=null,clockOff=null,roundSeen="",generation=0,timer=0,countdown=0,writing=false,queued=false,applying=false,lastSent="",offset=0,locked=null;
  const lock=value=>{if(!ready()||locked===value)return;locked=value;api().setLocked(value);};
  const generateCode=()=>{const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",bytes=crypto.getRandomValues(new Uint8Array(6));return Array.from(bytes,b=>chars[b%chars.length]).join("")};
@@ -54,14 +54,18 @@ function init(){
   if(round.phase==="playing"&&remaining>0)countdown=setTimeout(updateClock,Math.min(remaining,250));else queueProgress();
  }
  function render(){
-  if(!meta||!identity)return;const round=meta.round;box.style.display="grid";title.textContent="그룹 · "+game+" 레이스 · "+active;
+  if(!meta||!identity)return;const round=meta.round;box.style.display="grid";title.textContent=(lawDuel?"FORM LAW 대결":"그룹 · "+game+" 레이스")+" · "+(q.get("fwLawDirect")==="1"?identity.groupCode:active);
   const results=[meta.hostUid,meta.guestUid].map((uid,i)=>({uid,current:currentPlayer(uid),label:(i?"조원":"방장")+(uid===identity.uid?" (나)":"")}));
   scores.replaceChildren(...results.map(({label,current})=>elem("p",label+" · "+(current?(current.won?"클리어!":round.phase==="waiting"?"준비 완료":"도전 중")+" · 이동 "+current.moves+" · 개정 "+current.revisions:"참가 대기"))));
   const finished=results.filter(x=>x.current?.won&&Number.isFinite(x.current.finishedAt)).sort((a,b)=>a.current.finishedAt-b.current.finishedAt);
-  if(finished.length)scores.append(elem("strong",finished.length===2&&finished[0].current.finishedAt===finished[1].current.finishedAt?"동시 클리어!":finished[0].label+" 승리!"));
+  if(lawDuel){
+   if(finished.length===2){const [a,b]=finished;const cmp=(a.current.revisions-b.current.revisions)||(a.current.moves-b.current.moves);scores.append(elem("strong",cmp===0?"무승부! 새 라운드로 재대결하세요.":(cmp<0?a:b).label+" 승리!"));}
+   else if(finished.length===1)scores.append(elem("strong","상대방 클리어를 기다리는 중…"));
+  }else if(finished.length)scores.append(elem("strong",finished.length===2&&finished[0].current.finishedAt===finished[1].current.finishedAt?"동시 클리어!":finished[0].label+" 승리!"));
   tools.style.display=side==="host"?"flex":"none";
   start.disabled=side!=="host"||round.phase!=="waiting"||!currentPlayer(meta.hostUid)||!currentPlayer(meta.guestUid);
   if(choice.options.length!==api().stageCount){choice.replaceChildren(...stageOrder().map(i=>{const o=elem("option",String(api().stageLabels?.[i]||("스테이지 "+(i+1))).slice(0,100));o.value=String(i);return o}));choice.value=String(round.stage);}
+  if(lawDuel)prepare.disabled=round.phase==="playing"&&finished.length<2;
   if(currentPlayer(identity.uid)?.won)lock(true);
  }
  function disconnect(message="그룹 방에서 나갔어요."){
@@ -126,7 +130,7 @@ function init(){
   },{applyLocally:false});
   if(!result.committed)throw Error("라운드 상태가 바뀌었어요. 다시 시도해 주세요.");
  }
- prepare.onclick=async()=>{if(!active||!meta||side!=="host")return;const stage=Number(choice.value);if(!Number.isSafeInteger(stage)||stage<0||stage>=api().stageCount)return;
+ prepare.onclick=async()=>{if(!active||!meta||side!=="host"||lawDuel&&meta.round.phase==="playing"&&!(currentPlayer(meta.hostUid)?.won&&currentPlayer(meta.guestUid)?.won))return;const stage=Number(choice.value);if(!Number.isSafeInteger(stage)||stage<0||stage>=api().stageCount)return;
   prepare.disabled=true;try{await transactRound(old=>old.serial<10000?{stage,serial:old.serial+1,phase:"waiting",startedAt:0}:undefined);}catch(e){status.textContent="다음 라운드 실패: "+(e.code||e.message);}finally{prepare.disabled=false;}};
  start.onclick=async()=>{if(!active||!meta||side!=="host"||meta.round.phase!=="waiting"||!currentPlayer(meta.hostUid)||!currentPlayer(meta.guestUid))return;
   start.disabled=true;try{await transactRound(old=>old.phase==="waiting"?{...old,phase:"playing",startedAt:serverTimestamp()}:undefined);}catch(e){status.textContent="라운드 시작 실패: "+(e.code||e.message);render();}};

@@ -47,3 +47,12 @@ main{max-width:1100px;margin:auto;padding:18px 22px}.hero{display:flex;align-ite
 .conditional-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:8px}.conditional-token{background:#275268;border:1px solid #73d8e2;border-radius:7px;padding:9px 5px;color:#effcff;font-size:.85rem;font-weight:700}.conditional-row button{flex:1 1 auto}.conditional-row .negative{background:#662d3d}.law-mode a:focus-visible{outline:3px solid var(--gold)}
 
 .tile.switch{background:#37578f;color:#e0edff;border:1px dashed #b0c9ff}.tile.editor{box-shadow:inset 0 0 0 2px #5ee6db77}
+
+/* Direct two-player lobby uses the existing secure code-group transport. */
+.law-duel[hidden]{display:none}
+.law-duel{margin:0 0 16px}
+.law-duel h2{margin:0 0 8px}
+.law-duel p{margin:8px 0}
+.law-duel-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.law-duel input{min-height:44px;width:7ch;border:1px solid #6781b0;border-radius:8px;padding:8px;background:#17253b;color:#f5f9ff;font:inherit}
+.law-duel button,#code-group button{min-height:44px;padding:8px 14px;border:1px solid #7897bd;border-radius:8px;margin:4px 4px 4px 0}
