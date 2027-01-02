@@ -1,4 +1,5 @@
 'use strict';
+const {hubVisibleCount,settingsCount,expectedSettingsNames}=require('./fixtures/catalog-expectations.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 function fileFor(url){const pathname=new URL(url).pathname;if(!pathname.startsWith('/Formwheel/'))return null;let file=path.resolve(root,decodeURIComponent(pathname.slice('/Formwheel/'.length)));if(!file.startsWith(root+path.sep)&&file!==root)return null;if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return fs.existsSync(file)&&fs.statSync(file).isFile()?file:null;}
@@ -26,8 +27,9 @@ await btn.click();await page.locator('#fw21-tab-appearance').click();assert.equa
 await vision.selectOption('off');assert.equal(await html.getAttribute('data-fw-color-vision'),null);assert.equal(await html.getAttribute('data-fw-hub-palette'),'pastel');
 assert.equal(await page.locator('[data-fw-hub-theme-choice="pastel"]').isEnabled(),true);
 await page.locator('#settings-lens summary').click();await page.locator('#fw-lens-setting').selectOption('colorVision');
-assert.equal(await page.locator('#fw-lens-results [data-status="direct"]').count(),1);assert.equal(await page.locator('#fw-lens-results [data-status="unsupported"]').count(),76);
-await page.keyboard.press('Escape');assert.equal(await page.locator('#cards>.card:visible').count(),75);
+assert.equal(await page.locator('#fw-lens-results [data-status="direct"]').count(),1);assert.equal(await page.locator('#fw-lens-results [data-status="unsupported"]').count(),settingsCount-1);
+assert.deepEqual((await page.locator('#fw-lens-results li strong').allTextContents()).sort(),expectedSettingsNames);
+await page.keyboard.press('Escape');assert.equal(await page.locator('#cards>.card:visible').count(),hubVisibleCount);
 await page.goto(base+'index.html?settings=fw-color-vision&utm_source=chatgpt');await vision.waitFor({state:'visible'});
 assert.equal(await vision.evaluate(e=>e===document.activeElement),true);
 await vision.selectOption('red-green');await page.evaluate(()=>{Storage.prototype.setItem=function(){throw new DOMException('blocked','QuotaExceededError')};});

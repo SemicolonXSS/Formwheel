@@ -1,4 +1,5 @@
 'use strict';
+const {hubVisibleCount}=require('./fixtures/catalog-expectations.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 function localFile(url){const pathname=new URL(url).pathname;if(!pathname.startsWith('/Formwheel/'))return null;let file=path.resolve(root,decodeURIComponent(pathname.slice('/Formwheel/'.length)));if(!file.startsWith(root+path.sep)&&file!==root)return null;if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return fs.existsSync(file)&&fs.statSync(file).isFile()?file:null;}
@@ -24,7 +25,7 @@ const server=http.createServer((req,res)=>{const file=localFile(new URL(req.url,
  if(theme){await page.evaluate(()=>window.FormwheelTheme.apply());await page.waitForTimeout(100);await verify();assert.equal(await page.evaluate(()=>localStorage.getItem('formwheel_rapid_shop_beta_v1')),before);}
  await page.keyboard.press('Escape');await page.reload({waitUntil:'load'});assert.equal(await themeValue(),blocked?null:'custom');if(!blocked)await verify();
  await open();if(blocked){await page.locator('[data-fw-hub-theme-choice="pastel"]').click();assert.match(await page.locator('#fw-hub-palette-feedback').textContent(),/이번 방문/)}await page.locator('[data-fw-hub-theme-choice="original"]').click();assert.equal(await themeValue(),null);if(theme){await page.waitForFunction(theme=>document.body.dataset.fwGlobalTheme===theme,theme);assert.equal(await page.evaluate(()=>localStorage.getItem('formwheel_rapid_shop_beta_v1')),before)}await page.keyboard.press('Escape');
- assert.equal(await page.locator('header .fw-header-login-link').isVisible(),true);assert.equal(await page.locator('#cards>.card:visible').count(),75);await page.locator('#fw-horizon-nav [data-horizon-view="events"]').click();assert.equal(await page.locator('#fw-rewind-banner').isVisible(),true);assert.equal(await page.locator('#fw-notice-response').isVisible(),true);
+ assert.equal(await page.locator('header .fw-header-login-link').isVisible(),true);assert.equal(await page.locator('#cards>.card:visible').count(),hubVisibleCount);await page.locator('#fw-horizon-nav [data-horizon-view="events"]').click();assert.equal(await page.locator('#fw-rewind-banner').isVisible(),true);assert.equal(await page.locator('#fw-notice-response').isVisible(),true);
  assert.deepEqual(errors,[]);await context.close();console.log('PASS palette',width,theme||'original',blocked?'blocked-store':'persistent');
  }
  }finally{await browser.close()}

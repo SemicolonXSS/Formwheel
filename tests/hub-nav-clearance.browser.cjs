@@ -1,4 +1,5 @@
 'use strict';
+const {hubVisibleCount}=require('./fixtures/catalog-expectations.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 function fileFor(url){const pathname=new URL(url).pathname;if(!pathname.startsWith('/Formwheel/'))return null;let file=path.resolve(root,decodeURIComponent(pathname.slice('/Formwheel/'.length)));if(!file.startsWith(root+path.sep)&&file!==root)return null;if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return fs.existsSync(file)&&fs.statSync(file).isFile()?file:null;}
@@ -25,9 +26,9 @@ for(const direction of ['horizontal','vertical']){
   await page.locator('#fw-settings-button').click();await page.locator('[data-fw21="appearance"]').click();await page.getByLabel('메뉴 바 방향',{exact:true}).selectOption('vertical');await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.documentElement.dataset.fwHubNavLayout==='vertical');
  }
- await nav.locator('[data-horizon-view=home]').click();assert.equal(await cards.count(),75);
+ await nav.locator('[data-horizon-view=home]').click();assert.equal(await cards.count(),hubVisibleCount);
  // Search and card opening controls stay functional.
- await page.locator('#search').fill('레이저 Grid');assert.equal(await cards.count(),1);await page.locator('#search').fill('');assert.equal(await cards.count(),75);
+ await page.locator('#search').fill('레이저 Grid');assert.equal(await cards.count(),1);await page.locator('#search').fill('');assert.equal(await cards.count(),hubVisibleCount);
  await nav.locator('[data-horizon-view=game]').click();
  const middle=cards.nth(4),last=cards.last();
  for(const target of [middle.locator('.cardTitle h3'),middle.locator('.fw-thumbnail-description'),middle.locator('.info .tag').first(),middle.locator('a.fw-card-keywords'),last.locator('.cardTitle h3'),last.locator('.fw-thumbnail-description'),last.locator('a.fw-card-keywords')]){
