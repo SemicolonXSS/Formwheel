@@ -1,5 +1,6 @@
 // Shared route allowlist and deterministic, privacy-preserving scoring.
 export const ROUTES=Object.freeze({
+  "/formwheel/stack.html": "stack",
   "/formwheel/group.html": "group",
   "/formwheel/law.html": "law",
   "/formwheel/slide.html": "slide",

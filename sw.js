@@ -40,6 +40,7 @@ const OFFLINE_ASSETS = [
   "/Formwheel/assets/stack.css?v=1",
   "/Formwheel/assets/stack-ui.mjs?v=1",
   "/Formwheel/assets/stack-core.mjs",
+  "/Formwheel/shared/form-rank-tracker.mjs?v=20270102-stack",
   "/Formwheel/slide.html",
   "/Formwheel/assets/slide.css?v=1",
   "/Formwheel/assets/slide-ui.mjs?v=2",

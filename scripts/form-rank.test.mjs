@@ -244,6 +244,7 @@ assert.equal(new Set(catalogEntries.map(p=>p.id)).size,catalogEntries.length);
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/holdem.html"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/law.html"&&p.id==="law"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/echo.html"&&p.id==="echo"));
+assert.ok(catalogEntries.some(p=>p.route==="/formwheel/stack.html"&&p.id==="stack"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel/nexus.html"));
 assert.ok(catalogEntries.some(p=>p.route==="/formwheel_form"));
 assert.ok(!catalogEntries.some(p=>p.id==="button"||p.id==="prompt"));
