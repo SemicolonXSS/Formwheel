@@ -187,6 +187,7 @@ Object.assign(lex,{"Optical Chaos와 Polyrhythm부터 GRID·DUAL ORBIT·FORM PAR
 // Current catalog descriptions: exact Korean-to-English text pairs.
 Object.assign(lex, {
   "숫자 4자리 그룹 코드로 친구 1명과 연결해 15개 지원 프로젝트를 플레이하세요. 그룹을 열어 둔 조원은 방장이 게임으로 이동하면 자동 참가합니다. 로그인 친구 초대도 지원하는 베타 기능입니다.": "Use a 4-digit group code to connect with one friend and play 15 supported projects. A member who keeps the group open automatically joins when the host enters a game. Signed-in friend invitations are also supported in beta.",
+  "단어와 만일 조건 블록으로 법칙을 조립하는 공식 32단계 퍼즐입니다. 혼자 풀거나 4자리 방 코드로 개정·이동·클리어 기록을 경쟁하세요.": "Build laws in 32 official word and conditional-block puzzles. Play solo or compete by revisions, moves, and finish order with a four-digit room code.",
   "단어와 만일 조건 블록으로 법칙을 조립하는 공식 16단계 퍼즐입니다. 혼자 풀거나 FORM GROUP에서 같은 퍼즐로 경쟁하세요.": "Build laws with word and conditional blocks in 16 official puzzles. Solve them solo or race on the same puzzle in FORM GROUP.",
   "단어와 만일 조건 블록으로 법칙을 조립하는 공식 16단계 퍼즐입니다. 개정 횟수 안에서 위험한 법칙을 피해 보세요.": "Build laws with word and conditional blocks throughout sixteen official puzzles. Avoid harmful rules within a limited number of revisions.",
   "8초를 되감아 과거의 나와 협력하는 12단계 퍼즐. 메아리로 스위치를 누르고 문을 열어 탈출하세요.": "Rewind eight seconds and cooperate with your past selves in 12 puzzles. Use echoes to press switches and open the exit.",

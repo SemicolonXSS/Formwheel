@@ -18,7 +18,7 @@ const APP_SHELL = [
   "/Formwheel/shared/settings-state.js?v=20261231-color-vision",
   "/Formwheel/assets/hub-play-first.css?v=20270102-choice-tray-compact",
   "/Formwheel/assets/app.js?v=20270102-law-archive2",
-  "/Formwheel/shared/formwheel-i18n.js?v=20270102-stack",
+  "/Formwheel/shared/formwheel-i18n.js?v=20270102-law-archive2",
   "/Formwheel/assets/hub-visit-bridge.js",
   "/Formwheel/assets/hub-visit-bridge.js?v=20270101-guest-scope",
   "/Formwheel/shared/account-theme-sync.js?v=20270101-guest-scope",
