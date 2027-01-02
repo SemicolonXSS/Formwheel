@@ -16,7 +16,7 @@ assert.equal(await row('HUB').locator('[data-status]').getAttribute('data-status
 assert.equal(await row('Polyrhythm').locator('[data-status]').getAttribute('data-status'),'local');
 assert.equal(await row('FORM PARKING').locator('[data-status]').getAttribute('data-status'),'unknown');
 const before=await page.evaluate(()=>localStorage.getItem('fw.settings.v2'));
-await setting.selectOption('hubLayout');await filter.selectOption('unsupported');assert.equal(await page.locator('#fw-lens-results [data-status]').count(),76);
+await setting.selectOption('hubLayout');await filter.selectOption('unsupported');assert.equal(await page.locator('#fw-lens-results [data-status]').count(),77);
 await setting.selectOption('sound');await filter.selectOption('local');assert.equal(await page.locator('#fw-lens-results [data-status]').count(),1);
 assert.equal(await row('Pulse').locator('a').getAttribute('href'),'https://semicolonxss.github.io/Formwheel/pulse.html#mute');
 await filter.selectOption('all');await search.fill('parking');assert.equal(await page.locator('#fw-lens-results [data-status]').count(),1);
