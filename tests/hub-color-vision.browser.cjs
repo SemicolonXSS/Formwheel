@@ -27,7 +27,7 @@ await vision.selectOption('off');assert.equal(await html.getAttribute('data-fw-c
 assert.equal(await page.locator('[data-fw-hub-theme-choice="pastel"]').isEnabled(),true);
 await page.locator('#settings-lens summary').click();await page.locator('#fw-lens-setting').selectOption('colorVision');
 assert.equal(await page.locator('#fw-lens-results [data-status="direct"]').count(),1);assert.equal(await page.locator('#fw-lens-results [data-status="unsupported"]').count(),76);
-await page.keyboard.press('Escape');assert.equal(await page.locator('#cards>.card:visible').count(),74);
+await page.keyboard.press('Escape');assert.equal(await page.locator('#cards>.card:visible').count(),75);
 await page.goto(base+'index.html?settings=fw-color-vision&utm_source=chatgpt');await vision.waitFor({state:'visible'});
 assert.equal(await vision.evaluate(e=>e===document.activeElement),true);
 await vision.selectOption('red-green');await page.evaluate(()=>{Storage.prototype.setItem=function(){throw new DOMException('blocked','QuotaExceededError')};});

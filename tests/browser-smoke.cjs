@@ -91,7 +91,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await p.locator('#fw-daily-pick').isVisible(),true);
    assert.equal(await p.locator('.fw-playfirst-card:visible').count(),4);
    assert.ok(await p.locator('.fw-playfirst-card.parking').getAttribute('href').then(h=>h.endsWith('/parking.html')));
-   assert.equal(await p.locator('#cards>.card:visible').count(),74);
+   assert.equal(await p.locator('#cards>.card:visible').count(),75);
    assert.equal(await p.locator('header #search').count(),1);
    assert.equal(await p.locator('header .fw-header-login-link').isVisible(),true);if(width<700)assert.equal(await p.locator('header nav #fw-vk-toggle').count(),1);
    await p.evaluate(()=>{const login=document.getElementById('fw-id-login');login.hidden=false;login.disabled=false;login.addEventListener('click',()=>window.__loginClicks=(window.__loginClicks||0)+1);});
@@ -106,7 +106,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await p.locator('#cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width<900?2:3);
    const art=await p.locator('#cards .fw-card-thumbnail img').first().evaluate(el=>({ratio:el.getBoundingClientRect().width/el.getBoundingClientRect().height,fit:getComputedStyle(el).objectFit}));assert.ok(Math.abs(art.ratio-1200/630)<0.04,JSON.stringify(art));assert.equal(art.fit,'contain');
    await p.locator('header #search').fill('CODE');assert.ok(await p.locator('#cards>.card:visible').filter({hasText:'CODE'}).count()>0);await p.locator('header #search').fill('Parking');const parkingCard=p.locator('#cards>.card[data-discovery-name="FORM PARKING"]');assert.equal(await parkingCard.count(),1);assert.equal(await parkingCard.isVisible(),true);assert.match(await parkingCard.locator('.fw-maturity-caption').textContent(),/8.50/);
-   const pin=p.locator('#cards [data-fw-pin="FORM PARKING"]');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'true');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'false');await p.locator('header #search').fill('');assert.equal(await p.locator('#cards>.card:visible').count(),74);
+   const pin=p.locator('#cards [data-fw-pin="FORM PARKING"]');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'true');await pin.click();assert.equal(await pin.getAttribute('aria-pressed'),'false');await p.locator('header #search').fill('');assert.equal(await p.locator('#cards>.card:visible').count(),75);
    await p.evaluate(()=>window.scrollTo(0,0));
    if(process.env.FORMWHEEL_SCREENSHOTS)await p.screenshot({path:'/tmp/formwheel-playfirst-'+width+'.png'});
    const n=p.locator('#fw-horizon-nav');assert.equal(await n.evaluate(el=>getComputedStyle(el).position),'fixed');await p.evaluate(()=>window.scrollTo({top:1000,behavior:'instant'}));await p.waitForTimeout(100);assert.ok(await n.evaluate(el=>Math.abs(el.getBoundingClientRect().bottom-innerHeight)<=2));await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));

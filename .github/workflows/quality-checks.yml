@@ -38,7 +38,7 @@ jobs:
       - name: Offline cache regression tests
         run: node --test tests/*.test.cjs
       - name: New puzzle and debugging mode regression tests
-        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/slide.test.mjs tests/law.test.mjs tests/parking-multiplayer.test.mjs tests/parking-keyboard.test.mjs tests/parking-drift.test.mjs tests/parking-swap.test.mjs tests/parking-drift-maps.test.mjs tests/parking-free.test.mjs tests/parking-special-cars.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
+        run: node --test tests/code-counterexample.test.mjs tests/grid-expedition.test.mjs tests/echo.test.mjs tests/stack.test.mjs tests/slide.test.mjs tests/law.test.mjs tests/parking-multiplayer.test.mjs tests/parking-keyboard.test.mjs tests/parking-drift.test.mjs tests/parking-swap.test.mjs tests/parking-drift-maps.test.mjs tests/parking-free.test.mjs tests/parking-special-cars.test.mjs tests/code-blocks.test.mjs tests/code-blocks-account.test.mjs tests/code-blocks-world.test.mjs
       - name: Security core regression tests
         run: node firebase-security/tests/core.test.cjs
       - name: FormRank visitor collection and score regression
@@ -125,7 +125,7 @@ jobs:
           node tests/law.browser.cjs
           node tests/law-conditional.browser.cjs
       - name: FORM SLIDE no-hint browser gameplay
-        run: node tests/slide.browser.cjs
+        run: node tests/slide.browser.cjs && node tests/stack.browser.cjs
       - name: FORM ECHO browser gameplay
         run: node tests/echo.browser.cjs
       - name: Exercise FORM GENESIS single card and linked challenge across viewports

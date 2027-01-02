@@ -5,12 +5,12 @@ function fileFor(url){const pathname=new URL(url).pathname;if(!pathname.startsWi
 const server=http.createServer((req,res)=>{const file=fileFor(new URL(req.url,'http://localhost'));if(!file){res.writeHead(404);return res.end()}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));});
 (async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port+'/Formwheel/';const browser=await chromium.launch({headless:true,...(process.env.FORMWHEEL_CHROMIUM?{executablePath:process.env.FORMWHEEL_CHROMIUM}:{})});
 try{for(const width of [320,390,1280]){const mobile=width<700,ctx=await browser.newContext({viewport:{width,height:800},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',reducedMotion:'reduce'});await ctx.route('**/*',route=>{const url=route.request().url();if(url.startsWith(base))return route.continue();if(url.startsWith('https://semicolonxss.github.io/Formwheel/')){const f=fileFor(url);if(f)return route.fulfill({path:f,contentType:mime[path.extname(f)]||'application/octet-stream'});}return route.abort();});const page=await ctx.newPage();await page.goto(base+'index.html?utm_source=chatgpt');await page.locator('#cards>.card').first().waitFor({state:'visible'});const names=()=>page.locator('#cards>.card').evaluateAll(cards=>cards.map(c=>c.dataset.discoveryName));
-assert.equal((await names()).length,74);
+assert.equal((await names()).length,75);
 await page.locator('#fw-settings-button').click();
 await page.locator('[data-fw21="appearance"]').click();
 await page.locator('#settings-lens summary').click();
 const setting=page.locator('#fw-lens-setting'),filter=page.locator('#fw-lens-filter'),search=page.locator('#fw-lens-search');
-await page.waitForFunction(()=>document.querySelectorAll('#fw-lens-results li[data-test],#fw-lens-results li [data-status]').length===77);
+await page.waitForFunction(()=>document.querySelectorAll('#fw-lens-results li[data-test],#fw-lens-results li [data-status]').length===78);
 const row=(name)=>page.locator('#fw-lens-results li').filter({has:page.locator('strong',{hasText:new RegExp('^'+name+'$')})});
 assert.equal(await row('HUB').locator('[data-status]').getAttribute('data-status'),'direct');
 assert.equal(await row('Polyrhythm').locator('[data-status]').getAttribute('data-status'),'local');
@@ -30,5 +30,5 @@ await search.fill('주차 퍼즐');await page.waitForFunction(()=>document.query
 await page.locator('#settings-lens summary').click();
 await page.locator('[data-fw21="general"]').click();await page.locator('#fw-full-korean-mode').uncheck();
 await page.locator('#fw-settings-button').click();
-assert.equal((await names()).length,74);
+assert.equal((await names()).length,75);
 console.log('PASS settings lens',width);await ctx.close();}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

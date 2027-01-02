@@ -33,6 +33,7 @@ IMPORTANT:
 
 
 const projects = [
+  {"name":"FORM STACK","keywords":"stack 스택 테트리스 블록 낙하 떨어지는 블록 줄 제거 퍼즐","icon":"▦","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"보통","description":"9열 판에 다양한 낙하 블록을 쌓아 줄을 완성하세요. 연속 제거 보너스와 레벨별 속도 상승에 도전할 수 있습니다.","url":"https://semicolonxss.github.io/Formwheel/stack.html","addedAt":"2027-01-02","recent":true},
   {"name":"FORM SLIDE","keywords":"slide 슬라이드 미끄러짐 열쇠 출구 미로 경로 퍼즐","icon":"◆","className":"green","category":"game","mode":"solo","connection":"offline","difficulty":"어려움","description":"원본 PDF 80단계 슬라이드 퍼즐. 열쇠·브레이크·함정을 이용해 탈출하세요. 모든 원본 열쇠를 모아 출구로 이동하세요.","url":"https://semicolonxss.github.io/Formwheel/slide.html","addedAt":"2027-01-01","recent":true},
   {"name":"FORM LAW","keywords":"law 로 법칙 물리 단어 블록 주어 서술어 재배열 토큰 작동 개정 공간 경로 퍼즐","icon":"≡","className":"blue","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"보통","description":"단어와 만일 조건 블록으로 법칙을 조립하는 공식 16단계 퍼즐입니다. 혼자 풀거나 FORM GROUP에서 같은 퍼즐로 경쟁하세요.","url":"https://semicolonxss.github.io/Formwheel/law.html","addedAt":"2026-12-30","recent":true},
   {"name":"FORM ECHO","keywords":"echo 에코 메아리 시간 되감기 협력 퍼즐 스위치","icon":"◉","className":"purple","category":"game","mode":"both","connection":"online","offlineSupported":true,"difficulty":"어려움","description":"실시간 8초를 되감아 과거의 나와 협력하는 12단계 고난도 퍼즐. 혼자 풀거나 FORM GROUP에서 같은 스테이지로 경쟁하세요.","url":"https://semicolonxss.github.io/Formwheel/echo.html","addedAt":"2026-12-29","recent":true},
@@ -1311,7 +1312,7 @@ const connectionLabel = {
 // BEGIN HUB DISCOVERY 1A — local catalogue hints, no telemetry or rank changes.
 const hubDurationGroups = {
   quick: ["Clicker","Reflex","Random Lab","DAILY CHALLENGE","PIXEL WAR","억까 맞추기.io","PREDICT"],
-  short: ["FORM SLIDE","FORM LAW","FORM ECHO","FORM PARKING","Grid","Optical Chaos","DUAL ORBIT","Polyrhythm","Pulse","AFTERBEAT","Glitch","Sports","Maze","Time","Dice Duel","Piano","Cook","Marble","Bomb","Wheel Battle","Fate","GCrown","Territory","Balance","Vault"],
+  short: ["FORM STACK","FORM SLIDE","FORM LAW","FORM ECHO","FORM PARKING","Grid","Optical Chaos","DUAL ORBIT","Polyrhythm","Pulse","AFTERBEAT","Glitch","Sports","Maze","Time","Dice Duel","Piano","Cook","Marble","Bomb","Wheel Battle","Fate","GCrown","Territory","Balance","Vault"],
   long: ["FORM GENESIS","FORM NEXUS","Escape","CITY TYCOON","RULETORY","Sudoku","Board","SYNC","Scribble","Mix","PVP","Spy","Risk","CHAOS HOLD'EM","Story","Music"],
 };
 const hubDurationLabels = {quick:"약 1분 체험",short:"약 5분 체험",long:"10분+ 여유롭게",free:"자유 이용",unknown:"시간 미분류"};
@@ -1351,6 +1352,7 @@ const hubControlHints = {
   "FORM PARKING":["키보드","터치"],
   "Grid":["키보드","터치","마우스"],
   "FORM LAW":["키보드","터치","마우스"],
+  "FORM STACK":["키보드","터치"],
   "FORM SLIDE":["키보드","터치"],
   "FORM ECHO":["키보드","터치","마우스"],
   "Reflex":["터치","마우스"],
@@ -1589,7 +1591,7 @@ const hubGamePreviews=Object.freeze({
   "CHAOS HOLD'EM": "p73-chaos-hold-em",
   "FORM GROUP": "p74-form-group"
 });
-const hubPreviewGenres={"FORM PARKING":"주차 퍼즐","Grid":"전략 미로","Board":"보드·턴 전략","FORM SLIDE":"공간 퍼즐"};
+const hubPreviewGenres={"FORM PARKING":"주차 퍼즐","Grid":"전략 미로","Board":"보드·턴 전략","FORM SLIDE":"공간 퍼즐","FORM STACK":"낙하 블록 퍼즐"};
 function thumbnailURL(project){const preview=Object.hasOwn(hubGamePreviews,project.name)?hubGamePreviews[project.name]:null;return preview?"./assets/game-previews/"+preview+".webp":null;}
 const thumbnailSelect=document.getElementById("fw-hub-thumbnail-style");
 function readThumbnailStyle(){return window.FormwheelSettings?.read?.().hubThumbnailStyle==="classic"?"classic":"actual";}
